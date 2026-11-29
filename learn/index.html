@@ -6960,7 +6960,6 @@
 
             <div class="notes-panel" id="notesPanel">
                 <div class="notes-panel-actions">
-                    <button type="button" class="new-chat-btn" id="notesNewFolderBtn">Add problem set</button>
                     <button type="button" class="new-chat-btn" id="notesNewNotesFolderBtn">Add folder</button>
                 </div>
                 <div class="notes-panel-tree" id="notesTreeItems"></div>
@@ -7250,7 +7249,7 @@
                     <!-- "More" removed by explicit product decision - Knowledge Map and Specialist Tools are common enough
                          to earn their own permanent topbar buttons rather than being tucked a click deeper. Specialist Tools
                          stays the one dropdown among these three (Maths Tool / Economics Drawing Tool); Knowledge Map and
-                         Tutoring are both single destinations now, so they're plain buttons. Overdue Requests/Buy Extra Locks
+                         Tutoring are both single destinations now, so they're plain buttons. Overdue Requests
                          (each independently display:none by default, only shown by their own conditional logic elsewhere)
                          moved out to sit flat here too - nothing about their own visibility logic changed. -->
                     <!-- Async peer tutoring ("Give help"/"Ask for help") hidden from the visible UI by explicit product
@@ -7274,7 +7273,6 @@
                         </div>
                     </div>
                     <button class="cortex-btn-topbar" id="adminQueueTopbarBtn" type="button" style="display:none;">Overdue Requests<span class="mt-badge" id="aqBadge" style="display:none;"></span></button>
-                    <button class="cortex-btn-topbar" id="buyMoreTokensBtn" type="button" style="display:none;">Buy Extra Locks</button>
                 </div>
                 <!-- Mobile-only "there's more here" hint — a fade plus a
                      tap-to-scroll button, shown only when topbarActions
@@ -21951,9 +21949,9 @@ SQIDAQAB
                     : '<button type="button" class="btn" data-act="up" title="Move up">↑</button><button type="button" class="btn" data-act="down" title="Move down">↓</button><button type="button" class="btn" data-act="rename">Rename</button><button type="button" class="btn" data-act="delete">Delete</button>'}</div>`);
             if (open) walk(n.id, depth + 1, space);
         });
-        // two sections: the problem sets, and the notes
+        // the notes section
         const sec = notes.sectionOpen = notes.sectionOpen || {};
-        [['sets', 'Problem sets', 'Add a folder for problem sets', 'No problem sets yet. Press "Add problem set" to begin.'], ['notes', 'Notes', 'Add a folder for notes', 'No notes yet. Press + to add a folder.']].forEach(([sp, title, addTitle, emptyText]) => {
+        [['notes', 'Notes', 'Add a folder for notes', 'No notes yet. Press + to add a folder.']].forEach(([sp, title, addTitle, emptyText]) => {
             const secOpen = sec[sp] !== false;
             rows.push(`<div class="nt-row nt-section" data-sec="${sp}"><button type="button" class="nt-caret" data-act="sec" aria-expanded="${secOpen}" aria-label="${secOpen ? 'Close' : 'Open'} ${title}">${secOpen ? '▾' : '▸'}</button><button type="button" class="nt-name nt-folder nt-section-name" data-act="sec">${title}</button><button type="button" class="nt-add" data-act="sec-add" title="${addTitle}" aria-label="${addTitle}">+</button></div>`);
             if (secOpen) {
@@ -22037,7 +22035,6 @@ SQIDAQAB
             else if (act === 'delete-no') { notesConfirmId = null; renderMyNotesTree(); }
             else if (act === 'delete-yes') notesDelete(id);
         });
-        document.getElementById('notesNewFolderBtn').addEventListener('click', () => notesStartNew(null, 'pset', 'sets'));
         document.getElementById('notesNewNotesFolderBtn').addEventListener('click', () => notesStartNew(null, 'folder', 'notes'));
         { const bb = document.getElementById('notesBackupBtn'), rb = document.getElementById('notesRestoreBtn'), rf = document.getElementById('notesRestoreFile'); if (bb) bb.addEventListener('click', notesBackupDownload); if (rb && rf) { rb.addEventListener('click', () => rf.click()); rf.addEventListener('change', () => { if (rf.files && rf.files[0]) notesRestoreFrom(rf.files[0]); rf.value = ''; }); } }
         // Drag and drop: folders among folders, subfolders among the subfolders of the same folder, pages among the pages of the same folder.
@@ -22098,7 +22095,7 @@ SQIDAQAB
     }
     function notesRenderLanding() {
         const contentInner = notesPrepareMain('Notes');
-        contentInner.innerHTML = '<div class="nb-landing"><h2>Notes</h2><p>Choose a page or a problem set in the sidebar to open it. Press Add problem set to turn an assignment into questions with an answer box beside each one, and use the + beside Notes to add a folder.</p></div>';
+        contentInner.innerHTML = '<div class="nb-landing"><h2>Notes</h2><p>Choose a page in the sidebar to open it, or use the + beside Notes to add a folder.</p></div>';
     }
 
     const NB_FORMATS = { h1: ['formatBlock', 'h1'], h2: ['formatBlock', 'h2'], p: ['formatBlock', 'div'], ul: ['insertUnorderedList'], ol: ['insertOrderedList'] };
@@ -27842,11 +27839,9 @@ SQIDAQAB
                 ? `This lesson is not available yet.`
                 : `This lesson could not be prepared just now.`;
             const problem = lesson && lesson.loadError ? [lesson.status ? `server said ${lesson.status}` : 'no reply from the server', lesson.detail].filter(Boolean).join(': ') : '';
-            let showBuyMoreBtn = false;
             let limitCase = false;
             if (lesson && lesson.lockLimitReached) {
-                bodyText = "You've used up your Locks for now. Buy more, or wait for next month's refresh.";
-                showBuyMoreBtn = true;
+                bodyText = "You've used up your Locks for now. They refresh next month.";
                 limitCase = true;
             } else if (lesson && lesson.generationRateLimited) {
                 bodyText = generationRateLimitMessage(lesson.window, lesson.limit);
@@ -37071,12 +37066,6 @@ SQIDAQAB
     // does hasn't been designed. Shared by the topbar button AND every
     // "Lock limit reached" card below, so both stay in sync once a real
     // flow replaces this.
-    function showBuyMoreLocksPrompt() {
-        window.LastMindPricing.openPurchaseOptions();
-    }
-    const buyMoreBtn = document.getElementById('buyMoreTokensBtn');
-    if (buyMoreBtn) buyMoreBtn.addEventListener('click', showBuyMoreLocksPrompt);
-
     // Shared "Lock limit reached" card - every place a request comes back
     // with { code: 'LOCK_LIMIT_REACHED' } (see generationCapService.ts/
     // lockService.ts's own InsufficientLocksError) renders this instead of
@@ -37392,7 +37381,6 @@ SQIDAQAB
         const selectorHelp = new Map([
             ['#sidebarLogoBtn', 'Return to your recommended learning feed.'],
             ['#rewardsTopbarBtn', 'View your Keys, redeem backgrounds, and equip rewards you own.'],
-            ['#buyMoreTokensBtn', 'Buy extra Locks for AI-powered learning features.'],
             ['#practiceQuestionsTopbarBtn', 'Choose a lesson and generate up to three exam-style questions for it.'],
             ['#adminQueueTopbarBtn', 'Review and action overdue peer-tutoring requests.'],
             ['#specialistToolsBtn', 'Open the Maths Tool or Economics Drawing Tool.'],
@@ -37828,7 +37816,7 @@ SQIDAQAB
     })();
     </script>
     <script src="/create/law-career/career-base.js?v=20261006a"></script>
-    <script src="/cortex/pricing.js?v=20260916-checkout3"></script>
+    <script src="/cortex/pricing.js?v=20261129-nobuy"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (window.LastMindPricing) {
