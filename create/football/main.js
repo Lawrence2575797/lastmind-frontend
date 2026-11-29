@@ -3131,12 +3131,20 @@
     setView('squad');
   });
 
-  // This is a paid project: an account without the subscription is sent to the checkout (and one that is not signed in is asked to sign in).
-  // The AI features and the multiplayer are also refused by the server, whatever this page does.
-  if (!DEMO_MODE && FM.api) {
-    FM.api('/projects/access', { project: 'football' })
-      .then((r) => { if (r && r.allowed === false) location.replace('/learn/?needs=football'); })
-      .catch((e) => { if (e && (e.code === 'NO_SESSION' || e.code === '401' || e.code === '402' || e.code === 'PROJECT_SUBSCRIPTION_REQUIRED')) location.replace('/learn/?needs=football'); });
+  // The football game is private: the server says whether this account may open it (the demo included), and the game's own AI and
+  // multiplayer routes refuse everyone else whatever this page does.
+  {
+    let allowed = false, unreachable = false;
+    document.body.style.visibility = 'hidden';
+    if (FM.api) {
+      try { const r = await FM.api('/projects/access', { project: 'football' }); allowed = !!r && r.allowed === true; }
+      catch (e) { unreachable = !(e && ['NO_SESSION', '401', '402', '403', 'PROJECT_PRIVATE'].indexOf(e.code) >= 0); }
+    }
+    if (!allowed) {
+      if (unreachable) { document.body.innerHTML = '<p style="padding:40px 24px;font:16px/1.6 sans-serif;text-align:center">LastMind could not be reached just now. <a href="">Try again</a> or <a href="/learn/">go back to LastMind</a>.</p>'; document.body.style.visibility = ''; return; }
+      location.replace('/learn/'); return;
+    }
+    document.body.style.visibility = '';
   }
   window.FM_WORLD = world; // debug handle for the console
   // another device saved a newer game while this page was in the background: reload to take it, unless a match is being played right now

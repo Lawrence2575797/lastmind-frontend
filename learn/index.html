@@ -5310,6 +5310,19 @@
     .pl-guid-body p { margin: 0 0 14px; font: 1rem/1.75 'Lora', Georgia, serif; }
     .pl-guid-body .hint { margin-top: 18px; font: italic 0.85rem/1.5 'Lora', Georgia, serif; opacity: 0.6; }
 
+    /* The library: subjects, then games, as picture cards */
+    .lib-view { width: 100%; max-width: 1100px; margin: 0 auto; padding: 4vh 16px 40px; color: var(--ink); }
+    .lib-greeting { margin: 0 0 4vh; text-align: center; font: italic 700 clamp(1.5rem, 3.4vw, 2.1rem)/1.25 'Lora', Georgia, serif; opacity: 0.9; min-height: 1.25em; }
+    .lib-head { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 28px; text-align: center; }
+    .lib-title { margin: 0; font: 700 clamp(1.6rem, 3.6vw, 2.2rem)/1.2 'Lora', Georgia, serif; }
+    .lib-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 340px)); justify-content: center; gap: 20px; }
+    .lib-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 14px; background: var(--panel); color: var(--text); border: 1px solid rgba(26,26,28,0.24); box-shadow: 0 8px 24px rgba(26,26,28,0.12); cursor: pointer; text-align: left; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .lib-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(26,26,28,0.22); }
+    .lib-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    .lib-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: rgba(128,128,128,0.08); }
+    .lib-card span { padding: 14px 16px 16px; font: 700 1.15rem/1.3 'Lora', Georgia, serif; }
+    @media (prefers-reduced-motion: reduce) { .lib-card { transition: none; } .lib-card:hover { transform: none; } }
+
     /* Saved projects on the Create page */
     .create-projects-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
     .create-proj { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; background: var(--panel); color: var(--text); border: 1px solid rgba(26,26,28,0.24); box-shadow: 0 8px 24px rgba(26,26,28,0.12); }
@@ -6929,7 +6942,7 @@
             </div>
 
             <div class="sidebar-tabs">
-                <button class="sidebar-tab-btn active" id="cortexTabBtn" type="button" hidden style="display:none;">Simulate</button>
+                <button class="sidebar-tab-btn active" id="cortexTabBtn" type="button" hidden style="display:none;">Library</button>
                 <button class="sidebar-tab-btn" id="notesTabBtn" type="button">Notes</button>
                 <button class="sidebar-tab-btn" id="foldersTabBtn" type="button" hidden style="display:none;">Subjects</button>
             </div>
@@ -7225,7 +7238,7 @@
                     <!-- History, Revision and Tools of an open Notes page sit here (filled by notesRenderPage; shown only while a Notes page is open) -->
                     <div class="nb-topbtns" id="nbTopBtns"></div>
                     <!-- LastMind Simulate is live for everyone again (was localhost-only while not release-ready). -->
-                    <button class="cortex-btn-topbar" id="createTopbarBtn" type="button" style="display:none;">Simulate</button>
+                    <button class="cortex-btn-topbar" id="createTopbarBtn" type="button" style="display:none;">Library</button>
                     <!-- Rewards temporarily hidden site-wide (not localhost-gated like Create above) - code/handlers left
                          fully intact so this is a one-line revert (drop the inline style) when it's ready to come back. -->
                     <button class="cortex-btn-topbar" id="rewardsTopbarBtn" type="button" style="display:none;">Rewards <span class="rewards-topbar-keys" title="Your Keys"><span id="rewardsTopbarKeys">0</span> 🔑</span></button>
@@ -10782,79 +10795,9 @@ SQIDAQAB
         }
     }
 
-    // LastMind Simulate: build interactive simulations and sell them. Three views: the (empty)
-    // project list, the gallery of starting points that "Create project" opens, and one
-    // subject's own page of simulations (only Law so far, with one simulation).
-    // Biology (doctor careers) and Psychology are switched off on the front end for now: the code stays, set CREATE_PAUSED to [] to bring them back.
+    // The library of games. To add a game, add it to LIBRARY below (and to its subject).
+    // Biology (doctor careers) and Psychology careers are switched off on the front end for now: the code stays.
     const CREATE_PAUSED = ['biology', 'psychology'];
-    const CREATE_TEMPLATES_ALL = [
-        {
-            key: 'law', title: 'Law', image: '/assets/create/law-courtroom.jpg', description: 'Simulate real legal scenarios',
-            alt: 'An imagined courtroom with a judge\'s bench, witness stand and jury box',
-            simulations: [
-                { key: 'criminal-lawyer-career', title: 'Criminal Lawyer Career', image: '/assets/create/criminal-lawyer-career.jpg', description: 'Build a career as a criminal lawyer, case by case', alt: 'A criminal barrister in a dark suit, seen from behind, walking down a wood-panelled courthouse corridor with a briefcase' },
-            ],
-        },
-        {
-            key: 'biology', title: 'Biology', image: '/assets/create/biology.jpg', description: 'Diagnose patients and climb the ranks of medicine',
-            alt: 'A microscope and a stethoscope on a wooden desk beside a model of DNA',
-            simulations: [
-                { key: 'doctor-gcse', title: 'Doctor Career: GCSE', image: '/assets/create/doctor-career-gcse.jpg', description: 'See patients, work out what is wrong, and learn the biology on the way', alt: 'A young doctor in a white coat seen from behind in a bright hospital corridor' },
-                { key: 'doctor-alevel', title: 'Doctor Career: A-level', image: '/assets/create/doctor-career-alevel.jpg', description: 'Harder cases at A-level Biology', alt: 'A doctor in scrubs reviewing a patient file at a hospital nurses station' },
-            ],
-        },
-        {
-            key: 'psychology', title: 'Psychology', image: '/assets/create/psychology.jpg', description: 'Assess patients and climb the ranks of clinical psychology',
-            alt: 'Two empty armchairs facing each other in a quiet therapy room, with a notebook and glasses on a small table',
-            simulations: [
-                { key: 'doctor-psych', title: 'Psychology Career: A-level', image: '/assets/create/psychology-career.jpg', description: 'Assess patients with PTSD, schizophrenia, OCD and more, at A-level', alt: 'A clinical psychologist seen from behind at a desk by a window, writing in a notebook beside patient files' },
-            ],
-        },
-        {
-            key: 'economics', title: 'Economics', image: '/assets/create/economics.jpg', description: 'Run an economy and live with the consequences',
-            alt: 'An imagined treasury boardroom with a long table and a city skyline at dusk',
-            simulations: [
-                { key: 'chancellor', title: 'Be the Chancellor', image: '/assets/create/chancellor.jpg', description: 'Steer a whole economy through the decisions that shape it', alt: 'A finance minister seen from behind at a desk, looking over a city skyline at dusk' },
-            ],
-        },
-        {
-            key: 'statistics', title: 'Statistics', image: '/assets/create/statistics.svg', description: 'Learn statistics from data you create yourself',
-            alt: 'A histogram with a bell curve over it beside a scatter graph with a line of best fit',
-            simulations: [
-                { key: 'football-demo', title: 'Lastmind football demo', image: '/assets/create/football-manager.jpg', description: 'Take charge of Ashford Rovers and play the first match for free', alt: 'A football manager in a long coat standing on the touchline under floodlights with a packed stadium behind him', href: '/create/football/?demo=1&new=1' },
-                { key: 'football-manager', title: 'Be the manager', image: '/assets/create/football-manager.jpg', description: 'Your club, your tactics, your season. Set the team up, sign the players and test your ideas on the pitch to find out what really wins matches', alt: 'A football manager in a long coat standing on the touchline under floodlights with a packed stadium behind him', href: '/create/football/?new=1' },
-            ],
-        },
-        {
-            key: 'enzymes', title: 'Enzymes', image: '/assets/create/enzyme-lab.jpg?v=2', description: 'Learn how enzymes work by running a reactor yourself',
-            alt: 'A reactor screen with three enzymes and floating starch, protein and fat molecules',
-            simulations: [
-                { key: 'enzyme-lab', title: 'Reactor 3: Enzymes', image: '/assets/create/enzyme-lab.jpg?v=2', description: 'GCSE Biology: fit each substrate into its enzyme, hold the temperature and pH, then food-test your batch', alt: 'A reactor screen with three enzymes and floating starch, protein and fat molecules', href: '/create/enzyme-lab/' },
-            ],
-        },
-        {
-            key: 'circle-theorems', title: 'Circle Theorems', image: '/assets/create/eight-rings.jpg', description: 'Use circle theorems to cut shapes that fit through glowing gates',
-            alt: 'A glowing yellow four-sided shape flying towards a ring with a gap of the same shape in a dark room',
-            simulations: [
-                { key: 'eight-rings', title: 'Eight Rings: Circle Theorems', image: '/assets/create/eight-rings.jpg', description: 'GCSE Maths: work out the missing angles, cut your shape and fly it through eight gates, one theorem each', alt: 'A glowing yellow four-sided shape flying towards a ring with a gap of the same shape in a dark room', href: '/create/eight-rings/' },
-            ],
-        },
-        {
-            key: 'quadratic-graphs', title: 'Quadratic Graphs', image: '/assets/create/grand-prix.jpg', description: 'Use straight lines and quadratics to plot a racing line, then race it',
-            alt: 'A blue and a red racing car side by side on a sunny circuit',
-            simulations: [
-                { key: 'grand-prix', title: 'Hypotenuse Grand Prix', image: '/assets/create/grand-prix.jpg', description: 'GCSE Maths: find the equations that make your racing line, then race it over two laps', alt: 'A blue and a red racing car side by side on a sunny circuit', href: '/create/grand-prix/' },
-            ],
-        },
-        {
-            key: 'surds', title: 'Surds', image: '/assets/create/dry-gulch.jpg', description: 'Crack surds to load your revolver, then win a Wild West shootout',
-            alt: 'An outlaw on horseback in the dusty street of a Wild West town',
-            simulations: [
-                { key: 'dry-gulch', title: 'Dry Gulch Showdown', image: '/assets/create/dry-gulch.jpg', description: 'GCSE Maths: simplify, multiply and rationalise surds to open ammunition crates and win the shootout', alt: 'An outlaw on horseback in the dusty street of a Wild West town', href: '/create/dry-gulch/' },
-            ],
-        },
-    ];
-    const CREATE_TEMPLATES = CREATE_TEMPLATES_ALL.filter((t) => CREATE_PAUSED.indexOf(t.key) < 0);
     let lawDemoOpening = false;
     function renderCreatePage(view = 'projects') {
         if (view === true) view = 'gallery';
@@ -10864,200 +10807,105 @@ SQIDAQAB
         stopActiveDictation();
         stopSpeaking();
         selectedPageId = null;
-        document.getElementById('topbarTitle').textContent = 'Simulate';
+        document.getElementById('topbarTitle').textContent = 'Library';
         const contentInner = document.getElementById('contentInner');
         contentInner.classList.add('content-inner-wide');
-        if (view === 'projects') { renderSimulateHome(contentInner); return; }
+        if (view === 'projects' || view === 'gallery') { renderLibraryHome(contentInner); return; }
         if (view === 'criminal-trial') { if (lawDemoOpening) renderCreateTrialBuilder(contentInner); else renderCreatePage('law'); return; }
         if (view === 'chancellor') { renderChancellorBuilder(contentInner); return; }
         if (view === 'criminal-lawyer-career') {
-            // however this is reached, the account's law subscription is checked with the server first (once per visit to the page)
-            if (!window.__lmLawOk) {
-                lmEnsureProject('law').then((ok) => { if (ok) { window.__lmLawOk = true; renderCreatePage('criminal-lawyer-career'); } else renderCreatePage('gallery'); });
-                return;
-            }
-            renderCareerHome(contentInner); return;
+            // however this is reached, the server is asked whether this account owns the law project
+            libraryOwns('law').then((ok) => { if (ok) renderCareerHome(contentInner); else renderCreatePage('projects'); });
+            return;
         }
         if (/^doctor-(gcse|alevel|psych)$/.test(view)) { renderDoctorCareer(contentInner, view.slice(7)); return; }
-        // what each project costs: the law projects are £4.99 a month and the football manager is £8.99 (with 30,000 Locks a month across the whole site); the biology and psychology ones are free
-        const CREATE_PRICES = { 'criminal-trial': '£4.99 / month', 'criminal-lawyer-career': '£4.99 / month', 'football-demo': 'Free', 'enzyme-lab': 'Free', 'eight-rings': 'Free', 'grand-prix': 'Free', 'dry-gulch': 'Free', 'football-manager': '£8.99 / month', 'doctor-gcse': 'Free', 'doctor-alevel': 'Free', 'doctor-psych': 'Free' };
-        const card = (t, attrs = '') => `
-                        <article class="create-card${attrs ? ' create-card-link' : ''}" ${attrs}>
-                            <h3>${escapeHtml(t.title)}</h3>
-                            ${t.key === 'football-manager' && window.LM_FOOTBALL_FREE ? `<span class="create-price free-offer"><s>${escapeHtml(CREATE_PRICES[t.key])}</s> <b>Free!</b> <small>for a limited time</small></span>` : CREATE_PRICES[t.key] ? `<span class="create-price${CREATE_PRICES[t.key] === 'Free' ? ' free' : ''}">${escapeHtml(CREATE_PRICES[t.key])}</span>` : ''}
-                            <img class="create-card-image" src="${t.image}" alt="${escapeHtml(t.alt)}" loading="lazy">
-                        </article>`;
-        const subject = CREATE_TEMPLATES.find((t) => t.key === view);
-        let heading = 'Your projects';
-        let backBtn = '';
-        let body;
-        if (view === 'gallery') {
-            heading = 'Choose a project';
-            backBtn = '<button type="button" class="create-back" id="createBackBtn" data-view="projects">← Your projects</button>';
-            // every project on one page, with its price: no subject headings (the economics project is kept in the code but not offered)
-            const everySim = CREATE_TEMPLATES.reduce((all, t) => all.concat(t.simulations || []), []).filter((t) => t.key !== 'chancellor').sort((x, y) => (y.key === 'football-manager') - (x.key === 'football-manager'));   // Be the manager is always the first card
-            body = `<div class="create-gallery">${everySim.map((t) => card(t, `role="button" tabindex="0" data-simulation="${t.key}"${t.href ? ` data-href="${t.href}"` : ''}`)).join('')}</div>`;
-        } else if (subject) {
-            heading = subject.title;
-            backBtn = '<button type="button" class="create-back" id="createBackBtn" data-view="gallery">← Starting points</button>';
-            body = `<div class="create-gallery">${subject.simulations.map((t) => card(t, `role="button" tabindex="0" data-simulation="${t.key}"${t.href ? ` data-href="${t.href}"` : ''}`)).join('')}</div>`;
-        } else {
-            body = '<div id="createProjectsHost"></div>';
-        }
+        renderLibrarySubject(contentInner, view);
+    }
+
+    // ─── The library: every game, filed by subject. The home page is the greeting and one card per subject; a subject's page is its games. ───
+    const LIBRARY = [
+        { key: 'maths', title: 'Maths', image: '/assets/create/eight-rings.jpg', games: [
+            { title: 'Eight Rings: Circle Theorems', image: '/assets/create/eight-rings.jpg', alt: 'A glowing yellow shape flying towards a ring in a dark room', href: '/create/eight-rings/' },
+            { title: 'Hypotenuse Grand Prix', image: '/assets/create/grand-prix.jpg', alt: 'A blue and a red racing car side by side on a sunny circuit', href: '/create/grand-prix/' },
+            { title: 'Dry Gulch Showdown', image: '/assets/create/dry-gulch.jpg', alt: 'An outlaw on horseback in the dusty street of a Wild West town', href: '/create/dry-gulch/' },
+        ] },
+        { key: 'biology', title: 'Biology', image: '/assets/create/biology.jpg', games: [
+            { title: 'Reactor 3: Enzymes', image: '/assets/create/enzyme-lab.jpg?v=2', alt: 'A reactor screen with three enzymes and floating food molecules', href: '/create/enzyme-lab/' },
+        ] },
+        // private: shown only when the server says this account owns them
+        { key: 'law', title: 'Law', image: '/assets/create/law-courtroom.jpg', project: 'law', games: [
+            { title: 'Criminal Lawyer Career', image: '/assets/create/criminal-lawyer-career.jpg', alt: 'A barrister walking down a wood-panelled courthouse corridor', view: 'criminal-lawyer-career' },
+        ] },
+        { key: 'football', title: 'Football', image: '/assets/create/football-manager.jpg', project: 'football', games: [
+            { title: 'Be the manager', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/' },
+            { title: 'Lastmind football demo', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/?demo=1' },
+        ] },
+    ];
+    // Which private projects this account may see. The server decides; a yes is remembered for this account only, for this visit.
+    const libraryAllowed = {};
+    async function libraryOwns(project) {
+        try {
+            const client = window.supabaseClient;
+            const { data } = client ? await client.auth.getSession() : { data: null };
+            const session = data && data.session;
+            if (!session || session.user?.is_anonymous) return false;
+            const key = session.user.id + ':' + project;
+            if (libraryAllowed[key]) return true;
+            const r = await fetch(COMPILE_BACKEND_URL + '/projects/access', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ project }) });
+            const j = await r.json().catch(() => ({}));
+            const yes = r.ok && j.allowed === true;
+            if (yes) libraryAllowed[key] = true;
+            return yes;
+        } catch (err) { return false; }
+    }
+    const libraryCard = (item, attrs) => `
+        <button type="button" class="lib-card" ${attrs}>
+            <img src="${item.image}" alt="${escapeHtml(item.alt || '')}" draggable="false">
+            <span>${escapeHtml(item.title)}</span>
+        </button>`;
+    function renderLibraryHome(contentInner) {
         contentInner.innerHTML = `
-            <section class="create-view" aria-labelledby="createTitle">
-                <div class="create-hero">
-                    <h1 class="create-title" id="createTitle">LastMind Simulate</h1>
-                    <p class="create-slogan">Learn by doing.</p>
-                </div>
-                <div class="create-section-heading">
-                    <h2>${escapeHtml(heading)}</h2>
-                    ${backBtn}
-                </div>
-                ${body}
+            <section class="lib-view" aria-labelledby="simGreeting">
+                <h1 class="lib-greeting" id="simGreeting"></h1>
+                <div class="lib-grid" id="libGrid"></div>
             </section>`;
-        const projectsHost = document.getElementById('createProjectsHost');
-        if (projectsHost) renderCreateProjects(projectsHost);
-        // the free demonstration case (Kasper Nowicki): a card of its own, and clicking it goes straight to the case
-        const galleryEl = contentInner.querySelector('.create-gallery');
-        if (view === 'gallery' && galleryEl) {
-            lmMarkUnlocked(galleryEl);
-            // someone with no projects has no list to go back to, so the button is not offered
-            createLoadProjects().then(({ projects, references }) => { if (!projects.length && !references.length) { const b = document.getElementById('createBackBtn'); if (b && b.dataset.view === 'projects') b.remove(); } }).catch(() => { /* the button stays */ });
-            createLoadProjects().then(({ references }) => {
-                const demo = (references || [])[0];
-                if (!demo || !galleryEl.isConnected || galleryEl.querySelector('[data-demo]')) return;
-                const art = document.createElement('article');
-                art.className = 'create-card create-card-link'; art.setAttribute('role', 'button'); art.tabIndex = 0; art.dataset.demo = '1';
-                art.innerHTML = `<h3>${escapeHtml(demo.title || 'Kasper Nowicki')}</h3><span class="create-price free">Free</span><img class="create-card-image" src="/assets/create/criminal-trial.jpg" alt="A person in handcuffs in the dock of an imagined courtroom" loading="lazy"><p>A finished criminal case to play straight away: the evidence, the witnesses and the trial.</p>`;
-                const go = async () => {
-                    const { data } = window.supabaseClient ? await window.supabaseClient.auth.getSession() : { data: null };
-                    if (!data || !data.session || data.session.user?.is_anonymous) {
-                        window.location.href = '/account/?mode=signup&returnTo=' + encodeURIComponent('/learn/');
-                        return;
-                    }
-                    createOpenProject(demo.id);
-                };
-                art.addEventListener('click', go);
-                art.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
-                galleryEl.insertBefore(art, Array.from(galleryEl.children).find((c) => !c.dataset.unlocked) || null);   // after any project that is unlocked
-            }).catch(() => { /* the demo is only a nicety */ });
-        }
-        const back = document.getElementById('createBackBtn');
-        if (back) back.addEventListener('click', () => renderCreatePage(back.dataset.view));
-        contentInner.querySelectorAll('[data-template], [data-simulation]').forEach((el) => {
-            const go = () => { if (el.dataset.href) { window.location.href = el.dataset.href; return; } if (el.dataset.simulation === 'criminal-trial') createStartNewTrial(); renderCreatePage(el.dataset.template || el.dataset.simulation); };
-            // a paid project: clicking its card checks the subscription, and shows the checkout if there is none
-            const paid = { 'football-manager': 'football', 'criminal-trial': 'law', 'criminal-lawyer-career': 'law' }[el.dataset.simulation];
-            const open = async () => {
-                // The football demo and the enzymes, circle theorems, racing and surds games are the guest projects. Everything
-                // else belongs to an account before any paid checkout starts.
-                if (!['football-demo', 'enzyme-lab', 'eight-rings', 'grand-prix', 'dry-gulch'].includes(el.dataset.simulation)) {
-                    const { data } = window.supabaseClient ? await window.supabaseClient.auth.getSession() : { data: null };
-                    if (!data || !data.session || data.session.user?.is_anonymous) {
-                        const back = paid ? `/learn/?needs=${encodeURIComponent(paid)}` : '/learn/';
-                        window.location.href = '/account/?mode=signup&returnTo=' + encodeURIComponent(back);
-                        return;
-                    }
-                }
-                if (!paid) { go(); return; }
-                lmEnsureProject(paid).then((ok) => { if (ok) go(); });
-            };
-            el.addEventListener('click', open);
-            el.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
+        const grid = contentInner.querySelector('#libGrid');
+        const shown = new Set();
+        const paint = () => {
+            if (!grid.isConnected) return;
+            grid.innerHTML = LIBRARY.filter((x) => !x.project || shown.has(x.key)).map((x) => libraryCard(x, `data-subject="${x.key}"`)).join('');
+        };
+        paint();
+        grid.addEventListener('click', (e) => { const c = e.target.closest('[data-subject]'); if (c) renderCreatePage(c.dataset.subject); });
+        LIBRARY.filter((x) => x.project).forEach((x) => libraryOwns(x.project).then((yes) => { if (yes) { shown.add(x.key); paint(); } }));
+        sfGetStudentName().then((name) => { const el = document.getElementById('simGreeting'); if (el) el.textContent = name ? `${sfTimeOfDayGreeting()}, ${name}.` : `${sfTimeOfDayGreeting()}.`; }).catch(() => {});
+    }
+    async function renderLibrarySubject(contentInner, key) {
+        const subject = LIBRARY.find((x) => x.key === key);
+        if (!subject || (subject.project && !(await libraryOwns(subject.project)))) { renderLibraryHome(contentInner); return; }
+        contentInner.innerHTML = `
+            <section class="lib-view" aria-labelledby="libTitle">
+                <div class="lib-head">
+                    <button type="button" class="create-back" id="createBackBtn">← All subjects</button>
+                    <h1 class="lib-title" id="libTitle">${escapeHtml(subject.title)}</h1>
+                </div>
+                <div class="lib-grid" id="libGrid">${subject.games.map((g, i) => libraryCard(g, `data-game="${i}"`)).join('')}</div>
+            </section>`;
+        contentInner.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('projects'));
+        contentInner.querySelector('#libGrid').addEventListener('click', (e) => {
+            const c = e.target.closest('[data-game]'); if (!c) return;
+            const game = subject.games[Number(c.dataset.game)];
+            if (game.href) window.location.href = game.href; else renderCreatePage(game.view);
         });
     }
 
-    // ─── Paid projects ───
-    // Asks the server whether this account has the project (the answer is never taken from the browser). If not, opens the Stripe checkout for it.
-    // The football manager is £8.99 a month. Set this to true, with FOOTBALL_FREE=true on the backend, to make it free for a limited time again (the card then shows its
-    // price struck through).
+    // ─── Private projects ───
+    // The law and football projects open only for the accounts the server names (the answer is never taken from the browser).
     window.LM_FOOTBALL_FREE = false;
     async function lmEnsureProject(project) {
-        try {
-            const client = window.supabaseClient;
-            const { data } = client ? await client.auth.getSession() : { data: null };
-            const token = data && data.session ? data.session.access_token : null;
-            if (!token || data.session.user?.is_anonymous) {
-                window.location.href = '/account/?mode=signup&returnTo=' + encodeURIComponent(`/learn/?needs=${project}`);
-                return false;
-            }
-            const head = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
-            const a = await fetch(COMPILE_BACKEND_URL + '/projects/access', { method: 'POST', headers: head, body: JSON.stringify({ project }) });
-            const aj = await a.json().catch(() => ({}));
-            if (a.ok && aj.allowed) return true;
-            if (!a.ok && a.status !== 402) { alert(aj.error || 'Could not check your subscription just now. Try again in a moment.'); return false; }
-            const c = await fetch(BACKEND_URL + '/checkout/project', { method: 'POST', headers: head, body: JSON.stringify({ project }) });
-            const cj = await c.json().catch(() => ({}));
-            if (c.ok && cj.alreadySubscribed) return true;
-            if (c.ok && cj.url) { window.location.href = cj.url; return false; }
-            alert(cj.error || 'Could not open the checkout just now. Try again in a moment.');
-            return false;
-        } catch (err) {
-            alert('Could not reach LastMind just now. Check your connection and try again.');
-            return false;
-        }
+        return libraryOwns(project);
     }
     window.lmEnsureProject = lmEnsureProject;
-    // The projects on the new-project page that this account already has: marked "Unlocked" in place of the price, and moved to the top.
-    async function lmMarkUnlocked(galleryEl) {
-        try {
-            const client = window.supabaseClient;
-            const { data } = client ? await client.auth.getSession() : { data: null };
-            const token = data && data.session ? data.session.access_token : null;
-            if (!token) return;
-            const of = { 'football-manager': 'football', 'criminal-trial': 'law', 'criminal-lawyer-career': 'law' };
-            for (const project of ['football', 'law']) {
-                const r = await fetch(COMPILE_BACKEND_URL + '/projects/access', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ project }) });
-                const j = await r.json().catch(() => ({}));
-                if (!r.ok || !j.allowed || !galleryEl.isConnected) continue;
-                if (project === 'football' && window.LM_FOOTBALL_FREE) continue;   // free for now: the card keeps saying so rather than "Unlocked"
-                Array.from(galleryEl.querySelectorAll('[data-simulation]')).filter((c) => of[c.dataset.simulation] === project).reverse().forEach((c) => {
-                    const price = c.querySelector('.create-price');
-                    if (price) { price.textContent = 'Unlocked'; price.className = 'create-price unlocked'; }
-                    c.dataset.unlocked = '1';
-                    galleryEl.insertBefore(c, galleryEl.firstChild);
-                });
-            }
-        } catch (err) { /* the marks are a nicety */ }
-    }
-    // coming back from the checkout (/learn/?billing_session=...&project=football): wait for the payment to register, then say it is unlocked
-    (function () {
-        const q = new URLSearchParams(location.search), project = q.get('project');
-        if (!q.get('billing_session') || ['football', 'law'].indexOf(project) < 0) return;
-        const name = project === 'football' ? 'Be the manager' : 'The law projects';
-        let tries = 0;
-        const banner = (text) => { const b = document.createElement('div'); b.setAttribute('role', 'status'); b.textContent = text; b.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:100000;background:#1f8a4c;color:#fff;padding:12px 20px;border-radius:12px;font:700 15px Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)'; document.body.appendChild(b); setTimeout(() => b.remove(), 7000); };
-        const t = setInterval(async () => {
-            if (!window.supabaseClient) { if (++tries > 60) clearInterval(t); return; }
-            tries++;
-            try {
-                const { data } = await window.supabaseClient.auth.getSession();
-                const token = data && data.session ? data.session.access_token : null;
-                if (!token) return;
-                const r = await fetch(COMPILE_BACKEND_URL + '/projects/access', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ project }) });
-                const j = await r.json().catch(() => ({}));
-                if (r.ok && j.allowed) {
-                    clearInterval(t); banner(name + ' is unlocked.');
-                    if (project === 'football') { window.location.replace('/create/football/?new=1'); return; }
-                    if (typeof renderCreatePage === 'function') renderCreatePage('gallery');
-                }
-            } catch (err) { /* try again */ }
-            if (tries > 40) clearInterval(t);
-        }, 1500);
-    })();
-    // coming here from a project page that needs a subscription (/learn/?needs=football)
-    (function () {
-        const need = new URLSearchParams(location.search).get('needs');
-        if (!need || ['football', 'law'].indexOf(need) < 0) return;
-        let tries = 0;
-        const t = setInterval(() => {
-            if (window.supabaseClient || ++tries > 40) {
-                clearInterval(t);
-                lmEnsureProject(need).then((ok) => { if (ok) window.location.href = need === 'football' ? '/create/football/?new=1' : '/learn/'; });
-            }
-        }, 250);
-    })();
 
     // ─── Text screening (mirrors the server: services/contentFilter.ts) ───
     // Vulgar language is refused and personal information is masked before anything a student types can reach the AI.
@@ -12236,43 +12084,6 @@ SQIDAQAB
         host.addEventListener('click', onClick);
         simWalletCleanup = () => { host.removeEventListener('click', onClick); };
     }
-    async function renderSimulateHome(contentInner) {
-        contentInner.innerHTML = `
-            <section class="sim-home" aria-label="Simulate">
-                <h1 class="sim-greeting" id="simGreeting"></h1>
-                <p class="sim-quote" id="simQuote"></p>
-                <div class="sim-wallet-head"><h2>Your projects</h2><button type="button" class="create-cta" id="simAdd">+ Add</button></div>
-                <div class="sim-wallet" id="simWallet" tabindex="0" role="group" aria-label="Your projects"><div class="mt-empty">Loading your projects…</div></div>
-            </section>`;
-        contentInner.querySelector('#simAdd').addEventListener('click', () => renderCreatePage('gallery'));
-        sfGetStudentName().then((name) => { const el = document.getElementById('simGreeting'); if (el) el.textContent = name ? `${sfTimeOfDayGreeting()}, ${name}.` : `${sfTimeOfDayGreeting()}.`; }).catch(() => {});
-        const host = document.getElementById('simWallet');
-        const load = async () => {
-            const { projects, references } = await createLoadProjects();
-            if (!host.isConnected) return;
-            const cards = projects.map((p) => simProjectInfo(p, false)).concat(references.map((p) => simProjectInfo(p, true)));
-            // The line under the greeting: an invitation for someone who has not started a simulation yet, otherwise one for the kind of
-            // simulation they have already got going.
-            const msgEl = document.getElementById('simQuote');
-            if (msgEl) {
-                const first = projects[0];
-                const byKind = !first ? 'Fancy turning what you are learning into something you can play? Add your first simulation and start from there.'
-                    : first.kind === 'football-manager' ? ''
-                    : first.kind === 'chancellor' ? 'Fancy discovering economics while running your own country today?'
-                    : first.kind === 'doctor-career' ? (first.track === 'psych' ? 'Ready to put the psychology to work with your next patient?' : 'Ready to bring the biology to your next patient on the ward?')
-                    : 'Ready to sharpen your legal reasoning and win your next case?';
-                msgEl.textContent = byKind;
-            }
-            if (!cards.length) { renderCreatePage('gallery'); return; }   // nothing started yet (a guest, or a new account): show every simulation straight away
-            simWalletMount(host, cards, async (c) => {
-                if (!confirm('Delete this project?')) return;
-                try { await createDeleteProject(c.id); } catch (err) { alert(err && err.message ? err.message : 'The project could not be deleted.'); }
-                load();
-            });
-        };
-        load().catch((err) => { console.error('LastMind: could not load projects.', err); if (host.isConnected) host.innerHTML = '<div class="create-empty"><p>Your projects could not be loaded. Check your connection and try again.</p></div>'; });
-    }
-
     // The Create page's "Your projects" list.
     async function renderCreateProjects(host) {
         host.innerHTML = '<div class="mt-empty">Loading your projects…</div>';
@@ -37591,7 +37402,7 @@ SQIDAQAB
             ['#progressReportTopbarBtn', 'Open your weekly learning progress report.'],
             ['#calendarTopbarBtn', 'See scheduled reviews, study events, exams, and bookings.'],
             ['#seeTutorialBtn', 'Replay the guided tour of LastMind.'],
-            ['#cortexTabBtn', 'Your Simulate projects.'],
+            ['#cortexTabBtn', 'The game library.'],
             ['#foldersTabBtn', 'Browse your subjects, themes, and lessons.'],
             ['#createFolderBtn', 'Add another subject to your LastMind account.'],
             ['.km-inline-start-lesson-btn', 'Start this lesson or its currently due review.'],
