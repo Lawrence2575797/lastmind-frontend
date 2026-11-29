@@ -4108,6 +4108,13 @@
     .sidebar-footer { flex: none; margin-top: auto; }
     .notes-panel-actions { display: flex; gap: 6px; }
     .notes-panel-actions .new-chat-btn { flex: 1; }
+    .notes-more-wrap { position: relative; flex: none; display: flex; }
+    .notes-panel-actions .notes-more-btn { flex: none; width: 40px; padding-left: 0; padding-right: 0; text-align: center; }
+    .notes-more-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; min-width: 160px; display: flex; flex-direction: column; padding: 4px; border-radius: 8px; background: var(--panel); border: 1px solid rgba(230, 215, 176, 0.35); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4); }
+    .notes-more-menu[hidden] { display: none; }
+    .notes-more-menu button { padding: 8px 10px; border: 0; border-radius: 5px; background: none; color: var(--text); font: 0.84rem Arial, sans-serif; text-align: left; cursor: pointer; white-space: nowrap; }
+    .notes-more-menu button:hover, .notes-more-menu button:focus-visible { background: rgba(230, 215, 176, 0.14); }
+    .nt-row.nt-drop-into { box-shadow: inset 0 0 0 2px #E6D7B0; background: rgba(230, 215, 176, 0.16); }
     .nt-row { display: flex; align-items: center; gap: 2px; border-radius: 4px; }
     .nt-row[draggable="true"] { cursor: grab; }
     .nt-row.nt-dragging { opacity: .45; }
@@ -6980,6 +6987,13 @@
             <div class="notes-panel" id="notesPanel">
                 <div class="notes-panel-actions">
                     <button type="button" class="new-chat-btn" id="notesNewNotesFolderBtn">Add folder</button>
+                    <div class="notes-more-wrap">
+                        <button type="button" class="new-chat-btn notes-more-btn" id="notesMoreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="notesMoreMenu" aria-label="Add a subfolder or a page" title="Add a subfolder or a page">⋯</button>
+                        <div class="notes-more-menu" id="notesMoreMenu" hidden>
+                            <button type="button" data-add="subfolder">Add subfolder</button>
+                            <button type="button" data-add="page">Add page</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="notes-panel-tree" id="notesTreeItems"></div>
                 <div class="notes-panel-actions" style="margin-top:8px">
@@ -21962,8 +21976,35 @@ SQIDAQAB
         notesChildren(id).forEach((c) => { out.push(c.id); notesDescendants(c.id).forEach((x) => out.push(x)); });
         return out;
     }
-    // The tree is folder > subfolder > page. A folder's + adds a subfolder, a subfolder's + adds a page, and every name is typed straight
-    // into the row (no pop-up boxes: they do not work everywhere). notesEditing is the row currently being named.
+    // The tree is folder > subfolder > page, but a subfolder or a page may also stand on its own: a page at the top level or straight inside a
+    // folder, a subfolder at the top level. A folder's + adds a subfolder, a subfolder's + adds a page, and every name is typed straight into
+    // the row (no pop-up boxes: they do not work everywhere). notesEditing is the row currently being named.
+    // A subfolder is a folder inside a folder, or one marked level 'sub' (which it keeps when it stands on its own at the top).
+    const notesIsSub = (n) => n.type === 'folder' && (n.level === 'sub' || !!n.parentId);
+    // Whether `item` may be put inside `parent` (null for the top level). Folders stay at the top; a subfolder goes at the top or in a folder; a page goes anywhere.
+    function notesCanHold(parent, item) {
+        if (!item || (item.type === 'folder' && !notesIsSub(item))) return false;
+        if (!parent) return true;
+        if (parent.type !== 'folder' || parent === item || notesDescendants(item.id).indexOf(parent.id) >= 0) return false;
+        if (notesSpaceOf(notesRootOf(parent)) !== 'notes') return false;
+        return item.type === 'page' || !notesIsSub(parent);
+    }
+    // Moves a page or subfolder to another place, next to `targetId` if one is given, otherwise at the end.
+    function notesMove(id, parentId, targetId, after) {
+        const n = notesNode(id), parent = parentId ? notesNode(parentId) : null;
+        if (!n || (parentId && !parent) || !notesCanHold(parent, n)) return false;
+        notes.nodes = notes.nodes.filter((x) => x !== n);
+        if (n.type === 'folder') n.level = 'sub';
+        n.parentId = parent ? parent.id : null;
+        delete n.space;
+        n.updatedAt = new Date().toISOString();   // so this device's move wins over an older copy on the account
+        const t = targetId ? notesNode(targetId) : null, at = t ? notes.nodes.indexOf(t) : -1;
+        if (at < 0) notes.nodes.push(n); else notes.nodes.splice(after ? at + 1 : at, 0, n);
+        if (parent) parent.open = true; else { notes.sectionOpen = notes.sectionOpen || {}; notes.sectionOpen.notes = true; }
+        notesMenuId = null; notesConfirmId = null;
+        notesPersist(); renderMyNotesTree();
+        return true;
+    }
     let notesEditing = null;          // { id, isNew }
     let notesConfirmId = null;        // the row showing "Delete this?"
     function notesDepth(n) { let d = 0, p = n.parentId && notesNode(n.parentId); while (p) { d++; p = p.parentId && notesNode(p.parentId); } return d; }
@@ -21973,7 +22014,7 @@ SQIDAQAB
     function notesAddKind(n) {
         if (n.type !== 'folder') return null;
         if (notesSpaceOf(notesRootOf(n)) === 'sets') return 'pset';
-        const d = notesDepth(n); return d === 0 ? 'folder' : d === 1 ? 'page' : null;
+        return notesIsSub(n) ? 'page' : 'folder';
     }
     // A backup is the notes tree as one file; restoring puts every page in it back (a page already here is replaced only by a newer copy) and sends them to the account.
     function notesBackupDownload() {
@@ -22012,9 +22053,9 @@ SQIDAQAB
             const editing = notesEditing && notesEditing.id === n.id;
             rows.push(`<div class="nt-row ${n.id === notes.activeId ? 'active' : ''}" data-id="${escapeHtml(n.id)}" draggable="${editing ? 'false' : 'true'}" style="padding-left:${pad}px">
                 ${isFolder ? `<button type="button" class="nt-caret" data-act="toggle" aria-label="${open ? 'Close' : 'Open'} folder" aria-expanded="${open}">${open ? '▾' : '▸'}</button>` : '<span class="nt-caret nt-caret-page"></span>'}
-                ${editing ? `<input type="text" class="nt-input" maxlength="80" value="${escapeHtml(n.name || '')}" placeholder="${isFolder ? (depth > 1 ? 'Subfolder name' : 'Folder name') : isSet ? 'Problem set name' : 'Page name'}" aria-label="Name">`
+                ${editing ? `<input type="text" class="nt-input" maxlength="80" value="${escapeHtml(n.name || '')}" placeholder="${isFolder ? (notesIsSub(n) ? 'Subfolder name' : 'Folder name') : isSet ? 'Problem set name' : 'Page name'}" aria-label="Name">`
                     : `<button type="button" class="nt-name ${isFolder ? 'nt-folder' : ''}" data-act="${isFolder ? 'toggle' : 'open'}">${label}</button>`}
-                ${editing ? '' : `${isFolder ? `<button type="button" class="nt-copy" data-act="copy" title="Copy this ${depth > 0 ? 'subfolder' : 'folder'} and the pages in it" aria-label="Copy ${label} and the pages in it">⧉</button>` : ''}${addKind ? `<button type="button" class="nt-add" data-act="add" title="${addKind === 'folder' ? 'Add a subfolder' : addKind === 'pset' ? 'Add a problem set' : 'Add a page'}" aria-label="${addKind === 'folder' ? 'Add a subfolder to' : addKind === 'pset' ? 'Add a problem set to' : 'Add a page to'} ${label}">+</button>` : ''}<button type="button" class="nt-more" data-act="more" aria-label="Rename or delete ${label}" aria-expanded="${notesMenuId === n.id}">⋯</button>`}
+                ${editing ? '' : `${isFolder ? `<button type="button" class="nt-copy" data-act="copy" title="Copy this ${notesIsSub(n) ? 'subfolder' : 'folder'} and the pages in it" aria-label="Copy ${label} and the pages in it">⧉</button>` : ''}${addKind ? `<button type="button" class="nt-add" data-act="add" title="${addKind === 'folder' ? 'Add a subfolder' : addKind === 'pset' ? 'Add a problem set' : 'Add a page'}" aria-label="${addKind === 'folder' ? 'Add a subfolder to' : addKind === 'pset' ? 'Add a problem set to' : 'Add a page to'} ${label}">+</button>` : ''}<button type="button" class="nt-more" data-act="more" aria-label="Rename or delete ${label}" aria-expanded="${notesMenuId === n.id}">⋯</button>`}
             </div>`);
             if (notesMenuId === n.id && !editing) rows.push(`<div class="nt-actions" data-for="${escapeHtml(n.id)}" style="padding-left:${pad}px">
                 ${notesConfirmId === n.id
@@ -22047,7 +22088,10 @@ SQIDAQAB
     // type: 'folder', 'page', or 'pset' (a problem set: a page that is filled in from files and pasted text). space: which section a top-level one is in.
     function notesStartNew(parentId, type, space) {
         const isSet = type === 'pset';
+        const isSub = type === 'subfolder';
+        if (isSub) type = 'folder';
         const n = { id: notesNewId(), type: isSet ? 'page' : type, parentId: parentId || null, name: '' };
+        if (isSub || (type === 'folder' && parentId)) n.level = 'sub';
         if (isSet) n.kind = 'problemset';
         if (!parentId && (space === 'sets' || isSet)) n.space = 'sets';
         if (!parentId) { notes.sectionOpen = notes.sectionOpen || {}; notes.sectionOpen[notesSpaceOf(n)] = true; }
@@ -22109,16 +22153,39 @@ SQIDAQAB
             else if (act === 'delete-yes') notesDelete(id);
         });
         document.getElementById('notesNewNotesFolderBtn').addEventListener('click', () => notesStartNew(null, 'folder', 'notes'));
+        {
+            const btn = document.getElementById('notesMoreBtn'), menu = document.getElementById('notesMoreMenu');
+            const show = (v) => { menu.hidden = !v; btn.setAttribute('aria-expanded', String(v)); };
+            btn.addEventListener('click', () => show(menu.hidden));
+            menu.addEventListener('click', async (e) => { const b = e.target.closest('[data-add]'); if (!b) return; show(false); await notesEnsureLoaded(); notesStartNew(null, b.dataset.add, 'notes'); });
+            document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.notes-more-wrap')) show(false); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { show(false); btn.focus(); } });
+        }
         { const bb = document.getElementById('notesBackupBtn'), rb = document.getElementById('notesRestoreBtn'), rf = document.getElementById('notesRestoreFile'); if (bb) bb.addEventListener('click', notesBackupDownload); if (rb && rf) { rb.addEventListener('click', () => rf.click()); rf.addEventListener('change', () => { if (rf.files && rf.files[0]) notesRestoreFrom(rf.files[0]); rf.value = ''; }); } }
-        // Drag and drop: folders among folders, subfolders among the subfolders of the same folder, pages among the pages of the same folder.
+        // Drag and drop. Dropping on the middle of a folder puts the item inside it; dropping on a row's edge puts it beside that row (moving it
+        // into that row's folder if need be); dropping on "Your notes" or the space below the list takes it to the top level.
         const tree = document.getElementById('notesTreeItems');
         let dragId = null;
-        const clearMarks = () => tree.querySelectorAll('.nt-drop-before, .nt-drop-after, .nt-dragging').forEach((e) => e.classList.remove('nt-drop-before', 'nt-drop-after', 'nt-dragging'));
+        const clearMarks = () => tree.querySelectorAll('.nt-drop-before, .nt-drop-after, .nt-drop-into, .nt-dragging').forEach((e) => e.classList.remove('nt-drop-before', 'nt-drop-after', 'nt-drop-into', 'nt-dragging'));
         const rowOf = (t) => t.closest && t.closest('.nt-row[data-id]');
-        const canDrop = (row) => {
-            if (!row || !dragId || row.dataset.id === dragId) return false;
-            const a = notesNode(dragId), b = notesNode(row.dataset.id);
-            return !!(a && b && notesSiblings(a).indexOf(b) >= 0);
+        // what dropping here would do, or null if nothing
+        const dropPlan = (e) => {
+            const item = dragId && notesNode(dragId); if (!item) return null;
+            const row = rowOf(e.target);
+            if (!row) {
+                const header = e.target.closest && e.target.closest('.nt-section');
+                return item.parentId && notesCanHold(null, item) ? { kind: 'move', parentId: null, row: header || null, mark: 'nt-drop-into' } : null;
+            }
+            const t = notesNode(row.dataset.id); if (!t || t === item) return null;
+            const r = row.getBoundingClientRect(), frac = (e.clientY - r.top) / (r.height || 1), after = frac > 0.5;
+            const sibling = notesSiblings(item).indexOf(t) >= 0;
+            const inside = t.type === 'folder' && item.parentId !== t.id && notesCanHold(t, item);
+            if (inside && (!sibling || (frac > 0.25 && frac < 0.75))) return { kind: 'move', parentId: t.id, row, mark: 'nt-drop-into' };
+            const mark = after ? 'nt-drop-after' : 'nt-drop-before';
+            if (sibling) return { kind: 'reorder', targetId: t.id, after, row, mark };
+            const parent = t.parentId ? notesNode(t.parentId) : null;
+            if ((item.parentId || null) !== (t.parentId || null) && notesCanHold(parent, item)) return { kind: 'move', parentId: t.parentId || null, targetId: t.id, after, row, mark };
+            return null;
         };
         tree.addEventListener('dragstart', (e) => {
             const row = rowOf(e.target);
@@ -22128,21 +22195,20 @@ SQIDAQAB
             if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch (_) { /* older browser */ } }
         });
         tree.addEventListener('dragover', (e) => {
-            const row = rowOf(e.target);
-            tree.querySelectorAll('.nt-drop-before, .nt-drop-after').forEach((x) => x.classList.remove('nt-drop-before', 'nt-drop-after'));
-            if (!canDrop(row)) return;
+            const plan = dropPlan(e);
+            tree.querySelectorAll('.nt-drop-before, .nt-drop-after, .nt-drop-into').forEach((x) => x.classList.remove('nt-drop-before', 'nt-drop-after', 'nt-drop-into'));
+            if (!plan) return;
             e.preventDefault();
             if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-            const r = row.getBoundingClientRect();
-            row.classList.add(e.clientY > r.top + r.height / 2 ? 'nt-drop-after' : 'nt-drop-before');
+            if (plan.row) plan.row.classList.add(plan.mark);
         });
+        tree.addEventListener('dragleave', (e) => { if (!tree.contains(e.relatedTarget)) tree.querySelectorAll('.nt-drop-before, .nt-drop-after, .nt-drop-into').forEach((x) => x.classList.remove('nt-drop-before', 'nt-drop-after', 'nt-drop-into')); });
         tree.addEventListener('drop', (e) => {
-            const row = rowOf(e.target);
-            if (!canDrop(row)) { clearMarks(); dragId = null; return; }
-            e.preventDefault();
-            const r = row.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2, id = dragId;
+            const plan = dropPlan(e), id = dragId;
             clearMarks(); dragId = null;
-            notesReorder(id, row.dataset.id, after);
+            if (!plan) return;
+            e.preventDefault();
+            if (plan.kind === 'reorder') notesReorder(id, plan.targetId, plan.after); else notesMove(id, plan.parentId, plan.targetId, plan.after);
         });
         tree.addEventListener('dragend', () => { clearMarks(); dragId = null; });
     }
