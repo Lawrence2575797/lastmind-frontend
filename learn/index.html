@@ -5313,17 +5313,34 @@
     /* The library: subjects, then games, as picture cards */
     .lib-view { width: 100%; max-width: 1100px; margin: 0 auto; padding: 4vh 16px 40px; color: var(--ink); }
     .lib-greeting { margin: 0 0 4vh; text-align: center; font: italic 700 clamp(1.5rem, 3.4vw, 2.1rem)/1.25 'Lora', Georgia, serif; opacity: 0.9; min-height: 1.25em; }
-    .lib-head { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 28px; text-align: center; }
+    .lib-subject { padding-top: 0; }
+    .lib-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .lib-head .lib-title { grid-column: 2; text-align: center; }
+    .lib-head .create-back { grid-column: 3; justify-self: end; white-space: nowrap; }
+    @media (max-width: 600px) { .lib-head { grid-template-columns: 1fr; } .lib-head .lib-title, .lib-head .create-back { grid-column: 1; } .lib-head .create-back { grid-row: 1; } }
     .lib-title { margin: 0; font: 700 clamp(1.6rem, 3.6vw, 2.2rem)/1.2 'Lora', Georgia, serif; }
     .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); justify-content: center; gap: 20px; }
-    .lib-head + .lib-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 340px)); }   /* a subject page: its games sit in the middle */
+    .lib-head + .lib-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 460px)); }   /* a subject page: its games sit in the middle */
+    .lib-game { display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: var(--tab); color: #f4edda; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 24px rgba(26,26,28,0.18); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .lib-game:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(26,26,28,0.22); }
+    .lib-open { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+    .lib-open:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+    .lib-open img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    .lib-foot { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 12px 14px 14px; }
+    .lib-foot h3 { flex: 1 1 150px; margin: 0; font: 700 1.05rem/1.3 'Lora', Georgia, serif; }
+    .lib-switch { flex: none; display: flex; border: 1px solid rgba(244,237,218,0.45); border-radius: 999px; overflow: hidden; cursor: default; }
+    .lib-switch button { padding: 5px 11px; border: 0; background: transparent; color: inherit; font: 700 0.72rem/1.4 Arial, Helvetica, sans-serif; cursor: pointer; }
+    .lib-switch button + button { border-left: 1px solid rgba(244,237,218,0.45); }
+    .lib-switch button[aria-pressed="true"] { background: var(--accent-tab); color: #fff; }
+    .lib-switch button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+    .lib-notes { max-width: 820px; min-height: 55vh; margin: 0 auto; padding: 28px 30px; border-radius: 14px; background: var(--panel); color: var(--text); border: 1px solid rgba(255,255,255,0.08); font: 1rem/1.75 'Lora', Georgia, serif; }
     .lib-empty { grid-column: 1 / -1; margin: 4vh 0 0; text-align: center; font: italic 1.05rem/1.6 'Lora', Georgia, serif; opacity: 0.75; }
     .lib-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 14px; background: var(--tab, var(--panel)); color: #f4edda; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 24px rgba(26,26,28,0.18); cursor: pointer; text-align: left; transition: transform 0.15s ease, box-shadow 0.15s ease; }
     .lib-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(26,26,28,0.22); }
     .lib-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
     .lib-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: rgba(128,128,128,0.08); }
     .lib-card span { padding: 14px 16px 16px; font: 700 1.15rem/1.3 'Lora', Georgia, serif; }
-    @media (prefers-reduced-motion: reduce) { .lib-card { transition: none; } .lib-card:hover { transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .lib-card, .lib-game { transition: none; } .lib-card:hover, .lib-game:hover { transform: none; } }
 
     /* Saved projects on the Create page */
     .create-projects-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
@@ -10824,28 +10841,28 @@ SQIDAQAB
 
     // ─── The library: every game, filed by subject. The home page is the greeting and one card per subject; a subject's page is its games. ───
     const LIBRARY = [
-        { key: 'maths', title: 'Maths', image: '/assets/create/subject-maths.jpg', colour: '#2b3d57', games: [
+        { key: 'maths', title: 'Maths', image: '/assets/create/subject-maths.jpg', accent: '#b23f38', colour: '#2b3d57', games: [
             { title: 'Eight Rings: Circle Theorems', image: '/assets/create/eight-rings.jpg', alt: 'A glowing yellow shape flying towards a ring in a dark room', href: '/create/eight-rings/' },
             { title: 'Hypotenuse Grand Prix', image: '/assets/create/grand-prix.jpg', alt: 'A blue and a red racing car side by side on a sunny circuit', href: '/create/grand-prix/' },
         ] },
-        { key: 'biology', title: 'Biology', image: '/assets/create/subject-biology.jpg', colour: '#2c4636', games: [
+        { key: 'biology', title: 'Biology', image: '/assets/create/subject-biology.jpg', accent: '#b9772a', colour: '#2c4636', games: [
             { title: 'Reactor 3: Enzymes', image: '/assets/create/enzyme-lab.jpg?v=2', alt: 'A reactor screen with three enzymes and floating food molecules', href: '/create/enzyme-lab/' },
         ] },
-        { key: 'chemistry', title: 'Chemistry', image: '/assets/create/subject-chemistry.jpg', colour: '#1f4650', games: [] },
-        { key: 'physics', title: 'Physics', image: '/assets/create/subject-physics.jpg', colour: '#2f2f5c', games: [] },
-        { key: 'computer-science', title: 'Computer Science', image: '/assets/create/subject-computer-science.jpg', colour: '#33424a', games: [] },
-        { key: 'economics', title: 'Economics', image: '/assets/create/subject-economics.jpg', colour: '#4d4126', games: [] },
-        { key: 'psychology', title: 'Psychology', image: '/assets/create/subject-psychology.jpg', colour: '#4a3550', games: [] },
-        { key: 'english', title: 'English', image: '/assets/create/subject-english.jpg', colour: '#4d3b2c', games: [] },
-        { key: 'history', title: 'History', image: '/assets/create/subject-history.jpg', colour: '#4f382a', games: [] },
-        { key: 'geography', title: 'Geography', image: '/assets/create/subject-geography.jpg', colour: '#33452f', games: [] },
-        { key: 'spanish', title: 'Spanish', image: '/assets/create/subject-spanish.jpg', colour: '#553326', games: [] },
-        { key: 'italian', title: 'Italian', image: '/assets/create/subject-italian.jpg', colour: '#25463d', games: [] },
+        { key: 'chemistry', title: 'Chemistry', image: '/assets/create/subject-chemistry.jpg', accent: '#bd5a34', colour: '#1f4650', games: [] },
+        { key: 'physics', title: 'Physics', image: '/assets/create/subject-physics.jpg', accent: '#b8434f', colour: '#2f2f5c', games: [] },
+        { key: 'computer-science', title: 'Computer Science', image: '/assets/create/subject-computer-science.jpg', accent: '#2f8577', colour: '#33424a', games: [] },
+        { key: 'economics', title: 'Economics', image: '/assets/create/subject-economics.jpg', accent: '#3f6fa8', colour: '#4d4126', games: [] },
+        { key: 'psychology', title: 'Psychology', image: '/assets/create/subject-psychology.jpg', accent: '#b06a2f', colour: '#4a3550', games: [] },
+        { key: 'english', title: 'English', image: '/assets/create/subject-english.jpg', accent: '#3f7f6a', colour: '#4d3b2c', games: [] },
+        { key: 'history', title: 'History', image: '/assets/create/subject-history.jpg', accent: '#3d6f8f', colour: '#4f382a', games: [] },
+        { key: 'geography', title: 'Geography', image: '/assets/create/subject-geography.jpg', accent: '#a56a2e', colour: '#33452f', games: [] },
+        { key: 'spanish', title: 'Spanish', image: '/assets/create/subject-spanish.jpg', accent: '#2f7a86', colour: '#553326', games: [] },
+        { key: 'italian', title: 'Italian', image: '/assets/create/subject-italian.jpg', accent: '#a8453a', colour: '#25463d', games: [] },
         // private: shown only when the server says this account owns them
-        { key: 'law', title: 'Law', image: '/assets/create/subject-law.jpg', colour: '#4b3033', project: 'law', games: [
+        { key: 'law', title: 'Law', image: '/assets/create/subject-law.jpg', accent: '#a8862c', colour: '#4b3033', project: 'law', games: [
             { title: 'Criminal Lawyer Career', image: '/assets/create/criminal-lawyer-career.jpg', alt: 'A barrister walking down a wood-panelled courthouse corridor', view: 'criminal-lawyer-career' },
         ] },
-        { key: 'football', title: 'Football', image: '/assets/create/subject-football.jpg', colour: '#45365a', project: 'football', games: [
+        { key: 'football', title: 'Football', image: '/assets/create/subject-football.jpg', accent: '#3d8a57', colour: '#45365a', project: 'football', games: [
             { title: 'Be the manager', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/' },
             { title: 'Lastmind football demo', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/?demo=1' },
         ] },
@@ -10890,23 +10907,55 @@ SQIDAQAB
         LIBRARY.filter((x) => x.project).forEach((x) => libraryOwns(x.project).then((yes) => { if (yes) { shown.add(x.key); paint(); } }));
         sfGetStudentName().then((name) => { const el = document.getElementById('simGreeting'); if (el) el.textContent = name ? `${sfTimeOfDayGreeting()}, ${name}.` : `${sfTimeOfDayGreeting()}.`; }).catch(() => {});
     }
+    // Which side of each game card's switch is chosen ('sim' or 'notes'), kept while the page is open.
+    const libraryMode = {};
     async function renderLibrarySubject(contentInner, key) {
         const subject = LIBRARY.find((x) => x.key === key);
         if (!subject || (subject.project && !(await libraryOwns(subject.project)))) { renderLibraryHome(contentInner); return; }
+        const card = (g, i) => {
+            const mode = libraryMode[key + ':' + i] || 'sim';
+            const side = (value, label) => `<button type="button" data-mode="${value}" aria-pressed="${mode === value}">${label}</button>`;
+            return `
+                <article class="lib-game" style="--tab:${subject.colour};--accent-tab:${subject.accent}" data-game="${i}">
+                    <button type="button" class="lib-open" aria-label="Open ${escapeHtml(g.title)}"><img src="${g.image}" alt="${escapeHtml(g.alt || '')}" draggable="false"></button>
+                    <div class="lib-foot">
+                        <h3>${escapeHtml(g.title)}</h3>
+                        <div class="lib-switch" role="group" aria-label="What opens when you click ${escapeHtml(g.title)}">${side('sim', 'Simulations')}${side('notes', 'Notes')}</div>
+                    </div>
+                </article>`;
+        };
         contentInner.innerHTML = `
-            <section class="lib-view" aria-labelledby="libTitle">
+            <section class="lib-view lib-subject" aria-labelledby="libTitle">
                 <div class="lib-head">
-                    <button type="button" class="create-back" id="createBackBtn">← All subjects</button>
                     <h1 class="lib-title" id="libTitle">${escapeHtml(subject.title)}</h1>
+                    <button type="button" class="create-back" id="createBackBtn">← All subjects</button>
                 </div>
-                <div class="lib-grid" id="libGrid">${subject.games.length ? subject.games.map((g, i) => libraryCard(g, `data-game="${i}"`, subject.colour)).join('') : '<p class="lib-empty">No games here yet.</p>'}</div>
+                <div class="lib-grid" id="libGrid">${subject.games.length ? subject.games.map(card).join('') : '<p class="lib-empty">No games here yet.</p>'}</div>
             </section>`;
         contentInner.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('projects'));
         contentInner.querySelector('#libGrid').addEventListener('click', (e) => {
             const c = e.target.closest('[data-game]'); if (!c) return;
-            const game = subject.games[Number(c.dataset.game)];
+            const i = Number(c.dataset.game), game = subject.games[i], side = e.target.closest('[data-mode]');
+            if (side) {   // flipping the switch opens nothing
+                libraryMode[key + ':' + i] = side.dataset.mode;
+                c.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === side)));
+                return;
+            }
+            if (libraryMode[key + ':' + i] === 'notes') { renderLibraryNotes(contentInner, subject, game); return; }
             if (game.href) window.location.href = game.href; else renderCreatePage(game.view);
         });
+    }
+    // A game's notes page. It stays blank until the game is given `notes` (HTML written by LastMind) in LIBRARY.
+    function renderLibraryNotes(contentInner, subject, game) {
+        contentInner.innerHTML = `
+            <section class="lib-view lib-subject" aria-labelledby="libTitle">
+                <div class="lib-head">
+                    <h1 class="lib-title" id="libTitle">${escapeHtml(game.title)}</h1>
+                    <button type="button" class="create-back" id="createBackBtn">← ${escapeHtml(subject.title)}</button>
+                </div>
+                <div class="lib-notes">${game.notes || ''}</div>
+            </section>`;
+        contentInner.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage(subject.key));
     }
 
     // ─── Private projects ───
@@ -21963,7 +22012,7 @@ SQIDAQAB
         });
         // the notes section
         const sec = notes.sectionOpen = notes.sectionOpen || {};
-        [['notes', 'Notes', 'Add a folder for notes', 'No notes yet. Press + to add a folder.']].forEach(([sp, title, addTitle, emptyText]) => {
+        [['notes', 'Your notes', 'Add a folder for notes', 'No notes yet. Press + to add a folder.']].forEach(([sp, title, addTitle, emptyText]) => {
             const secOpen = sec[sp] !== false;
             rows.push(`<div class="nt-row nt-section" data-sec="${sp}"><button type="button" class="nt-caret" data-act="sec" aria-expanded="${secOpen}" aria-label="${secOpen ? 'Close' : 'Open'} ${title}">${secOpen ? '▾' : '▸'}</button><button type="button" class="nt-name nt-folder nt-section-name" data-act="sec">${title}</button><button type="button" class="nt-add" data-act="sec-add" title="${addTitle}" aria-label="${addTitle}">+</button></div>`);
             if (secOpen) {
@@ -22107,7 +22156,7 @@ SQIDAQAB
     }
     function notesRenderLanding() {
         const contentInner = notesPrepareMain('Notes');
-        contentInner.innerHTML = '<div class="nb-landing"><h2>Notes</h2><p>Choose a page in the sidebar to open it, or use the + beside Notes to add a folder.</p></div>';
+        contentInner.innerHTML = '<div class="nb-landing"><h2>Notes</h2><p>Choose a page in the sidebar to open it, or use the + beside Your notes to add a folder.</p></div>';
     }
 
     const NB_FORMATS = { h1: ['formatBlock', 'h1'], h2: ['formatBlock', 'h2'], p: ['formatBlock', 'div'], ul: ['insertUnorderedList'], ol: ['insertOrderedList'] };
