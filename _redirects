@@ -1,3 +1,5 @@
 /subscribe /  301
 /subscribe/ /  301
 / /learn/ 301
+/create/dry-gulch/* /learn/ 302
+/create/dry-gulch /learn/ 302

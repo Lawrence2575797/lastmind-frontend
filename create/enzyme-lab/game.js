@@ -1,8 +1,8 @@
 /* Reactor 3: a GCSE enzymes game. */
 (function () {
 'use strict';
-const LINES = {"g-win": "Yes! All four tests came out right! You matched each substrate to its own active site, and you kept the temperature and pH right. Brilliant work!", "g-cold": "Not good enough! It was too cold. Cold molecules have less kinetic energy, so they move slowly and collide less often. Warm it up and go again!", "g-hot": "Not good enough! You overheated it and the enzymes denatured. Their active sites changed shape, so the substrates no longer fit, and cooling won't fix that. Go again, a bit cooler!", "g-ph": "Not good enough! The pH drifted too far. Away from the best pH, the active site changes shape and the substrate can't fit. Correct it faster next time!", "g-close": "So close! Your tests show not enough was broken down. Remember, every active site is a different shape, so each enzyme only works on its own substrate. Keep your enzymes busy and go again, a bit quicker!"};
-const CLIPS = {"g-win": "/create/enzyme-lab/voice/g-win.mp3?v=6", "g-cold": "/create/enzyme-lab/voice/g-cold.mp3?v=6", "g-hot": "/create/enzyme-lab/voice/g-hot.mp3?v=6", "g-ph": "/create/enzyme-lab/voice/g-ph.mp3?v=6", "g-close": "/create/enzyme-lab/voice/g-close.mp3?v=6"};
+const LINES = {"g-win": "All four tests came out right. You matched each substrate to its own active site, kept the temperature near 37 °C and kept each chamber at its best pH.", "g-cold": "It was too cold. Cold molecules have less kinetic energy, so they move slowly and collide less often. Human enzymes work best at about 37 °C.", "g-hot": "It got too hot and the enzymes denatured. Human enzymes work best at about 37 °C. Well above that, the active site changes shape, and cooling will not repair it.", "g-ph": "The pH drifted too far. Each enzyme has its own best pH: protease (pepsin) 2, amylase 7 and lipase 8. Away from it, the active site changes shape.", "g-close": "Not quite enough was broken down. Keep the temperature at 37 °C, keep each chamber at its best pH and match more substrates to their active sites."};
+
 /* ============================================================
    CORE: helpers, the process model, the manager's voice, sound
    ============================================================ */
@@ -34,7 +34,7 @@ const P = {
 const kd = (T) => 0.0016 * Math.exp((T - 50) / 2);       // fraction of working enzyme lost per minute
 const kT = (T) => Math.pow(2, (T - 20) / 10);            // collision / energy factor relative to 20 °C
 const SPEEDS = { 0: 0, 3: 12 };             // simulated minutes per real second
-const TARGET_CPK = 1.30;                                  // Hollis's limit: pounds per kilo of syrup
+const TARGET_CPK = 1.30;                                  // pounds per kilo of syrup
 
 let Tset = 25;
 const B = {};
@@ -136,82 +136,6 @@ const Snd = {
   }
 };
 
-/* ---------- Hollis: a voice in the room. Every line is chosen by the code from what is happening. ---------- */
-const Voice = {
-  // Only the recordings are ever played, exactly as recorded. There is no browser text-to-speech fallback, so he can never sound robotic:
-  // if a recording cannot be played, the words are simply shown on screen.
-  on: true, ok: false, buffers: {}, loading: {}, src: null,
-  init() { },
-  has(key) { return typeof CLIPS !== 'undefined' && !!CLIPS[key]; },
-  wants(key) { return this.on && !!Snd.ctx && this.has(key); },
-  load(key) {
-    if (this.buffers[key]) return Promise.resolve(this.buffers[key]);
-    if (this.loading[key]) return this.loading[key];
-    const src = CLIPS[key]; if (!src || !Snd.ctx) return Promise.resolve(null);
-    const p = (async () => {
-      try {
-        let ab;
-        if (src.startsWith('data:')) { const bin = atob(src.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); ab = u8.buffer; }
-        else { const r = await fetch(src); ab = await r.arrayBuffer(); }
-        const buf = await new Promise((res, rej) => Snd.ctx.decodeAudioData(ab, res, rej));
-        this.buffers[key] = buf; return buf;
-      } catch (e) { CLIPS[key] = null; return null; }
-    })();
-    this.loading[key] = p; return p;
-  },
-  preload() { (async () => { for (const k of Object.keys(CLIPS)) { await this.load(k); await new Promise((r) => setTimeout(r, 0)); } })(); },
-  speak(key, text, done) {
-    const buf = this.buffers[key];
-    if (!this.on || !buf || !Snd.ctx) { done && done(); return; }
-    this.stop();
-    if (Snd.ctx.state === 'suspended' && !Snd.gone) Snd.ctx.resume();
-    const s = Snd.ctx.createBufferSource(); s.buffer = buf; s.connect(Snd.master); s.onended = () => done && done(); s.start(); this.src = s;
-  },
-  stop() { try { if (this.src) this.src.stop(); } catch (e) { /* nothing playing */ } this.src = null; }
-};
-
-const Mgr = {
-  q: [], cur: null, till: 0, said: new Set(), lastText: '', speaking: false,
-  say(key, text, o) {
-    o = Object.assign({ pri: 1, once: true, delay: 0, gap: 1.6 }, o || {});
-    if (o.once && this.said.has(key)) return false;
-    if (this.q.some((x) => x.key === key) || (this.cur && this.cur.key === key)) return false;
-    if (o.once) this.said.add(key);
-    this.q.push({ key, text, pri: o.pri, at: now() + o.delay, born: now(), gap: o.gap });
-    return true;
-  },
-  clearLow(p) { this.q = this.q.filter((x) => x.pri >= p); },
-  stop() { this.q = []; this.cur = null; this.speaking = false; this.till = 0; Voice.stop(); $('#sub').classList.remove('on'); Lab.setIntercom(false); },
-  tick() {
-    const t = now(), sub = $('#sub');
-    if (this.cur) {
-      const c = this.cur;
-      if (t >= c.end && (c.voiceDone || t > c.end + 5)) {
-        this.cur = null; this.till = t + c.gap; sub.classList.remove('on'); this.speaking = false;
-        Lab.setIntercom(false);
-      }
-    }
-    if (!this.cur && t >= this.till) {
-      this.q = this.q.filter((x) => !(t - x.born > 14 && x.pri < 3) && !(t - x.born > 60 && x.pri < 5));
-      const ready = this.q.filter((x) => x.at <= t).sort((a, b) => b.pri - a.pri || a.born - b.born);
-      if (!ready.length) return;
-      const it = ready[0];
-      if (Voice.wants(it.key) && !Voice.buffers[it.key]) { Voice.load(it.key); return; }   // wait for the recording to be ready
-      this.q.splice(this.q.indexOf(it), 1);
-      const text = (typeof LINES !== 'undefined' && LINES[it.key]) || (typeof it.text === 'function' ? it.text() : it.text);
-      if (!text) return;
-      const clip = Voice.buffers[it.key], spoken = Voice.on && (clip || Voice.ok);
-      const dur = clip && Voice.on ? clip.duration + 0.7 : Math.max(2.6, text.length * 0.058 + 1.3);
-      this.cur = { key: it.key, end: t + dur, voiceDone: !spoken, gap: it.gap };
-      this.speaking = true; this.lastText = text;
-      $('#subTx').textContent = text; sub.classList.add('on');
-      Snd.chime(); Lab.setIntercom(true);
-      const c = this.cur;
-      setTimeout(() => { if (this.cur === c) Voice.speak(it.key, text, () => { c.voiceDone = true; }); }, 420);
-    }
-  }
-};
-const say = (k, t, o) => Mgr.say(k, t, o);
 
 /* ============================================================
    LAB: the 3D laboratory (Three.js r128)
@@ -859,44 +783,49 @@ const Nav = (function () {
    THE GAME: one batch, three enzymes. Each active site has its own shape, so each enzyme only works on
    its own substrate. Break down as much food as you can before time runs out, then food-test the batch.
    ============================================================ */
-const RULES = { time: 110, enough: 7, spares: 2, phOpt: 7 };
+const RULES = { time: 110, enough: 7, spares: 2, tOpt: 37 };
 
 /* ---------- the three substrate shapes. +y is the end that goes into the active site. ---------- */
 const arcPts = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
 const wavy = (hw, hh) => { const top = [], bot = []; for (let i = 0; i <= 26; i++) { const x = -hw + 2 * hw * i / 26, w = 6.5 * Math.sin(x * 0.27); top.push([x, -hh + w]); bot.push([x, hh + w]); } return top.concat(bot.reverse()); };
 const regular = (n, r, rot) => Array.from({ length: n }, (_, i) => { const a = rot + i * Math.PI * 2 / n; return [r * Math.cos(a), r * Math.sin(a)]; });
 const TYPES = [
-  { key: 'starch', enzyme: 'AMYLASE', kind: 'a carbohydrase', substrate: 'STARCH', product: 'SUGARS', col: ['#b4bcff', '#5560e8', '#272c92'], fill: ['#ffe29a', '#f2ad2e', '#a96a0c'], poly: wavy(36, 14) },
-  { key: 'protein', enzyme: 'PROTEASE', kind: 'breaks down protein', substrate: 'PROTEIN', product: 'AMINO ACIDS', col: ['#f6bfde', '#c0569a', '#68224f'], fill: ['#f29a7c', '#c14c33', '#742414'], poly: [[-5, -14], [-4, -24], [-11, -30], [-12, -37], [-6, -40], [0, -36], [6, -40], [12, -37], [11, -30], [4, -24], [5, -14]].concat(arcPts(0, 8, 25, -68, 248, 26)) },
-  { key: 'fat', enzyme: 'LIPASE', kind: 'breaks down fat', substrate: 'FAT', product: 'FATTY ACIDS + GLYCEROL', col: ['#b2f3da', '#2fae86', '#11604a'], fill: ['#fffcd0', '#e7dc5a', '#9a8f14'], poly: arcPts(0, -9, 23, 150, 390, 22).concat([[0, 36]]) }
+  { key: 'starch', enzyme: 'AMYLASE', kind: 'a carbohydrase', place: 'MOUTH', opt: 7, substrate: 'STARCH', product: 'SUGARS', col: ['#b4bcff', '#5560e8', '#272c92'], fill: ['#ffe29a', '#f2ad2e', '#a96a0c'], poly: wavy(36, 14) },
+  { key: 'protein', enzyme: 'PROTEASE', kind: 'pepsin', place: 'STOMACH', opt: 2, substrate: 'PROTEIN', product: 'AMINO ACIDS', col: ['#f6bfde', '#c0569a', '#68224f'], fill: ['#f29a7c', '#c14c33', '#742414'], poly: [[-5, -14], [-4, -24], [-11, -30], [-12, -37], [-6, -40], [0, -36], [6, -40], [12, -37], [11, -30], [4, -24], [5, -14]].concat(arcPts(0, 8, 25, -68, 248, 26)) },
+  { key: 'fat', enzyme: 'LIPASE', kind: 'breaks down fat', place: 'SMALL INTESTINE', opt: 8, substrate: 'FAT', product: 'FATTY ACIDS + GLYCEROL', col: ['#b2f3da', '#2fae86', '#11604a'], fill: ['#fffcd0', '#e7dc5a', '#9a8f14'], poly: arcPts(0, -9, 23, 150, 390, 22).concat([[0, 36]]) }
 ];
 
 /* ---------- the food tests run on the finished batch. Enough broken down means: no starch, protein or fat left to detect, and plenty of sugar. ---------- */
 const CLEAR = [214, 232, 230, 0.4], BLUE = [66, 160, 232, 0.92];
 const TESTS = [
   { of: 0, name: 'IODINE TEST', looks: 'looks for starch', add: 'ADD IODINE', reagent: [181, 101, 29, 1], dur: 2.2,
-    result: (n, ok) => ok ? { col: [186, 108, 30, 0.95], seen: 'Stays orange-brown', means: 'no starch left. The amylase broke it down.' } : { col: [16, 14, 52, 1], seen: 'Turns blue-black', means: 'starch is still there. Not enough was broken down.' } },
+    result: (n, ok) => ok ? { col: [186, 108, 30, 0.95], seen: 'Stays orange-brown', means: 'no starch left. The amylase broke it down.' } : { col: [16, 14, 52, 1], seen: 'Turns blue-black', means: 'starch is still there. Not enough was broken down. It should stay orange-brown.' } },
   { of: 0, name: "BENEDICT'S TEST", looks: 'looks for sugar', add: "ADD BENEDICT'S", reagent: BLUE, dur: 4.2, heat: true,
-    result: (n, ok) => ok ? { col: [178, 58, 30, 1], seen: 'Turns brick-red', means: 'lots of sugar. Your amylase made plenty.' } : !n ? { col: BLUE, seen: 'Stays blue', means: 'no sugar was made.' } : n < RULES.enough * 0.4 ? { col: [74, 168, 90, 0.95], seen: 'Turns green', means: 'only a trace of sugar. Not enough.' } : n < RULES.enough * 0.7 ? { col: [226, 200, 48, 0.95], seen: 'Turns yellow', means: 'a little sugar. Not enough.' } : { col: [232, 134, 32, 0.97], seen: 'Turns orange', means: 'some sugar, but not quite enough.' } },
+    result: (n, ok) => ok ? { col: [178, 58, 30, 1], seen: 'Turns brick-red', means: 'lots of sugar. Your amylase made plenty.' } : !n ? { col: BLUE, seen: 'Stays blue', means: 'no sugar was made. It should turn brick-red.' } : n < RULES.enough * 0.4 ? { col: [74, 168, 90, 0.95], seen: 'Turns green', means: 'only a trace of sugar. Not enough. It should turn brick-red.' } : n < RULES.enough * 0.7 ? { col: [226, 200, 48, 0.95], seen: 'Turns yellow', means: 'a little sugar. Not enough. It should turn brick-red.' } : { col: [232, 134, 32, 0.97], seen: 'Turns orange', means: 'some sugar, but not quite enough. It should turn brick-red.' } },
   { of: 1, name: 'BIURET TEST', looks: 'looks for protein', add: 'ADD BIURET', reagent: BLUE, dur: 2.4,
-    result: (n, ok) => ok ? { col: BLUE, seen: 'Stays blue', means: 'no protein left. The protease broke it down.' } : { col: [150, 84, 196, 0.97], seen: 'Turns lilac-purple', means: 'protein is still there. Not enough was broken down.' } },
+    result: (n, ok) => ok ? { col: BLUE, seen: 'Stays blue', means: 'no protein left. The protease broke it down.' } : { col: [150, 84, 196, 0.97], seen: 'Turns lilac-purple', means: 'protein is still there. Not enough was broken down. It should stay blue.' } },
   { of: 2, name: 'EMULSION TEST', looks: 'looks for fat (lipid)', add: 'ADD ETHANOL', reagent: [225, 240, 245, 0.45], dur: 3, shake: true, note: 'then water, and shake',
-    result: (n, ok) => ok ? { col: CLEAR, seen: 'Stays clear', means: 'no fat left. The lipase broke it down.' } : { col: [244, 244, 236, 0.97], seen: 'Turns cloudy white', means: 'fat is still there. Not enough was broken down.', cloudy: true } }
+    result: (n, ok) => ok ? { col: CLEAR, seen: 'Stays clear', means: 'no fat left. The lipase broke it down.' } : { col: [244, 244, 236, 0.97], seen: 'Turns cloudy white', means: 'fat is still there. Not enough was broken down. It should stay clear.', cloudy: true } }
 ];
 
 const Game = (function () {
   const SK = 1.38, ER = 96, VM = 1.09, PER = 5;
   let PW = 1170, PH = 740, tall = false, S = null;
-  // where each enzyme sits and which way its active site faces
-  const slots = () => tall ? [[210, PH * 0.2, 0.45], [PW - 215, PH * 0.5, 2.9], [225, PH * 0.8, -0.55]] : [[290, 225, 0.45], [880, 225, 2.69], [585, 540, -1.5708]];
+  // three separate chambers, side by side (stacked on a phone), each with one enzyme, its own pH and its own acid and alkali
+  const cell = (i) => tall ? { x: 0, y: i * PH / 3, w: PW, h: PH / 3 } : { x: i * PW / 3, y: 0, w: PW / 3, h: PH };
+  const swim = (i) => { const r = cell(i); return tall ? { x0: r.x + 42, x1: r.x + r.w - 262, y0: r.y + 42, y1: r.y + r.h - 42 } : { x0: r.x + 42, x1: r.x + r.w - 42, y0: r.y + 168, y1: r.y + r.h - 156 }; };
+  const cellAt = (x, y) => clamp(Math.floor((tall ? y / PH : x / PW) * 3), 0, 2);
+  const dosers = (i) => { const r = cell(i); if (tall) { const x = r.x + r.w - 220, h = Math.min(78, (r.h - 104) / 2); return [{ dir: -1, x, y: r.y + 92, w: 206, h }, { dir: 1, x, y: r.y + 100 + h, w: 206, h }]; } const w = (r.w - 42) / 2, y = r.y + r.h - 96; return [{ dir: -1, x: r.x + 14, y, w, h: 80 }, { dir: 1, x: r.x + 28 + w, y, w, h: 80 }]; };
+  const slots = () => [0, 1, 2].map((i) => { const r = cell(i); return tall ? [r.x + 165, r.y + r.h / 2, [-0.3, 0.25, -0.15][i]] : [r.x + r.w / 2, r.y + r.h * 0.53, [-1.25, -1.75, -1.5708][i]]; });
   function setField(w, h, isTall) {
     if (w === PW && h === PH && isTall === tall) return;
-    const kx = w / PW, ky = h / PH; PW = w; PH = h; tall = isTall; if (!S) return;
+    const old = S ? [0, 1, 2].map(swim) : null; PW = w; PH = h; tall = isTall; if (!S) return;
     S.enz.forEach((e) => { const s = slots()[e.slot]; e.x = e.hx = s[0]; e.y = e.hy = s[1]; e.base = e.ang = s[2]; });
-    S.subs.forEach((s) => { s.x *= kx; s.y *= ky; }); S.prods.forEach((p) => { p.x *= kx; p.y *= ky; }); S.pops.forEach((p) => { p.x *= kx; p.y *= ky; });
+    S.subs.forEach((s) => { const a = old[s.cell], b = swim(s.cell); s.x = lerp(b.x0, b.x1, clamp((s.x - a.x0) / (a.x1 - a.x0 || 1), 0, 1)); s.y = lerp(b.y0, b.y1, clamp((s.y - a.y0) / (a.y1 - a.y0 || 1), 0, 1)); });
+    S.prods = []; S.pops = [];
   }
-  const reactTime = (T, u) => clamp(26 * Math.pow(0.42, (T - 25) / 10), 2, 45) * (1 + u * 1.5);   // about 26 s at 25 °C, 11 s at 35 °C, 4.6 s at 45 °C
-  const autoWait = (T) => clamp(70 * Math.pow(2, -(T - 25) / 20), 22, 120);
+  const reactTime = (T, u) => clamp(T <= 37 ? 5.5 * Math.pow(3.6, (37 - T) / 10) : 5.5 * (1 + (T - 37) * 0.25), 2, 45) * (1 + u * 1.5);   // about 26 s at 25 °C and 5.5 s at 37 °C, slower again above that
+  const autoWait = (T) => { const k = T <= 37 ? 25 + (T - 25) * 20 / 12 : Math.max(25, 45 - (T - 37) * 3); return clamp(70 * Math.pow(2, -(k - 25) / 20), 22, 120); };
   const speedOf = (T) => 36 + Math.max(0, T - 15) * 4;
   const wrapPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   function inPoly(poly, x, y) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
@@ -922,38 +851,40 @@ const Game = (function () {
 
   function enzyme(type, slot) {
     const [x, y, base] = slots()[slot];
-    const e = { type, slot, x, y, hx: x, hy: y, base, ang: 0, u: 0, heat: 0, perm: 0, sus: rnd(0.75, 1.35), wait: rnd(20, 70), state: 'IDLE', timer: 0, dur: 1, sub: null, glow: 0, ring: 0, ph: rnd(0, 6), p: [rnd(0, 6), rnd(0, 6), rnd(0, 6), rnd(0, 6), rnd(0, 6)], gen: 0 };
+    const e = { type, slot, pH: TYPES[type].opt, shift: 0, x, y, hx: x, hy: y, base, ang: 0, u: 0, heat: 0, perm: 0, sus: rnd(0.75, 1.35), wait: rnd(20, 70), state: 'IDLE', timer: 0, dur: 1, sub: null, glow: 0, ring: 0, ph: rnd(0, 6), p: [rnd(0, 6), rnd(0, 6), rnd(0, 6), rnd(0, 6), rnd(0, 6)], gen: 0 };
     e.ang = e.base; e.shape = outline(e, 0); return e;
   }
-  function substrate(type, edge) {
-    const s = { type, x: rnd(60, PW - 60), y: rnd(60, PH - 60), ang: rnd(0, 6.28), angV: rnd(-1, 1), dir: rnd(0, 6.28), e: rnd(0.75, 1.25), state: 'FREE', alpha: edge ? 0 : 1 };
-    if (edge) { if (Math.random() < 0.5) s.x = Math.random() < 0.5 ? 40 : PW - 40; else s.y = Math.random() < 0.5 ? 40 : PH - 40; }
+  function substrate(type, edge, at) {
+    const a = swim(at), s = { type, cell: at, x: rnd(a.x0, a.x1), y: rnd(a.y0, a.y1), ang: rnd(0, 6.28), angV: rnd(-1, 1), dir: rnd(0, 6.28), e: rnd(0.75, 1.25), state: 'FREE', alpha: edge ? 0 : 1 };
+    if (edge) { if (Math.random() < 0.5) s.x = Math.random() < 0.5 ? a.x0 : a.x1; else s.y = Math.random() < 0.5 ? a.y0 : a.y1; }
     return s;
   }
+  // every chamber holds a few of its own substrate and one of each of the others, so the shapes still have to be matched
+  const wants = (at, type) => (S.enz.find((e) => e.slot === at).type === type ? 3 : 1);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   /* ---------- the first time: a practice run before the clock starts. Each step waits until you have done it. ---------- */
-  const near7 = () => Math.abs(S.ph - 7) <= 0.7 && Math.abs(S.phShift) < 0.05;
-  const calm = () => { S.ph = 7; S.phShift = 0; };
+  const ofType = (t) => S.enz.find((e) => e.type === t);
+  const nearBest = (t) => { const e = ofType(t); return Math.abs(e.pH - TYPES[t].opt) <= 0.7 && Math.abs(e.shift) < 0.05; };
+  const calm = () => S.enz.forEach((e) => { e.pH = TYPES[e.type].opt; e.shift = 0; });
   const DEMO = [
     { id: 'drag', text: 'Drag the glowing substrate into the active site with the same shape.', done: () => S.mine > 0 },
-    { id: 'warm', hi: 'plus', text: 'Warmer means faster. Press + until the temperature is set to about 37°.', enter: () => { S.T = S.Tset = 25; }, done: () => S.Tset >= 35 && S.Tset <= 45 },
-    { id: 'surge', hi: 'minus', text: 'Heater surge! Too hot ruins enzymes. Press − to set it to 37° or lower.', col: '#ff7a55', enter: () => { S.T = S.Tset = 51; S.flash = 1; Snd.alarm(); }, done: () => S.Tset <= 39 && S.T <= 41 },
-    { id: 'acid', hi: 'alkali', text: 'Acid leak! The shapes are warping. Press ADD ALKALI until pH is near 7.', col: '#ff9a6a', enter: () => { calm(); S.phShift = -2.7; S.flash = 1; Snd.alarm(); }, done: () => near7() },
-    { id: 'alkali', hi: 'acid', text: 'Alkali in the feed! Now press ADD ACID until pH is near 7.', col: '#c39bff', enter: () => { calm(); S.phShift = 2.8; S.flash = 1; Snd.alarm(); }, done: () => near7() },
-    { id: 'fresh', hi: 'buy', text: 'An overheated enzyme stays ruined when cooled. Press FRESH ENZYME.', col: '#ff7a55', enter: () => { calm(); S.T = S.Tset = 37; S.enz[0].heat = 0.85; }, done: () => S.enz.every((e) => e.heat + e.perm < 0.35) },
+    { id: 'warm', hi: 'plus', text: 'These are human enzymes. Press + until the temperature is set to 37°, body temperature.', enter: () => { S.T = S.Tset = 25; }, done: () => S.Tset >= 36 && S.Tset <= 38 },
+    { id: 'surge', hi: 'minus', text: 'Heater surge! Too hot ruins enzymes. Press − to set it back to 37°.', col: '#ff7a55', enter: () => { S.T = S.Tset = 47; S.flash = 1; Snd.alarm(); }, done: () => S.Tset <= 38 && S.T <= 39 },
+    { id: 'acid', dose: [0, 1], text: 'Acid leak in the amylase chamber! Press its ADD ALKALI button until its pH is near 7.', col: '#ff9a6a', enter: () => { calm(); ofType(0).shift = -2.7; S.flash = 1; Snd.alarm(); }, done: () => nearBest(0) },
+    { id: 'alkali', dose: [1, -1], text: 'Alkali in the protease chamber! Press its ADD ACID button until its pH is near 2.', col: '#c39bff', enter: () => { calm(); ofType(1).shift = 2.8; S.flash = 1; Snd.alarm(); }, done: () => nearBest(1) },
+    { id: 'fresh', hi: 'buy', text: 'An overheated enzyme stays ruined when cooled. Press FRESH ENZYME.', col: '#ff7a55', enter: () => { calm(); S.T = S.Tset = 37; ofType(0).heat = 0.85; }, done: () => S.enz.every((e) => e.heat + e.perm < 0.35) },
     { id: 'ready', text: 'That is everything. The clock starts when you press the button.' }
   ];
   function stepIn(i) { const d = S.demo; d.i = i; d.ok = 0; d.t = 0; if (DEMO[i].enter) DEMO[i].enter(); }
   function demo() {
     reset(); delete $('#app').dataset.v; S.phase = 'demo'; S.demo = { i: 0, ok: 0, t: 0, sub: null };
     // one enzyme and its substrate, held still a short drag apart: in front of the active site, in the clearest spot
-    const e = S.enz.find((q) => q.type === 0), s = S.subs.find((q) => q.type === 0); s.still = true;
-    let best = -1e9;
-    for (let a = -1.2; a <= 1.2; a += 0.15) for (let d = ER + 150; d <= ER + 250; d += 25) {
+    const e = S.enz.find((q) => q.type === 0), s = S.subs.find((q) => q.type === 0 && q.cell === e.slot); s.still = true;
+    const area = swim(e.slot); let best = -1e9;
+    for (let a = -1.4; a <= 1.4; a += 0.1) for (let d = ER + 90; d <= ER + 230; d += 15) {
       const x = e.x + Math.cos(e.base + a) * d, y = e.y + Math.sin(e.base + a) * d;
-      if (x < 80 || x > PW - 80 || y < 130 || y > PH - 80) continue;
-      const room = Math.min(...S.enz.filter((q) => q !== e).map((q) => Math.hypot(x - q.x, y - q.y))), score = Math.min(room, 330) - Math.abs(a) * 60 - Math.abs(d - ER - 190) * 0.3;
-      if (score > best) { best = score; s.x = x; s.y = y; }
+      if (x < area.x0 || x > area.x1 || y < area.y0 || y > area.y1) continue;
+      const score = Math.min(d, ER + 170) - Math.abs(a) * 60; if (score > best) { best = score; s.x = x; s.y = y; }
     }
     S.demo.sub = s;
   }
@@ -966,12 +897,15 @@ const Game = (function () {
   function demoInfo() {
     if (S.phase !== 'demo') return null;
     const d = S.demo, st = DEMO[d.i], busy = st.id === 'drag' && S.enz.some((e) => e.state === 'BIND' || e.state === 'COMPLEX');
-    return { id: st.id, step: d.i + 1, of: DEMO.length - 1, ready: st.id === 'ready', hi: d.ok ? null : st.hi || null,
+    return { id: st.id, step: d.i + 1, of: DEMO.length - 1, ready: st.id === 'ready', hi: d.ok ? null : st.hi || null, dose: d.ok ? null : st.dose || null,
       text: d.ok ? '✓ Good.' : busy ? 'It fits! Wait a moment while the enzyme breaks it down.' : st.text, col: d.ok ? '#4fe0a0' : st.col || '#ffb02e' };
   }
   // the pointer that shows the drag
   function demoGuide(c) {
-    const d = S.demo; if (!d || DEMO[d.i].id !== 'drag') return;
+    const d = S.demo; if (!d) return;
+    const step_ = DEMO[d.i];
+    if (step_.dose && !d.ok) { const q = dosers(ofType(step_.dose[0]).slot).find((z) => z.dir === step_.dose[1]), gr = 8 + 5 * Math.sin(performance.now() / 150); c.save(); c.shadowColor = '#ffd35a'; c.shadowBlur = 26; c.strokeStyle = '#ffd35a'; c.lineWidth = 7; c.strokeRect(q.x - gr, q.y - gr, q.w + gr * 2, q.h + gr * 2); c.restore(); }
+    if (step_.id !== 'drag') return;
     const s = d.sub; if (!s || s.state !== 'FREE') return;
     const e = S.enz.find((q) => q.type === s.type), sp = sitePos(e), t = performance.now() / 1000, pulse = 8 * Math.sin(t * 6);
     const ring = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = '#ffd35a'; c.lineWidth = 7; c.stroke(); };
@@ -987,12 +921,13 @@ const Game = (function () {
   }
   function reset() {
     const order = Math.random() < 0.5 ? ['acid', 'alkali', 'heat'] : ['alkali', 'acid', 'heat'];
-    S = { phase: 'ready', t: 0, T: 25, Tset: 25, ph: 7, phShift: 0, made: [0, 0, 0], tests: TESTS.map(() => ({ t: -1, done: false })), last: -1, endT: 0, mine: 0, auto: 0, wrong: 0, sumT: 0, phBad: 0, lost: new Set(), spares: RULES.spares,
+    S = { phase: 'ready', t: 0, T: 25, Tset: 25, made: [0, 0, 0], tests: TESTS.map(() => ({ t: -1, done: false })), last: -1, endT: 0, mine: 0, auto: 0, wrong: 0, sumT: 0, phBad: 0, lost: new Set(), spares: RULES.spares,
       enz: shuffle([0, 1, 2]).map(enzyme), subs: [], prods: [], pops: [], held: null, banner: null, bannerT: 0, shocks: [{ at: 24, kind: order[0] }, { at: 53, kind: order[1] }, { at: 80, kind: order[2] }], verdict: null, flash: 0 };
-    for (let k = 0; k < PER * 3; k++) S.subs.push(substrate(k % 3, false));
+    for (let at = 0; at < 3; at++) for (let k = 0; k < 3; k++) for (let n = 0; n < wants(at, k); n++) S.subs.push(substrate(k, false, at));
   }
   reset();
-  const damage = (e) => { const d = Math.abs(S.ph - RULES.phOpt), temp = clamp((d - 0.9) / 2.1, 0, 1) * 0.85; return clamp(Math.max(e.heat + e.perm, temp), 0, 1); };
+  const off = (e) => Math.abs(e.pH - TYPES[e.type].opt);
+  const damage = (e) => { const d = off(e), temp = clamp((d - 0.9) / 2.1, 0, 1) * 0.85; return clamp(Math.max(e.heat + e.perm, temp), 0, 1); };
   const fits = (e) => e.u < 0.35;
   const here = () => S.enz;
   function pop(x, y, text, col, big) { S.pops.push({ x: clamp(x, 160, PW - 160), y, text, col, t: 0, big }); }
@@ -1018,8 +953,12 @@ const Game = (function () {
     } else if (e.state === 'RELEASE') { e.glow *= Math.pow(0.02, dt); if (e.timer > 0.4) { e.state = 'IDLE'; e.timer = 0; e.wait = Math.max(e.wait, 6); } }
   }
   function shock(kind) {
-    if (kind === 'acid') { S.phShift -= 2.7; banner('ACID LEAK! The pH is falling. Add alkali.', '#ff7a55'); }
-    else if (kind === 'alkali') { S.phShift += 2.8; banner('ALKALI IN THE FEED! The pH is rising. Add acid.', '#c39bff'); }
+    if (kind === 'acid' || kind === 'alkali') {
+      // protease already works in strong acid, so a leak of acid hits one of the others
+      const type = kind === 'acid' ? (Math.random() < 0.5 ? 0 : 2) : (Math.random() < 0.6 ? 1 : (Math.random() < 0.5 ? 0 : 2)), name = TYPES[type].enzyme;
+      ofType(type).shift += kind === 'acid' ? -2.7 : 2.8;
+      banner(kind === 'acid' ? 'ACID LEAK in the ' + name + ' chamber! Add alkali there.' : 'ALKALI in the ' + name + ' chamber! Add acid there.', kind === 'acid' ? '#ff7a55' : '#c39bff');
+    }
     else { S.T = Math.min(68, S.T + 11); banner('HEATER SURGE! Turn the temperature down, fast.', '#ff7a55'); }
     S.flash = 1; Snd.alarm(); setTimeout(() => Snd.alarm(), 450);
   }
@@ -1027,17 +966,17 @@ const Game = (function () {
     const t = performance.now() / 1000, play = S.phase === 'play', live = running();
     if (live) {
       if (play) S.t += dt; S.T += clamp(S.Tset - S.T, -4 * dt, 3.5 * dt);
-      const move = clamp(S.phShift, -1.6 * dt, 1.6 * dt); S.ph = clamp(S.ph + move, 2, 12); S.phShift -= move;
+      S.enz.forEach((e) => { const move = clamp(e.shift, -1.6 * dt, 1.6 * dt); e.pH = clamp(e.pH + move, 1, 12); e.shift -= move; });
       if (play) {
-        S.sumT += S.T * dt; if (Math.abs(S.ph - RULES.phOpt) > 1.4) S.phBad += dt;
+        S.sumT += S.T * dt; if (S.enz.some((e) => off(e) > 1.4)) S.phBad += dt;
         S.shocks.forEach((k) => { if (!k.done && S.t >= k.at) { k.done = true; shock(k.kind); } });
       } else demoUpdate(dt);
     }
     S.bannerT -= dt; S.flash = Math.max(0, S.flash - dt * 1.4);
     S.enz.forEach((e) => {
       if (live) {
-        if (play && S.T > 52) e.heat = Math.min(1, e.heat + (S.T - 52) * 0.009 * e.sus * dt);
-        const d = Math.abs(S.ph - RULES.phOpt); if (play && d > 3.2) e.perm = Math.min(1, e.perm + (d - 3.2) * 0.07 * e.sus * dt);
+        if (play && S.T > 41) e.heat = Math.min(1, e.heat + (S.T - 41) * 0.012 * e.sus * dt);
+        const d = off(e); if (play && d > 3.2) e.perm = Math.min(1, e.perm + (d - 3.2) * 0.07 * e.sus * dt);
         const key = e.type + ':' + e.gen; if (e.heat >= 0.35 && !S.lost.has(key)) { S.lost.add(key); pop(e.x, e.y - 100, TYPES[e.type].enzyme + ' denatured!', '#ff7a55', true); }
       }
       e.u += clamp(damage(e) - e.u, -0.8 * dt, 0.8 * dt);
@@ -1050,7 +989,7 @@ const Game = (function () {
         // now and then the matching substrate collides the right way round by chance
         if (play && e.state === 'IDLE' && fits(e)) {
           e.wait -= dt;
-          if (e.wait <= 0) { const sp = sitePos(e); let best = null, bd = 360; S.subs.forEach((s) => { if (s.type === e.type && s.state === 'FREE' && s !== S.held) { const d = Math.hypot(s.x - sp.x, s.y - sp.y); if (d < bd) { bd = d; best = s; } } }); if (best) { bind(e, best, false); e.wait = autoWait(S.T) * rnd(0.6, 1.4); } else e.wait = 0.5; }
+          if (e.wait <= 0) { const sp = sitePos(e); let best = null, bd = 360; S.subs.forEach((s) => { if (s.type === e.type && s.cell === e.slot && s.state === 'FREE' && s !== S.held) { const d = Math.hypot(s.x - sp.x, s.y - sp.y); if (d < bd) { bd = d; best = s; } } }); if (best) { bind(e, best, false); e.wait = autoWait(S.T) * rnd(0.6, 1.4); } else e.wait = 0.5; }
         }
       }
     });
@@ -1060,8 +999,9 @@ const Game = (function () {
       if (s.still && S.phase === 'demo') { s.alpha = 1; return; }
       s.alpha = Math.min(1, s.alpha + dt * 2); s.dir += rnd(-1, 1) * 2.2 * Math.sqrt(dt); s.ang += s.angV * dt * (v / 130);
       s.x += Math.cos(s.dir) * v * s.e * dt; s.y += Math.sin(s.dir) * v * s.e * dt;
-      if (s.x < 46 || s.x > PW - 46) { s.dir = Math.PI - s.dir; s.x = clamp(s.x, 46, PW - 46); }
-      if (s.y < 46 || s.y > PH - 46) { s.dir = -s.dir; s.y = clamp(s.y, 46, PH - 46); }
+      const a = swim(s.cell);
+      if (s.x < a.x0 || s.x > a.x1) { s.dir = Math.PI - s.dir; s.x = clamp(s.x, a.x0, a.x1); }
+      if (s.y < a.y0 || s.y > a.y1) { s.dir = -s.dir; s.y = clamp(s.y, a.y0, a.y1); }
       // during the first practice step the others keep clear of the one being pointed at
       const q = S.phase === 'demo' && S.demo.i === 0 ? S.demo.sub : null;
       if (q && q !== s && q.state === 'FREE') { const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy); if (d < 165 && d > 1) { s.x = q.x + dx / d * 165; s.y = q.y + dy / d * 165; s.dir = Math.atan2(dy, dx); } }
@@ -1069,7 +1009,7 @@ const Game = (function () {
     });
     S.prods.forEach((p) => { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.3, dt); p.vy *= Math.pow(0.3, dt); p.spread = Math.min(1, p.spread + dt * 2); if (p.age > 1.5) p.alpha -= dt * 1.3; });
     S.prods = S.prods.filter((p) => p.alpha > 0); S.subs = S.subs.filter((s) => s.state !== 'GONE');
-    for (let k = 0; k < 3; k++) while (S.subs.filter((s) => s.type === k && s.state === 'FREE').length < PER) S.subs.push(substrate(k, true));
+    for (let at = 0; at < 3; at++) for (let k = 0; k < 3; k++) while (S.subs.filter((s) => s.cell === at && s.type === k && s.state === 'FREE').length < wants(at, k)) S.subs.push(substrate(k, true, at));
     S.pops.forEach((p) => { p.t += dt; p.y -= 30 * dt; }); S.pops = S.pops.filter((p) => p.t < 1.4);
     if (play && S.t >= RULES.time) finish();
     if (S.phase === 'test') {
@@ -1077,20 +1017,23 @@ const Game = (function () {
       if (S.tests.every((k) => k.done)) { S.endT += dt; if (!S.verdict && S.endT > 4) judge(); }
     }
   }
-  function finish() { S.phase = 'test'; S.held = null; $('#app').dataset.v = '1'; Snd.done(); Mgr.stop(); }
+  function finish() { S.phase = 'test'; S.held = null; $('#app').dataset.v = '1'; Snd.done(); }
   const passed = (i) => S.made[TESTS[i].of] >= RULES.enough;
   function runTest(i) { const k = S.tests[i]; if (S.phase !== 'test' || k.t >= 0) return; k.t = 0; Snd.blip(520, 0.12, 'triangle', 0.05); }
   function judge() {
     const avg = S.sumT / Math.max(1, S.t), heatLost = S.lost.size, score = TESTS.filter((_, i) => passed(i)).length, win = score === TESTS.length;
-    const key = win ? 'g-win' : heatLost >= 2 ? 'g-hot' : avg < 36 ? 'g-cold' : S.phBad > 25 ? 'g-ph' : 'g-close';
-    S.verdict = { win, key, score }; say(key, null, { pri: 6, once: false });
+    const key = win ? 'g-win' : heatLost >= 2 ? 'g-hot' : avg < 31 ? 'g-cold' : S.phBad > 25 ? 'g-ph' : 'g-close';
+    S.verdict = { win, key, score }; Snd.chime();
   }
   /* ---------- your hands ---------- */
-  function grab(x, y) { if (!running()) return false; let best = null, bd = 82; S.subs.forEach((s) => { if (s.state === 'FREE') { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s; } } }); if (!best) return false; S.held = best; best.x = x; best.y = y; Snd.blip(420, 0.05, 'triangle', 0.04); return true; }
+  function grab(x, y) {
+    if (!running()) return false;
+    for (let i = 0; i < 3; i++) { const q = dosers(i).find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h); if (q) { dose(i, q.dir); return true; } }
+    let best = null, bd = 82; S.subs.forEach((s) => { if (s.state === 'FREE') { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s; } } }); if (!best) return false; S.held = best; best.x = x; best.y = y; Snd.blip(420, 0.05, 'triangle', 0.04); return true; }
   function nearest(x, y) { let best = null, bd = 1e9; here().forEach((e) => { const sp = sitePos(e), d = Math.min(Math.hypot(x - sp.x, y - sp.y), Math.hypot(x - e.x, y - e.y)); if (d < bd) { bd = d; best = e; } }); return { e: best, d: bd }; }
   function drag(x, y) { const s = S.held; if (!s) return; s.x = clamp(x, 20, PW - 20); s.y = clamp(y, 20, PH - 20); const n = nearest(s.x, s.y); if (n.e && n.d < 170) s.ang += wrapPi(n.e.ang + Math.PI / 2 - s.ang) * 0.4; }   // it turns to face any site you bring it to, so you can compare the shapes
   function drop() {
-    const s = S.held; if (!s) return; S.held = null; if (!running()) return;
+    const s = S.held; if (!s) return; S.held = null; s.cell = cellAt(s.x, s.y); if (!running()) return;
     const n = nearest(s.x, s.y); if (!n.e || n.d >= 118) return;
     const e = n.e, sp = sitePos(e), bounce = () => { s.dir = Math.atan2(s.y - e.y, s.x - e.x); s.x = clamp(e.x + Math.cos(s.dir) * (ER + 90), 50, PW - 50); s.y = clamp(e.y + Math.sin(s.dir) * (ER + 90), 50, PH - 50); };
     if (s.type !== e.type) { S.wrong++; pop(sp.x, sp.y - 40, 'Wrong shape for ' + TYPES[e.type].enzyme, '#ff9a6a', true); banner('Active sites are specific: only a substrate with the matching shape fits.', '#ff9a6a'); Snd.blip(150, 0.2, 'square', 0.05); bounce(); }
@@ -1099,7 +1042,7 @@ const Game = (function () {
     else bind(e, s, true);
   }
   function setT(v) { S.Tset = clamp(Math.round(v), 15, 70); }
-  function dose(dir) { if (!running()) return; S.phShift += dir * 0.9; pop(PW / 2, 60, dir < 0 ? 'Acid added' : 'Alkali added', dir < 0 ? '#ff9a6a' : '#c8a8ff'); Snd.blip(dir < 0 ? 330 : 520, 0.15, 'triangle', 0.05); }
+  function dose(at, dir) { if (!running()) return; const e = S.enz.find((q) => q.slot === at), r = cell(at); e.shift += dir * 0.9; pop(r.x + r.w / 2, r.y + (tall ? r.h / 2 : 150), dir < 0 ? 'Acid added' : 'Alkali added', dir < 0 ? '#ff9a6a' : '#c8a8ff'); Snd.click(); Snd.blip(dir < 0 ? 330 : 520, 0.15, 'triangle', 0.05); }
   function buy() {
     if (!running()) return;
     if (!here().length) return;
@@ -1151,13 +1094,24 @@ const Game = (function () {
     if (e.state === 'COMPLEX') { const p = clamp(e.timer / e.dur, 0, 1), left = Math.max(0, e.dur - e.timer); c.strokeStyle = '#ffe08a'; c.lineWidth = 8; c.beginPath(); c.arc(e.x, e.y, ER + 18, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); c.stroke(); c.font = "600 28px 'IBM Plex Mono',monospace"; c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.75)'; const s_ = left.toFixed(left < 10 ? 1 : 0) + ' s'; c.strokeText(s_, lx, e.y + 54); c.fillStyle = '#ffe08a'; c.fillText(s_, lx, e.y + 54); }
     if (!fits(e)) { c.fillStyle = 'rgba(60,10,6,.9)'; c.fillRect(lx - 82, e.y + 36, 164, 28); c.fillStyle = '#ffab90'; c.font = "700 19px 'Barlow Condensed',Arial Narrow"; c.fillText(e.heat + e.perm >= 0.35 ? 'DENATURED' : 'WRONG pH SHAPE', lx, e.y + 57); }
   }
+  function chamber(c, i) {
+    const r = cell(i), e = S.enz.find((q) => q.slot === i), T_ = TYPES[e.type], bad = off(e) > 1.2, phd = clamp((e.pH - T_.opt) / 3, -1, 1);
+    c.fillStyle = phd < 0 ? 'rgba(255,90,40,' + (-phd * 0.28) + ')' : 'rgba(150,90,255,' + (phd * 0.28) + ')'; c.fillRect(r.x, r.y, r.w, r.h);
+    c.strokeStyle = '#9fc9c2'; c.lineWidth = 7; c.strokeRect(r.x + 3.5, r.y + 3.5, r.w - 7, r.h - 7);
+    const txt = (t_, x, y, size, col, fam, align) => { c.font = '700 ' + size + "px " + (fam || "'Barlow Condensed',Arial Narrow"); c.fillStyle = col; c.textAlign = align || 'center'; c.fillText(t_, x, y); };
+    const value = e.pH.toFixed(1), col = bad ? '#ff6a3d' : '#4fe0a0', mono_ = "'IBM Plex Mono',monospace";
+    if (tall) { const x = r.x + r.w - 117; txt(T_.place, r.x + 16, r.y + 34, 28, '#cfe6e2', null, 'left'); txt('pH ' + value, x, r.y + 48, 40, col, mono_); txt('best ' + T_.opt, x, r.y + 80, 26, '#cfe6e2'); }
+    else { const x = r.x + r.w / 2; txt(T_.place, x, r.y + 34, 28, '#cfe6e2'); txt('pH ' + value, x, r.y + 80, 44, col, mono_); txt('best pH ' + T_.opt, x, r.y + 112, 26, '#cfe6e2'); }
+    dosers(i).forEach((q) => { c.fillStyle = q.dir < 0 ? '#5c2a1a' : '#372764'; c.fillRect(q.x, q.y, q.w, q.h); c.strokeStyle = q.dir < 0 ? '#ff9a6a' : '#c8a8ff'; c.lineWidth = 3; c.strokeRect(q.x, q.y, q.w, q.h); c.textBaseline = 'middle'; txt(q.dir < 0 ? 'ADD ACID' : 'ADD ALKALI', q.x + q.w / 2, q.y + q.h / 2 + 2, tall ? 32 : 28, '#fff'); c.textBaseline = 'alphabetic'; });
+  }
   function draw(c) {
-    const t = performance.now() / 1000, hot = clamp((S.T - 45) / 20, 0, 1), phd = clamp((S.ph - 7) / 3, -1, 1);
+    const t = performance.now() / 1000, hot = clamp((S.T - 37) / 20, 0, 1);
     const g = c.createLinearGradient(0, 0, 0, PH);
-    g.addColorStop(0, `rgb(${Math.round(7 + hot * 46 + Math.max(0, -phd) * 30)},${Math.round(28 - hot * 8)},${Math.round(38 - hot * 14 + Math.max(0, phd) * 40)})`);
-    g.addColorStop(1, `rgb(${Math.round(11 + hot * 60 + Math.max(0, -phd) * 34)},${Math.round(44 - hot * 14)},${Math.round(54 - hot * 20 + Math.max(0, phd) * 44)})`);
+    g.addColorStop(0, `rgb(${Math.round(7 + hot * 46)},${Math.round(28 - hot * 8)},${Math.round(38 - hot * 14)})`);
+    g.addColorStop(1, `rgb(${Math.round(11 + hot * 60)},${Math.round(44 - hot * 14)},${Math.round(54 - hot * 20)})`);
     c.fillStyle = g; c.fillRect(0, 0, PW, PH);
     for (let i = 0; i < 50; i++) { const x = (i * 197 + t * (8 + S.T)) % PW, y = (i * 131 + Math.sin(t * 0.7 + i) * 18 + 20) % PH; c.fillStyle = 'rgba(160,225,235,.09)'; c.beginPath(); c.arc(x, y, 1.5 + i % 3, 0, 7); c.fill(); }
+    [0, 1, 2].forEach((i) => chamber(c, i));
     S.enz.forEach((e) => drawEnzyme(c, e, t));
     S.prods.forEach((p) => drawProduct(c, p.type, p.x, p.y, p.spread, SK, clamp(p.alpha, 0, 1)));
     S.subs.forEach((s) => { if (s.state === 'GONE' || s === S.held) return; drawSub(c, s.type, s.x, s.y, s.ang, SK, s.alpha, s.state === 'FREE'); });
@@ -1198,24 +1152,21 @@ const Ctl = (function () {
     const left = Math.max(0, RULES.time - s.t), m = Math.floor(left / 60), sec = Math.floor(left % 60);
     if (s.phase === 'demo') button('skip', 1220, 28, 172, 60, 'SKIP DEMO', { size: 26 });
     else { text('TIME LEFT', 1236, 42, 26, C.dim, { f: disp }); text(m + ':' + String(sec).padStart(2, '0'), 1236, 94, 52, left < 25 ? C.bad : C.ink, { f: mono }); }
-    button('sound', 1404, 28, 176, 60, Snd.on && Voice.on ? 'SOUND ON' : 'SOUND OFF', { size: 26 });
+    button('sound', 1404, 28, 176, 60, Snd.on ? 'SOUND ON' : 'SOUND OFF', { size: 26 });
   }
-  const message = (s) => s.phase === 'demo' ? Game.demoInfo() : s.bannerT > 0 && s.banner ? s.banner : s.T > 52 ? { text: 'Too hot: enzymes are denaturing. Their active sites are changing shape.', col: C.bad } : Math.abs(s.ph - 7) > 1.2 ? { text: 'The pH is off: active sites change shape and substrates stop fitting.', col: C.vio } : s.T < 36 ? { text: 'Cold: slow molecules, slow reactions. Warmer means faster.', col: C.cyan } : { text: 'Drag each substrate into the active site with the matching shape.', col: C.amber };
+  const offBy = (s) => s.enz.find((e) => Math.abs(e.pH - TYPES[e.type].opt) > 1.2);
+  const message = (s) => s.phase === 'demo' ? Game.demoInfo() : s.bannerT > 0 && s.banner ? s.banner : s.T > 41 ? { text: 'Too hot: human enzymes are denaturing. Their active sites are changing shape.', col: C.bad } : offBy(s) ? { text: 'The pH is off in the ' + TYPES[offBy(s).type].enzyme + ' chamber, so its active site is changing shape.', col: C.vio } : s.T < 33 ? { text: 'Cold: slow molecules, slow reactions. These enzymes work best at 37°.', col: C.cyan } : { text: 'Drag each substrate into the active site with the matching shape.', col: C.amber };
   function controls(s) {
     const x = 1210;
     box(x, 128, 370, 288, C.panel, C.line);
-    text('TEMPERATURE', x + 18, 164, 28, C.dim, { f: disp }); text(fmt(s.T) + '°C', x + 18, 224, 60, s.T > 52 ? C.bad : C.amber, { f: mono }); text('set ' + s.Tset + '°', x + 352, 222, 28, C.dim, { f: mono, a: 'right' });
-    const g = c.createLinearGradient(SL.x, 0, SL.x + SL.w, 0); g.addColorStop(0, '#3d8fd1'); g.addColorStop(0.45, '#55c8ff'); g.addColorStop(0.65, '#ffd060'); g.addColorStop(0.72, '#ff6a3d'); g.addColorStop(1, '#c4251a');
+    text('TEMPERATURE', x + 18, 164, 28, C.dim, { f: disp }); text('best 37°', x + 352, 164, 28, C.ok, { f: disp, a: 'right' }); text(fmt(s.T) + '°C', x + 18, 224, 60, s.T > 41 ? C.bad : C.amber, { f: mono }); text('set ' + s.Tset + '°', x + 352, 222, 28, C.dim, { f: mono, a: 'right' });
+    const g = c.createLinearGradient(SL.x, 0, SL.x + SL.w, 0); g.addColorStop(0, '#3d8fd1'); g.addColorStop(0.28, '#55c8ff'); g.addColorStop(0.4, '#4fe0a0'); g.addColorStop(0.47, '#ffd060'); g.addColorStop(0.56, '#ff6a3d'); g.addColorStop(1, '#c4251a');
     box(SL.x, SL.y - 11, SL.w, 22, g, null, 11); const tx = SL.x + (s.Tset - 15) / 55 * SL.w; c.beginPath(); c.arc(tx, SL.y, 26, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 9; c.strokeStyle = C.amber; c.stroke();
     hit('slider', SL.x - 30, SL.y - 42, SL.w + 60, 84);
     button('minus', x + 18, 312, 160, 84, '− COOLER', { size: 34 }); button('plus', x + 192, 312, 160, 84, '+ WARMER', { size: 34 });
-    const bad = Math.abs(s.ph - 7) > 1.2;
-    box(x, 430, 370, 290, C.panel, bad ? C.bad : C.line);
-    text('pH', x + 18, 468, 30, C.dim, { f: disp }); text(s.ph.toFixed(1), x + 18, 530, 60, bad ? C.bad : C.ok, { f: mono }); text('best: 7', x + 352, 528, 28, C.dim, { f: mono, a: 'right' });
-    ['#d8352a', '#ec8021', '#f5cf2e', '#7cc242', '#22a6a0', '#3b5db8', '#6a2f8a'].forEach((k, i) => { c.fillStyle = k; c.fillRect(x + 18 + i * (334 / 7), 550, 334 / 7 + 1, 24); });
-    const px = x + 18 + clamp((s.ph - 3) / 8, 0, 1) * 334; c.fillStyle = '#fff'; c.fillRect(px - 5, 540, 10, 44);
-    button('acid', x + 18, 604, 160, 98, 'ADD ACID', { size: 32, fill: hoverId === 'acid' ? '#7a3322' : '#542418', stroke: '#ff9a6a' });
-    button('alkali', x + 192, 604, 160, 98, 'ADD ALKALI', { size: 32, fill: hoverId === 'alkali' ? '#4a3482' : '#33245c', stroke: '#c8a8ff' });
+    box(x, 430, 370, 290, C.panel, offBy(s) ? C.bad : C.line);
+    text('pH IN EACH CHAMBER', x + 18, 468, 30, C.dim, { f: disp });
+    TYPES.forEach((T_, i) => { const e = s.enz.find((q) => q.type === i), y = 528 + i * 70, bad = Math.abs(e.pH - T_.opt) > 1.2; text(T_.enzyme, x + 18, y, 34, C.ink, { f: disp }); text('best ' + T_.opt, x + 18, y + 26, 22, C.dim, {}); text(e.pH.toFixed(1), x + 352, y + 14, 48, bad ? C.bad : C.ok, { f: mono, a: 'right' }); });
     const there = Game.here(), n = there.filter((e) => Game.fits(e)).length;
     box(x, 734, 370, 134, C.panel, C.line);
     text('ENZYMES WORKING', x + 18, 770, 28, C.dim, { f: disp }); text(n + '/' + there.length, x + 352, 776, 44, n === there.length ? C.ok : n ? C.amber : C.bad, { f: mono, a: 'right' });
@@ -1225,11 +1176,10 @@ const Ctl = (function () {
     text(msg.text, 60, 944, 36, C.ink);
   }
   function ready() {
-    text('PILOT PRODUCTION SUITE', W / 2, 96, 34, C.dim, { a: 'center', f: disp });
     text('REACTOR 3', W / 2, 220, 130, C.ink, { a: 'center', w: 700, f: disp });
-    text('Break down as much as you can in ' + RULES.time + ' seconds. Then food-test your batch.', W / 2, 300, 44, C.amber, { a: 'center' });
+    text('Break down as much as you can, then food-test your batch', W / 2, 300, 44, C.amber, { a: 'center' });
     TYPES.forEach((T_, i) => { const x = 232 + i * 384; box(x, 340, 368, 200, C.panel, C.line); Game.drawSub(c, i, x + 70, 440, 0, 1.15, 1, false); text('→', x + 158, 454, 44, C.dim, { a: 'center' }); Game.drawProduct(c, i, x + 270, 440, 0.8, 1.05, 1); text(T_.substrate, x + 70, 516, 28, C.ink, { a: 'center', f: disp }); text(short(T_.product), x + 270, 516, 28, C.ink, { a: 'center', f: disp }); });
-    const rows = [['1', 'Drag each substrate into the active site that matches its shape.'], ['2', 'Change the temperature. Warmer is faster, but too hot ruins enzymes.'], ['3', 'Watch the pH. Add acid or alkali when something goes wrong.']];
+    const rows = [['1', 'Drag each substrate into the active site that matches its shape.'], ['2', 'These are human enzymes: they work best at 37 °C. Too hot ruins them.'], ['3', 'Each chamber has its own best pH. Add acid or alkali when it drifts.']];
     rows.forEach((r, i) => { const y = 610 + i * 68; c.beginPath(); c.arc(300, y - 12, 24, 0, 7); c.fillStyle = C.amber; c.fill(); text(r[0], 300, y, 34, '#1c1100', { a: 'center', w: 700, f: disp }); text(r[1], 346, y, 34, C.ink, { w: 500 }); });
     const p = 1 + Math.sin(performance.now() / 260) * 0.02;
     button('start', W / 2 - 330 * p, 832 - 66 * (p - 1), 660 * p, 132 * p, 'START THE BATCH', { style: 'go', size: 60 });
@@ -1286,13 +1236,13 @@ const Ctl = (function () {
     box(22, 772, 1556, 208, v ? 'rgba(255,176,46,.09)' : C.panel, v ? C.amber : C.line);
     if (v) {
       text(v.score + ' OF ' + TESTS.length + ' TESTS SUCCESSFUL', 52, 822, 40, v.win ? C.ok : C.bad, { w: 700, f: disp });
-      wrap('Hollis: ' + LINES[v.key], 52, 870, 1150, 40, 29, '#fff2d4');
+      wrap(LINES[v.key], 52, 870, 1150, 40, 29, '#fff2d4');
       button('start', 1240, 826, 308, 100, 'PLAY AGAIN', { style: 'go', size: 46 });
     } else if (s.last < 0) {
       text('Each test looks for one substance. Press a button to run it.', W / 2, 888, 40, C.ink, { a: 'center' });
     } else {
       const T_ = TESTS[s.last], n = s.made[T_.of], ok = Game.passed(s.last), res = T_.result(n, ok);
-      text(res.seen + ': ' + res.means, W / 2, 866, 40, C.ink, { a: 'center' });
+      const rows_ = lines(res.seen + ': ' + res.means, 1480, 36); rows_.forEach((q, i) => text(q, W / 2, (rows_.length > 1 ? 832 : 866) + i * 46, 36, C.ink, { a: 'center', w: 500 }));
       text('You broke down ' + n + ' ' + TYPES[T_.of].substrate.toLowerCase() + (T_.of === 2 ? ' droplets' : ' molecules') + '.', W / 2, 932, 32, ok ? C.ok : C.bad, { a: 'center' });
     }
   }
@@ -1311,17 +1261,16 @@ const Ctl = (function () {
     if (q) { const g = 8 + 5 * Math.sin(performance.now() / 150); c.save(); c.shadowColor = '#ffd35a'; c.shadowBlur = 26; box((q.x - view.x) / view.k - g, (q.y - view.y) / view.k - g, q.w / view.k + g * 2, q.h / view.k + g * 2, null, '#ffd35a', 18); c.lineWidth = 7; c.stroke(); c.restore(); }
   }
   /* ----- the phone layout: 1000 units across, as tall as the phone is ----- */
-  const PWIDE = 1000;
+  const PWIDE = 1000, BH = 362;   // BH: the height of the controls under the chambers
   function lines(t, maxW, size) { c.font = '500 ' + size + 'px ' + body; const out = []; let line = ''; t.split(' ').forEach((wd) => { const q = line ? line + ' ' + wd : wd; if (c.measureText(q).width > maxW && line) { out.push(line); line = wd; } else line = q; }); if (line) out.push(line); return out; }
   function para(t, x, y, maxW, size, col, align) { const l = lines(t, maxW, size); l.forEach((q, i) => text(q, x, y + i * size * 1.28, size, col, { a: align || 'center', w: 500 })); return y + l.length * size * 1.28; }
   // a screen drawn at its own size, then shrunk evenly if the phone is shorter than that
   function fitted(h, V, paint) { const k = Math.min(1, V / h); view = { k, x: (PWIDE - PWIDE * k) / 2, y: (V - h * k) / 2 }; c.save(); c.translate(view.x, view.y); c.scale(k, k); paint(); c.restore(); view = { k: 1, x: 0, y: 0 }; }
   function phoneReady() {
-    text('PILOT PRODUCTION SUITE', 500, 60, 36, C.dim, { a: 'center', f: disp });
     text('REACTOR 3', 500, 200, 160, C.ink, { a: 'center', w: 700, f: disp });
-    para('Break down as much as you can in ' + RULES.time + ' seconds. Then food-test your batch.', 500, 285, 860, 46, C.amber);
+    para('Break down as much as you can, then food-test your batch', 500, 285, 860, 46, C.amber);
     TYPES.forEach((T_, i) => { const y = 420 + i * 176; box(60, y, 880, 160, C.panel, C.line); Game.drawSub(c, i, 180, y + 70, 0, 1.2, 1, false); text('→', 500, y + 90, 60, C.dim, { a: 'center' }); Game.drawProduct(c, i, 800, y + 66, 0.8, 1.05, 1); text(T_.substrate, 180, y + 144, 34, C.ink, { a: 'center', f: disp }); text(short(T_.product), 800, y + 144, 34, C.ink, { a: 'center', f: disp }); });
-    const rows = ['Drag each substrate into the active site that matches its shape.', 'Change the temperature. Warmer is faster, but too hot ruins enzymes.', 'Watch the pH. Add acid or alkali when something goes wrong.'];
+    const rows = ['Drag each substrate into the active site that matches its shape.', 'These are human enzymes: they work best at 37 °C. Too hot ruins them.', 'Each chamber has its own best pH. Add acid or alkali when it drifts.'];
     rows.forEach((r, i) => { const y = 1015 + i * 128; c.beginPath(); c.arc(90, y - 14, 32, 0, 7); c.fillStyle = C.amber; c.fill(); text(String(i + 1), 90, y, 40, '#1c1100', { a: 'center', w: 700, f: disp }); para(r, 150, y, 800, 42, C.ink, 'left'); });
     button('start', 110, 1400, 780, 160, 'START THE BATCH', { style: 'go', size: 72 });
   }
@@ -1331,28 +1280,23 @@ const Ctl = (function () {
     const left = Math.max(0, RULES.time - s.t), m = Math.floor(left / 60), sec = Math.floor(left % 60);
     if (s.phase === 'demo') { text('PRACTICE', 24, 198, 46, C.amber, { f: disp, w: 700 }); button('skip', 360, 150, 300, 68, 'SKIP DEMO', { size: 34 }); }
     else { text('TIME LEFT', 24, 196, 36, C.dim, { f: disp }); text(m + ':' + String(sec).padStart(2, '0'), 190, 204, 58, left < 25 ? C.bad : C.ink, { f: mono }); }
-    button('sound', 700, 150, 286, 68, Snd.on && Voice.on ? 'SOUND ON' : 'SOUND OFF', { size: 34 });
+    button('sound', 700, 150, 286, 68, Snd.on ? 'SOUND ON' : 'SOUND OFF', { size: 34 });
     const msg = message(s); box(14, 230, 972, 116, s.flash > 0.01 ? '#3a130c' : C.panel, msg.col); c.fillStyle = msg.col; c.fillRect(14, 230, 12, 116);
     const l = lines(msg.text, 910, 38); l.forEach((q, i) => text(q, 52, 302 - (l.length - 1) * 24 + i * 48, 38, C.ink, { w: 500 }));
     // the controls sit under your thumbs
-    const top = V - 556, fy = 362, fh = top - 14 - fy;
+    const top = V - BH, fy = 362, fh = top - 14 - fy;
     FD.x = 14; FD.y = fy; FD.k = 972 / Game.PW;
     c.save(); c.translate(FD.x, FD.y); c.beginPath(); c.rect(0, 0, 972, fh); c.clip(); c.scale(FD.k, FD.k); Game.draw(c); c.restore();
     c.strokeStyle = s.flash > 0.05 ? C.bad : C.line; c.lineWidth = 3; c.strokeRect(14, fy, 972, fh);
     box(14, top, 972, 228, C.panel, C.line);
-    text('TEMPERATURE', 36, top + 54, 36, C.dim, { f: disp }); text(fmt(s.T) + '°C', 250, top + 66, 66, s.T > 52 ? C.bad : C.amber, { f: mono }); text('set ' + s.Tset + '°', 964, top + 60, 36, C.dim, { f: mono, a: 'right' });
+    text('TEMPERATURE', 36, top + 54, 36, C.dim, { f: disp }); text(fmt(s.T) + '°C', 250, top + 66, 66, s.T > 41 ? C.bad : C.amber, { f: mono }); text('best 37°', 700, top + 58, 36, C.ok, { f: disp, a: 'right' }); text('set ' + s.Tset + '°', 964, top + 60, 36, C.dim, { f: mono, a: 'right' });
     SL.x = 220; SL.y = top + 148; SL.w = 560;
-    const g = c.createLinearGradient(SL.x, 0, SL.x + SL.w, 0); g.addColorStop(0, '#3d8fd1'); g.addColorStop(0.45, '#55c8ff'); g.addColorStop(0.65, '#ffd060'); g.addColorStop(0.72, '#ff6a3d'); g.addColorStop(1, '#c4251a');
+    const g = c.createLinearGradient(SL.x, 0, SL.x + SL.w, 0); g.addColorStop(0, '#3d8fd1'); g.addColorStop(0.28, '#55c8ff'); g.addColorStop(0.4, '#4fe0a0'); g.addColorStop(0.47, '#ffd060'); g.addColorStop(0.56, '#ff6a3d'); g.addColorStop(1, '#c4251a');
     box(SL.x, SL.y - 13, SL.w, 26, g, null, 13); const tx = SL.x + (s.Tset - 15) / 55 * SL.w; c.beginPath(); c.arc(tx, SL.y, 34, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 11; c.strokeStyle = C.amber; c.stroke();
     hit('slider', SL.x - 36, SL.y - 56, SL.w + 72, 112);
     button('minus', 32, top + 96, 130, 112, '−', { size: 80 }); button('plus', 838, top + 96, 130, 112, '+', { size: 80 });
-    const y = top + 242, bad = Math.abs(s.ph - 7) > 1.2;
-    box(14, y, 972, 180, C.panel, bad ? C.bad : C.line);
-    text('pH', 36, y + 48, 38, C.dim, { f: disp }); text(s.ph.toFixed(1), 36, y + 124, 72, bad ? C.bad : C.ok, { f: mono }); text('best: 7', 36, y + 162, 30, C.dim, { f: mono });
-    button('acid', 250, y + 22, 354, 94, 'ADD ACID', { size: 44, fill: '#542418', stroke: '#ff9a6a' }); button('alkali', 618, y + 22, 354, 94, 'ADD ALKALI', { size: 44, fill: '#33245c', stroke: '#c8a8ff' });
-    ['#d8352a', '#ec8021', '#f5cf2e', '#7cc242', '#22a6a0', '#3b5db8', '#6a2f8a'].forEach((k, i) => { c.fillStyle = k; c.fillRect(250 + i * (722 / 7), y + 134, 722 / 7 + 1, 24); });
-    c.fillStyle = '#fff'; c.fillRect(250 + clamp((s.ph - 3) / 8, 0, 1) * 722 - 6, y + 124, 12, 44);
-    const there = Game.here(), n = there.filter((e) => Game.fits(e)).length, by = y + 194;
+    const y = top + 242;
+    const there = Game.here(), n = there.filter((e) => Game.fits(e)).length, by = y;
     box(14, by, 972, 108, C.panel, C.line);
     text('ENZYMES WORKING', 36, by + 68, 36, C.dim, { f: disp }); text(n + '/' + there.length, 430, by + 72, 52, n === there.length ? C.ok : n ? C.amber : C.bad, { f: mono, a: 'right' });
     button('buy', 460, by + 14, 508, 80, 'FRESH ENZYME (' + s.spares + ' LEFT)', { size: 38 });
@@ -1374,7 +1318,7 @@ const Ctl = (function () {
     box(14, y, 972, 462, v ? 'rgba(255,176,46,.09)' : C.panel, v ? C.amber : C.line);
     if (v) {
       text(v.score + ' OF ' + TESTS.length + ' TESTS SUCCESSFUL', 500, y + 62, 52, v.win ? C.ok : C.bad, { a: 'center', w: 700, f: disp });
-      para('Hollis: ' + LINES[v.key], 500, y + 122, 900, 38, '#fff2d4');
+      para(LINES[v.key], 500, y + 122, 900, 38, '#fff2d4');
       button('start', 260, y + 332, 480, 108, 'PLAY AGAIN', { style: 'go', size: 56 });
     } else if (s.last < 0) para('Each test looks for one substance. Press a button to run it.', 500, y + 190, 840, 48, C.ink);
     else {
@@ -1390,10 +1334,10 @@ const Ctl = (function () {
     c = pc.getContext('2d'); const k = w / PWIDE, V = h / k;
     c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = C.bg; c.fillRect(0, 0, PWIDE, V);
     // the field is as tall as the space left between the message and the controls
-    const fh = Math.max(500, V - 556 - 14 - 362), fw = Math.max(760, Math.round(580 * 972 / fh)); Game.setField(fw, Math.round(fh * fw / 972), true);   // short phones see more field, drawn a little smaller
+    const fh = Math.max(640, V - BH - 14 - 362), fw = Math.max(760, Math.round(750 * 972 / fh)); Game.setField(fw, Math.round(fh * fw / 972), true);   // short phones see more field, drawn a little smaller
     if (s.phase === 'ready') fitted(1600, V, phoneReady);
     else if (s.phase === 'test') fitted(1900, V, () => phoneTesting(s));
-    else { const need = 556 + 14 + 362 + 500; if (V >= need) phonePlay(s, V); else fitted(need, need * Math.min(1, V / need), () => phonePlay(s, need)); }
+    else { const need = BH + 14 + 362 + 640; if (V >= need) phonePlay(s, V); else fitted(need, need * Math.min(1, V / need), () => phonePlay(s, need)); }
   }
   function draw() {
     const sc = Lab.R.screens.kiosk, s = Game.s, tall = onPhone(); hits = []; view = shown = { k: 1, x: 0, y: 0 };
@@ -1416,16 +1360,15 @@ const Ctl = (function () {
   function act(id) {
     Snd.click();
     if (id === 'start' || id === 'skip') {
-      if (!G.started) { G.started = true; Snd.init(); Voice.init(); Voice.preload(); }
-      Mgr.stop();
+      if (!G.started) { G.started = true; Snd.init(); }
       // the practice comes first, once; finishing or skipping it is remembered
       if (id === 'start' && Game.s.phase === 'ready' && !G.practised && !store.get('r3-practised')) Game.demo();
       else { if (Game.s.phase === 'demo') { G.practised = true; store.set('r3-practised', '1'); } Game.start(); }
       Nav.frame('play'); }
     else if (id === 'minus') Game.setT(Game.s.Tset - 2); else if (id === 'plus') Game.setT(Game.s.Tset + 2);
-    else if (id === 'acid') Game.dose(-1); else if (id === 'alkali') Game.dose(1); else if (id === 'buy') Game.buy();
+    else if (id === 'buy') Game.buy();
     else if (id.startsWith('test')) Game.runTest(+id.slice(4));
-    else if (id === 'sound') { const on = !(Snd.on && Voice.on); Snd.setOn(on); Voice.on = on; if (!on) Voice.stop(); }
+    else if (id === 'sound') Snd.setOn(!Snd.on);
     acc = 1;
   }
   return {
@@ -1446,7 +1389,7 @@ const Scr = (function () {
   return {
     update(dt) {
       acc += dt; if (acc < 0.4) return; acc = 0; const R = Lab.R.screens, g = Game.s, tot = g.made.reduce((a, b) => a + b, 0);
-      simple(R.tank, [fmt(g.T, 1) + '°C', 'pH ' + g.ph.toFixed(1)]); simple(R.cons, ['SET ' + g.Tset + '°C', 'pH ' + g.ph.toFixed(1)]);
+      const ph3 = 'pH ' + [0, 1, 2].map((i) => g.enz.find((e) => e.type === i).pH.toFixed(0)).join(' · '); simple(R.tank, [fmt(g.T, 1) + '°C', ph3]); simple(R.cons, ['SET ' + g.Tset + '°C', ph3]);
       simple(R.mimic, [String(tot), 'PRODUCTS']); simple(R.dash, ['REACTOR 3', tot + ' made'], '#ffb02e');
       simple(R.clock, [hhmm(Math.max(0, RULES.time - g.t)), 'BATCH'], '#ff5a3a'); simple(R.term, ['SAMPLE', fmt(g.T) + '°C']);
     }
@@ -1462,7 +1405,7 @@ const Flow = (function () {
     Nav.update(dt);
     const pw = play ? clamp((s.Tset - s.T) * 12 + Math.max(0, s.T - 20) * 0.9, -40, 60) : 0;
     Lab.update(dt, { running: play, T: s.T, Tset: s.Tset, N: 1, conv: clamp(s.made.reduce((a, b) => a + Math.min(b, RULES.enough), 0) / (RULES.enough * 3), 0, 1), pw, charged: s.phase !== 'ready', level: 1, filling: false, draining: false, dose: 0 });
-    Scr.update(dt); Ctl.frame(dt); Mgr.tick();
+    Scr.update(dt); Ctl.frame(dt);
     snd += dt; if (snd > 0.25) { snd = 0; Snd.update(play, pw); }
   }
   function frame() { requestAnimationFrame(frame); const t = performance.now(), dt = Math.min(0.05, (t - last) / 1000); last = t; tickFrame(dt); }

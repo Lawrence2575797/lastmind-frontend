@@ -271,10 +271,9 @@ function ask() {
   const q = S.q, row = $('#row'); row.innerHTML = '';
   q.ask.forEach((a) => {
     const d = document.createElement('label'); d.className = 'ans';
-    d.innerHTML = '<b>' + a.k + '</b><button type="button" data-d="-1" aria-label="one degree less">−</button><input id="in-' + a.k + '" type="text" inputmode="numeric" maxlength="3" placeholder="?" aria-label="angle ' + a.k + ' in degrees"><button type="button" data-d="1" aria-label="one degree more">+</button><span>°</span>';
+    d.innerHTML = '<b>' + a.k + '</b><input id="in-' + a.k + '" type="text" inputmode="numeric" maxlength="3" placeholder="?" aria-label="angle ' + a.k + ' in degrees"><span>°</span>';
     const inp = d.querySelector('input');
     inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, ''); ready(); });
-    d.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { inp.value = String(clamp((parseInt(inp.value, 10) || 60) + +b.dataset.d, 1, 179)); Snd.tick(); ready(); }));
     row.appendChild(d);
   });
   const go = document.createElement('button'); go.type = 'submit'; go.className = 'big'; go.id = 'go'; go.textContent = 'Send it through'; go.disabled = true; row.appendChild(go);
