@@ -10858,12 +10858,12 @@ SQIDAQAB
         { key: 'geography', title: 'Geography', image: '/assets/create/subject-geography.jpg', accent: '#a56a2e', colour: '#33452f', games: [] },
         { key: 'spanish', title: 'Spanish', image: '/assets/create/subject-spanish.jpg', accent: '#2f7a86', colour: '#553326', games: [] },
         { key: 'italian', title: 'Italian', image: '/assets/create/subject-italian.jpg', accent: '#a8453a', colour: '#25463d', games: [] },
-        // private: shown only when the server says this account owns them
+        // private: shown only when the server says this account may open them (the owner, or an existing subscriber)
         { key: 'law', title: 'Law', image: '/assets/create/subject-law.jpg', accent: '#a8862c', colour: '#4b3033', project: 'law', games: [
             { title: 'Criminal Lawyer Career', image: '/assets/create/criminal-lawyer-career.jpg', alt: 'A barrister walking down a wood-panelled courthouse corridor', view: 'criminal-lawyer-career' },
         ] },
         { key: 'football', title: 'Football', image: '/assets/create/subject-football.jpg', accent: '#3d8a57', colour: '#45365a', project: 'football', games: [
-            { title: 'Be the manager', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/' },
+            { title: 'Be the manager', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/?new=1' },
             { title: 'Lastmind football demo', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/?demo=1' },
         ] },
     ];
@@ -10912,6 +10912,7 @@ SQIDAQAB
     async function renderLibrarySubject(contentInner, key) {
         const subject = LIBRARY.find((x) => x.key === key);
         if (!subject || (subject.project && !(await libraryOwns(subject.project)))) { renderLibraryHome(contentInner); return; }
+        const games = subject.games.slice();
         const card = (g, i) => {
             const mode = libraryMode[key + ':' + i] || 'sim';
             const side = (value, label) => `<button type="button" data-mode="${value}" aria-pressed="${mode === value}">${label}</button>`;
@@ -10930,20 +10931,31 @@ SQIDAQAB
                     <h1 class="lib-title" id="libTitle">${escapeHtml(subject.title)}</h1>
                     <button type="button" class="create-back" id="createBackBtn">← All subjects</button>
                 </div>
-                <div class="lib-grid" id="libGrid">${subject.games.length ? subject.games.map(card).join('') : '<p class="lib-empty">No games here yet.</p>'}</div>
+                <div class="lib-grid" id="libGrid">${games.length ? games.map(card).join('') : '<p class="lib-empty">No games here yet.</p>'}</div>
             </section>`;
         contentInner.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('projects'));
         contentInner.querySelector('#libGrid').addEventListener('click', (e) => {
             const c = e.target.closest('[data-game]'); if (!c) return;
-            const i = Number(c.dataset.game), game = subject.games[i], side = e.target.closest('[data-mode]');
+            const i = Number(c.dataset.game), game = games[i], side = e.target.closest('[data-mode]');
             if (side) {   // flipping the switch opens nothing
                 libraryMode[key + ':' + i] = side.dataset.mode;
                 c.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === side)));
                 return;
             }
             if (libraryMode[key + ':' + i] === 'notes') { renderLibraryNotes(contentInner, subject, game); return; }
-            if (game.href) window.location.href = game.href; else renderCreatePage(game.view);
+            if (game.run) game.run(); else if (game.href) window.location.href = game.href; else renderCreatePage(game.view);
         });
+        if (!subject.project) return;
+        const grid = contentInner.querySelector('#libGrid');
+        createLoadProjects().then(({ projects, references }) => {
+            if (!grid.isConnected) return;
+            const saved = subject.key === 'football' ? projects.filter((p) => p.kind === 'football-manager').map((p) => simProjectInfo(p, false))
+                : references.map((p) => simProjectInfo(p, true));
+            saved.forEach((c) => {
+                games.push({ title: c.title, image: c.image, run: c.open });
+                grid.insertAdjacentHTML('beforeend', card(games[games.length - 1], games.length - 1));
+            });
+        }).catch((err) => console.error('LastMind: saved games could not be listed.', err));
     }
     // A game's notes page. It stays blank until the game is given `notes` (HTML written by LastMind) in LIBRARY.
     function renderLibraryNotes(contentInner, subject, game) {
