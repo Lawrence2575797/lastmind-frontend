@@ -5316,7 +5316,7 @@
     .lib-head { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 28px; text-align: center; }
     .lib-title { margin: 0; font: 700 clamp(1.6rem, 3.6vw, 2.2rem)/1.2 'Lora', Georgia, serif; }
     .lib-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 340px)); justify-content: center; gap: 20px; }
-    .lib-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 14px; background: var(--panel); color: var(--text); border: 1px solid rgba(26,26,28,0.24); box-shadow: 0 8px 24px rgba(26,26,28,0.12); cursor: pointer; text-align: left; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .lib-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 14px; background: var(--tab, var(--panel)); color: #f4edda; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 24px rgba(26,26,28,0.18); cursor: pointer; text-align: left; transition: transform 0.15s ease, box-shadow 0.15s ease; }
     .lib-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(26,26,28,0.22); }
     .lib-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
     .lib-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: rgba(128,128,128,0.08); }
@@ -6919,7 +6919,7 @@
 <body>
 <script>if (/[?&]embed=wbnotes\b/.test(location.search)) document.documentElement.classList.add('embed-notes');</script>
 
-<div id="gate-message" style="background:#1f2322; color:#f4edda;">Checking your subscription…</div>
+<div id="gate-message" style="background:#1f2322; color:#f4edda;">Loading LastMind…</div>
 
 <div id="app">
     <div class="layout">
@@ -10824,18 +10824,18 @@ SQIDAQAB
 
     // ─── The library: every game, filed by subject. The home page is the greeting and one card per subject; a subject's page is its games. ───
     const LIBRARY = [
-        { key: 'maths', title: 'Maths', image: '/assets/create/eight-rings.jpg', games: [
+        { key: 'maths', title: 'Maths', image: '/assets/create/subject-maths.jpg', colour: '#2b3d57', games: [
             { title: 'Eight Rings: Circle Theorems', image: '/assets/create/eight-rings.jpg', alt: 'A glowing yellow shape flying towards a ring in a dark room', href: '/create/eight-rings/' },
             { title: 'Hypotenuse Grand Prix', image: '/assets/create/grand-prix.jpg', alt: 'A blue and a red racing car side by side on a sunny circuit', href: '/create/grand-prix/' },
         ] },
-        { key: 'biology', title: 'Biology', image: '/assets/create/biology.jpg', games: [
+        { key: 'biology', title: 'Biology', image: '/assets/create/subject-biology.jpg', colour: '#2c4636', games: [
             { title: 'Reactor 3: Enzymes', image: '/assets/create/enzyme-lab.jpg?v=2', alt: 'A reactor screen with three enzymes and floating food molecules', href: '/create/enzyme-lab/' },
         ] },
         // private: shown only when the server says this account owns them
-        { key: 'law', title: 'Law', image: '/assets/create/law-courtroom.jpg', project: 'law', games: [
+        { key: 'law', title: 'Law', image: '/assets/create/subject-law.jpg', colour: '#4b3033', project: 'law', games: [
             { title: 'Criminal Lawyer Career', image: '/assets/create/criminal-lawyer-career.jpg', alt: 'A barrister walking down a wood-panelled courthouse corridor', view: 'criminal-lawyer-career' },
         ] },
-        { key: 'football', title: 'Football', image: '/assets/create/football-manager.jpg', project: 'football', games: [
+        { key: 'football', title: 'Football', image: '/assets/create/subject-football.jpg', colour: '#45365a', project: 'football', games: [
             { title: 'Be the manager', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/' },
             { title: 'Lastmind football demo', image: '/assets/create/football-manager.jpg', alt: 'A football manager on the touchline under floodlights', href: '/create/football/?demo=1' },
         ] },
@@ -10857,8 +10857,9 @@ SQIDAQAB
             return yes;
         } catch (err) { return false; }
     }
-    const libraryCard = (item, attrs) => `
-        <button type="button" class="lib-card" ${attrs}>
+    // each subject has its own colour, carried by its card and the cards of its games
+    const libraryCard = (item, attrs, colour) => `
+        <button type="button" class="lib-card" style="--tab:${colour || item.colour}" ${attrs}>
             <img src="${item.image}" alt="${escapeHtml(item.alt || '')}" draggable="false">
             <span>${escapeHtml(item.title)}</span>
         </button>`;
@@ -10888,7 +10889,7 @@ SQIDAQAB
                     <button type="button" class="create-back" id="createBackBtn">← All subjects</button>
                     <h1 class="lib-title" id="libTitle">${escapeHtml(subject.title)}</h1>
                 </div>
-                <div class="lib-grid" id="libGrid">${subject.games.map((g, i) => libraryCard(g, `data-game="${i}"`)).join('')}</div>
+                <div class="lib-grid" id="libGrid">${subject.games.map((g, i) => libraryCard(g, `data-game="${i}"`, subject.colour)).join('')}</div>
             </section>`;
         contentInner.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('projects'));
         contentInner.querySelector('#libGrid').addEventListener('click', (e) => {
@@ -37452,7 +37453,7 @@ SQIDAQAB
         // about the actual auth/verification logic below.
         const gateMessageEl = document.getElementById('gate-message');
         let gateMessageStep = 0;
-        const gateMessages = ['Checking your subscription…', 'Still checking…', 'Almost there…'];
+        const gateMessages = ['Loading LastMind…', 'Still loading…', 'Almost there…'];
         const gateMessageInterval = setInterval(() => {
             if (!gateMessageEl || gateMessageEl.style.display === 'none') { clearInterval(gateMessageInterval); return; }
             gateMessageStep = (gateMessageStep + 1) % gateMessages.length;
