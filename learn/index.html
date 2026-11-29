@@ -5315,7 +5315,9 @@
     .lib-greeting { margin: 0 0 4vh; text-align: center; font: italic 700 clamp(1.5rem, 3.4vw, 2.1rem)/1.25 'Lora', Georgia, serif; opacity: 0.9; min-height: 1.25em; }
     .lib-head { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 28px; text-align: center; }
     .lib-title { margin: 0; font: 700 clamp(1.6rem, 3.6vw, 2.2rem)/1.2 'Lora', Georgia, serif; }
-    .lib-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 340px)); justify-content: center; gap: 20px; }
+    .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); justify-content: center; gap: 20px; }
+    .lib-head + .lib-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 340px)); }   /* a subject page: its games sit in the middle */
+    .lib-empty { grid-column: 1 / -1; margin: 4vh 0 0; text-align: center; font: italic 1.05rem/1.6 'Lora', Georgia, serif; opacity: 0.75; }
     .lib-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 14px; background: var(--tab, var(--panel)); color: #f4edda; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 24px rgba(26,26,28,0.18); cursor: pointer; text-align: left; transition: transform 0.15s ease, box-shadow 0.15s ease; }
     .lib-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(26,26,28,0.22); }
     .lib-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -10829,6 +10831,16 @@ SQIDAQAB
         { key: 'biology', title: 'Biology', image: '/assets/create/subject-biology.jpg', colour: '#2c4636', games: [
             { title: 'Reactor 3: Enzymes', image: '/assets/create/enzyme-lab.jpg?v=2', alt: 'A reactor screen with three enzymes and floating food molecules', href: '/create/enzyme-lab/' },
         ] },
+        { key: 'chemistry', title: 'Chemistry', image: '/assets/create/subject-chemistry.jpg', colour: '#1f4650', games: [] },
+        { key: 'physics', title: 'Physics', image: '/assets/create/subject-physics.jpg', colour: '#2f2f5c', games: [] },
+        { key: 'computer-science', title: 'Computer Science', image: '/assets/create/subject-computer-science.jpg', colour: '#33424a', games: [] },
+        { key: 'economics', title: 'Economics', image: '/assets/create/subject-economics.jpg', colour: '#4d4126', games: [] },
+        { key: 'psychology', title: 'Psychology', image: '/assets/create/subject-psychology.jpg', colour: '#4a3550', games: [] },
+        { key: 'english', title: 'English', image: '/assets/create/subject-english.jpg', colour: '#4d3b2c', games: [] },
+        { key: 'history', title: 'History', image: '/assets/create/subject-history.jpg', colour: '#4f382a', games: [] },
+        { key: 'geography', title: 'Geography', image: '/assets/create/subject-geography.jpg', colour: '#33452f', games: [] },
+        { key: 'spanish', title: 'Spanish', image: '/assets/create/subject-spanish.jpg', colour: '#553326', games: [] },
+        { key: 'italian', title: 'Italian', image: '/assets/create/subject-italian.jpg', colour: '#25463d', games: [] },
         // private: shown only when the server says this account owns them
         { key: 'law', title: 'Law', image: '/assets/create/subject-law.jpg', colour: '#4b3033', project: 'law', games: [
             { title: 'Criminal Lawyer Career', image: '/assets/create/criminal-lawyer-career.jpg', alt: 'A barrister walking down a wood-panelled courthouse corridor', view: 'criminal-lawyer-career' },
@@ -10887,7 +10899,7 @@ SQIDAQAB
                     <button type="button" class="create-back" id="createBackBtn">← All subjects</button>
                     <h1 class="lib-title" id="libTitle">${escapeHtml(subject.title)}</h1>
                 </div>
-                <div class="lib-grid" id="libGrid">${subject.games.map((g, i) => libraryCard(g, `data-game="${i}"`, subject.colour)).join('')}</div>
+                <div class="lib-grid" id="libGrid">${subject.games.length ? subject.games.map((g, i) => libraryCard(g, `data-game="${i}"`, subject.colour)).join('') : '<p class="lib-empty">No games here yet.</p>'}</div>
             </section>`;
         contentInner.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('projects'));
         contentInner.querySelector('#libGrid').addEventListener('click', (e) => {
