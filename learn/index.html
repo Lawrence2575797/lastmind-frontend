@@ -31387,6 +31387,12 @@ SQIDAQAB
         widget.addEventListener('keydown', (e) => { if (e.key === 'Escape' && kpOpen) { e.stopPropagation(); set(false); toggle.focus(); } });
     }
 
+    // Quick Notes and Key points float over the page, so they are cleared as soon as the main area shows anything other than a notes page.
+    {
+        const main = document.getElementById('contentInner');
+        if (main) new MutationObserver(() => { if (!main.querySelector('#nbCanvas, .km-notes-body')) removeQuickNotesWidget(); }).observe(main, { childList: true });
+    }
+
     function removeQuickNotesWidget() {
         const el = document.getElementById('kmQuickNotesWidget');
         if (el) el.remove();
