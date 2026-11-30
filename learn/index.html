@@ -25129,36 +25129,71 @@ SQIDAQAB
     // One dependency-free canvas renderer is used both here and inside a Notes block.
     // 2D graphs y=f(x); the separate 3D view graphs z=f(x,y) as a rotatable wireframe.
     let coordinateGraphSeq = 0;
+    // The equation is read by the small parser below, never run as JavaScript: the site's security policy blocks Function() and eval.
+    const GRAPH_FUNCTIONS = { sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, atan2: Math.atan2, sqrt: Math.sqrt, abs: Math.abs,
+        log: Math.log, ln: Math.log, exp: Math.exp, pow: Math.pow, min: Math.min, max: Math.max, floor: Math.floor, ceil: Math.ceil, round: Math.round };
     function graphCompile(raw, variables) {
-        let expr = String(raw || '').trim().replace(/^\s*[yz]\s*=\s*/i, '').replace(/√/g, 'sqrt').replace(/π/g, ' pi ').replace(/\^/g, '**')
+        const expr = String(raw || '').trim().replace(/^\s*[yz]\s*=\s*/i, '').replace(/√/g, ' sqrt ').replace(/π/g, ' pi ').replace(/\*\*/g, '^')
             .replace(/[−–—]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/');
-        if (!expr) throw new Error('Enter an equation first.');
-        if (!/^[0-9a-zA-Z_+\-*/().,\s*]+$/.test(expr)) throw new Error('That equation contains an unsupported character.');
-        const allowed = new Set([...variables, 'pi', 'e', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sqrt', 'abs', 'log', 'ln', 'exp', 'pow', 'min', 'max', 'floor', 'ceil', 'round']);
-        // Normal written maths omits multiplication signs: 2x, 3(x+1),
-        // x sin(x), xy. JavaScript does not, which previously sent a valid
-        // equation such as y=40-2x into Function() as invalid source and
-        // surfaced the unhelpful "Invalid or unexpected token" message.
-        // Split a run made solely from graph variables, then insert * only
-        // between adjacent value-producing tokens. Function calls such as
-        // sin(x) remain untouched because function names are not left-side
-        // values in this rule.
-        expr = expr.replace(/[A-Za-z_][A-Za-z0-9_]*/g, (word) => {
-            const lower = word.toLowerCase();
-            if (allowed.has(lower)) return lower;
-            return lower.length > 1 && [...lower].every((ch) => variables.includes(ch)) ? [...lower].join('*') : word;
+        if (!expr.trim()) throw new Error('Enter an equation first.');
+        if (!/^[0-9a-zA-Z_+\-*/^().,\s]+$/.test(expr)) throw new Error('That equation contains an unsupported character.');
+        const unfinished = () => new Error('That equation is not complete. Check the brackets and signs.');
+        const tokens = [];
+        (expr.match(/\d+(?:\.\d*)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*|\S/g) || []).forEach((t) => {
+            if (!/^[A-Za-z_]/.test(t)) { tokens.push(t); return; }
+            const lower = t.toLowerCase();
+            if (variables.includes(lower) || lower === 'pi' || lower === 'e' || Object.prototype.hasOwnProperty.call(GRAPH_FUNCTIONS, lower)) tokens.push(lower);
+            // written maths leaves out the multiplication sign: xy means x times y
+            else if ([...lower].every((ch) => variables.includes(ch))) tokens.push(...lower);
+            else throw new Error('Use ' + variables.join(' and ') + ' with standard functions such as sin, cos, sqrt and abs.');
         });
-        const words = expr.match(/[A-Za-z_][A-Za-z0-9_]*/g) || [];
-        if (words.some((w) => !allowed.has(w.toLowerCase()))) throw new Error('Use x and y with standard functions such as sin, cos, sqrt and abs.');
-        const rightValue = `(?:${[...variables, 'pi', 'e', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sqrt', 'abs', 'log', 'ln', 'exp', 'pow', 'min', 'max', 'floor', 'ceil', 'round'].join('|')})`;
-        const leftValue = `(?:${[...variables, 'pi', 'e'].join('|')})`;
-        expr = expr
-            .replace(new RegExp(`(\\d|\\)|\\b${leftValue})\\s*(?=${rightValue}\\b|\\()`, 'gi'), '$1*')
-            .replace(/\)\s*(?=\d)/g, ')*');
-        expr = expr.replace(/\bpi\b/gi, 'Math.PI').replace(/\be\b/g, 'Math.E').replace(/\bln\b/gi, 'Math.log');
-        ['sin','cos','tan','asin','acos','atan','atan2','sqrt','abs','log','exp','pow','min','max','floor','ceil','round'].forEach((n) => { expr = expr.replace(new RegExp(`\\b${n}\\b`, 'gi'), `Math.${n}`); });
-        const fn = Function(...variables, `"use strict"; return (${expr});`);
-        return (...args) => { const v = Number(fn(...args)); return Number.isFinite(v) ? v : NaN; };
+        let at = 0;
+        const peek = () => tokens[at], take = (t) => { if (tokens[at] !== t) throw unfinished(); at++; };
+        const startsValue = (t) => t !== undefined && /^[0-9.a-z(]/.test(t);
+        // each step returns a function of the variables' values
+        const sum = () => {
+            let a = product();
+            while (peek() === '+' || peek() === '-') { const op = tokens[at++], l = a, r = product(); a = op === '+' ? (v) => l(v) + r(v) : (v) => l(v) - r(v); }
+            return a;
+        };
+        const product = () => {
+            let a = signed();
+            for (;;) {
+                const t = peek(), l = a;
+                if (t === '*' || t === '/') { at++; const r = signed(); a = t === '*' ? (v) => l(v) * r(v) : (v) => l(v) / r(v); }
+                else if (startsValue(t)) { const r = power(); a = (v) => l(v) * r(v); }
+                else return a;
+            }
+        };
+        const signed = () => {
+            if (peek() === '-') { at++; const r = signed(); return (v) => -r(v); }
+            if (peek() === '+') { at++; return signed(); }
+            return power();
+        };
+        const power = () => {
+            const base = value();
+            if (peek() !== '^') return base;
+            at++; const up = signed(); return (v) => Math.pow(base(v), up(v));
+        };
+        const value = () => {
+            const t = tokens[at++];
+            if (t === undefined) throw unfinished();
+            if (/^[0-9.]/.test(t)) { const n = Number(t); if (!Number.isFinite(n)) throw unfinished(); return () => n; }
+            if (t === '(') { const inner = sum(); take(')'); return inner; }
+            if (t === 'pi') return () => Math.PI;
+            if (t === 'e') return () => Math.E;
+            const k = variables.indexOf(t); if (k >= 0) return (v) => v[k];
+            if (Object.prototype.hasOwnProperty.call(GRAPH_FUNCTIONS, t)) {
+                const f = GRAPH_FUNCTIONS[t];
+                if (peek() !== '(') { const one = power(); return (v) => f(one(v)); }   // √x, sin x
+                at++; const args = [sum()]; while (peek() === ',') { at++; args.push(sum()); } take(')');
+                return (v) => f(...args.map((g) => g(v)));
+            }
+            throw unfinished();
+        };
+        const tree = sum();
+        if (at !== tokens.length) throw unfinished();
+        return (...args) => { const v = Number(tree(args)); return Number.isFinite(v) ? v : NaN; };
     }
     function graphNiceStep(span) {
         const rough = span / 10, p = Math.pow(10, Math.floor(Math.log10(rough))), n = rough / p;
@@ -25282,12 +25317,12 @@ SQIDAQAB
         function draw3d(ctx,w,h) {
             const fn=String(state.expression3d || '').trim()?graphCompile(state.expression3d,['x','y']):null,lo=state.min,hi=state.max, span=hi-lo, n=25, scale=Math.min(w,h)*.38/span;
             const ca=Math.cos(state.angleZ),sa=Math.sin(state.angleZ),cb=Math.cos(state.angleX),sb=Math.sin(state.angleX);
-            const project=(x,y,z)=>{const rx=x*ca-y*sa, ry=x*sa+y*ca;return{x:w/2+rx*scale,y:h*.52-(ry*cb-z*sb)*scale};};
-            const zCap=span*.9, val=(x,y)=>nbClamp(fn(x,y),-zCap,zCap);
+            const project=(x,y,z)=>{const rx=x*ca-y*sa, ry=x*sa+y*ca;return{x:w/2+rx*scale,y:h*.52-(ry*cb+z*sb)*scale};};
+            const zCap=span*.9; let zk=1; if(fn){const zs=[];for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const z=Math.abs(fn(lo+i/n*span,lo+j/n*span));if(Number.isFinite(z))zs.push(z);}zs.sort((a,b)=>a-b);const big=zs[Math.floor((zs.length-1)*.96)]||0;if(big>span*.5)zk=span*.5/big;} /* a tall surface is shrunk to fit rather than cut off flat */ const val=(x,y)=>nbClamp(fn(x,y)*zk,-zCap,zCap);
             ctx.strokeStyle='rgba(230,215,176,.25)';ctx.lineWidth=1;
             const axis=[[lo,0,0,hi,0,0],[0,lo,0,0,hi,0],[0,0,-span/2,0,0,span/2]]; axis.forEach(a=>{const p=project(a[0],a[1],a[2]),q=project(a[3],a[4],a[5]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();});
             if(fn)for(let pass=0;pass<2;pass++)for(let i=0;i<=n;i++){ctx.beginPath();let pen=false;for(let j=0;j<=n;j++){const a=lo+i/n*span,b=lo+j/n*span,x=pass?a:b,y=pass?b:a,z=val(x,y);if(!Number.isFinite(z)){pen=false;continue;}const p=project(x,y,z);if(!pen){ctx.moveTo(p.x,p.y);pen=true;}else ctx.lineTo(p.x,p.y);}ctx.strokeStyle=pass?'rgba(110,200,255,.72)':'rgba(230,215,176,.5)';ctx.stroke();}
-            ctx.fillStyle='#E6D7B0';ctx.font='12px Arial';[['x',hi,0,0],['y',0,hi,0],['z',0,0,span/2]].forEach(a=>{const p=project(a[1],a[2],a[3]);ctx.fillText(a[0],p.x+4,p.y-4);});
+            ctx.fillStyle='#E6D7B0';ctx.font='12px Arial';[['x',hi,0,0],['y',0,hi,0],[zk<1?'z (scaled to fit)':'z',0,0,span/2]].forEach(a=>{const p=project(a[1],a[2],a[3]);ctx.fillText(a[0],p.x+4,p.y-4);});
         }
         function draw() { error.textContent=''; host.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode))); help.textContent=state.mode==='3d'?'Drag to rotate, scroll or pinch to zoom':(options&&options.canPan&&!options.canPan()?'Drag to move this graph. Expand it to move around the axes.':'y = f(x). Scroll or pinch to zoom, drag to move'); const {ctx,w,h,dpr}=size();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#171827';ctx.fillRect(0,0,w,h);try{state.mode==='3d'?draw3d(ctx,w,h):draw2d(ctx,w,h);}catch(e){error.textContent=e.message||'Could not draw that equation.';} }
         function saveExpression() { if(state.mode==='3d'){state.expression3d=expressionEditor.getValue();state.expression3dHtml=expressionEditor.getHtml();}else{state.expression2d=expressionEditor.getValue();state.expression2dHtml=expressionEditor.getHtml();} }
