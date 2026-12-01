@@ -38,6 +38,9 @@ button{height:46px;border-radius:8px;border:0;background:var(--accent);color:#2c
 button:disabled{opacity:.55;cursor:default}
 button.link{height:auto;background:none;color:var(--dim);font-weight:400;text-decoration:underline;padding:4px}
 a{color:var(--ink)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:rgba(0,0,0,.2)}
+.tabs button{height:40px;background:none;color:var(--ink)}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 #who{color:var(--dim);text-align:center;overflow-wrap:anywhere}
 #status{min-height:1.5em;font-size:13.5px}
 #status.bad{color:var(--bad)}
@@ -50,6 +53,7 @@ a{color:var(--ink)}
   <h1 id="title">&nbsp;</h1>
 
   <form id="form" novalidate hidden>
+    <div class="tabs" id="tabs" role="group" aria-label="Log in or sign up"><button type="button" id="loginTab" aria-pressed="false">Log in</button><button type="button" id="signupTab" aria-pressed="true">Sign up</button></div>
     <label id="nameField">Forename<input id="name" autocomplete="given-name" maxlength="60"></label>
     <label id="emailField">Email<input id="email" type="email" autocomplete="email"></label>
     <div class="field" id="passwordField"><label for="password" id="passwordLabel">Password</label>
@@ -78,17 +82,20 @@ a{color:var(--ink)}
   const fromEmail = location.hash + location.search;   // read before the sign-in library tidies the address
   const client = window.supabase.createClient('https://evgdecewwmkupiadgfop.supabase.co', 'sb_publishable_Bb-f61P1zqy_xW63D26nUw_VTOVXaub');
   const $ = (id) => document.getElementById(id);
-  const MIN_AGE = 13, UNDER = 'lm-under-age';
+  const MIN_AGE = 13, UNDER = 'lm-under-age', KNOWN = 'lm-has-account';
+  // a device that has signed in before is offered Log in, with the address filled in
+  const remember = (email) => { try { localStorage.setItem(KNOWN, email || '1'); } catch (e) { /* private window */ } };
+  const known = () => { try { return localStorage.getItem(KNOWN) || ''; } catch (e) { return ''; } };
   const params = new URLSearchParams(location.search), asked = params.get('returnTo') || '';
   // only a path on this site may be returned to
   const after = (() => { try { if (!asked.startsWith('/') || /[\\\u0000-\u001f]/.test(asked)) return '/learn/'; const u = new URL(asked, location.origin); const p = u.pathname + u.search + u.hash; return u.origin === location.origin && !p.startsWith('//') && !p.startsWith('/account') ? p : '/learn/'; } catch (e) { return '/learn/'; } })();
 
-  let mode = 'signup';   // 'signup' | 'login' | 'forgot' | 'finish' (signed in, details still wanted) | 'recovery'
+  let mode = 'signup';   // 'signup' | 'login' | 'forgot' | 'verify' | 'recovery'
+  let pendingEmail = '';
   let current = null, busy = false, pending = '';   // the address a code was sent to
 
   const say = (text, bad) => { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; };
   const underAge = () => { try { return !!localStorage.getItem(UNDER); } catch (e) { return false; } };
-  const complete = (user) => !!(user && user.user_metadata && user.user_metadata.signup_v >= 2);
   function ageOf(iso) {
     const d = new Date(iso + 'T00:00:00'), now = new Date();
     if (!iso || Number.isNaN(d.getTime()) || d > now || d.getFullYear() < 1900) return null;
@@ -98,10 +105,9 @@ a{color:var(--ink)}
   }
 
   const LOOK = {
-    signup:   { title: 'Create your account', show: ['name', 'email', 'password', 'dob', 'agree'], button: 'Sign up', swap: 'I already have an account' },
-    login:    { title: 'Welcome back', show: ['email', 'password'], button: 'Log in', swap: 'Create an account', forgot: 'Forgot your password?' },
+    signup:   { title: 'Create your account', show: ['name', 'email', 'password', 'dob', 'agree'], button: 'Sign up' },
+    login:    { title: 'Welcome back', show: ['email', 'password'], button: 'Log in', forgot: 'Forgot your password?' },
     forgot:   { title: 'Reset your password', show: ['email'], button: 'Email me a reset link', swap: 'Back to log in' },
-    finish:   { title: 'Finish signing up', show: ['name', 'password', 'dob', 'agree'], button: 'Continue', swap: 'Use a different account' },
     recovery: { title: 'Choose a new password', show: ['password'], button: 'Save password' },
     verify:   { title: 'Check your email', show: ['code'], button: 'Verify', swap: 'Use a different email' },
   };
@@ -127,6 +133,9 @@ a{color:var(--ink)}
     $('submit').textContent = look.button;
     $('swap').hidden = !look.swap; $('swap').textContent = look.swap || '';
     $('forgot').hidden = !look.forgot;
+    $('tabs').hidden = !(mode === 'signup' || mode === 'login');
+    $('loginTab').setAttribute('aria-pressed', String(mode === 'login'));
+    $('signupTab').setAttribute('aria-pressed', String(mode === 'signup'));
     $('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
     $('passwordLabel').textContent = mode === 'recovery' ? 'New password' : 'Password';
   }
@@ -135,7 +144,7 @@ a{color:var(--ink)}
     $('form').hidden = false; $('signedIn').hidden = true;
     FIELDS.forEach((f) => { $(f + 'Field').hidden = true; });
     $('resend').hidden = true; $('submit').hidden = true; $('forgot').hidden = true;
-    $('swap').hidden = false; $('swap').textContent = 'I already have an account';
+    $('swap').hidden = true; $('tabs').hidden = false; $('loginTab').setAttribute('aria-pressed', 'false'); $('signupTab').setAttribute('aria-pressed', 'true');
     mode = 'signup'; say('Come back when you are 13.');
   }
   function showSignedIn(user) {
@@ -144,7 +153,7 @@ a{color:var(--ink)}
     $('who').textContent = user.email || '';
     say('');
   }
-  const leave = () => location.replace(after);
+  const leave = () => { remember(pendingEmail || (current && current.email)); location.replace(after); };
   const explain = (error) => (/rate limit|too many|seconds/i.test(error.message || '') ? 'Too many tries just now. Wait a minute, then try again.' : (error.message || 'That didn’t work. Please try again.'));
 
   // what was typed, checked; returns null (and says why) if something is missing
@@ -192,20 +201,12 @@ a{color:var(--ink)}
     async login(v) {
       const result = await client.auth.signInWithPassword({ email: v.email, password: v.password });
       if (result.error && /not confirmed/i.test(result.error.message || '')) { must(await client.auth.resend({ type: 'signup', email: v.email })); return askForCode(v.email); }
-      const data = must(result);
-      if (complete(data.user)) return leave();
-      current = data.user; prefill(current); setMode('finish');
+      must(result);
+      leave();
     },
     async forgot(v) {
       must(await client.auth.resetPasswordForEmail(v.email, { redirectTo: location.origin + '/account/' }));
       say('Check your email for a password reset link.');
-    },
-    async finish(v) {
-      let result = await client.auth.updateUser({ password: v.password, data: v.details });
-      // typing the password the account already has is fine
-      if (result.error && /different from the old|same_password/i.test((result.error.message || '') + (result.error.code || ''))) result = await client.auth.updateUser({ data: v.details });
-      must(result);
-      leave();
     },
     async recovery(v) {
       const data = must(await client.auth.updateUser({ password: v.password }));
@@ -213,18 +214,12 @@ a{color:var(--ink)}
     },
   };
 
-  function prefill(user) {
-    const m = (user && user.user_metadata) || {};
-    if (!$('name').value && m.first_name) $('name').value = m.first_name;
-    if (!$('dob').value && m.date_of_birth) $('dob').value = m.date_of_birth;
-  }
-
   $('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (busy || $('submit').hidden) return;
     const v = read(); if (!v) return;
     busy = true; $('submit').disabled = true; say('One moment…');
-    try { await DO[mode](v); if ($('status').textContent === 'One moment…') say(''); }
+    try { if (v.email) pendingEmail = v.email; await DO[mode](v); if ($('status').textContent === 'One moment…') say(''); }
     catch (err) { console.error('LastMind auth error:', err); say(explain(err), true); }
     busy = false; $('submit').disabled = false;
   });
@@ -233,8 +228,9 @@ a{color:var(--ink)}
     if (error) { say(explain(error), true); return; }
     current = null; $('form').reset(); setMode('login');
   }
+  $('loginTab').addEventListener('click', () => { if (mode !== 'login') setMode('login'); });
+  $('signupTab').addEventListener('click', () => { if (mode !== 'signup' || $('submit').hidden) setMode('signup'); });
   $('swap').addEventListener('click', () => {
-    if (mode === 'finish') return logOut();
     if (mode === 'verify') return setMode('signup');
     setMode(mode === 'login' ? 'signup' : 'login');
   });
@@ -257,11 +253,12 @@ a{color:var(--ink)}
     catch (err) { console.error('LastMind: could not read the session.', err); }
     if (recovering && user) return setMode('recovery');
     if (user && !user.is_anonymous) {
-      current = user;
-      if (!complete(user)) { prefill(user); return setMode('finish'); }
-      return asked || /access_token=|[?&#]code=/.test(fromEmail) ? leave() : showSignedIn(user);
+      current = user; remember(user.email);
+      return leave();   // recognised: straight in
     }
-    setMode(params.get('mode') === 'login' ? 'login' : 'signup');
+    const wanted = params.get('mode'), last = known();
+    if (last.includes('@')) $('email').value = last;
+    setMode(wanted === 'login' || (wanted !== 'signup' && last) ? 'login' : 'signup');
     if (/error_code=|error=access_denied/.test(fromEmail)) say('That email link has expired.', true);
   })();
 })();

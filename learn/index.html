@@ -37773,17 +37773,18 @@ So, tell me about you. What level are you studying, and which subjects do you ta
             .observe(document.body, { childList: true, subtree: true });
     })();
 
-    // When true, everyone, existing accounts included, has to go through the sign-up on /account/ once.
+    // When true, anyone who is not signed in is sent to /account/ to log in or sign up.
     const REQUIRE_NEW_SIGNUP = true;
     (async function gate() {
         if (REQUIRE_NEW_SIGNUP) {
             try {
                 const { data, error } = await supabaseClient.auth.getSession();
                 const user = data && data.session && data.session.user;
-                if (!error && (!user || user.is_anonymous || !(user.user_metadata && user.user_metadata.signup_v >= 2))) {
+                if (!error && (!user || user.is_anonymous)) {
                     window.location.replace('/account/?returnTo=' + encodeURIComponent(location.pathname + location.search));
                     return;
                 }
+                if (user && user.email) { try { localStorage.setItem('lm-has-account', user.email); } catch (_) { /* private window */ } }
             } catch (err) { console.error('LastMind: could not check the sign-up.', err); }
         }
         // ── TEMPORARY: lets you view /learn before hosting/backend exist. ──
