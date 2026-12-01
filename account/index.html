@@ -153,7 +153,19 @@ a{color:var(--ink)}
     $('who').textContent = user.email || '';
     say('');
   }
-  const leave = () => { remember(pendingEmail || (current && current.email)); location.replace(after); };
+  // is the login actually saved? If the browser blocks or has run out of storage, the next page would find nobody signed in and send them back here
+  const SESSION = 'sb-evgdecewwmkupiadgfop-auth-token';
+  const saved = () => { try { return !!localStorage.getItem(SESSION); } catch (e) { return false; } };
+  function whyNotSaved() {
+    try { localStorage.setItem('lm-probe', 'x'.repeat(8000)); localStorage.removeItem('lm-probe'); return 'Your email and password are right, but this browser didn’t keep the login (not saved).'; }
+    catch (e) { return /quota/i.test(e.name || '') ? 'Your email and password are right, but this browser’s storage for LastMind is full, so the login can’t be kept.' : 'Your email and password are right, but this browser is blocking LastMind from saving the login. Allow site data for lastmind.co.uk, then try again.'; }
+  }
+  const leave = () => {
+    if (!saved()) { say(whyNotSaved(), true); return; }
+    remember(pendingEmail || (current && current.email));
+    window.name = 'lm-in:' + Date.now();   // stays with this tab, so an immediate return here can be noticed
+    location.replace(after);
+  };
   const explain = (error) => (/rate limit|too many|seconds/i.test(error.message || '') ? 'Too many tries just now. Wait a minute, then try again.' : (error.message || 'That didn’t work. Please try again.'));
 
   // what was typed, checked; returns null (and says why) if something is missing
@@ -201,6 +213,7 @@ a{color:var(--ink)}
     async login(v) {
       const result = await client.auth.signInWithPassword({ email: v.email, password: v.password });
       if (result.error && /not confirmed/i.test(result.error.message || '')) { must(await client.auth.resend({ type: 'signup', email: v.email })); return askForCode(v.email); }
+      if (result.error && /invalid login credentials/i.test(result.error.message || '')) throw new Error('That email and password don’t match. Check both and try again. New to LastMind? Choose Sign up above.');
       must(result);
       leave();
     },
@@ -258,7 +271,10 @@ a{color:var(--ink)}
     }
     const wanted = params.get('mode'), last = known();
     if (last.includes('@')) $('email').value = last;
-    setMode(wanted === 'login' || (wanted !== 'signup' && last) ? 'login' : 'signup');
+    const justIn = /^lm-in:/.test(window.name) && Date.now() - Number(window.name.slice(6)) < 60000;
+    window.name = '';
+    setMode(wanted === 'login' || justIn || (wanted !== 'signup' && last) ? 'login' : 'signup');
+    if (justIn) say('You logged in, but the next page couldn’t find your login (' + (saved() ? 'saved, then rejected' : 'saved, then removed') + ').', true);
     if (/error_code=|error=access_denied/.test(fromEmail)) say('That email link has expired.', true);
   })();
 })();
