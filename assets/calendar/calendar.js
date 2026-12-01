@@ -117,7 +117,8 @@
       return '<button type="button" data-drag-ev="' + esc(e.id) + '" class="cal-ev cal-' + e.kind + (e.done ? ' cal-done' : '') + (state.selected === e.id ? ' cal-sel' : '') + '" data-ev="' + esc(e.id) + '">'
         + (e.time ? '<span class="cal-ev-time">' + esc(e.time) + '</span>' : '')
         + '<span class="cal-ev-t">' + esc(e.title) + '</span>'
-        + (e.done ? '<span class="cal-ev-tick" aria-label="Done">✓</span>' : '') + '</button>';
+        + (e.done ? '<span class="cal-ev-tick" aria-label="Done">✓</span>' : '')
+        + (state.selected === e.id ? '<span class="cal-ev-x" role="button" aria-label="Remove from the calendar" title="Remove from the calendar" data-x="' + esc(e.id) + '">×</span>' : '') + '</button>';
     }
 
     function weekHtml() {
@@ -273,10 +274,17 @@
     }
     function onUp(ev) { endDrag(ev.clientX, ev.clientY, false); }
     function onCancel() { endDrag(0, 0, true); }
+    // off the calendar entirely; a planned lesson then shows again in Next steps, ready to plan
+    function removeEv(id) {
+      if (state.selected === id) state.selected = null;
+      change([{ op: 'remove', id: id }], function (m) { m.calendar = (m.calendar || []).filter(function (e) { return e.id !== id; }); });
+    }
+
     // while a finger drags, the page must not scroll under it
     document.addEventListener('touchmove', function (ev) { if (drag && drag.on && root.isConnected) ev.preventDefault(); }, { passive: false });
     root.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0 || state.busy) return;
+      if (ev.target.closest('[data-x]')) return;
       var el = ev.target.closest('[data-drag-ev], [data-drag-step]');
       // the buttons inside a list item (Open, Done, Plan it) are pressed, not dragged
       if (!el || (ev.target.closest('button') && ev.target.closest('button') !== el)) return;
@@ -290,12 +298,13 @@
 
     root.addEventListener('click', function (ev) {
       if (justDragged) return;
+      var x = ev.target.closest('[data-x]'); if (x && root.contains(x)) { removeEv(x.dataset.x); return; }
       var b = ev.target.closest('button'); if (!b || !root.contains(b)) return;
       if (b.dataset.week !== undefined) { var w = +b.dataset.week; state.week = w === 0 ? monday(today()) : addDays(state.week, 7 * w); state.selected = null; paint(); return; }
       if (b.dataset.ev) { state.selected = b.dataset.ev; paint(); return; }
       if (b.dataset.open) { if (o.openLesson) o.openLesson(b.dataset.open); return; }
       if (b.dataset.done) { change([{ op: 'done', id: b.dataset.done }]); return; }
-      if (b.dataset.remove) { change([{ op: 'remove', id: b.dataset.remove }]); return; }
+      if (b.dataset.remove) { removeEv(b.dataset.remove); return; }
       if (b.dataset.plan !== undefined) {
         var s = nextSteps(state.mem || {})[+b.dataset.plan]; if (!s) return;
         var day = freeDay(state.mem || {});

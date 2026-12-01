@@ -47,6 +47,8 @@
 .cal-done { opacity: .55; }
 .cal-done .cal-ev-t { text-decoration: line-through; }
 .cal-sel { outline: 2px solid var(--cal-ink); outline-offset: 1px; }
+.cal-ev-x { flex: none; align-self: flex-start; display: grid; place-items: center; width: 22px; height: 22px; margin: -2px -2px 0 0; border-radius: 50%; background: var(--cal-green); color: #fff; font: 700 15px/1 Arial, sans-serif; cursor: pointer; }
+.cal-ev-x:hover { background: #1f4d38; }
 
 /* drag and drop */
 .cal-ev, .cal-drag { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
