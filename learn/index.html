@@ -7006,7 +7006,7 @@
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=3">
 <script src="/assets/calendar/calendar.js?v=2"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
-<script src="/assets/guide/typing-guide.js?v=1"></script>
+<script src="/assets/guide/typing-guide.js?v=2"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -20737,15 +20737,15 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         [K('*'), 'Types a multiplication sign × after a number, letter or bracket.'],
         [K('~'), 'Starts a square root when it follows an equals or other maths sign (x = ~). Press ' + K('→') + ' or ' + K('Tab') + ' to leave it.'],
         [K('Caps Lock') + ' + ' + K('~'), 'Types a root with a small box for the index, such as a cube root.'],
-        [K('Shift') + ' + a letter', 'Types the Greek letter when you are writing maths: straight after a number, a sign (x = ), a letter such as sin, or a bracket that follows a function. In ordinary writing (the start of a line or sentence, after a word) it is just a capital letter. ' + K('Alt') + ' + ' + K('Shift') + ' + a letter always gives the Greek letter. With Caps Lock on you get the capital Greek letter.'],
+        [K('Shift') + ' + a letter', 'Always types the Greek letter (Shift + B is β). With Caps Lock on you get the capital Greek letter. For an ordinary capital letter, use Caps Lock without Shift.'],
         [K('&lt;=') + ' ' + K('&gt;=') + ' ' + K('!=') + ' ' + K('=='), 'Typed as two keys, these turn into ≤, ≥, ≠ and the identity sign ≡.'],
         [K('Ctrl') + ' + ' + K('-'), 'Puts a bar over the word just before the cursor (a variable name such as GDP or Y, a letter, a Greek letter), over a bracket group, or over the selected text: x̄ for a mean, or an exogenous variable. What you type next is not barred. Press it again straight after the barred part to take the bar off.'],
-        [K('Shift') + ' + ' + K('E'), 'Types ∈, "belongs to the set of", such as c ∈ ℝ. Straight after a single letter and a space (c ) it always gives ∈; elsewhere it follows the same maths-or-writing rule as the Greek letters.'],
-        [K('Shift') + ' + ' + K('F'), 'Types f(x) when you are writing maths. At the start of a line, type a capital F and then ' + K('(') + ': it becomes f(x). Press ' + K("'") + ' straight after it for f′(x), and again for f″(x).'],
-        [K('Shift') + ' + ' + K('I'), 'Types an integral sign in maths (after a sign or a number); a capital I in ordinary writing. Then press ' + K('d') + ' to add the limits.'],
+        [K('Shift') + ' + ' + K('E'), 'Types ∈, "belongs to the set of", such as c ∈ ℝ.'],
+        [K('Shift') + ' + ' + K('F'), 'Types f(x). A capital F (from Caps Lock) followed by ' + K('(') + ' at the start of a line also becomes f(x). Press ' + K("'") + ' straight after it for f′(x), and again for f″(x).'],
+        [K('Shift') + ' + ' + K('I'), 'Types an integral sign. Then press ' + K('d') + ' to add the limits.'],
         [K(']'), 'After an integral sign, closing a square bracket evaluates between limits, such as ∫ 2x dx = [x²] from 0 to 2. Square brackets anywhere else stay as they are.'],
         [K('~') + K('~'), 'Two tildes in a row type ≈, approximately equal to.'],
-        [K('Shift') + ' + ' + K('M'), 'Starts a matrix in maths. Type the size as (rows*columns), for example (3*3), then press ' + K(')') + ' or ' + K('Enter') + '.'],
+        [K('Shift') + ' + ' + K('M'), 'Starts a matrix. Type the size as (rows*columns), for example (3*3), then press ' + K(')') + ' or ' + K('Enter') + '.'],
         [K('Space') + ' on a new line', 'If the line above has an equals sign, the new line lines up under the right-hand side of it.'],
     ]];
     MATHS_SHORTCUT_ITEMS_HTML = shortcutTableHtml([SC_NOTES_SYMBOLS]);
@@ -21650,7 +21650,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             // Selecting the maths keyboard is an explicit instruction. Do
             // not second-guess it from the surrounding prose: Shift+letter
             // must work at the start of a line and after ordinary words too.
-            const wantsMaths = !auto || ev.altKey || mathsContext();
+            // Shift + a letter is always the maths one (α, β, ∫, f(x), ∈, a matrix), in every box, as on the Notes page. A capital letter comes from Caps Lock.
+            const wantsMaths = true;
             // "c " then Shift+E is the element-of sign, even though a letter and a space would otherwise read as ordinary writing
             const afterVariable = keyLetter === 'e' && /(^|[^A-Za-z])[A-HJ-Za-z]\s$/.test(lineBeforeCaret()) && !/(^|[^A-Za-z])a\s$/.test(lineBeforeCaret());
             if (shiftLetter && (wantsMaths || afterVariable)) {

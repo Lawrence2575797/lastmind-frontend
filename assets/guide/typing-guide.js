@@ -16,8 +16,8 @@
   var SECTIONS = [
     { id: 'how', title: 'How it works', intro: [
       'There is one keyboard for everything. You never switch between writing and maths.',
-      'As you type, LastMind looks at what is just before the cursor. Straight after a number, a variable such as <b>x</b>, a maths sign such as <b>=</b>, or inside a power, fraction or root, the shortcuts turn into maths. At the start of a line, or after an ordinary word and a space, the same keys type ordinary text. So <b>and/or</b> stays as you typed it, but <b>3/4</b> becomes a fraction.',
-      'Hold <kbd>Alt</kbd> with <kbd>Shift</kbd> and a letter to get the maths symbol anywhere, even in the middle of a sentence.',
+      'For powers, fractions, roots and times signs, LastMind looks at what is just before the cursor. Straight after a number, a variable such as <b>x</b>, a maths sign such as <b>=</b>, or inside a power, fraction or root, they turn into maths. After an ordinary word they stay as typed, so <b>and/or</b> stays as you typed it, but <b>3/4</b> becomes a fraction.',
+      '<kbd>Shift</kbd> with a letter is always maths: a Greek letter, or one of the symbols below. For an ordinary capital letter, use <kbd>Caps Lock</kbd>.',
     ] },
     { id: 'powers', title: 'Powers and subscripts', intro: ['A power starts with ^ and a subscript with _, straight after a letter, number or bracket. Whatever you type next goes up or down, until you press Space or the right arrow.'], rows: [
       [seq(T('x'), K('^'), T('2')), 'x^{2}', 'The 2 is typed small and raised.'],
@@ -47,9 +47,9 @@
       [seq(T('a'), K('='), K('=')), 'a \\equiv', 'The identity sign, for “is identically equal to”.'],
       [seq(T('π'), K('~'), K('~'), T('3.14')), '\\pi \\approx 3.14', 'Two tildes in a row: approximately equal to.'],
       [seq(K('Ctrl') + P + K('-'), D('after x')), '\\bar{x}', 'A bar over the letter or word before the cursor, such as the mean x̄. Press it again straight after to take the bar off.'],
-      [seq(T('c'), K('Space'), K('Shift') + P + K('E')), 'c \\in', 'Shift + E is “belongs to the set of”. After a single letter and a space it always gives ∈.'],
+      [seq(T('c'), K('Space'), K('Shift') + P + K('E')), 'c \\in', 'Shift + E is “belongs to the set of”.'],
     ] },
-    { id: 'greek', title: 'Greek letters', intro: ['Shift and a letter gives a Greek letter in maths. At the start of a sentence it is just a capital letter. With Caps Lock on you get the capital Greek letter. Alt + Shift always gives the Greek letter.'], rows: [
+    { id: 'greek', title: 'Greek letters', intro: ['Shift and a letter always gives the Greek letter, anywhere in a box. With Caps Lock on, Shift and a letter gives the capital Greek letter; without Shift, Caps Lock gives ordinary capitals.'], rows: [
       [seq(T('2'), K('Shift') + P + K('P'), T('r')), '2\\pi r', 'Shift + P is π.'],
       [seq(T('sin'), K('Shift') + P + K('T')), '\\sin\\theta', 'Shift + T is θ.'],
       [seq(T('x ='), K('Shift') + P + K('A')), 'x = \\alpha', 'After a maths sign and a space.'],
@@ -65,7 +65,7 @@
       [seq(T('∫ 2x dx = [x'), K('^'), T('2'), K('Space'), K(']')), '\\int 2x\\,dx = \\left[x^{2}\\right]_{\\square}^{\\square}', 'On a line with an integral sign, closing a square bracket adds limit boxes to it, for evaluating between limits. Square brackets anywhere else stay as they are.'],
       [seq(K('Ctrl') + P + K('D')), '\\partial', 'The partial derivative sign.'],
     ] },
-    { id: 'matrices', title: 'Matrices', intro: ['Shift + M starts a matrix after a maths sign (such as A =). Type its size, then fill the cells.'], rows: [
+    { id: 'matrices', title: 'Matrices', intro: ['Shift + M starts a matrix. Type its size, then fill the cells.'], rows: [
       [seq(T('A ='), K('Shift') + P + K('M'), T('(2*2)'), K('Enter')), 'A = \\begin{pmatrix} \\square & \\square \\\\ \\square & \\square \\end{pmatrix}', 'Type the size as rows*columns inside the brackets, then press ) or Enter.'],
       [seq(K('Tab'), D('or the arrows')), '\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}', 'Move from cell to cell.'],
       [seq(K('→'), D('from the last cell,'), K('^'), T('−1')), '\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}^{-1}', 'Leave the matrix, then add a power such as the inverse.'],
@@ -89,7 +89,7 @@
       + SECTIONS.map(function (s) {
         return '<article class="tg-card" id="tg-' + s.id + '"><h2>' + esc(s.title) + '</h2>' + s.intro.map(function (p) { return '<p>' + p + '</p>'; }).join('') + (s.rows ? rowsHtml(s.rows) : '') + (s.extra || '') + '</article>';
       }).join('')
-      + '<p class="tg-tip">Nothing here needs a menu or a button. If a shortcut types ordinary text when you wanted maths, put a number, variable or maths sign before it, or hold Alt + Shift.</p>'
+      + '<p class="tg-tip">Nothing here needs a menu or a button. If a slash, star or tilde types ordinary text when you wanted maths, put a number, variable or maths sign just before it.</p>'
       + '</section>';
     if (o && o.makeEditor) {
       var ed = o.makeEditor('Try x^2, 3/4, x = ~5, 2 Shift+P r …', { hideShortcutHint: true });
