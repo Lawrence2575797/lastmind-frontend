@@ -112,6 +112,9 @@ mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.1
 .lx-chat-ed .math-shortcut-wrap { margin: 0; height: 100%; }
 .lx-chat-ed .math-shortcut-editor { min-height: 52px; max-height: 160px; overflow-y: auto; height: 100%; box-sizing: border-box; }
 .lx-chat > .math-shortcut-mode-badge { align-self: flex-start; margin-top: -4px; }
+/* the message box sits at the top of the panel, where it can be seen without scrolling; the conversation runs below it */
+.lx-chat-in { order: -2; }
+.lx-chat > .math-shortcut-mode-badge { order: -1; }
 .lx-send { flex: none; width: 52px; display: grid; place-items: center; border: 0; border-radius: 8px; background: #fff; color: var(--lx-deep); cursor: pointer; }
 .lx-send svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
