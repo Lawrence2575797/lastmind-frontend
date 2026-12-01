@@ -54,10 +54,12 @@ a{color:var(--ink)}
     <label id="emailField">Email<input id="email" type="email" autocomplete="email"></label>
     <div class="field" id="passwordField"><label for="password" id="passwordLabel">Password</label>
       <span class="peek"><input id="password" type="password" autocomplete="new-password"><button type="button" id="peek" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div>
+    <label id="codeField">Code from your email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
     <label id="dobField">Date of birth<input id="dob" type="date" autocomplete="bday"></label>
     <label class="agree" id="agreeField"><input id="agree" type="checkbox"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
     <button type="submit" id="submit">Sign up</button>
     <button type="button" class="link" id="swap">I already have an account</button>
+    <button type="button" class="link" id="resend">Send another code</button>
     <button type="button" class="link" id="forgot">Forgot your password?</button>
   </form>
 
@@ -82,7 +84,7 @@ a{color:var(--ink)}
   const after = (() => { try { if (!asked.startsWith('/') || /[\\\u0000-\u001f]/.test(asked)) return '/learn/'; const u = new URL(asked, location.origin); const p = u.pathname + u.search + u.hash; return u.origin === location.origin && !p.startsWith('//') && !p.startsWith('/account') ? p : '/learn/'; } catch (e) { return '/learn/'; } })();
 
   let mode = 'signup';   // 'signup' | 'login' | 'forgot' | 'finish' (signed in, details still wanted) | 'recovery'
-  let current = null, busy = false;
+  let current = null, busy = false, pending = '';   // the address a code was sent to
 
   const say = (text, bad) => { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; };
   const underAge = () => { try { return !!localStorage.getItem(UNDER); } catch (e) { return false; } };
@@ -101,6 +103,7 @@ a{color:var(--ink)}
     forgot:   { title: 'Reset your password', show: ['email'], button: 'Email me a reset link', swap: 'Back to log in' },
     finish:   { title: 'Finish signing up', show: ['name', 'password', 'dob', 'agree'], button: 'Continue', swap: 'Use a different account' },
     recovery: { title: 'Choose a new password', show: ['password'], button: 'Save password' },
+    verify:   { title: 'Check your email', show: ['code'], button: 'Verify', swap: 'Use a different email' },
   };
   function showPassword(on) {
     $('password').type = on ? 'text' : 'password';
@@ -109,6 +112,8 @@ a{color:var(--ink)}
     $('peek').setAttribute('aria-label', name); $('peek').title = name;
   }
   $('peek').addEventListener('click', () => showPassword($('password').type === 'password'));
+  const FIELDS = ['name', 'email', 'password', 'code', 'dob', 'agree'];
+  const askForCode = (email) => { pending = email; $('code').value = ''; setMode('verify'); say('We sent a code to ' + email + '.'); };
   function setMode(next) {
     mode = next; const look = LOOK[mode];
     showPassword(false);
@@ -116,7 +121,8 @@ a{color:var(--ink)}
     if (mode === 'signup' && underAge()) return tooYoung();
     $('signedIn').hidden = true; $('form').hidden = false;
     $('title').textContent = look.title;
-    ['name', 'email', 'password', 'dob', 'agree'].forEach((f) => { $(f + 'Field').hidden = !look.show.includes(f); });
+    FIELDS.forEach((f) => { $(f + 'Field').hidden = !look.show.includes(f); });
+    $('resend').hidden = mode !== 'verify';
     $('submit').hidden = false;
     $('submit').textContent = look.button;
     $('swap').hidden = !look.swap; $('swap').textContent = look.swap || '';
@@ -127,8 +133,8 @@ a{color:var(--ink)}
   function tooYoung() {
     $('title').textContent = 'LastMind is for ages 13 and over';
     $('form').hidden = false; $('signedIn').hidden = true;
-    ['name', 'email', 'password', 'dob', 'agree'].forEach((f) => { $(f + 'Field').hidden = true; });
-    $('submit').hidden = true; $('forgot').hidden = true;
+    FIELDS.forEach((f) => { $(f + 'Field').hidden = true; });
+    $('resend').hidden = true; $('submit').hidden = true; $('forgot').hidden = true;
     $('swap').hidden = false; $('swap').textContent = 'I already have an account';
     mode = 'signup'; say('Come back when you are 13.');
   }
@@ -148,6 +154,8 @@ a{color:var(--ink)}
     if (need.includes('name') && !v.name) return stop('Enter your forename.');
     if (need.includes('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return stop('Enter a valid email address.');
     if (need.includes('password') && (mode === 'login' ? !v.password : v.password.length < 6)) return stop(mode === 'login' ? 'Enter your password.' : 'Your password needs at least 6 characters.');
+    v.code = $('code').value.replace(/\s/g, '');
+    if (need.includes('code') && !/^\d{6,10}$/.test(v.code)) return stop('Enter the code from the email.');
     if (need.includes('dob')) {
       const age = ageOf(v.dob);
       if (age === null) return stop('Enter your date of birth.');
@@ -171,13 +179,20 @@ a{color:var(--ink)}
     }
     if (error) throw error;
     if (data.session) return leave();
-    say('Check your email and open the link to confirm your account.');
+    askForCode(v.email);
   }
 
   const DO = {
     signup: signUp,
+    async verify(v) {
+      const { error } = await client.auth.verifyOtp({ email: pending, token: v.code, type: 'signup' });
+      if (error) throw (/expired|invalid/i.test(error.message || '') ? new Error('That code is wrong or has expired.') : error);
+      leave();
+    },
     async login(v) {
-      const data = must(await client.auth.signInWithPassword({ email: v.email, password: v.password }));
+      const result = await client.auth.signInWithPassword({ email: v.email, password: v.password });
+      if (result.error && /not confirmed/i.test(result.error.message || '')) { must(await client.auth.resend({ type: 'signup', email: v.email })); return askForCode(v.email); }
+      const data = must(result);
       if (complete(data.user)) return leave();
       current = data.user; prefill(current); setMode('finish');
     },
@@ -220,9 +235,16 @@ a{color:var(--ink)}
   }
   $('swap').addEventListener('click', () => {
     if (mode === 'finish') return logOut();
+    if (mode === 'verify') return setMode('signup');
     setMode(mode === 'login' ? 'signup' : 'login');
   });
   $('forgot').addEventListener('click', () => setMode('forgot'));
+  $('resend').addEventListener('click', async () => {
+    $('resend').disabled = true; say('Sending…');
+    try { must(await client.auth.resend({ type: 'signup', email: pending })); say('A new code is on its way.'); }
+    catch (err) { say(explain(err), true); }
+    setTimeout(() => { $('resend').disabled = false; }, 30000);
+  });
   $('out').addEventListener('click', logOut);
   $('go').addEventListener('click', leave);
 

@@ -5363,6 +5363,7 @@
     .learn-card:hover, .learn-card:focus-visible { border-color: var(--accent); transform: translateY(-3px); outline: none; }
     .learn-card span { font: 700 0.7rem Arial, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
     .learn-card b { font: 600 1.45rem/1.25 'Lora', Georgia, serif; }
+    .learn-card small { font: 0.8rem Arial, sans-serif; opacity: 0.7; }
     .learn-back { text-align: center; }
     .lib-notes { max-width: 820px; min-height: 55vh; margin: 0 auto; padding: 28px 30px; border-radius: 14px; background: var(--panel); color: var(--text); border: 1px solid rgba(255,255,255,0.08); font: 1rem/1.75 'Lora', Georgia, serif; }
     .lib-empty { grid-column: 1 / -1; margin: 4vh 0 0; text-align: center; font: italic 1.05rem/1.6 'Lora', Georgia, serif; opacity: 0.75; }
@@ -10954,30 +10955,27 @@ SQIDAQAB
         sfGetStudentName().then((name) => { const el = document.getElementById('simGreeting'); if (el) el.textContent = name ? `${sfTimeOfDayGreeting()}, ${name}.` : `${sfTimeOfDayGreeting()}.`; }).catch(() => {});
     }
     // ─── The chat page and the Learn page ───
-    // GCSE Higher maths topics, with the words a student might use for them. Order matters: it is used to fill the three cards.
-    const TUTOR_TOPICS = [
-        ['Quadratic equations', 'quadratic|factoris|completing the square|formula'], ['Simultaneous equations', 'simultaneous'], ['Circle theorems', 'circle theorem|tangent|cyclic'],
-        ['Surds', 'surd|rationalis'], ['Indices and standard form', 'indices|index|powers|standard form'], ['Algebraic fractions', 'algebraic fraction'], ['Rearranging formulae', 'rearrang|subject of'],
-        ['Straight line graphs', 'straight line|gradient|y ?= ?mx|linear graph'], ['Functions', 'function|composite|inverse f'], ['Sequences', 'sequence|nth term'], ['Inequalities', 'inequalit'],
-        ['Iteration', 'iterat'], ['Graph transformations', 'transformation of graph|graph transformation|translat.*graph'], ['Percentages', 'percent|compound interest|growth|decay'],
-        ['Ratio and proportion', 'ratio|proportion'], ['Compound measures', 'speed|density|pressure|compound measure'], ['Bounds', 'bound|error interval|rounding'], ['Fractions and decimals', 'fraction|decimal|recurring'],
-        ['Pythagoras and trigonometry', 'pythag|trig|sohcahtoa'], ['Sine and cosine rules', 'sine rule|cosine rule'], ['Vectors', 'vector'], ['Arcs, sectors and volume', 'arc|sector|volume|surface area|cone|sphere'],
-        ['Similarity and congruence', 'similar|congruen'], ['Angles and polygons', 'angle|polygon|parallel'], ['Transformations', 'rotation|reflection|enlargement|transformation'],
-        ['Probability', 'probabil|tree diagram|venn|conditional'], ['Histograms and cumulative frequency', 'histogram|cumulative|box plot'], ['Averages and scatter graphs', 'average|mean|median|scatter|correlation'],
+    // The level and subjects are picked out of what the student writes, with the words they might use for them. Maths is the one taught first.
+    const TUTOR_LEVELS = [['GCSE', 'i?gcses?|year ?1[01]'], ['A-level', 'a[ -]?levels?|as[ -]level|year ?1[23]|sixth form'], ['KS3', 'ks ?3|year ?[789]'], ['IB', 'ib|international baccalaureate'], ['BTEC', 'btec'], ['University', 'university|uni|degree|undergraduate']];
+    const TUTOR_SUBJECTS = [
+        ['Maths', '(?<!further )(?:maths?|mathematics)'], ['Further Maths', 'further ?(?:maths?|mathematics)'], ['Statistics', 'statistics|stats'], ['Biology', 'biology|bio|triple science'], ['Chemistry', 'chemistry|chem|triple science'], ['Physics', 'physics|triple science'], ['Combined Science', 'combined science|double science'],
+        ['Computer Science', 'computer science|computing|comp ?sci'], ['Economics', 'economics|econ'], ['Business', 'business'], ['Psychology', 'psychology|psych'], ['Sociology', 'sociology'], ['English Language', 'english(?! lit)(?: language| lang)?'], ['English Literature', '(?:english )?(?:literature|lit)|english (?:language|lang) (?:and|&) (?:literature|lit)'],
+        ['History', 'history'], ['Geography', 'geography|geog'], ['Religious Studies', 'religious (?:studies|education)|rs|re studies'], ['Politics', 'politics'], ['Law', 'law'], ['French', 'french'], ['Spanish', 'spanish'], ['German', 'german'], ['Latin', 'latin'],
+        ['Art', 'art|fine art'], ['Design and Technology', 'design(?: and| &)? tech(?:nology)?|dt'], ['Drama', 'drama'], ['Music', 'music'], ['Media Studies', 'media'], ['Physical Education', 'physical education|pe'],
     ];
-    function tutorTopicsIn(text) {
+    function tutorFound(list, text) {
         const t = String(text || '').toLowerCase(), found = [];
-        TUTOR_TOPICS.forEach(([name, words]) => { const m = t.match(new RegExp('\\b(?:' + words + ')')); if (m) found.push({ name, at: m.index }); });
+        list.forEach(([name, words]) => { const m = t.match(new RegExp('\\b(?:' + words + ')\\b')); if (m) found.push({ name, at: m.index }); });
         return found.sort((a, b) => a.at - b.at).map((x) => x.name);
     }
     let tutorStore = null, tutorStoreKey = '';
     async function tutorLoad() {
         let id = '';
         try { const { data: { session } } = await supabaseClient.auth.getSession(); if (session && session.user) id = ':' + session.user.id; } catch (_) { /* signed out */ }
-        const key = 'lm-tutor-v1' + id;
+        const key = 'lm-tutor-v2' + id;
         if (tutorStore && key === tutorStoreKey) return tutorStore;
         let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { saved = null; }
-        tutorStoreKey = key; tutorStore = saved && Array.isArray(saved.chat) ? saved : { chat: [], topics: [] };
+        tutorStoreKey = key; tutorStore = saved && Array.isArray(saved.chat) && Array.isArray(saved.subjects) ? saved : { chat: [], level: '', subjects: [] };
         return tutorStore;
     }
     const tutorSave = () => { try { localStorage.setItem(tutorStoreKey, JSON.stringify(tutorStore)); } catch (_) { /* kept for this visit only */ } };
@@ -11009,7 +11007,7 @@ SQIDAQAB
         links.addEventListener('click', (e) => { const b = e.target.closest('[data-subject]'); if (b) renderCreatePage(b.dataset.subject); });
         const store = await tutorLoad();
         if (!view.isConnected) return;
-        if (!store.chat.length) { store.chat.push({ who: 'lm', text: 'Before we start: what are you covering in maths at the moment? Name the topics.' }); tutorSave(); }
+        if (!store.chat.length) { store.chat.push({ who: 'lm', text: 'Before we start: what level are you studying, and which subjects do you take?' }); tutorSave(); }
         let waiting = false, problem = '';
         const paint = () => {
             const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${escapeHtml(m.text)}</p></div>`;
@@ -11044,8 +11042,10 @@ SQIDAQAB
         const send = () => {
             const text = String(editor.getValue() || '').trim(); if (!text || waiting || !signedIn) return;
             store.chat.push({ who: 'me', text: text.slice(0, 2000) });
-            const found = tutorTopicsIn(text);   // remembered for the three cards on Learn
-            if (found.length) store.topics = [...new Set([...found, ...store.topics])];
+            // remembered for the cards on Learn
+            const level = tutorFound(TUTOR_LEVELS, text)[0];
+            if (level) store.level = level;
+            store.subjects = [...new Set([...store.subjects, ...tutorFound(TUTOR_SUBJECTS, text)])];
             tutorSave(); editor.setHtml(''); ask();
         };
         view.querySelector('#tutorForm').addEventListener('submit', (e) => { e.preventDefault(); send(); });
@@ -11059,18 +11059,18 @@ SQIDAQAB
         contentInner.innerHTML = '<section class="lib-view lib-subject learn-view"></section>';
         const view = contentInner.querySelector('.learn-view'), store = await tutorLoad();
         if (!view.isConnected) return;
-        if (!store.topics.length) {
-            view.innerHTML = '<p class="lib-empty">Tell LastMind what you are covering, and your lessons will appear here.</p><p class="learn-back"><button type="button" class="btn primary" id="learnToChat">Go to LastMind</button></p>';
+        if (!store.subjects.length) {
+            view.innerHTML = '<p class="lib-empty">Tell LastMind your level and subjects, and they will appear here.</p><p class="learn-back"><button type="button" class="btn primary" id="learnToChat">Go to LastMind</button></p>';
             view.querySelector('#learnToChat').addEventListener('click', () => renderCreatePage('projects'));
             return;
         }
-        // three cards: what the student named, newest first, filled up with the topics that follow them in the course
-        const names = TUTOR_TOPICS.map((t) => t[0]), cards = store.topics.slice(0, 3);
-        for (let i = names.indexOf(cards[cards.length - 1]) + 1, n = 0; cards.length < 3 && n < names.length; i++, n++) if (!cards.includes(names[i % names.length])) cards.push(names[i % names.length]);
-        view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Pick a lesson</h1></div><div class="learn-cards">${cards.map((c) => `<button type="button" class="learn-card" data-topic="${escapeHtml(c)}"><span>GCSE Higher maths</span><b>${escapeHtml(c)}</b></button>`).join('')}</div>`;
+        // a card for each subject named, maths first
+        const subjects = [...store.subjects].sort((a, b) => (b === 'Maths') - (a === 'Maths'));
+        view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map((c) => `<button type="button" class="learn-card" data-subject-name="${escapeHtml(c)}"><span>${escapeHtml(store.level || 'Subject')}</span><b>${escapeHtml(c)}</b>${c === 'Maths' ? '' : '<small>Coming later</small>'}</button>`).join('')}</div>`;
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
-            const b = e.target.closest('[data-topic]'); if (!b) return;
-            view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(b.dataset.topic)}</h1><button type="button" class="create-back" id="createBackBtn">← Lessons</button></div><div class="lib-notes"><p>This lesson is coming soon.</p></div>`;
+            const b = e.target.closest('[data-subject-name]'); if (!b) return;
+            const name = b.dataset.subjectName;
+            view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div><div class="lib-notes"><p>${name === 'Maths' ? 'Maths lessons are coming soon.' : 'Maths comes first. ' + escapeHtml(name) + ' is coming later.'}</p></div>`;
             view.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('learn'));
         });
     }
