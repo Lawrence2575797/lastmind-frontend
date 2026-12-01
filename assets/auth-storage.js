@@ -12,7 +12,8 @@
         var rq = indexedDB.open('lm-auth', 1);
         rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
         rq.onsuccess = function () { resolve(rq.result); };
-        rq.onerror = function () { resolve(null); };
+        rq.onerror = rq.onblocked = function () { resolve(null); };
+        setTimeout(function () { resolve(null); }, 2000);
       } catch (e) { resolve(null); }
     });
   }

@@ -36,6 +36,9 @@ label.agree{flex-direction:row;align-items:flex-start;gap:10px;font-weight:400;c
 label.agree input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--accent)}
 button{height:46px;border-radius:8px;border:0;background:var(--accent);color:#2c664b;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
 button:disabled{opacity:.55;cursor:default}
+#submit.working,#submit.done{opacity:1;cursor:default}
+.dots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}.dots i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:dot 1s infinite ease-in-out}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
 button.link{height:auto;background:none;color:var(--dim);font-weight:400;text-decoration:underline;padding:4px}
 a{color:var(--ink)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:rgba(0,0,0,.2)}
@@ -79,7 +82,7 @@ a{color:var(--ink)}
   <div id="status" role="status" aria-live="polite"></div>
 </main>
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
-<script src="/assets/auth-storage.js?v=1"></script>
+<script src="/assets/auth-storage.js?v=2"></script>
 <script>
 (function () {
   // The publishable key is meant to be public; the data is protected by Row Level Security.
@@ -161,13 +164,19 @@ a{color:var(--ink)}
   }
   // the next page needs to find the login, so it is read back before going there
   const leave = async () => {
-    let kept = false;
-    try { const { data } = await client.auth.getSession(); kept = !!(data && data.session); } catch (e) { console.error('LastMind: the login could not be read back.', e); }
+    let kept = null;
+    try { const { data } = await client.auth.getSession(); kept = data && data.session; } catch (e) { console.error('LastMind: the login could not be read back.', e); }
     if (!kept) { say('We couldn’t keep you logged in on this browser. Please try again.', true); return; }
     remember(pendingEmail || (current && current.email));
     window.name = 'lm-in:' + Date.now();   // stays with this tab, so an immediate return here is not sent round again
-    location.replace(after);
+    // a moment to see that it worked, before the app opens
+    $('submit').className = 'done'; $('submit').disabled = true;
+    $('submit').textContent = mode === 'signup' ? 'Account created ✓' : 'Logged in ✓';
+    say('Logged in as ' + (kept.user.email || '') + '. Opening LastMind…');
+    leaving = true;
+    setTimeout(() => location.replace(after), 900);
   };
+  let leaving = false;
   const explain = (error) => (/rate limit|too many|seconds/i.test(error.message || '') ? 'Too many tries just now. Wait a minute, then try again.' : (error.message || 'That didn’t work. Please try again.'));
 
   // what was typed, checked; returns null (and says why) if something is missing
@@ -233,10 +242,18 @@ a{color:var(--ink)}
     e.preventDefault();
     if (busy || $('submit').hidden) return;
     const v = read(); if (!v) return;
-    busy = true; $('submit').disabled = true; say('One moment…'); wrongDetails(false);
-    try { if (v.email) pendingEmail = v.email; await DO[mode](v); if ($('status').textContent === 'One moment…') say(''); }
+    const label = $('submit').textContent;
+    const WORKING = { login: 'Logging in', signup: 'Creating your account', forgot: 'Sending', verify: 'Checking', recovery: 'Saving' };
+    busy = true; $('submit').disabled = true; $('submit').className = 'working'; wrongDetails(false); say('');
+    $('submit').innerHTML = (WORKING[mode] || 'Working') + '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+    const slow = setTimeout(() => { if (busy) say('Still working. This can take a few seconds.'); }, 8000);
+    try { if (v.email) pendingEmail = v.email; await DO[mode](v); }
     catch (err) { console.error('LastMind auth error:', err); say(explain(err), true); }
-    busy = false; $('submit').disabled = false;
+    clearTimeout(slow);
+    busy = false;
+    if (leaving) return;
+    if ($('status').textContent === 'Still working. This can take a few seconds.') say('');
+    $('submit').className = ''; $('submit').disabled = false; $('submit').textContent = LOOK[mode] && LOOK[mode].button ? LOOK[mode].button : label;
   });
   async function logOut() {
     const { error } = await client.auth.signOut();
@@ -270,7 +287,7 @@ a{color:var(--ink)}
     if (recovering && user) return setMode('recovery');
     if (user && !user.is_anonymous) {
       current = user; remember(user.email);
-      return leave();   // recognised: straight in
+      return asked ? leave() : showSignedIn(user);
     }
     const wanted = params.get('mode'), last = known();
     if (last.includes('@')) $('email').value = last;

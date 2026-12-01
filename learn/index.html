@@ -5351,6 +5351,7 @@
     .lib-switch button + button { border-left: 1px solid rgba(244,237,218,0.45); }
     .lib-switch button[aria-pressed="true"] { background: var(--accent-tab); color: #fff; }
     .lib-switch button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+    #folderList { display: none !important; }
     #homeTopbarBtn[hidden] { display: none !important; } #dashboardTopbarBtn { display: none !important; }   /* the LastMind button replaces the old Home button */
     .tutor-chat { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 760px; margin: 0 auto; padding: 2vh 16px 16px; color: var(--ink); min-height: calc(100vh - 220px); }
     .tutor-chat .lib-greeting { margin: 0; opacity: 1; }
@@ -7725,7 +7726,7 @@
 
 <!-- Fill this in with your backend's real base URL -->
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
-<script src="/assets/auth-storage.js?v=1"></script>
+<script src="/assets/auth-storage.js?v=2"></script>
 <script>
     const BACKEND_URL = 'https://lastmind-stripe-backend.onrender.com'; // Stripe webhook / JWT / portal backend — confirm this matches your real Render URL
     const COMPILE_BACKEND_URL = 'https://lastmind-compile-backend.onrender.com'; // Claude compile backend — live
@@ -10395,7 +10396,7 @@ SQIDAQAB
         hint.className = 'empty-hint';
         hint.textContent = folders.length
             ? 'Choose a subject to see its lessons.'
-            : 'Nothing covered yet — ask Cortex to teach you something new to get started.';
+            : 'Nothing covered yet.';
         listEl.appendChild(hint);
 
         // Cortex-built custom topics ("teach me X") have no real progress
