@@ -365,7 +365,7 @@
     editor.setWritingMode(true);
     var badge = editor.container.querySelector('.math-shortcut-mode-badge'); if (badge) root.appendChild(badge);
     var busy = false, problem = '', messages = [];
-    function bubble(m) { return '<div class="lx-msg ' + (m.who === 'lm' ? 'lx-lm' : 'lx-me') + '">' + (m.who === 'lm' ? '<b class="lx-who">LastMind</b>' : '') + '<div>' + richText(m.text) + '</div></div>'; }
+    function bubble(m) { return '<div class="lx-msg ' + (m.who === 'lm' ? 'lx-lm' : 'lx-me') + '">' + (m.who === 'lm' ? '<b class="lx-who">LastMind</b>' : '') + '<div>' + (m.who !== 'lm' && deps.mathInline ? deps.mathInline(m.text) : richText(m.text)) + '</div></div>'; }
     function paint() {
       log.innerHTML = messages.map(bubble).join('') + (busy ? '<div class="lx-msg lx-lm lx-wait"><b class="lx-who">LastMind</b><span class="lx-typing"><i></i><i></i><i></i></span></div>' : '') + (problem ? '<p class="lx-problem">' + problem + '</p>' : '');
       log.scrollTop = log.scrollHeight;

@@ -4382,11 +4382,11 @@
     .nb-bubble:hover > .nb-corner, .nb-bubble:focus-within > .nb-corner { opacity: 0.95; }
     .nb-bubble::after { content: ''; position: absolute; left: 22px; bottom: -15px; width: 0; height: 0; border-right: 18px solid transparent; border-top: 15px solid #ffffff; pointer-events: none; }
     .math-bar { text-decoration: overline; text-decoration-thickness: 0.09em; }
-    .nb-msg .frac, .nb-review .frac, .nb-tex .frac, .nb-sr-card .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.2em; font-size: 0.9em; line-height: 1.15; }
-    .nb-msg .frac-num, .nb-review .frac-num, .nb-sr-card .frac-num { align-self: stretch; text-align: center; padding: 0 0.2em 0.12em; border-bottom: 1.5px solid currentColor; }
-    .nb-msg .frac-den, .nb-review .frac-den, .nb-sr-card .frac-den { align-self: stretch; text-align: center; padding: 0.12em 0.2em 0; }
-    .nb-msg .root, .nb-review .root, .nb-sr-card .root { display: inline-flex; align-items: flex-start; white-space: nowrap; }
-    .nb-msg .root-radicand, .nb-review .root-radicand, .nb-sr-card .root-radicand { border-top: 1.5px solid currentColor; padding: 0 0.15em; }
+    .nb-msg .frac, .nb-review .frac, .nb-tex .frac, .nb-sr-card .frac, .tutor-msg .frac, .lx-msg .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.2em; font-size: 0.9em; line-height: 1.15; }
+    .nb-msg .frac-num, .nb-review .frac-num, .nb-sr-card .frac-num, .tutor-msg .frac-num, .lx-msg .frac-num { align-self: stretch; text-align: center; padding: 0 0.2em 0.12em; border-bottom: 1.5px solid currentColor; }
+    .nb-msg .frac-den, .nb-review .frac-den, .nb-sr-card .frac-den, .tutor-msg .frac-den, .lx-msg .frac-den { align-self: stretch; text-align: center; padding: 0.12em 0.2em 0; }
+    .nb-msg .root, .nb-review .root, .nb-sr-card .root, .tutor-msg .root, .lx-msg .root { display: inline-flex; align-items: flex-start; white-space: nowrap; }
+    .nb-msg .root-radicand, .nb-review .root-radicand, .nb-sr-card .root-radicand, .tutor-msg .root-radicand, .lx-msg .root-radicand { border-top: 1.5px solid currentColor; padding: 0 0.15em; }
     .nb-msg p, .nb-review p { margin: 0 0 .6em; } .nb-msg ul, .nb-msg ol { margin: .2em 0 .6em; padding-left: 1.4em; } .nb-msg code { padding: 0 .25em; border-radius: 4px; background: rgba(255,255,255,.1); }
     .nb-assist-form { align-items: flex-end; } .nb-assist-form #nbAssistInputHost { flex: 1; min-width: 0; }
     .nb-assist-editor .math-shortcut-editor { min-height: 44px; max-height: 150px; overflow: auto; padding: 8px 10px; font-family: inherit; font-size: .95rem; line-height: 1.5; border-radius: 8px; }
@@ -7002,7 +7002,7 @@
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=10">
 <script src="/assets/lessons/maths/course.js?v=50c2ac79"></script>
-<script src="/assets/lessons/lesson.js?v=9"></script>
+<script src="/assets/lessons/lesson.js?v=10"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=3">
 <script src="/assets/calendar/calendar.js?v=2"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
@@ -11099,7 +11099,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         }
         let waiting = false, problem = '';
         const paint = () => {
-            const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${escapeHtml(m.text)}</p></div>`;
+            const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${nbMathInline(m.text, { markdown: false })}</p></div>`;
             logEl.innerHTML = store.chat.map(bubble).join('') + (waiting ? '<div class="tutor-msg from-lm"><b>LastMind</b><p>…</p></div>' : '') + (problem ? `<p class="tutor-problem">${problem}</p>` : '');
             logEl.scrollTop = logEl.scrollHeight; if (waiting || problem) view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' });
         };
@@ -11234,7 +11234,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     function lessonsReady() {
         if (lessonsStarted || !window.LMLessons) return;
         lessonsStarted = true;
-        window.LMLessons.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, exportNotes: lessonExportToNotes });
+        window.LMLessons.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, exportNotes: lessonExportToNotes, mathInline: (t) => nbMathInline(t, { markdown: false }).replace(/\n/g, '<br>') });
     }
     // the LastMind button shows everywhere except the chat page itself
     {
