@@ -44,6 +44,7 @@ a{color:var(--ink)}
 #who{color:var(--dim);text-align:center;overflow-wrap:anywhere}
 #status{min-height:1.5em;font-size:13.5px}
 #status.bad{color:var(--bad)}
+#wrong{color:var(--bad);text-align:center;font-weight:600;font-size:14px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -62,9 +63,11 @@ a{color:var(--ink)}
     <label id="dobField">Date of birth<input id="dob" type="date" autocomplete="bday"></label>
     <label class="agree" id="agreeField"><input id="agree" type="checkbox"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
     <button type="submit" id="submit">Sign up</button>
+    <p id="wrong" role="alert" hidden>Your email or password is incorrect.</p>
     <button type="button" class="link" id="swap">I already have an account</button>
     <button type="button" class="link" id="resend">Send another code</button>
     <button type="button" class="link" id="forgot">Forgot your password?</button>
+    <button type="button" class="link" id="fresh" hidden>Sign up for a new account</button>
   </form>
 
   <form id="signedIn" novalidate hidden>
@@ -120,8 +123,10 @@ a{color:var(--ink)}
   $('peek').addEventListener('click', () => showPassword($('password').type === 'password'));
   const FIELDS = ['name', 'email', 'password', 'code', 'dob', 'agree'];
   const askForCode = (email) => { pending = email; $('code').value = ''; setMode('verify'); say('We sent a code to ' + email + '.'); };
+  const wrongDetails = (on) => { $('wrong').hidden = !on; $('fresh').hidden = !on; };
   function setMode(next) {
     mode = next; const look = LOOK[mode];
+    wrongDetails(false);
     showPassword(false);
     say('');
     if (mode === 'signup' && underAge()) return tooYoung();
@@ -213,7 +218,7 @@ a{color:var(--ink)}
     async login(v) {
       const result = await client.auth.signInWithPassword({ email: v.email, password: v.password });
       if (result.error && /not confirmed/i.test(result.error.message || '')) { must(await client.auth.resend({ type: 'signup', email: v.email })); return askForCode(v.email); }
-      if (result.error && /invalid login credentials/i.test(result.error.message || '')) throw new Error('That email and password don’t match. Check both and try again. New to LastMind? Choose Sign up above.');
+      if (result.error && /invalid login credentials/i.test(result.error.message || '')) { say(''); return wrongDetails(true); }
       must(result);
       leave();
     },
@@ -231,7 +236,7 @@ a{color:var(--ink)}
     e.preventDefault();
     if (busy || $('submit').hidden) return;
     const v = read(); if (!v) return;
-    busy = true; $('submit').disabled = true; say('One moment…');
+    busy = true; $('submit').disabled = true; say('One moment…'); wrongDetails(false);
     try { if (v.email) pendingEmail = v.email; await DO[mode](v); if ($('status').textContent === 'One moment…') say(''); }
     catch (err) { console.error('LastMind auth error:', err); say(explain(err), true); }
     busy = false; $('submit').disabled = false;
@@ -248,6 +253,7 @@ a{color:var(--ink)}
     setMode(mode === 'login' ? 'signup' : 'login');
   });
   $('forgot').addEventListener('click', () => setMode('forgot'));
+  $('fresh').addEventListener('click', () => setMode('signup'));
   $('resend').addEventListener('click', async () => {
     $('resend').disabled = true; say('Sending…');
     try { must(await client.auth.resend({ type: 'signup', email: pending })); say('A new code is on its way.'); }
