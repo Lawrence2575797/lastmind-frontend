@@ -4263,6 +4263,23 @@
         .nb-canvas .nb-graph { min-height: 280px; }
         .nb-canvas .nb-block img, .nb-canvas .nb-block svg, .nb-canvas .nb-block canvas { max-width: 100%; height: auto; }
         .nb-canvas .nb-block.ps-rule { height: 3px !important; }
+        /* a phone screen is used for the writing itself: thin margins, headings that fit the width, arrow steps indented a little less */
+        .content { padding-left: 10px !important; padding-right: 10px !important; }
+        .content:has(.nb-canvas) { padding-left: 8px !important; padding-right: 8px !important; }
+        .tutor-chat { padding-left: 4px; padding-right: 4px; }
+        .tutor-msg { max-width: 94%; }
+        .nb-canvas { --nb-margin: 6px !important; padding: 10px 8px 90px 14px; border-radius: 8px; }
+        .nb-text .math-shortcut-editor { padding: 4px 2px; font-size: 16px; overflow-wrap: break-word; hyphens: auto; }
+        .nb-text .math-shortcut-editor h1 { font-size: 1.75em; letter-spacing: 0; }
+        .nb-text .math-shortcut-editor h2 { font-size: 1.2em; }
+        .nb-text .math-shortcut-editor .nb-arrow-step { margin-left: 30px; padding-left: 6px; }
+        .nb-text .math-shortcut-editor .nb-arrow-step::before { left: -26px; width: 18px; }
+        .nb-text .math-shortcut-editor .nb-arrow-step::after { left: -9px; }
+        .nb-title { font-size: 28px; }
+        .nb-text { min-width: 0; }
+        .nb-canvas table { max-width: 100%; display: block; overflow-x: auto; }
+        /* the LastMind tab on the right edge is kept small so it does not cover the text */
+        .nb-assist-tab { padding: 10px 4px; font-size: 11px; opacity: .85; }
     }
     .nb-text { min-width: 140px; border-radius: 6px; outline: 1px dashed transparent; z-index: 1; }
     /* Controls sit above the box, so a nearby/later text block used to
