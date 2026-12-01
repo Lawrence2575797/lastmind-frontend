@@ -52,7 +52,7 @@
 .lx-eqb .katex-display { margin: 0; }
 .lx-figb { margin: 10px 0 20px; }
 .lx-fig { margin: 0; display: flex; justify-content: center; }
-.lx-figrow { display: flex; gap: 10px; justify-content: center; }
+.lx-figrow { display: flex; gap: 10px; justify-content: center; min-width: 0; width: 100%; }
 .lx-figrow .lx-plot { flex: 1 1 0; min-width: 0; width: auto; max-width: 270px; height: auto; }
 .lx-plot { max-width: 100%; height: auto; overflow: visible; }
 .lx-plot .lx-tick { font: 11px Arial, sans-serif; fill: #6d7d74; }
@@ -65,6 +65,12 @@
 .lx-box { margin: 8px 0 20px; padding: 14px 18px 6px; border-radius: 10px; background: var(--lx-soft); border-left: 4px solid var(--lx-green); }
 .lx-box-recap { border-left-color: #8a9a91; background: #f6f7f6; }
 .lx-box-key { background: #eef5f1; border-left-color: var(--lx-deep); }
+.lx-box-definition { background: #fff; border: 2px solid var(--lx-green); border-left-width: 6px; }
+.lx-box-definition .lx-tree > li { margin: 6px 0; }
+.lx-box-practical { background: #eef1f8; border-left-color: var(--lx-navy); }
+.lx-box-practical .lx-box-t { color: var(--lx-navy); }
+.lx-box-exam { background: #f6f7f6; border-left-color: #8a9a91; }
+.lx-box-exam .lx-box-t { color: #5d6a63; }
 .lx-box-t { font: 700 0.74rem Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--lx-green); margin-bottom: 4px; }
 .lx-box-b { margin-bottom: 8px; }
 .lx-box ol { margin: 4px 0 6px; padding-left: 22px; } .lx-box li { margin: 2px 0; }
@@ -180,7 +186,7 @@ mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.1
 .lx-tree:not(.lx-sub) > li::before { content: ''; position: absolute; left: 3px; top: 0.72em; width: 7px; height: 7px; border-radius: 50%; background: var(--lx-green); }
 ol.lx-tree { counter-reset: lxstep; }
 ol.lx-tree > li { counter-increment: lxstep; padding-left: 28px; }
-ol.lx-tree > li::before { content: counter(lxstep) '.'; width: auto; height: auto; border-radius: 0; background: none; top: 0; left: 2px; font-weight: 700; color: var(--lx-green); }
+ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter(lxstep) '.'; width: auto; height: auto; border-radius: 0; background: none; top: 0; left: 2px; font-weight: 700; color: var(--lx-green); }
 .lx-sub { margin: 0 0 0 4px; }
 .lx-sub > li { padding-left: 38px; background: linear-gradient(var(--lx-arrow), var(--lx-arrow)) no-repeat 6px 0 / 1.6px 100%; }
 .lx-sub > li:last-child { background: none; }

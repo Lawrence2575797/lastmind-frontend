@@ -7000,11 +7000,12 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
-<link rel="stylesheet" href="/assets/lessons/lesson.css?v=10">
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=11">
 <script src="/assets/lessons/maths/course.js?v=50c2ac79"></script>
+<script src="/assets/lessons/biology/course.js?v=26d567b0"></script>
 <script src="/assets/lessons/lesson.js?v=10"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=3">
-<script src="/assets/calendar/calendar.js?v=2"></script>
+<script src="/assets/calendar/calendar.js?v=3"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=2"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -11169,13 +11170,15 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         // a card for each subject named, maths first: a picture, then a white banner
         const subjects = [...store.subjects].sort((a, b) => (b === 'Maths') - (a === 'Maths'));
         const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
-        const lessonsFor = (name) => (name === 'Maths' && window.LMLessons && window.LMLessons.has('maths'));
+        // the subjects with a course of lessons (assets/lessons/<key>/course.js), by the name on their card
+        const COURSE_OF = { 'Maths': 'maths', 'Biology': 'biology' };
+        const lessonsFor = (name) => !!(COURSE_OF[name] && window.LMLessons && window.LMLessons.has(COURSE_OF[name]));
         const card = (c) => `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(store.level || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : '<small>Coming later</small>'}</div></button>`;
         view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map(card).join('')}</div>`;
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
             const b = e.target.closest('[data-subject-name]'); if (!b) return;
             const name = b.dataset.subjectName;
-            if (lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: 'maths', title: name, onBack: () => renderCreatePage('learn') }); return; }
+            if (lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: COURSE_OF[name], title: name, onBack: () => renderCreatePage('learn') }); return; }
             view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div><div class="lib-notes"><p>Maths comes first. ${escapeHtml(name)} is coming later.</p></div>`;
             view.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('learn'));
         });
@@ -11190,7 +11193,10 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         window.LMCalendar.render(contentInner.querySelector('.cal-host'), { openLesson: (id) => {
             document.getElementById('topbarTitle').textContent = 'Learn';
             contentInner.innerHTML = '<section class="lib-view lib-subject learn-view"></section>';
-            window.LMLessons.openLesson(contentInner.querySelector('.learn-view'), id, { subject: 'maths', subjectTitle: 'Maths', onBack: () => renderCreatePage('calendar') });
+            // the course the lesson belongs to
+            let subject = 'maths', subjectTitle = 'Maths';
+            Object.keys(window.LM_COURSES || {}).forEach((k) => { const c = window.LM_COURSES[k]; if (c.topics.some((t) => t.lessons.some((l) => l.id === id))) { subject = k; subjectTitle = c.title; } });
+            window.LMLessons.openLesson(contentInner.querySelector('.learn-view'), id, { subject, subjectTitle, onBack: () => renderCreatePage('calendar') });
         } });
     }
     {

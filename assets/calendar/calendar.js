@@ -22,11 +22,13 @@
     if (n < 0) return Math.abs(n) + ' days ago'; return 'In ' + n + ' days';
   };
 
+  // every course's lessons, in teaching order, with the subject they belong to
   function lessons() {
-    var c = (window.LM_COURSES || {}).maths, out = [];
-    if (c) c.topics.forEach(function (t) { t.lessons.forEach(function (l) { out.push({ id: l.id, title: l.title, topic: t.title, ready: l.ready }); }); });
+    var all = window.LM_COURSES || {}, out = [];
+    Object.keys(all).forEach(function (k) { all[k].topics.forEach(function (t) { t.lessons.forEach(function (l) { out.push({ id: l.id, title: l.title, topic: t.title, ready: l.ready, subject: k, subjectTitle: all[k].title }); }); }); });
     return out;
   }
+  var lessonOf = function (id) { return lessons().filter(function (x) { return x.id === id; })[0] || null; };
   var titleOf = function (id) { var l = lessons().filter(function (x) { return x.id === id; })[0]; return l ? l.title : id; };
 
   async function session() { try { var r = await deps.supabase.auth.getSession(); return r.data && r.data.session; } catch (e) { return null; } }
@@ -41,11 +43,17 @@
     open.forEach(function (i) { (byLesson[i.node] = byLesson[i.node] || []).push(i); });
     Object.keys(byLesson).slice(0, 2).forEach(function (id) {
       var list = byLesson[id];
-      steps.push({ lesson: id, title: 'Fix: ' + titleOf(id), why: list[0].text + (list.length > 1 ? ' (and ' + (list.length - 1) + ' more)' : ''), event: 'Fix issues: ' + titleOf(id), planned: planned(id) });
+      steps.push({ lesson: id, subject: (lessonOf(id) || {}).subjectTitle || '', title: 'Fix: ' + titleOf(id), why: list[0].text + (list.length > 1 ? ' (and ' + (list.length - 1) + ' more)' : ''), event: 'Fix issues: ' + titleOf(id), planned: planned(id) });
     });
-    var next = all.filter(function (l) { return l.ready && !covered.has(l.id) && !byLesson[l.id]; });
-    next.slice(0, 3 - steps.length).forEach(function (l, k) {
-      steps.push({ lesson: l.id, title: 'Start: ' + l.title, why: k === 0 ? (covered.size ? 'The next lesson you have not covered yet (' + l.topic + ').' : 'Where the course begins (' + l.topic + ').') : l.topic + ', after that.', event: 'Lesson: ' + l.title, planned: planned(l.id) });
+    // then the next lesson not yet covered in each subject, starting with the subjects the student has begun
+    var subjects = []; all.forEach(function (l) { if (subjects.indexOf(l.subject) < 0) subjects.push(l.subject); });
+    var begun = function (k) { return all.some(function (l) { return l.subject === k && (covered.has(l.id) || byLesson[l.id]); }); };
+    subjects.sort(function (a, b) { return (begun(b) ? 1 : 0) - (begun(a) ? 1 : 0); });
+    subjects.forEach(function (k) {
+      if (steps.length >= 4) return;
+      var l = all.filter(function (x) { return x.subject === k && x.ready && !covered.has(x.id) && !byLesson[x.id]; })[0]; if (!l) return;
+      var started = begun(k);
+      steps.push({ lesson: l.id, subject: l.subjectTitle, title: 'Start: ' + l.title, why: l.subjectTitle + ': ' + (started ? 'the next lesson you have not covered yet (' + l.topic + ').' : 'where the course begins (' + l.topic + ').'), event: 'Lesson: ' + l.title, planned: planned(l.id) });
     });
     return steps;
   }
@@ -148,7 +156,7 @@
       var st = steps.length ? steps.map(function (s, i) {
         return '<li class="cal-item cal-drag" data-drag-step="' + i + '"><div><b>' + esc(s.title) + '</b><span>' + esc(s.why) + '</span></div>'
           + '<div class="cal-acts"><button type="button" class="cal-btn" data-open="' + esc(s.lesson) + '">Open</button>' + (s.planned ? '<span class="cal-planned">Planned</span>' : '<button type="button" class="cal-btn cal-btn-main" data-plan="' + i + '">Plan it</button>') + '</div></li>';
-      }).join('') : '<li class="cal-none">Every maths lesson is covered. Keep up your reviews.</li>';
+      }).join('') : '<li class="cal-none">Every lesson is covered. Keep up your reviews.</li>';
       return '<h2 class="cal-side-h">Reviews</h2><ul class="cal-list">' + rv + '</ul><h2 class="cal-side-h">Next steps</h2><ul class="cal-list">' + st + '</ul>';
     }
 
@@ -249,7 +257,7 @@
         change([{ op: 'move', id: e.id, date: date }], function (m) { m.calendar.forEach(function (x) { if (x.id === e.id) x.date = date; }); });
       } else if (d.step != null) {
         var s = nextSteps(state.mem || {})[d.step]; if (!s) return;
-        change([{ op: 'add', date: date, title: s.event, kind: 'study', subject: 'Maths', lesson: s.lesson }], function (m) { m.calendar.push({ id: 'new', date: date, time: '', title: s.event, kind: 'study', subject: 'Maths', lesson: s.lesson, step: 0, done: false, note: '' }); })
+        change([{ op: 'add', date: date, title: s.event, kind: 'study', subject: s.subject || '', lesson: s.lesson }], function (m) { m.calendar.push({ id: 'new', date: date, time: '', title: s.event, kind: 'study', subject: s.subject || '', lesson: s.lesson, step: 0, done: false, note: '' }); })
           .then(function () { var made = events().filter(function (x) { return x.date === date && x.lesson === s.lesson && x.kind === 'study'; })[0]; if (made) { state.selected = made.id; paint(); } });
       }
     }
@@ -291,7 +299,7 @@
       if (b.dataset.plan !== undefined) {
         var s = nextSteps(state.mem || {})[+b.dataset.plan]; if (!s) return;
         var day = freeDay(state.mem || {});
-        change([{ op: 'add', date: day, title: s.event, kind: 'study', subject: 'Maths', lesson: s.lesson }]).then(function () {
+        change([{ op: 'add', date: day, title: s.event, kind: 'study', subject: s.subject || '', lesson: s.lesson }]).then(function () {
           // show the week the plan landed in, with it chosen
           var made = events().filter(function (e) { return e.date === day && e.lesson === s.lesson && e.kind === 'study'; })[0];
           if (made) { state.week = monday(day); state.selected = made.id; paint(); }
