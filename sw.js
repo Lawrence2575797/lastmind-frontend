@@ -3,7 +3,7 @@
 // deliberately doesn't try to be an offline-first cache; it precaches the
 // app shell (the HTML entry points + icons) and falls back to cache only
 // when the network is actually unreachable.
-const CACHE_NAME = 'lastmind-shell-v27';
+const CACHE_NAME = 'lastmind-shell-v28';
 const SHELL_URLS = [
     '/',
     '/learn',
@@ -31,6 +31,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
+    // other sites' files (fonts, libraries) go straight to the network: answering for them here made them fail
+    if (new URL(event.request.url).origin !== self.location.origin) return;
 
     event.respondWith(
         fetch(event.request).catch(() => caches.match(event.request))
