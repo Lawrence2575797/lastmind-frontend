@@ -1,0 +1,181 @@
+/* LastMind lessons. The page around the lesson is the app's green; the notes and the practice pages are white paper. */
+.lx, .lx-subject { --lx-ink: #1d2a24; --lx-green: #2c664b; --lx-deep: #1f5039; --lx-navy: #1e3a8a; --lx-mine: #15803d; --lx-line: #e3ece6; --lx-soft: #f4f8f5; color: var(--text, #fff); }
+
+/* ---- the lesson list */
+.lx-subject { max-width: 820px; margin: 0 auto; padding: 0 16px 48px; }
+.lx-rows { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lx-row { width: 100%; display: grid; grid-template-columns: 40px 1fr auto 14px; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: var(--panel); color: var(--text); text-align: left; cursor: pointer; font: inherit; transition: transform .15s, background .15s, border-color .15s; }
+.lx-row:not(:disabled):hover, .lx-row:not(:disabled):focus-visible { background: #fff; color: var(--lx-deep); border-color: #fff; transform: translateY(-2px); outline: none; }
+.lx-row-n { font: 700 0.8rem Arial, sans-serif; letter-spacing: .08em; opacity: .7; }
+.lx-row-t { font: 600 1.12rem/1.3 'Lora', Georgia, serif; }
+.lx-row-s { font: 0.75rem Arial, sans-serif; letter-spacing: .06em; opacity: .7; }
+.lx-row-k { width: 10px; height: 10px; border-radius: 50%; }
+.lx-k-secure { background: currentColor; } .lx-k-working { border: 2px solid currentColor; } .lx-k-shaky { border: 2px dashed currentColor; }
+.lx-row-off { cursor: default; opacity: .45; }
+
+/* ---- lesson header and switch */
+.lx { width: 100%; padding: 0 16px 24px; box-sizing: border-box; }
+.lx-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 4px 0 18px; }
+.lx-head .create-back { justify-self: start; }
+.lx-title { grid-column: 1 / -1; grid-row: 2; margin: 0; text-align: center; font: italic 700 clamp(1.4rem, 3vw, 2rem)/1.2 'Lora', Georgia, serif; }
+.lx-switch { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: 999px; background: rgba(0,0,0,.18); }
+.lx-switch button { min-width: 112px; height: 38px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 700 0.92rem Arial, sans-serif; letter-spacing: .02em; cursor: pointer; }
+.lx-switch button[aria-selected="true"] { background: #fff; color: var(--lx-deep); }
+.lx-switch button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---- notes: paper and chat side by side */
+.lx-notes, .lx-practice { display: grid; gap: 20px; align-items: start; }
+.lx-notes { grid-template-columns: minmax(0, 1fr) 380px; }
+.lx-side { position: sticky; top: 12px; height: calc(100vh - 150px); min-height: 420px; }
+.lx-fab { display: none; }
+.lx-notes.lx-narrow { grid-template-columns: minmax(0, 1fr); }
+.lx-notes.lx-narrow .lx-side { display: none; position: fixed; z-index: 60; top: auto; right: 16px; bottom: 88px; width: min(400px, calc(100vw - 32px)); height: min(68vh, 620px); min-height: 0; }
+.lx-notes.lx-narrow .lx-side .lx-chat { background: var(--bg, #2c664b); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+.lx-notes.lx-narrow.lx-chat-open .lx-side { display: block; animation: lxIn .25s ease both; }
+.lx-notes.lx-narrow .lx-fab { display: grid; place-items: center; position: fixed; z-index: 61; right: 20px; bottom: 20px; width: 58px; height: 58px; border: 0; border-radius: 50%; background: #fff; color: var(--lx-deep); box-shadow: 0 10px 30px rgba(0,0,0,.35); cursor: pointer; }
+.lx-fab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.lx-notes.lx-chat-open .lx-fab { background: var(--lx-deep); color: #fff; }
+
+.lx-paperwrap { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.lx-scale { position: relative; }
+.lx-paper { position: absolute; left: 0; top: 0; width: 880px; transform-origin: 0 0; background: #fff; color: var(--lx-ink); border-radius: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.28), 0 2px 6px rgba(0,0,0,.12);
+  background-image: linear-gradient(to right, transparent 46px, #f1c9c3 46px, #f1c9c3 47.5px, transparent 47.5px); }
+.lx-content { position: relative; width: 560px; padding: 56px 0 72px 64px; font: 1.06rem/1.75 'Lora', Georgia, serif; }
+.lx-h { margin: 40px 0 12px; font: 700 1.5rem/1.25 'Lora', Georgia, serif; color: var(--lx-green); }
+.lx-h:first-child { margin-top: 0; }
+.lx-p { margin: 0 0 14px; }
+.lx-p b, .lx-box b { color: var(--lx-deep); }
+.lx-eqb { margin: 6px 0 16px; overflow-x: auto; }
+.lx-eqb .katex-display { margin: 0; }
+.lx-figb { margin: 10px 0 20px; }
+.lx-fig { margin: 0; display: flex; justify-content: center; }
+.lx-figrow { display: flex; gap: 10px; justify-content: center; }
+.lx-figrow .lx-plot { width: 270px; height: auto; }
+.lx-plot { max-width: 100%; height: auto; overflow: visible; }
+.lx-plot .lx-tick { font: 11px Arial, sans-serif; fill: #6d7d74; }
+.lx-plot .lx-ax { font: italic 14px 'Lora', Georgia, serif; fill: #33443b; }
+.lx-plot .lx-lab { font: 13.5px Arial, sans-serif; }
+.lx-plot .lx-cap { font: 700 11px Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; fill: #6d7d74; }
+.lx-plot .lx-big { font: 600 26px 'Lora', Georgia, serif; fill: var(--lx-ink); }
+.lx-plot .lx-mid { font: 600 20px 'Lora', Georgia, serif; }
+.lx-plot .lx-rule { font: 600 15px Arial, sans-serif; fill: #fff; }
+.lx-box { margin: 8px 0 20px; padding: 14px 18px 6px; border-radius: 10px; background: var(--lx-soft); border-left: 4px solid var(--lx-green); }
+.lx-box-recap { border-left-color: #8a9a91; background: #f6f7f6; }
+.lx-box-key { background: #eef5f1; border-left-color: var(--lx-deep); }
+.lx-box-t { font: 700 0.74rem Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--lx-green); margin-bottom: 4px; }
+.lx-box-b { margin-bottom: 8px; }
+.lx-box ol { margin: 4px 0 6px; padding-left: 22px; } .lx-box li { margin: 2px 0; }
+.lx-eq { display: block; margin: 6px 0; overflow-x: auto; }
+.lx-eq .katex-display { margin: 4px 0; }
+
+/* the student's annotations: green; LastMind's: navy, in the margin */
+.lx-margin { position: absolute; left: 650px; top: 0; width: 214px; height: 100%; }
+.lx-ai-note { position: absolute; left: 0; width: 214px; padding: 8px 26px 8px 10px; box-sizing: border-box; color: var(--lx-navy); font: 600 1.18rem/1.25 'Caveat', 'Segoe Print', cursive; border-radius: 6px; background: rgba(30,58,138,.05); }
+.lx-ai-note .katex { font-size: .82em; }
+.lx-ai-x { position: absolute; top: 2px; right: 4px; border: 0; background: none; color: var(--lx-navy); opacity: .45; font: 18px Arial, sans-serif; cursor: pointer; }
+.lx-ai-x:hover { opacity: 1; }
+.lx-fresh { animation: lxIn .6s ease both; }
+mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.18) 58%); color: inherit; padding: 0 1px; }
+.lx-ai-ink, .lx-ink { position: absolute; left: 0; top: 0; width: 880px; height: 100%; pointer-events: none; overflow: visible; }
+.lx-paper[data-tool="pen"] .lx-ink, .lx-paper[data-tool="text"] .lx-ink, .lx-paper[data-tool="erase"] .lx-ink { pointer-events: all; touch-action: none; }
+.lx-paper[data-tool="pen"] .lx-ink { cursor: crosshair; } .lx-paper[data-tool="text"] .lx-ink { cursor: text; } .lx-paper[data-tool="erase"] .lx-ink { cursor: cell; }
+.lx-texts { position: absolute; inset: 0; pointer-events: none; }
+.lx-note-mine { position: absolute; min-width: 40px; max-width: 300px; padding: 0 4px; color: var(--lx-mine); font: 600 1.3rem/1.2 'Caveat', 'Segoe Print', cursive; pointer-events: auto; outline: none; border-radius: 4px; }
+.lx-note-mine:focus { background: rgba(21,128,61,.07); box-shadow: 0 0 0 1px rgba(21,128,61,.35); }
+.lx-paper[data-tool="erase"] .lx-note-mine { cursor: cell; }
+
+.lx-tools { position: sticky; top: 8px; z-index: 3; align-self: center; display: flex; gap: 4px; padding: 5px; margin-bottom: 12px; border-radius: 12px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
+.lx-tool { width: 40px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--lx-deep); cursor: pointer; }
+.lx-tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.lx-tool[aria-pressed="true"] { background: var(--lx-deep); color: #fff; }
+.lx-tool[data-tool="pen"][aria-pressed="true"] { background: var(--lx-mine); }
+.lx-tool:hover:not([aria-pressed="true"]) { background: #eef5f1; }
+.lx-ask { position: absolute; z-index: 4; transform: translateX(-50%); padding: 7px 12px; border: 0; border-radius: 999px; background: var(--lx-deep); color: #fff; font: 700 0.8rem Arial, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; }
+
+/* ---- chat */
+.lx-chat { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px; box-sizing: border-box; border-radius: 14px; background: rgba(0,0,0,.14); border: 1px solid rgba(255,255,255,.12); }
+.lx-chat-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+.lx-msg { max-width: 88%; padding: 10px 13px; border-radius: 12px; font: 0.98rem/1.55 'Lora', Georgia, serif; overflow-wrap: anywhere; }
+.lx-msg strong { font-weight: 700; }
+.lx-msg .lx-who { display: block; margin-bottom: 2px; font: 700 0.68rem Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #0b6b4a; }
+.lx-lm { align-self: flex-start; background: #fff; color: #1f5039; border: 2px solid #0b6b4a; }
+.lx-me { align-self: flex-end; background: #1f5039; color: #fff; border: 2px solid #fff; }
+.lx-msg .katex { font-size: 1.02em; }
+.lx-typing { display: inline-flex; gap: 4px; padding: 6px 2px; } .lx-typing i { width: 7px; height: 7px; border-radius: 50%; background: #0b6b4a; animation: lxType 1.1s infinite ease-in-out; } .lx-typing i:nth-child(2) { animation-delay: .15s; } .lx-typing i:nth-child(3) { animation-delay: .3s; }
+.lx-problem { margin: 0; font: 0.88rem/1.5 Arial, sans-serif; color: #fff; }
+.lx-problem button { background: none; border: 0; padding: 0; color: #fff; font: inherit; text-decoration: underline; cursor: pointer; }
+.lx-chat-in { display: flex; gap: 8px; align-items: stretch; }
+.lx-chat-ed { flex: 1; min-width: 0; }
+.lx-chat-ed .math-shortcut-wrap { margin: 0; height: 100%; }
+.lx-chat-ed .math-shortcut-editor { min-height: 52px; max-height: 160px; overflow-y: auto; height: 100%; box-sizing: border-box; }
+.lx-chat > .math-shortcut-mode-badge { align-self: flex-start; margin-top: -4px; }
+.lx-send { flex: none; width: 52px; display: grid; place-items: center; border: 0; border-radius: 8px; background: #fff; color: var(--lx-deep); cursor: pointer; }
+.lx-send svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- practice */
+.lx-practice { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 360px; grid-template-rows: auto 1fr; }
+.lx-qtabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.lx-qtabs button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: none; color: var(--text); font: 700 0.92rem Arial, sans-serif; cursor: pointer; }
+.lx-qtabs button[aria-current="true"] { background: #fff; color: var(--lx-deep); border-color: #fff; }
+.lx-pages { display: contents; }
+.lx-sheet { min-width: 0; min-height: calc(100vh - 230px); display: flex; flex-direction: column; padding: 22px 24px; box-sizing: border-box; border-radius: 6px; background: #fff; color: var(--lx-ink); box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+.lx-sheet-h { font: 700 0.7rem Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8a9a91; margin-bottom: 12px; }
+.lx-sheet-lm .lx-sheet-h { color: var(--lx-navy); opacity: .7; }
+.lx-q { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--lx-line); font: 1.05rem/1.6 'Lora', Georgia, serif; }
+.lx-q-m { flex: none; font: 0.8rem Arial, sans-serif; color: #6d7d74; }
+.lx-work { flex: 1; display: flex; }
+.lx-work .math-shortcut-wrap { flex: 1; margin: 0; display: flex; flex-direction: column; }
+.lx-work .math-shortcut-editor { flex: 1; min-height: 320px; background: transparent !important; border: 0 !important; padding: 2px 0; color: var(--lx-mine) !important; caret-color: var(--lx-mine); font: 19px/36px 'Lora', Georgia, serif !important; background-image: repeating-linear-gradient(transparent 0 35px, #edf2ef 35px 36px) !important; }
+.lx-work .math-shortcut-mode-badge { align-self: flex-start; color: #6d7d74; border-color: #d8e2dc; background: #f6f8f7; }
+.lx-sheet-f { display: flex; justify-content: flex-end; padding-top: 12px; }
+.lx-check { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--lx-deep); color: #fff; font: 700 0.9rem Arial, sans-serif; cursor: pointer; }
+.lx-check kbd { padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,.18); font: 0.72rem Arial, sans-serif; }
+.lx-board { flex: 1; position: relative; }
+.lx-board-in { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 4px 0 24px; }
+.lx-board-ink { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.lx-bi { max-width: 68%; }
+.lx-bi > span { display: inline-block; }
+.lx-bi-note > span { color: var(--lx-navy); font: 600 1.32rem/1.25 'Caveat', 'Segoe Print', cursive; }
+.lx-bi-quote > span { padding: 4px 10px; border-left: 3px solid var(--lx-mine); background: rgba(21,128,61,.06); color: var(--lx-mine); font: 1.02rem/1.6 'Lora', Georgia, serif; }
+.lx-bi-working > span { color: var(--lx-navy); font: 1.02rem/1.6 'Lora', Georgia, serif; }
+.lx-bi-note .katex { font-size: .8em; }
+.lx-board-lab { font: 600 15px 'Caveat', 'Segoe Print', cursive; fill: var(--lx-navy); }
+.lx-in { animation: lxIn .55s ease both; }
+.lx-draw { stroke-dasharray: 600; stroke-dashoffset: 600; animation: lxDraw .7s ease forwards; }
+.lx-practice .lx-side { grid-row: 2; grid-column: 3; height: calc(100vh - 230px); }
+@media (max-width: 1350px) { .lx-practice { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .lx-practice .lx-side { grid-column: 1 / -1; grid-row: auto; position: static; height: 60vh; } }
+@media (max-width: 820px) { .lx-practice { grid-template-columns: 1fr; } .lx-sheet { min-height: 380px; } .lx-head { grid-template-columns: 1fr; } .lx-switch { grid-column: 1; grid-row: 2; justify-self: center; } .lx-title { grid-row: 3; } }
+
+@keyframes lxIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes lxDraw { to { stroke-dashoffset: 0; } }
+@keyframes lxType { 0%, 80%, 100% { transform: scale(.6); opacity: .4; } 40% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lx-in, .lx-fresh, .lx-draw { animation: none; opacity: 1; stroke-dashoffset: 0; } }
+
+/* ---- subject cards on Learn: a picture, then a white banner */
+.learn-card.lx-card { padding: 0; overflow: hidden; min-height: 0; justify-content: stretch; gap: 0; border-color: rgba(255,255,255,.2); }
+.lx-card-pic { height: 150px; background: var(--panel) center / cover no-repeat; }
+.lx-card-band { display: flex; flex-direction: column; gap: 3px; padding: 14px 18px 16px; background: #fff; color: #1f5039; }
+.lx-card-band span { font: 700 0.7rem Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2c664b !important; }
+.lx-card-band b { font: 600 1.35rem/1.2 'Lora', Georgia, serif; color: #1f5039; }
+.lx-card-band small { font: 0.8rem Arial, sans-serif; color: #6d7d74; }
+
+/* a lesson uses the whole width of the page */
+#contentInner:has(> .learn-view > .lx), .learn-view:has(> .lx) { max-width: none !important; }
+
+/* phones: the notes reflow to the screen */
+.lx-paper.lx-flow { position: static; width: auto; transform: none !important; background-image: none; }
+.lx-flow .lx-content { width: auto; padding: 24px 18px 40px; font-size: 1rem; }
+.lx-flow .lx-margin, .lx-flow .lx-ai-ink, .lx-flow .lx-ink, .lx-flow .lx-texts { display: none; }
+.lx-flow .lx-ai-note { position: static; width: auto; margin: -4px 0 16px; }
+.lx-flow .lx-h { font-size: 1.3rem; }
+.lx-flow .lx-figrow { flex-wrap: wrap; }
+.lx-tools[hidden] { display: none; }
+.lx-work .math-shortcut-editor * { color: inherit !important; }
+/* phones: the lesson takes the width the app's own padding would otherwise use */
+@media (max-width: 640px) {
+  .content:has(.lx) { padding-left: 6px !important; padding-right: 6px !important; }
+  .learn-view:has(> .lx) { padding-left: 0 !important; padding-right: 0 !important; }
+  .lx { padding-left: 4px; padding-right: 4px; }
+  .lx-sheet { padding: 18px 16px; }
+  .lx-q { flex-direction: column; gap: 4px; }
+}

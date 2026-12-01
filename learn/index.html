@@ -6976,6 +6976,10 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=1">
+<script src="/assets/lessons/maths-map.js?v=1"></script>
+<script src="/assets/lessons/completing-the-square.js?v=1"></script>
+<script src="/assets/lessons/lesson.js?v=1"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -11052,9 +11056,10 @@ So, tell me about you. What level are you studying, and which subjects do you ta
                     const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/chat`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                        body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })) }),
+                        body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })), memory: window.LMLessons ? await window.LMLessons.memory(session.user.id) : null }),
                     });
                     const body = await resp.json().catch(() => ({}));
+                    if (resp.ok && body.memory && window.LMLessons) window.LMLessons.memory(session.user.id, body.memory);
                     if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); tutorSave(); }
                     else if (resp.status === 401) problem = signUp;
                     else if (resp.status === 402) problem = 'You have used all your Locks for this month.';
@@ -11090,15 +11095,26 @@ So, tell me about you. What level are you studying, and which subjects do you ta
             view.querySelector('#learnToChat').addEventListener('click', () => renderCreatePage('projects'));
             return;
         }
-        // a card for each subject named, maths first
+        // a card for each subject named, maths first: a picture, then a white banner
         const subjects = [...store.subjects].sort((a, b) => (b === 'Maths') - (a === 'Maths'));
-        view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map((c) => `<button type="button" class="learn-card" data-subject-name="${escapeHtml(c)}"><span>${escapeHtml(store.level || 'Subject')}</span><b>${escapeHtml(c)}</b>${c === 'Maths' ? '' : '<small>Coming later</small>'}</button>`).join('')}</div>`;
+        const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
+        const lessonsFor = (name) => (name === 'Maths' && window.LMLessons && window.LMLessons.has('maths'));
+        const card = (c) => `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(store.level || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : '<small>Coming later</small>'}</div></button>`;
+        view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map(card).join('')}</div>`;
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
             const b = e.target.closest('[data-subject-name]'); if (!b) return;
             const name = b.dataset.subjectName;
-            view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div><div class="lib-notes"><p>${name === 'Maths' ? 'Maths lessons are coming soon.' : 'Maths comes first. ' + escapeHtml(name) + ' is coming later.'}</p></div>`;
+            if (lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: 'maths', title: name, onBack: () => renderCreatePage('learn') }); return; }
+            view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div><div class="lib-notes"><p>Maths comes first. ${escapeHtml(name)} is coming later.</p></div>`;
             view.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('learn'));
         });
+    }
+    // the lessons (assets/lessons/lesson.js) use the app's sign-in, its backend and its maths keyboard
+    let lessonsStarted = false;
+    function lessonsReady() {
+        if (lessonsStarted || !window.LMLessons) return;
+        lessonsStarted = true;
+        window.LMLessons.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor });
     }
     // the LastMind button shows everywhere except the chat page itself
     {
