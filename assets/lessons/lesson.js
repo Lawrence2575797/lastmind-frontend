@@ -188,6 +188,12 @@
       + '</svg>';
   }
   function figureHtml(b) {
+    // a graph with its explanations beside it, each joined by an arrow to what it explains (placed by layoutCallouts)
+    if (b.callouts && b.plot) {
+      return '<figure class="lx-callfig" aria-label="' + esc(b.alt || '') + '"><div class="lx-cf-graph">' + plotSvg(b.plot) + '</div><div class="lx-cf-notes">'
+        + b.callouts.map(function (c, i) { return '<div class="lx-callout" data-i="' + i + '"><span class="lx-cf-n" aria-hidden="true">' + (i + 1) + '</span>' + linesHtml(c.lines) + '</div>'; }).join('')
+        + '</div><svg class="lx-cf-ink" aria-hidden="true"></svg></figure>';
+    }
     var inner = b.plot ? plotSvg(b.plot) : b.plots ? '<div class="lx-figrow">' + b.plots.map(plotSvg).join('') + '</div>' : b.machine ? machineSvg(b.machine) : b.square ? squareSvg(b.square) : '';
     return '<figure class="lx-fig" aria-label="' + esc(b.alt || '') + '">' + inner + '</figure>';
   }
@@ -209,6 +215,24 @@
       }).join('') + '</' + tag + '>';
     };
     return draw(root, false);
+  }
+  function layoutCallouts(root, lesson, flow) {
+    root.querySelectorAll('.lx-callfig').forEach(function (fig) {
+      var holder = fig.closest('[data-block]'), b = holder && lesson.blocks.find(function (x) { return x.id === holder.dataset.block; });
+      var ink = fig.querySelector('.lx-cf-ink'), notes = Array.from(fig.querySelectorAll('.lx-callout'));
+      if (!b || flow) { ink.innerHTML = ''; fig.style.minHeight = ''; notes.forEach(function (n) { n.style.top = ''; }); return; }
+      var sp = b.plot, W = sp.w || 520, H = sp.h || 380, P = { l: 34, r: 18, t: 16, b: 28 }, graph = fig.querySelector('.lx-cf-graph');
+      var k = graph.offsetWidth / W, gx = graph.offsetLeft, gy = graph.offsetTop, col = fig.querySelector('.lx-cf-notes').offsetLeft;
+      var at = function (pt) { return [gx + (P.l + (pt[0] - sp.x[0]) / (sp.x[1] - sp.x[0]) * (W - P.l - P.r)) * k, gy + (P.t + (sp.y[1] - pt[1]) / (sp.y[1] - sp.y[0]) * (H - P.t - P.b)) * k]; };
+      var y = 0, paths = [];
+      notes.map(function (n) { return { n: n, p: at(b.callouts[Number(n.dataset.i)].at) }; }).sort(function (a, c) { return a.p[1] - c.p[1]; }).forEach(function (o) {
+        var top = Math.max(y, o.p[1] - 16); o.n.style.top = top + 'px'; y = top + o.n.offsetHeight + 14;
+        var sx = col - 8, sy = top + 14, ex = o.p[0] + 9, ey = o.p[1];
+        paths.push('<path d="M' + sx + ',' + sy + ' C' + (sx - 46) + ',' + sy + ' ' + (ex + 46) + ',' + ey + ' ' + ex + ',' + ey + '" fill="none" stroke="#8fa69a" stroke-width="1.7" marker-end="url(#lxcf)"/>');
+      });
+      fig.style.minHeight = Math.max(graph.offsetHeight, y) + 'px';
+      ink.innerHTML = '<defs><marker id="lxcf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#8fa69a"/></marker></defs>' + paths.join('');
+    });
   }
   function blockHtml(b) {
     var a = ' data-block="' + esc(b.id) + '"';
@@ -335,6 +359,7 @@
     function fit() {
       var f = wrap.clientWidth < 620;
       if (f !== flow) { flow = f; paper.classList.toggle('lx-flow', f); host.querySelector('.lx-tools').hidden = f; if (f) setTool('read'); renderAi(); }
+      layoutCallouts(content, lesson, flow);
       if (flow) { s = 1; paper.style.transform = 'none'; scaleBox.style.width = '100%'; scaleBox.style.height = 'auto'; return; }
       s = Math.min(1, (wrap.clientWidth - 2) / PAPER_W);
       paper.style.transform = 'scale(' + s + ')';
@@ -617,5 +642,6 @@
     memory: function (userId, value) { return value === undefined ? kv.get(userId + ':memory') : kv.set(userId + ':memory', value); },
     _workText: workText,
     _blockHtml: blockHtml,
+    _layoutCallouts: layoutCallouts,
   };
 })();

@@ -205,3 +205,21 @@ ol.lx-tree > li::before { content: counter(lxstep) '.'; width: auto; height: aut
 /* equations line up with the text of the points, on the left */
 .lx-eqb { padding-left: 22px; }
 .lx-eqb .katex-display, .lx-eqb .katex-display > .katex { text-align: left; }
+
+/* a graph explained by callouts: the graph on the left, each explanation on the right with an arrow to what it is about */
+.lx-callfig { position: relative; width: 790px; margin: 8px 0 22px; display: flex; align-items: flex-start; }
+.lx-cf-graph { flex: 0 0 430px; }
+.lx-cf-graph .lx-plot { width: 100%; height: auto; }
+.lx-cf-notes { position: relative; flex: 1; margin-left: 44px; align-self: stretch; }
+.lx-callout { position: absolute; left: 0; right: 0; font-size: 0.96rem; line-height: 1.6; }
+.lx-callout .lx-tree > li { margin: 1px 0; }
+.lx-callout .katex-display { margin: 2px 0; }
+.lx-cf-ink { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.lx-flow .lx-callfig { width: auto; display: block; min-height: 0 !important; }
+.lx-flow .lx-cf-notes { margin: 10px 0 0; }
+.lx-flow .lx-callout { position: static; margin-bottom: 8px; }
+.lx-flow .lx-cf-ink { display: none; }
+.lx-callout { padding-left: 32px; }
+.lx-cf-n { position: absolute; left: 0; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--lx-green); color: #fff; font: 700 12px/22px Arial, sans-serif; text-align: center; }
+.lx-callout > .lx-tree:not(.lx-sub) > li { padding-left: 0; }
+.lx-callout > .lx-tree:not(.lx-sub) > li::before { display: none; }
