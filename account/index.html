@@ -1,542 +1,232 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en-GB">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LastMind – Account</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
+<title>LastMind – Account</title>
 <link rel="icon" href="/icons/lastmind-logo.png" type="image/png">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<meta name="theme-color" content="#1A1A1C">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#10231c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <script>
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js?v=20261015b').catch(() => {}));
-    }
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js?v=20261015b').catch(() => {}));
 </script>
 <style>
-    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
-
-    :root {
-        --bg: #10231c;
-        --panel: #173026;
-        --text: #f1ead7;
-        --accent: #f1ead7;
-        --logo-l-color: #173026;
-        --logo-m-color: #f1ead7;
-    }
-
-    button, input {
-        font-family: inherit;
-        color: var(--text);
-        background: transparent;
-    }
-
-    html, body { height: 100%; }
-
-    body {
-        background-color: var(--bg);
-        color: var(--text);
-        font-family: 'Lora', Georgia, serif;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-    }
-
-    .card {
-        width: 100%;
-        max-width: 380px;
-        background: var(--panel);
-        border: 1px solid rgba(241, 234, 215, 0.15);
-        border-radius: 8px;
-        padding: 36px 32px;
-    }
-
-    .logo {
-        font-size: 1.2rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        color: var(--accent);
-        text-transform: uppercase;
-        text-align: center;
-        margin-bottom: 28px;
-    }
-
-    .tabs {
-        display: flex;
-        border: 1px solid rgba(241, 234, 215, 0.2);
-        border-radius: 4px;
-        overflow: hidden;
-        margin-bottom: 24px;
-    }
-
-    .tab-btn {
-        flex: 1;
-        padding: 10px;
-        border: none;
-        font-family: 'Arial', sans-serif;
-        font-size: 0.82rem;
-        letter-spacing: 0.04em;
-        cursor: pointer;
-        opacity: 0.6;
-    }
-
-    .tab-btn.active {
-        background: var(--accent);
-        color: var(--bg);
-        opacity: 1;
-    }
-
-    .field { margin-bottom: 14px; }
-
-    .field label {
-        display: block;
-        font-family: 'Arial', sans-serif;
-        font-size: 0.7rem;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        opacity: 0.6;
-        margin-bottom: 6px;
-    }
-
-    .field input {
-        width: 100%;
-        border: 1px solid rgba(241, 234, 215, 0.2);
-        border-radius: 4px;
-        padding: 10px 12px;
-        font-size: 0.9rem;
-    }
-
-    .field input:focus {
-        outline: none;
-        border-color: rgba(241, 234, 215, 0.5);
-    }
-
-    .primary-btn {
-        width: 100%;
-        margin-top: 6px;
-        background: var(--accent);
-        color: var(--bg);
-        border: none;
-        border-radius: 4px;
-        padding: 11px;
-        font-family: 'Arial', sans-serif;
-        font-size: 0.85rem;
-        letter-spacing: 0.04em;
-        cursor: pointer;
-    }
-
-    .primary-btn:hover { opacity: 0.9; }
-
-    .primary-btn:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-
-    .link-btn {
-        display: block;
-        width: 100%;
-        text-align: center;
-        margin-top: 14px;
-        background: none;
-        border: none;
-        color: var(--text);
-        opacity: 0.6;
-        font-family: 'Arial', sans-serif;
-        font-size: 0.78rem;
-        text-decoration: underline;
-        cursor: pointer;
-    }
-
-    .link-btn:hover { opacity: 1; }
-
-    .status {
-        margin-top: 16px;
-        font-family: 'Arial', sans-serif;
-        font-size: 0.78rem;
-        line-height: 1.6;
-        opacity: 0.8;
-        min-height: 1em;
-        text-align: center;
-    }
-
-    .status.error { color: #e6b0a8; opacity: 1; }
-
-    .panel-view { display: none; }
-    .panel-view.active { display: block; }
-
-    .session-info {
-        text-align: center;
-    }
-
-    .session-email {
-        font-size: 0.95rem;
-        margin-bottom: 4px;
-        word-break: break-all;
-    }
-
-    .session-sub {
-        font-family: 'Arial', sans-serif;
-        font-size: 0.72rem;
-        opacity: 0.5;
-        margin-bottom: 22px;
-    }
+:root{color-scheme:dark;--bg:#10231c;--panel:#173026;--ink:#f1ead7;--dim:#a9bcae;--brass:#c9a55c;--line:rgba(241,234,215,.18);--bad:#f0a58a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+main{width:min(420px,100%);display:flex;flex-direction:column;gap:18px;text-align:center}
+.logo{font:600 15px Newsreader,Georgia,serif;letter-spacing:.32em;color:var(--brass)}
+h1{font:600 32px/1.2 Newsreader,Georgia,serif;text-wrap:balance}
+form{display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+input{height:46px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--ink);font:16px Inter,system-ui,sans-serif;width:100%}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+label.agree{flex-direction:row;align-items:flex-start;gap:10px;font-weight:400;color:var(--dim)}
+label.agree input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--brass)}
+button{height:46px;border-radius:8px;border:0;background:var(--brass);color:#17120a;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button.link{height:auto;background:none;color:var(--dim);font-weight:400;text-decoration:underline;padding:4px}
+a{color:var(--ink)}
+#who{color:var(--dim);text-align:center;overflow-wrap:anywhere}
+#status{min-height:1.5em;font-size:13.5px}
+#status.bad{color:var(--bad)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
+<main>
+  <div class="logo">LASTMIND</div>
+  <h1 id="title">&nbsp;</h1>
 
-<div class="card">
-    <div class="logo">LastMind</div>
+  <form id="form" novalidate hidden>
+    <label id="nameField">Forename<input id="name" autocomplete="given-name" maxlength="60"></label>
+    <label id="emailField">Email<input id="email" type="email" autocomplete="email"></label>
+    <label id="passwordField"><span id="passwordLabel">Password</span><input id="password" type="password" autocomplete="new-password"></label>
+    <label id="dobField">Date of birth<input id="dob" type="date" autocomplete="bday"></label>
+    <label class="agree" id="agreeField"><input id="agree" type="checkbox"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <button type="submit" id="submit">Sign up</button>
+    <button type="button" class="link" id="swap">I already have an account</button>
+    <button type="button" class="link" id="forgot">Forgot your password?</button>
+  </form>
 
-    <!-- ─── LOGGED IN VIEW ─── -->
-    <div class="panel-view" id="sessionView">
-        <div class="session-info">
-            <div class="session-email" id="sessionEmail"></div>
-            <div class="session-sub">Signed in</div>
-            <button class="primary-btn" id="logoutBtn">Log Out</button>
-        </div>
-    </div>
+  <form id="signedIn" novalidate hidden>
+    <p id="who"></p>
+    <button type="button" id="go">Open LastMind</button>
+    <button type="button" class="link" id="out">Log out</button>
+  </form>
 
-    <!-- ─── PASSWORD RECOVERY VIEW ─── -->
-    <div class="panel-view" id="recoveryView">
-        <div class="field">
-            <label for="newPasswordInput">New Password</label>
-            <input type="password" id="newPasswordInput" placeholder="At least 6 characters" autocomplete="new-password">
-        </div>
-        <button class="primary-btn" id="setNewPasswordBtn">Set New Password</button>
-        <div class="status" id="recoveryStatus"></div>
-    </div>
-
-    <!-- ─── AUTH VIEW (login / signup / forgot) ─── -->
-    <div class="panel-view active" id="authView">
-        <div class="tabs" id="tabs">
-            <button class="tab-btn active" id="loginTab">Log In</button>
-            <button class="tab-btn" id="signupTab">Sign Up</button>
-        </div>
-
-        <div class="field" id="firstNameField" style="display:none;">
-            <label for="firstNameInput">First name</label>
-            <input spellcheck="true" type="text" id="firstNameInput" placeholder="First name" autocomplete="given-name" maxlength="60">
-        </div>
-        <div class="field">
-            <label for="emailInput">Email</label>
-            <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email">
-        </div>
-        <div class="field" id="passwordField">
-            <label for="passwordInput">Password</label>
-            <input type="password" id="passwordInput" placeholder="At least 6 characters" autocomplete="current-password">
-        </div>
-        <div class="field" id="dobField" style="display:none;">
-            <label for="dobInput">Date of birth</label>
-            <input type="date" id="dobInput" autocomplete="bday">
-        </div>
-        <div id="termsGateDiv" style="display:none; margin-bottom:14px; font-size:0.82rem; align-items:flex-start; gap:8px;">
-            <input type="checkbox" id="termsAgreeCheckbox" style="margin-top:3px;">
-            <label for="termsAgreeCheckbox">I agree to the <a href="/terms/" target="_blank" rel="noopener" style="color:var(--accent);">Terms and Conditions</a> and <a href="/privacy/" target="_blank" rel="noopener" style="color:var(--accent);">Privacy Policy</a>.</label>
-        </div>
-
-        <button class="primary-btn" id="submitBtn">Log In</button>
-        <button class="link-btn" id="forgotBtn">Forgot your password?</button>
-
-        <div class="status" id="authStatus"></div>
-    </div>
-</div>
-
-<!-- Supabase JS client, loaded from Supabase's own CDN — no custom backend involved. -->
+  <div id="status" role="status" aria-live="polite"></div>
+</main>
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
 <script>
-    // ── Supabase project config ──
-    // Note: the client wants the bare project URL, not the /rest/v1/ path —
-    // it appends /auth/v1/, /rest/v1/, etc. itself as needed.
-    const SUPABASE_URL = 'https://evgdecewwmkupiadgfop.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_Bb-f61P1zqy_xW63D26nUw_VTOVXaub';
+(function () {
+  // The publishable key is meant to be public; the data is protected by Row Level Security.
+  const fromEmail = location.hash + location.search;   // read before the sign-in library tidies the address
+  const client = window.supabase.createClient('https://evgdecewwmkupiadgfop.supabase.co', 'sb_publishable_Bb-f61P1zqy_xW63D26nUw_VTOVXaub');
+  const $ = (id) => document.getElementById(id);
+  const MIN_AGE = 13, UNDER = 'lm-under-age';
+  const params = new URLSearchParams(location.search), asked = params.get('returnTo') || '';
+  // only a path on this site may be returned to
+  const after = (() => { try { if (!asked.startsWith('/') || /[\\\u0000-\u001f]/.test(asked)) return '/learn/'; const u = new URL(asked, location.origin); const p = u.pathname + u.search + u.hash; return u.origin === location.origin && !p.startsWith('//') && !p.startsWith('/account') ? p : '/learn/'; } catch (e) { return '/learn/'; } })();
 
-    // The anon key is DESIGNED to be public/embedded in frontend code like this —
-    // that's what it's for. Actual data protection comes from your Row Level
-    // Security (RLS) policies on each table, not from hiding this key.
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let mode = 'signup';   // 'signup' | 'login' | 'forgot' | 'finish' (signed in, details still wanted) | 'recovery'
+  let current = null, busy = false;
 
-    /* ───────────────────────── Core auth functions ───────────────────────── */
+  const say = (text, bad) => { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; };
+  const underAge = () => { try { return !!localStorage.getItem(UNDER); } catch (e) { return false; } };
+  const complete = (user) => !!(user && user.user_metadata && user.user_metadata.signup_v >= 2);
+  function ageOf(iso) {
+    const d = new Date(iso + 'T00:00:00'), now = new Date();
+    if (!iso || Number.isNaN(d.getTime()) || d > now || d.getFullYear() < 1900) return null;
+    let a = now.getFullYear() - d.getFullYear();
+    if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) a--;
+    return a;
+  }
 
-    async function signUp(email, password, firstName, dateOfBirth) {
-        return supabaseClient.auth.signUp({
-            email,
-            password,
-            options: { data: { first_name: firstName, date_of_birth: dateOfBirth } },
-        });
+  const LOOK = {
+    signup:   { title: 'Create your account', show: ['name', 'email', 'password', 'dob', 'agree'], button: 'Sign up', swap: 'I already have an account' },
+    login:    { title: 'Welcome back', show: ['email', 'password'], button: 'Log in', swap: 'Create an account', forgot: 'Forgot your password?' },
+    forgot:   { title: 'Reset your password', show: ['email'], button: 'Email me a reset link', swap: 'Back to log in' },
+    finish:   { title: 'Finish signing up', show: ['name', 'password', 'dob', 'agree'], button: 'Continue', swap: 'Use a different account' },
+    recovery: { title: 'Choose a new password', show: ['password'], button: 'Save password' },
+  };
+  function setMode(next) {
+    mode = next; const look = LOOK[mode];
+    say('');
+    if (mode === 'signup' && underAge()) return tooYoung();
+    $('signedIn').hidden = true; $('form').hidden = false;
+    $('title').textContent = look.title;
+    ['name', 'email', 'password', 'dob', 'agree'].forEach((f) => { $(f + 'Field').hidden = !look.show.includes(f); });
+    $('submit').hidden = false;
+    $('submit').textContent = look.button;
+    $('swap').hidden = !look.swap; $('swap').textContent = look.swap || '';
+    $('forgot').hidden = !look.forgot;
+    $('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    $('passwordLabel').textContent = mode === 'recovery' ? 'New password' : 'Password';
+  }
+  function tooYoung() {
+    $('title').textContent = 'LastMind is for ages 13 and over';
+    $('form').hidden = false; $('signedIn').hidden = true;
+    ['name', 'email', 'password', 'dob', 'agree'].forEach((f) => { $(f + 'Field').hidden = true; });
+    $('submit').hidden = true; $('forgot').hidden = true;
+    $('swap').hidden = false; $('swap').textContent = 'I already have an account';
+    mode = 'signup'; say('Come back when you are 13.');
+  }
+  function showSignedIn(user) {
+    $('form').hidden = true; $('signedIn').hidden = false;
+    $('title').textContent = 'You’re signed in';
+    $('who').textContent = user.email || '';
+    say('');
+  }
+  const leave = () => location.replace(after);
+  const explain = (error) => (/rate limit|too many|seconds/i.test(error.message || '') ? 'Too many tries just now. Wait a minute, then try again.' : (error.message || 'That didn’t work. Please try again.'));
+
+  // what was typed, checked; returns null (and says why) if something is missing
+  function read() {
+    const need = LOOK[mode].show, v = { name: $('name').value.trim(), email: $('email').value.trim(), password: $('password').value, dob: $('dob').value };
+    const stop = (text) => { say(text, true); return null; };
+    if (need.includes('name') && !v.name) return stop('Enter your forename.');
+    if (need.includes('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return stop('Enter a valid email address.');
+    if (need.includes('password') && (mode === 'login' ? !v.password : v.password.length < 6)) return stop(mode === 'login' ? 'Enter your password.' : 'Your password needs at least 6 characters.');
+    if (need.includes('dob')) {
+      const age = ageOf(v.dob);
+      if (age === null) return stop('Enter your date of birth.');
+      if (age < MIN_AGE) { try { localStorage.setItem(UNDER, '1'); } catch (e) { /* private window */ } tooYoung(); return null; }
     }
+    if (need.includes('agree') && !$('agree').checked) return stop('Please agree to the Terms and Privacy Policy.');
+    v.details = { first_name: v.name, date_of_birth: v.dob, signup_v: 2 };
+    return v;
+  }
+  const must = (result) => { if (result.error) throw result.error; return result.data; };
 
-    async function signIn(email, password) {
-        return supabaseClient.auth.signInWithPassword({ email, password });
+  async function signUp(v) {
+    const { data, error } = await client.auth.signUp({ email: v.email, password: v.password, options: { data: v.details, emailRedirectTo: location.origin + '/account/?returnTo=' + encodeURIComponent(after) } });
+    const taken = error ? /already (registered|exists)/i.test(error.message || '') : !!(data.user && data.user.identities && !data.user.identities.length);
+    if (taken) {
+      // an account that already exists: the same password signs in and takes the details just typed
+      const old = await client.auth.signInWithPassword({ email: v.email, password: v.password });
+      if (old.error) { setMode('login'); return say('That email already has an account, and that isn’t its password. Log in, or reset it.', true); }
+      must(await client.auth.updateUser({ data: v.details }));
+      return leave();
     }
+    if (error) throw error;
+    if (data.session) return leave();
+    say('Check your email and open the link to confirm your account.');
+  }
 
-    async function getSession() {
-        return supabaseClient.auth.getSession();
+  const DO = {
+    signup: signUp,
+    async login(v) {
+      const data = must(await client.auth.signInWithPassword({ email: v.email, password: v.password }));
+      if (complete(data.user)) return leave();
+      current = data.user; prefill(current); setMode('finish');
+    },
+    async forgot(v) {
+      must(await client.auth.resetPasswordForEmail(v.email, { redirectTo: location.origin + '/account/' }));
+      say('Check your email for a password reset link.');
+    },
+    async finish(v) {
+      let result = await client.auth.updateUser({ password: v.password, data: v.details });
+      // typing the password the account already has is fine
+      if (result.error && /different from the old|same_password/i.test((result.error.message || '') + (result.error.code || ''))) result = await client.auth.updateUser({ data: v.details });
+      must(result);
+      leave();
+    },
+    async recovery(v) {
+      const data = must(await client.auth.updateUser({ password: v.password }));
+      current = data.user; mode = 'login'; showSignedIn(current); say('Password updated.');
+    },
+  };
+
+  function prefill(user) {
+    const m = (user && user.user_metadata) || {};
+    if (!$('name').value && m.first_name) $('name').value = m.first_name;
+    if (!$('dob').value && m.date_of_birth) $('dob').value = m.date_of_birth;
+  }
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy || $('submit').hidden) return;
+    const v = read(); if (!v) return;
+    busy = true; $('submit').disabled = true; say('One moment…');
+    try { await DO[mode](v); if ($('status').textContent === 'One moment…') say(''); }
+    catch (err) { console.error('LastMind auth error:', err); say(explain(err), true); }
+    busy = false; $('submit').disabled = false;
+  });
+  async function logOut() {
+    const { error } = await client.auth.signOut();
+    if (error) { say(explain(error), true); return; }
+    current = null; $('form').reset(); setMode('login');
+  }
+  $('swap').addEventListener('click', () => {
+    if (mode === 'finish') return logOut();
+    setMode(mode === 'login' ? 'signup' : 'login');
+  });
+  $('forgot').addEventListener('click', () => setMode('forgot'));
+  $('out').addEventListener('click', logOut);
+  $('go').addEventListener('click', leave);
+
+  let recovering = /type=recovery/.test(fromEmail);
+  client.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { recovering = true; setMode('recovery'); } });
+
+  (async () => {
+    let user = null;
+    try { const { data } = await client.auth.getSession(); user = data && data.session && data.session.user; }
+    catch (err) { console.error('LastMind: could not read the session.', err); }
+    if (recovering && user) return setMode('recovery');
+    if (user && !user.is_anonymous) {
+      current = user;
+      if (!complete(user)) { prefill(user); return setMode('finish'); }
+      return asked || /access_token=|[?&#]code=/.test(fromEmail) ? leave() : showSignedIn(user);
     }
-
-    async function signOut() {
-        return supabaseClient.auth.signOut();
-    }
-
-    async function resetPassword(email) {
-        // redirectTo points back at this same page — when the user clicks the
-        // emailed link, Supabase appends a recovery token to the URL, this page
-        // detects it (see onAuthStateChange below) and shows the "set new
-        // password" view automatically.
-        return supabaseClient.auth.resetPasswordForEmail(email, {
-            redirectTo: window.location.origin + window.location.pathname
-        });
-    }
-
-    /* ───────────────────────── UI wiring ───────────────────────── */
-
-    const authView = document.getElementById('authView');
-    const sessionView = document.getElementById('sessionView');
-    const recoveryView = document.getElementById('recoveryView');
-
-    const loginTab = document.getElementById('loginTab');
-    const signupTab = document.getElementById('signupTab');
-    const firstNameField = document.getElementById('firstNameField');
-    const firstNameInput = document.getElementById('firstNameInput');
-    const emailInput = document.getElementById('emailInput');
-    const passwordInput = document.getElementById('passwordInput');
-    const passwordField = document.getElementById('passwordField');
-    const dobField = document.getElementById('dobField');
-    const dobInput = document.getElementById('dobInput');
-    const termsGateDiv = document.getElementById('termsGateDiv');
-    const termsAgreeCheckbox = document.getElementById('termsAgreeCheckbox');
-    const submitBtn = document.getElementById('submitBtn');
-    const forgotBtn = document.getElementById('forgotBtn');
-    const authStatus = document.getElementById('authStatus');
-
-    // Same minimum-age rule and date-of-birth check as the landing page's
-    // own signup modal (index.html) - see that file's own comment on why a
-    // checkbox alone no longer counts as effective age assurance.
-    const MIN_SIGNUP_AGE_YEARS = 13;
-    function computeAge(dobStr) {
-        const dob = new Date(dobStr);
-        if (Number.isNaN(dob.getTime())) return null;
-        const today = new Date();
-        let age = today.getFullYear() - dob.getFullYear();
-        const hasHadBirthdayThisYear = (today.getMonth() > dob.getMonth()) || (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
-        if (!hasHadBirthdayThisYear) age -= 1;
-        return age;
-    }
-
-    const sessionEmailEl = document.getElementById('sessionEmail');
-    const logoutBtn = document.getElementById('logoutBtn');
-
-    const newPasswordInput = document.getElementById('newPasswordInput');
-    const setNewPasswordBtn = document.getElementById('setNewPasswordBtn');
-    const recoveryStatus = document.getElementById('recoveryStatus');
-
-    let mode = 'login'; // 'login' | 'signup' | 'forgot'
-    const requestedReturn = new URLSearchParams(window.location.search).get('returnTo') || '';
-    // Only a same-site absolute path may be used after authentication.
-    const afterAuth = (() => { try { if (!requestedReturn.startsWith('/') || /[\\\u0000-\u001f]/.test(requestedReturn)) return '/learn/'; const u = new URL(requestedReturn, window.location.origin); const p = u.pathname + u.search + u.hash; return u.origin === window.location.origin && !p.startsWith('//') ? p : '/learn/'; } catch (e) { return '/learn/'; } })();
-
-    function showView(view) {
-        [authView, sessionView, recoveryView].forEach((v) => v.classList.remove('active'));
-        view.classList.add('active');
-    }
-
-    function setStatus(el, text, isError) {
-        el.textContent = text || '';
-        el.classList.toggle('error', !!isError);
-    }
-
-    function setMode(newMode) {
-        mode = newMode;
-        setStatus(authStatus, '');
-
-        loginTab.classList.toggle('active', mode === 'login');
-        signupTab.classList.toggle('active', mode === 'signup');
-
-        firstNameField.style.display = mode === 'signup' ? 'block' : 'none';
-        dobField.style.display = mode === 'signup' ? 'block' : 'none';
-        termsGateDiv.style.display = mode === 'signup' ? 'flex' : 'none';
-
-        if (mode === 'forgot') {
-            passwordField.style.display = 'none';
-            submitBtn.textContent = 'Send Reset Email';
-            forgotBtn.textContent = 'Back to log in';
-        } else {
-            passwordField.style.display = 'block';
-            submitBtn.textContent = mode === 'login' ? 'Log In' : 'Sign Up';
-            forgotBtn.textContent = 'Forgot your password?';
-        }
-    }
-
-    loginTab.addEventListener('click', () => setMode('login'));
-    // signing up happens on the new screen (forename, email, date of birth, emailed code)
-    const goSignUp = () => window.location.assign('/welcome/' + (requestedReturn ? '?returnTo=' + encodeURIComponent(afterAuth) : ''));
-    signupTab.addEventListener('click', goSignUp);
-    forgotBtn.addEventListener('click', () => setMode(mode === 'forgot' ? 'login' : 'forgot'));
-
-    submitBtn.addEventListener('click', async () => {
-        const email = emailInput.value.trim();
-        const password = passwordInput.value;
-        const firstName = firstNameInput.value.trim();
-        const dateOfBirth = dobInput.value;
-
-        if (!email) {
-            setStatus(authStatus, 'Enter your email.', true);
-            return;
-        }
-
-        if (mode === 'signup') {
-            if (!firstName) {
-                setStatus(authStatus, 'Enter your first name.', true);
-                return;
-            }
-            if (!dateOfBirth) {
-                setStatus(authStatus, 'Enter your date of birth.', true);
-                return;
-            }
-            const age = computeAge(dateOfBirth);
-            if (age === null) {
-                setStatus(authStatus, 'Enter a valid date of birth.', true);
-                return;
-            }
-            if (age < MIN_SIGNUP_AGE_YEARS) {
-                setStatus(authStatus, 'You need to be at least 13 years old to create a LastMind account.', true);
-                return;
-            }
-            if (!termsAgreeCheckbox.checked) {
-                setStatus(authStatus, 'Please agree to the Terms and Conditions and Privacy Policy.', true);
-                return;
-            }
-        }
-
-        submitBtn.disabled = true;
-        setStatus(authStatus, '');
-
-        try {
-            if (mode === 'forgot') {
-                const { error } = await resetPassword(email);
-                if (error) {
-                    setStatus(authStatus, error.message, true);
-                } else {
-                    setStatus(authStatus, 'Check your email for a password reset link.');
-                }
-                return;
-            }
-
-            if (!password || password.length < 6) {
-                setStatus(authStatus, 'Password must be at least 6 characters.', true);
-                return;
-            }
-
-            if (mode === 'signup') {
-                const { data: current } = await getSession();
-                const result = current.session?.user?.is_anonymous
-                    ? await supabaseClient.auth.updateUser({ email, password, data: { first_name: firstName, date_of_birth: dateOfBirth } })
-                    : await signUp(email, password, firstName, dateOfBirth);
-                const { data, error } = result;
-                if (error) {
-                    setStatus(authStatus, error.message, true);
-                    return;
-                }
-                if (data.session || data.user) {
-                    // Email confirmation is off in your Supabase project settings —
-                    // the user is already signed in.
-                    window.location.replace(afterAuth);
-                } else {
-                    setStatus(authStatus, 'Check your email to confirm your account before logging in.');
-                }
-            } else {
-                const { data, error } = await signIn(email, password);
-                if (error) {
-                    setStatus(authStatus, error.message, true);
-                    return;
-                }
-                window.location.replace(afterAuth);
-            }
-        } catch (err) {
-            setStatus(authStatus, 'Something went wrong. Please try again.', true);
-            console.error('LastMind auth error:', err);
-        } finally {
-            submitBtn.disabled = false;
-        }
-    });
-
-    logoutBtn.addEventListener('click', async () => {
-        logoutBtn.disabled = true;
-        const { error } = await signOut();
-        logoutBtn.disabled = false;
-        if (error) {
-            console.error('LastMind: sign out failed.', error);
-            return;
-        }
-        emailInput.value = '';
-        passwordInput.value = '';
-        setMode('login');
-        showView(authView);
-    });
-
-    setNewPasswordBtn.addEventListener('click', async () => {
-        const newPassword = newPasswordInput.value;
-        if (!newPassword || newPassword.length < 6) {
-            setStatus(recoveryStatus, 'Password must be at least 6 characters.', true);
-            return;
-        }
-
-        setNewPasswordBtn.disabled = true;
-        const { data, error } = await supabaseClient.auth.updateUser({ password: newPassword });
-        setNewPasswordBtn.disabled = false;
-
-        if (error) {
-            setStatus(recoveryStatus, error.message, true);
-            return;
-        }
-
-        setStatus(recoveryStatus, 'Password updated. You are now signed in.');
-        setTimeout(() => renderSession(data.user ? { user: data.user } : null), 1200);
-    });
-
-    function renderSession(session) {
-        if (!session) {
-            showView(authView);
-            return;
-        }
-        sessionEmailEl.textContent = session.user ? session.user.email : '';
-        showView(sessionView);
-    }
-
-    /* ───────────────────────── Boot ───────────────────────── */
-
-    // Supabase's client persists sessions in localStorage automatically (this
-    // is its "built-in session handling" — no extra code needed to keep
-    // someone logged in across page reloads).
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-        if (event === 'PASSWORD_RECOVERY') {
-            showView(recoveryView);
-            return;
-        }
-        if (event === 'SIGNED_OUT') {
-            showView(authView);
-            return;
-        }
-        if (session) {
-            renderSession(session);
-        }
-    });
-
-    (async function boot() {
-        const { data } = await getSession();
-        const requestedMode = new URLSearchParams(window.location.search).get('mode');
-        if (requestedMode === 'signup' && !(data.session && !data.session.user?.is_anonymous)) { goSignUp(); return; }
-        if (requestedMode === 'login') setMode(requestedMode);
-        if (data.session && !data.session.user?.is_anonymous) {
-            if (requestedReturn) window.location.replace(afterAuth);
-            else renderSession(data.session);
-        } else {
-            showView(authView);
-        }
-    })();
+    setMode(params.get('mode') === 'login' ? 'login' : 'signup');
+    if (/error_code=|error=access_denied/.test(fromEmail)) say('That email link has expired.', true);
+  })();
+})();
 </script>
-
 </body>
 </html>

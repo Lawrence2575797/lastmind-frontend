@@ -5350,6 +5350,7 @@
     .tutor-msg b { display: block; margin-bottom: 3px; font: 700 0.72rem Arial, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
     .tutor-msg.from-me { align-self: flex-end; max-width: 82%; padding: 10px 14px; border-radius: 12px; background: var(--panel); color: var(--text); }
     .tutor-input { display: flex; gap: 10px; align-items: flex-end; }
+    .tutor-problem { margin: 0; font: 0.9rem/1.6 Arial, sans-serif; opacity: 0.85; } .tutor-problem a, .tutor-problem button { color: var(--accent); background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
     .tutor-input #tutorEditor { flex: 1; min-width: 0; }
     .learn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; }
     .learn-card { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 190px; padding: 20px; border-radius: 14px; border: 1px solid rgba(241, 234, 215, 0.14); background: var(--panel); color: var(--text); text-align: left; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
@@ -7274,7 +7275,7 @@
                 <button class="cortex-btn-topbar" id="dashboardTopbarBtn" type="button" title="Back to feed">Home</button>
                 <button class="cortex-btn-topbar" id="homeTopbarBtn" type="button" hidden>LastMind</button>
                 <button class="cortex-btn-topbar" id="learnTopbarBtn" type="button">Learn</button>
-                <a class="cortex-btn-topbar" id="loginTopbarBtn" href="/welcome/" title="Log in or create an account to see your notes on this device" style="display:none;text-decoration:none;">Log in / Sign up</a>
+                <a class="cortex-btn-topbar" id="loginTopbarBtn" href="/account/" title="Log in or create an account to see your notes on this device" style="display:none;text-decoration:none;">Log in / Sign up</a>
                 <span class="topbar-title" id="topbarTitle"></span>
                 <!-- Locks used to sit outside this scrollable row, in
                      the outer (non-scrolling) topbar flex line — on a
@@ -10996,19 +10997,43 @@ SQIDAQAB
         const store = await tutorLoad();
         if (!view.isConnected) return;
         if (!store.chat.length) { store.chat.push({ who: 'lm', text: 'Before we start: what are you covering in maths at the moment? Name the topics.' }); tutorSave(); }
+        let waiting = false, problem = '';
         const paint = () => {
-            logEl.innerHTML = store.chat.map((m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${escapeHtml(m.text)}</p></div>`).join('');
-            logEl.scrollTop = logEl.scrollHeight;
+            const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${escapeHtml(m.text)}</p></div>`;
+            logEl.innerHTML = store.chat.map(bubble).join('') + (waiting ? '<div class="tutor-msg from-lm"><b>LastMind</b><p>…</p></div>' : '') + (problem ? `<p class="tutor-problem">${problem}</p>` : '');
+            logEl.scrollTop = logEl.scrollHeight; if (waiting || problem) view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' });
         };
         paint();
+        const signUp = '<a href="/account/?returnTo=%2Flearn%2F">Sign up</a> to talk to LastMind.';
+        // the reply to the last thing the student said; the conversation lives on this device and its recent part is sent each time
+        const ask = async () => {
+            waiting = true; problem = ''; paint();
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (!session || session.user.is_anonymous) problem = signUp;
+                else {
+                    const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/chat`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+                        body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })) }),
+                    });
+                    const body = await resp.json().catch(() => ({}));
+                    if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); tutorSave(); }
+                    else if (resp.status === 401) problem = signUp;
+                    else if (resp.status === 402) problem = 'You have used all your Locks for this month.';
+                    else if (resp.status === 429) problem = 'Slow down a moment, then <button type="button" data-retry>try again</button>.';
+                    else problem = 'That didn’t go through. <button type="button" data-retry>Try again</button>';
+                }
+            } catch (err) { console.error('LastMind: the chat could not be reached.', err); problem = 'LastMind couldn’t be reached. <button type="button" data-retry>Try again</button>'; }
+            waiting = false; if (view.isConnected) { paint(); view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' }); }
+        };
+        logEl.addEventListener('click', (e) => { if (e.target.closest('[data-retry]') && !waiting) ask(); });
         const send = () => {
-            const text = String(editor.getValue() || '').trim(); if (!text) return;
-            store.chat.push({ who: 'me', text });
-            const found = tutorTopicsIn(text);
-            if (found.length) { store.topics = [...new Set([...found, ...store.topics])]; store.chat.push({ who: 'lm', text: 'Got it: ' + found.join(', ') + '. Open Learn and pick where to start.' }); }
-            else store.chat.push({ who: 'lm', text: 'I need the topic names. For example: quadratics, circle theorems or probability.' });
-            if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60);
-            tutorSave(); editor.setHtml(''); paint();
+            const text = String(editor.getValue() || '').trim(); if (!text || waiting) return;
+            store.chat.push({ who: 'me', text: text.slice(0, 2000) });
+            const found = tutorTopicsIn(text);   // remembered for the three cards on Learn
+            if (found.length) store.topics = [...new Set([...found, ...store.topics])];
+            tutorSave(); editor.setHtml(''); ask();
         };
         view.querySelector('#tutorForm').addEventListener('submit', (e) => { e.preventDefault(); send(); });
         view.querySelector('#tutorEditor').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.defaultPrevented) { e.preventDefault(); send(); } });
@@ -37721,7 +37746,7 @@ SQIDAQAB
             .observe(document.body, { childList: true, subtree: true });
     })();
 
-    // Turn on once Supabase can email sign-in codes (see /welcome/). Everyone, existing accounts included, then goes through it once.
+    // When true, everyone, existing accounts included, has to go through the sign-up on /account/ once.
     const REQUIRE_NEW_SIGNUP = false;
     (async function gate() {
         if (REQUIRE_NEW_SIGNUP) {
@@ -37729,7 +37754,7 @@ SQIDAQAB
                 const { data, error } = await supabaseClient.auth.getSession();
                 const user = data && data.session && data.session.user;
                 if (!error && (!user || user.is_anonymous || !(user.user_metadata && user.user_metadata.signup_v >= 2))) {
-                    window.location.replace('/welcome/?returnTo=' + encodeURIComponent(location.pathname + location.search));
+                    window.location.replace('/account/?returnTo=' + encodeURIComponent(location.pathname + location.search));
                     return;
                 }
             } catch (err) { console.error('LastMind: could not check the sign-up.', err); }
