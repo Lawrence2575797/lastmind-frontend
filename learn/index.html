@@ -11011,7 +11011,17 @@ SQIDAQAB
         links.addEventListener('click', (e) => { const b = e.target.closest('[data-subject]'); if (b) renderCreatePage(b.dataset.subject); });
         const store = await tutorLoad();
         if (!view.isConnected) return;
-        if (!store.chat.length) { store.chat.push({ who: 'lm', text: 'Before we start: what level are you studying, and which subjects do you take?' }); tutorSave(); }
+        // the introduction: the first thing anybody sees, rewritten for as long as they have not replied to it
+        if (!store.chat.some((m) => m.who === 'me')) {
+            const name = await sfGetStudentName().catch(() => '');
+            if (!view.isConnected) return;
+            store.chat = [{ who: 'lm', text: `${name ? `Hi ${name}` : 'Hi'}, I’m LastMind. I’m really glad you’re here, because wanting to do better is the part nobody else can do for you.
+
+Here’s how I’ll help you reach the top grades. We’ll work through lessons together, and I’ll follow your working as you go. When something’s wrong, I’ll show you where and get you thinking it through. When it’s right, I’ll still push you towards a full-mark answer and tell you honestly how far off you are. I won’t flatter you, but when you do something well you’ll hear it, and I’ll mean it.
+
+So, tell me about you. What level are you studying, and which subjects do you take?` }];
+            tutorSave();
+        }
         let waiting = false, problem = '';
         const paint = () => {
             const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${escapeHtml(m.text)}</p></div>`;
