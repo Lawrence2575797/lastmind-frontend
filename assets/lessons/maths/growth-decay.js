@@ -51,7 +51,7 @@
     questions: [
       { id: 'q1', marks: 3, tex: '£$2500$ is invested at $3.5\\%$ compound interest per year. Find its value after $6$ years.' },
       { id: 'q2', marks: 3, tex: 'A machine worth £$40\\,000$ depreciates by $12\\%$ each year. Find its value after $4$ years.' },
-      { id: 'q3', marks: 3, tex: 'After $5$ years of $4\\%$ compound interest an investment is worth £$8516.58$. How much was invested?' },
+      { id: 'q3', marks: 3, tex: 'After $5$ years of $4\\%$ compound interest an investment is worth £$8516.57$. How much was invested?' },
       { id: 'q4', marks: 3, tex: 'The number of bacteria doubles every $20$ minutes. There are $300$ at the start. How many are there after $2$ hours?' },
       { id: 'q5', marks: 3, tex: 'A house increased in value from £$200\\,000$ to £$242\\,000$ in $2$ years, at the same percentage each year. Find the yearly percentage increase.' },
       { id: 'q6', marks: 3, tex: 'A substance loses $9\\%$ of its mass each day. After how many whole days will it first be less than half its original mass?' },
