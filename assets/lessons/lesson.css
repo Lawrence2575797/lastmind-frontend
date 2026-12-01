@@ -129,7 +129,7 @@ mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.1
 .lx-sheet-lm .lx-sheet-h { color: var(--lx-navy); opacity: .7; }
 .lx-q { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--lx-line); font: 1.05rem/1.6 'Lora', Georgia, serif; }
 .lx-q-m { flex: none; font: 0.8rem Arial, sans-serif; color: #6d7d74; }
-.lx-work { flex: 1; display: flex; }
+.lx-work { flex: 1; display: flex; --text: var(--lx-mine); }  /* the editor draws fraction lines, root bars and brackets in --text, which is white elsewhere */
 .lx-work .math-shortcut-wrap { flex: 1; margin: 0; display: flex; flex-direction: column; }
 .lx-work .math-shortcut-editor { flex: 1; min-height: 320px; background: transparent !important; border: 0 !important; padding: 2px 0; color: var(--lx-mine) !important; caret-color: var(--lx-mine); font: 19px/36px 'Lora', Georgia, serif !important; background-image: repeating-linear-gradient(transparent 0 35px, #edf2ef 35px 36px) !important; }
 .lx-work .math-shortcut-mode-badge { align-self: flex-start; color: #6d7d74; border-color: #d8e2dc; background: #f6f8f7; }
