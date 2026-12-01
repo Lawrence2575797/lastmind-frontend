@@ -94,6 +94,8 @@
     var s = await session();
     if (!s || s.user.is_anonymous) return { problem: 'signin' };
     payload.memory = await kv.get(s.user.id + ':memory');
+    var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    payload.today = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
     if (navigator.onLine === false) return { problem: 'offline' };
     var resp, ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 75000);
     try {
@@ -412,7 +414,7 @@
       fetch(deps.backend + '/tutor/memory', { headers: { Authorization: 'Bearer ' + ses.access_token } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
         if (!b || !b.memory || !host.isConnected || !host.querySelector('.lx-subject')) return;
         var mine = b.memory, had = memory || {};
-        if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length) return;
+        if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length && !(mine.calendar || []).length) return;
         if (JSON.stringify(mine) === JSON.stringify(had)) return;
         kv.set(me + ':memory', mine).then(function () { renderSubject(host, Object.assign({}, o, { refreshed: true })); });
       }).catch(function () { /* the copy here stands */ });

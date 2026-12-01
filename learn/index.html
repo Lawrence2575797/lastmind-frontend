@@ -4110,6 +4110,12 @@
     .maths-notes-status { margin-left: auto; opacity: 0.6; font-size: 12px; }
     .maths-notes-editor-host .math-shortcut-wrap { margin-top: 0; }
     .maths-notes-editor-host .math-shortcut-editor { min-height: clamp(320px, 62vh, 900px); font-family: inherit; font-size: 16px; line-height: 1.8; }
+    /* ─── the sidebar's page buttons (Calendar) ─── */
+    .sidebar-nav { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 4px; }
+    .sidebar-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 8px; background: none; color: var(--text); font: 700 0.86rem Arial, sans-serif; text-align: left; cursor: pointer; }
+    .sidebar-nav-btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+    .sidebar-nav-btn:hover, .sidebar-nav-btn:focus-visible { background: rgba(255, 255, 255, 0.1); outline: none; }
+    .sidebar-nav-btn[aria-current="page"] { background: #fff; color: #1f5039; border-color: #fff; }
     /* ─── NOTES (sidebar tab + page canvas) ─── */
     .sidebar-tabs { display: flex; }
     .notes-panel { display: flex; flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 20px; flex-direction: column; gap: 10px; }
@@ -6996,7 +7002,9 @@
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=7">
 <script src="/assets/lessons/maths/course.js?v=50c2ac79"></script>
-<script src="/assets/lessons/lesson.js?v=7"></script>
+<script src="/assets/lessons/lesson.js?v=8"></script>
+<link rel="stylesheet" href="/assets/calendar/calendar.css?v=1">
+<script src="/assets/calendar/calendar.js?v=1"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -7027,6 +7035,10 @@
                     <span>LastMind</span>
                 </div>
             </div>
+
+            <nav class="sidebar-nav" aria-label="Pages">
+                <button type="button" class="sidebar-nav-btn" id="sidebarCalendarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
+            </nav>
 
             <div class="sidebar-tabs">
                 <button class="sidebar-tab-btn active" id="cortexTabBtn" type="button" hidden style="display:none;">Library</button>
@@ -10909,6 +10921,7 @@ SQIDAQAB
         contentInner.classList.add('content-inner-wide');
         if (view === 'projects' || view === 'gallery') { renderLibraryHome(contentInner); return; }
         if (view === 'learn') { renderLearn(contentInner); return; }
+        if (view === 'calendar') { renderCalendarPage(contentInner); return; }
         if (view === 'criminal-trial') { if (lawDemoOpening) renderCreateTrialBuilder(contentInner); else renderCreatePage('law'); return; }
         if (view === 'chancellor') { renderChancellorBuilder(contentInner); return; }
         if (view === 'criminal-lawyer-career') {
@@ -11039,6 +11052,8 @@ SQIDAQAB
             await supabaseClient.auth.updateUser({ data: { lm_level: tutorStore.level || '', lm_subjects: tutorStore.subjects.slice(0, 30) } });
         } catch (err) { console.error('LastMind: the subjects could not be saved to the account.', err); }
     }
+    // the student's own date, so LastMind's "in three days" and exam countdowns are in their days
+    const tutorToday = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
     async function renderTutorChat(contentInner) {
         contentInner.innerHTML = `
             <section class="tutor-chat" aria-labelledby="simGreeting">
@@ -11075,7 +11090,7 @@ SQIDAQAB
 
 Here’s how I’ll help you reach the top grades. We’ll work through lessons together, and I’ll follow your working as you go. When something’s wrong, I’ll show you where and get you thinking it through. When it’s right, I’ll still push you towards a full-mark answer and tell you honestly how far off you are. I won’t flatter you, but when you do something well you’ll hear it, and I’ll mean it.
 
-So, tell me about you. What level are you studying, and which subjects do you take?` }];
+So, tell me about you. What year are you in, which subjects do you take, and what grades are we aiming for?` }];
             tutorSave();
         }
         let waiting = false, problem = '';
@@ -11098,7 +11113,7 @@ So, tell me about you. What level are you studying, and which subjects do you ta
                     const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/chat`, {
                         method: 'POST', signal: ctl.signal,
                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                        body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })), memory: window.LMLessons ? await window.LMLessons.memory(session.user.id) : null, profile: { level: store.level || '', subjects: store.subjects } }),
+                        body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })), memory: window.LMLessons ? await window.LMLessons.memory(session.user.id) : null, profile: { level: store.level || '', subjects: store.subjects }, today: tutorToday() }),
                     });
                     clearTimeout(timer);
                     const body = await resp.json().catch(() => ({}));
@@ -11160,6 +11175,24 @@ So, tell me about you. What level are you studying, and which subjects do you ta
             view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div><div class="lib-notes"><p>Maths comes first. ${escapeHtml(name)} is coming later.</p></div>`;
             view.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('learn'));
         });
+    }
+    // the calendar (assets/calendar/calendar.js): a week at a time, with reviews, next steps and comments; a lesson opens from it and goes back to it
+    function renderCalendarPage(contentInner) {
+        document.getElementById('topbarTitle').textContent = 'Calendar';
+        if (!window.LMCalendar) { contentInner.innerHTML = '<p class="lib-empty">The calendar could not load. Refresh the page to try again.</p>'; return; }
+        lessonsReady();
+        window.LMCalendar.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL });
+        contentInner.innerHTML = '<div class="cal-host"></div>';
+        window.LMCalendar.render(contentInner.querySelector('.cal-host'), { openLesson: (id) => {
+            document.getElementById('topbarTitle').textContent = 'Learn';
+            contentInner.innerHTML = '<section class="lib-view lib-subject learn-view"></section>';
+            window.LMLessons.openLesson(contentInner.querySelector('.learn-view'), id, { subject: 'maths', subjectTitle: 'Maths', onBack: () => renderCreatePage('calendar') });
+        } });
+    }
+    {
+        const btn = document.getElementById('sidebarCalendarBtn'), main = document.getElementById('contentInner');
+        if (btn) btn.addEventListener('click', () => { goToSimulateHome(); renderCreatePage('calendar'); });
+        if (btn && main) new MutationObserver(() => { if (main.querySelector('.cal')) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current'); }).observe(main, { childList: true, subtree: true });
     }
     // the lessons (assets/lessons/lesson.js) use the app's sign-in, its backend and its maths keyboard
     let lessonsStarted = false;

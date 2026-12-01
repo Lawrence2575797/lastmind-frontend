@@ -1,0 +1,217 @@
+/* LastMind: the student's calendar. A week at a time, today highlighted. On the right: reviews and next steps above, comments on the chosen event below.
+   The events live in LastMind's records (the same memory the lessons use), so LastMind can add, move and remove them from the chat. */
+(function () {
+  var deps = null;
+  var DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var KIND = { exam: 'Exam', test: 'Test', review: 'Review', study: 'Study', busy: 'Busy', other: 'Task' };
+
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  // dates are the student's own calendar days, as YYYY-MM-DD
+  var iso = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var fromIso = function (s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+  var addDays = function (s, n) { var d = fromIso(s); d.setDate(d.getDate() + n); return iso(d); };
+  var today = function () { return iso(new Date()); };
+  var monday = function (s) { var d = fromIso(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+  var daysBetween = function (a, b) { return Math.round((fromIso(b) - fromIso(a)) / 86400000); };
+  var longDate = function (s) { var d = fromIso(s); return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; };
+  var whenText = function (s) {
+    var n = daysBetween(today(), s);
+    if (n === 0) return 'Today'; if (n === 1) return 'Tomorrow'; if (n === -1) return 'Yesterday';
+    if (n < 0) return Math.abs(n) + ' days ago'; return 'In ' + n + ' days';
+  };
+
+  function lessons() {
+    var c = (window.LM_COURSES || {}).maths, out = [];
+    if (c) c.topics.forEach(function (t) { t.lessons.forEach(function (l) { out.push({ id: l.id, title: l.title, topic: t.title, ready: l.ready }); }); });
+    return out;
+  }
+  var titleOf = function (id) { var l = lessons().filter(function (x) { return x.id === id; })[0]; return l ? l.title : id; };
+
+  async function session() { try { var r = await deps.supabase.auth.getSession(); return r.data && r.data.session; } catch (e) { return null; } }
+  async function readMemory(ses) { return (window.LMLessons && ses ? await window.LMLessons.memory(ses.user.id) : null) || { notes: '', issues: [], covered: [], calendar: [] }; }
+
+  // ---------- what to do next: open issues first, then the next lesson not yet covered
+  function nextSteps(mem) {
+    var all = lessons(), covered = new Set(mem.covered || []), cal = mem.calendar || [], steps = [];
+    var planned = function (id) { return cal.some(function (e) { return e.lesson === id && !e.done && e.kind !== 'review' && e.date >= today(); }); };
+    var open = (mem.issues || []).filter(function (i) { return i.status === 'open' && i.node; });
+    var byLesson = {};
+    open.forEach(function (i) { (byLesson[i.node] = byLesson[i.node] || []).push(i); });
+    Object.keys(byLesson).slice(0, 2).forEach(function (id) {
+      var list = byLesson[id];
+      steps.push({ lesson: id, title: 'Fix: ' + titleOf(id), why: list[0].text + (list.length > 1 ? ' (and ' + (list.length - 1) + ' more)' : ''), event: 'Fix issues: ' + titleOf(id), planned: planned(id) });
+    });
+    var next = all.filter(function (l) { return l.ready && !covered.has(l.id) && !byLesson[l.id]; });
+    next.slice(0, 3 - steps.length).forEach(function (l, k) {
+      steps.push({ lesson: l.id, title: 'Start: ' + l.title, why: k === 0 ? (covered.size ? 'The next lesson you have not covered yet (' + l.topic + ').' : 'Where the course begins (' + l.topic + ').') : l.topic + ', after that.', event: 'Lesson: ' + l.title, planned: planned(l.id) });
+    });
+    return steps;
+  }
+  // the first day from tomorrow with nothing else booked, so plans spread out rather than falling on set days
+  function freeDay(mem) {
+    var cal = mem.calendar || [];
+    for (var n = 1; n <= 21; n++) {
+      var d = addDays(today(), n);
+      if (!cal.some(function (e) { return e.date === d && !e.done; })) return d;
+    }
+    return addDays(today(), 1);
+  }
+
+  // ---------- the page
+  function render(host, o) {
+    var state = { week: monday(today()), selected: null, mem: null, problem: '', busy: false, signedIn: false };
+    host.innerHTML = '<section class="cal" aria-labelledby="calTitle"><div class="cal-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div></section>';
+    var root = host.querySelector('.cal');
+
+    var load = async function () {
+      var ses = await session();
+      state.signedIn = !!(ses && !ses.user.is_anonymous);
+      state.mem = await readMemory(ses);
+      if (!root.isConnected) return;
+      paint();
+      // the account's copy, so the calendar is the same on every device
+      if (!state.signedIn) return;
+      try {
+        var r = await fetch(deps.backend + '/tutor/memory', { headers: { Authorization: 'Bearer ' + ses.access_token } });
+        var b = r.ok ? await r.json() : null, mine = b && b.memory;
+        if (!mine || (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length && !(mine.calendar || []).length)) return;
+        if (JSON.stringify(mine) === JSON.stringify(state.mem)) return;
+        state.mem = mine; await window.LMLessons.memory(ses.user.id, mine);
+        if (root.isConnected) paint();
+      } catch (e) { /* the copy on this device stands */ }
+    };
+
+    // a change made here goes to the server, which hands back the updated records
+    var change = async function (ops) {
+      if (state.busy) return;
+      var ses = await session();
+      if (!ses || ses.user.is_anonymous) { state.problem = '<a href="/account/?returnTo=%2Flearn%2F">Log in</a> to keep a calendar.'; paint(); return; }
+      if (navigator.onLine === false) { state.problem = 'You’re offline. Reconnect to the internet, then try again.'; paint(); return; }
+      state.busy = true; state.problem = ''; paint();
+      try {
+        var r = await fetch(deps.backend + '/tutor/calendar', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token }, body: JSON.stringify({ ops: ops, today: today(), memory: state.mem }) });
+        var b = await r.json().catch(function () { return {}; });
+        if (r.ok && b.memory) { state.mem = b.memory; await window.LMLessons.memory(ses.user.id, b.memory); }
+        else state.problem = r.status === 429 ? 'Slow down a moment, then try again.' : 'That didn’t save. Try again.';
+      } catch (e) { state.problem = 'The calendar couldn’t be reached. Check your internet connection, then try again.'; }
+      state.busy = false;
+      if (root.isConnected) paint();
+    };
+
+    var events = function () { return (state.mem && state.mem.calendar) || []; };
+    var byId = function (id) { return events().filter(function (e) { return e.id === id; })[0] || null; };
+
+    function chip(e) {
+      return '<button type="button" class="cal-ev cal-' + e.kind + (e.done ? ' cal-done' : '') + (state.selected === e.id ? ' cal-sel' : '') + '" data-ev="' + esc(e.id) + '">'
+        + (e.time ? '<span class="cal-ev-time">' + esc(e.time) + '</span>' : '')
+        + '<span class="cal-ev-t">' + esc(e.title) + '</span>'
+        + (e.done ? '<span class="cal-ev-tick" aria-label="Done">✓</span>' : '') + '</button>';
+    }
+
+    function weekHtml() {
+      var t = today(), cols = '';
+      for (var k = 0; k < 7; k++) {
+        var d = addDays(state.week, k), list = events().filter(function (e) { return e.date === d; });
+        cols += '<div class="cal-day' + (d === t ? ' cal-today' : '') + (d < t ? ' cal-past' : '') + '">'
+          + '<div class="cal-day-h"><span>' + DAY_NAMES[k] + '</span><b>' + fromIso(d).getDate() + '</b>' + (d === t ? '<em>Today</em>' : '') + '</div>'
+          + '<div class="cal-day-evs">' + list.map(chip).join('') + '</div></div>';
+      }
+      return cols;
+    }
+
+    function weekLabel() {
+      var a = fromIso(state.week), b = fromIso(addDays(state.week, 6));
+      if (a.getMonth() === b.getMonth()) return a.getDate() + ' – ' + b.getDate() + ' ' + MONTHS[a.getMonth()] + ' ' + a.getFullYear();
+      return a.getDate() + ' ' + MONTHS[a.getMonth()].slice(0, 3) + ' – ' + b.getDate() + ' ' + MONTHS[b.getMonth()].slice(0, 3) + ' ' + b.getFullYear();
+    }
+
+    function countdown() {
+      var t = today(), ex = events().filter(function (e) { return e.kind === 'exam' && e.date >= t; })[0];
+      if (!ex) return '';
+      var n = daysBetween(t, ex.date);
+      return '<span class="cal-count">' + (n === 0 ? esc(ex.title) + ' is today' : n + ' day' + (n === 1 ? '' : 's') + ' until ' + esc(ex.title)) + '</span>';
+    }
+
+    function planHtml() {
+      var t = today(), mem = state.mem || {};
+      var reviews = events().filter(function (e) { return e.kind === 'review' && !e.done; }).slice(0, 5);
+      var steps = nextSteps(mem);
+      var rv = reviews.length ? reviews.map(function (e) {
+        var late = e.date < t;
+        return '<li class="cal-item' + (late ? ' cal-late' : '') + '"><div><b>' + esc(titleOf(e.lesson) || e.title) + '</b><span>' + (late ? 'Overdue · ' : '') + esc(whenText(e.date)) + ' · ' + esc(longDate(e.date)) + '</span></div>'
+          + '<div class="cal-acts">' + (e.lesson ? '<button type="button" class="cal-btn" data-open="' + esc(e.lesson) + '">Open</button>' : '') + '<button type="button" class="cal-btn cal-btn-main" data-done="' + esc(e.id) + '">Done</button></div></li>';
+      }).join('') : '<li class="cal-none">No reviews yet. When you finish a lesson, its first review is booked three days later, then at longer gaps each time.</li>';
+      var st = steps.length ? steps.map(function (s, i) {
+        return '<li class="cal-item"><div><b>' + esc(s.title) + '</b><span>' + esc(s.why) + '</span></div>'
+          + '<div class="cal-acts"><button type="button" class="cal-btn" data-open="' + esc(s.lesson) + '">Open</button>' + (s.planned ? '<span class="cal-planned">Planned</span>' : '<button type="button" class="cal-btn cal-btn-main" data-plan="' + i + '">Plan it</button>') + '</div></li>';
+      }).join('') : '<li class="cal-none">Every maths lesson is covered. Keep up your reviews.</li>';
+      return '<h2 class="cal-side-h">Reviews</h2><ul class="cal-list">' + rv + '</ul><h2 class="cal-side-h">Next steps</h2><ul class="cal-list">' + st + '</ul>';
+    }
+
+    function commentsHtml() {
+      var e = state.selected && byId(state.selected);
+      if (!e) return '<h2 class="cal-side-h">Comments</h2><p class="cal-none">No comments</p>';
+      var mem = state.mem || {}, comments = [];
+      if (e.note) comments.push({ who: 'LastMind', text: e.note });
+      if (e.lesson) (mem.issues || []).filter(function (i) { return i.node === e.lesson; })
+        .sort(function (a, b) { return (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1); })
+        .forEach(function (i) { comments.push({ who: i.status === 'open' ? 'From your work with LastMind' : 'Fixed', text: i.text, fixed: i.status !== 'open' }); });
+      var controls = '<div class="cal-ctl"><label>Date <input type="date" class="cal-date" value="' + esc(e.date) + '"></label>'
+        + (!e.done && e.kind !== 'busy' ? '<button type="button" class="cal-btn cal-btn-main" data-done="' + esc(e.id) + '">Done</button>' : '')
+        + (e.lesson ? '<button type="button" class="cal-btn" data-open="' + esc(e.lesson) + '">Open lesson</button>' : '')
+        + '<button type="button" class="cal-btn cal-btn-quiet" data-remove="' + esc(e.id) + '">Remove</button></div>';
+      return '<h2 class="cal-side-h">Comments</h2><div class="cal-evhead"><span class="cal-kind cal-' + e.kind + '">' + KIND[e.kind] + '</span><b>' + esc(e.title) + '</b><span>' + esc(longDate(e.date)) + (e.time ? ' · ' + esc(e.time) : '') + (e.done ? ' · done' : '') + '</span></div>'
+        + controls
+        + (comments.length ? '<ul class="cal-comments">' + comments.map(function (c) { return '<li' + (c.fixed ? ' class="cal-fixed"' : '') + '><small>' + esc(c.who) + '</small><p>' + esc(c.text) + '</p></li>'; }).join('') + '</ul>' : '<p class="cal-none">No comments</p>');
+    }
+
+    function paint() {
+      // the chosen event: kept if it still exists, otherwise today's first, otherwise this week's first
+      if (state.selected && !byId(state.selected)) state.selected = null;
+      if (!state.selected) {
+        var wk = events().filter(function (e) { return e.date >= state.week && e.date <= addDays(state.week, 6); });
+        var first = wk.filter(function (e) { return e.date === today(); })[0] || wk.filter(function (e) { return e.date >= today(); })[0] || wk[0];
+        if (first) state.selected = first.id;
+      }
+      root.innerHTML = '<div class="cal-head"><h1 class="lib-title" id="calTitle">Calendar</h1>' + countdown()
+        + '<div class="cal-nav"><button type="button" class="cal-btn" data-week="-1" aria-label="Previous week">‹</button><span class="cal-range">' + weekLabel() + '</span><button type="button" class="cal-btn" data-week="1" aria-label="Next week">›</button><button type="button" class="cal-btn" data-week="0">Today</button></div></div>'
+        + (state.signedIn ? '' : '<p class="cal-problem"><a href="/account/?returnTo=%2Flearn%2F">Log in</a> to keep a calendar.</p>')
+        + (state.problem ? '<p class="cal-problem">' + state.problem + '</p>' : '')
+        + '<div class="cal-body' + (state.busy ? ' cal-saving' : '') + '"><div class="cal-week">' + weekHtml() + '</div>'
+        + '<aside class="cal-side"><section class="cal-plan">' + planHtml() + '</section><section class="cal-notes">' + commentsHtml() + '</section></aside></div>'
+        + '<p class="cal-tip">Ask LastMind to add a test, an exam or anything else, or to move things around.</p>';
+    }
+
+    root.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b || !root.contains(b)) return;
+      if (b.dataset.week !== undefined) { var w = +b.dataset.week; state.week = w === 0 ? monday(today()) : addDays(state.week, 7 * w); state.selected = null; paint(); return; }
+      if (b.dataset.ev) { state.selected = b.dataset.ev; paint(); return; }
+      if (b.dataset.open) { if (o.openLesson) o.openLesson(b.dataset.open); return; }
+      if (b.dataset.done) { change([{ op: 'done', id: b.dataset.done }]); return; }
+      if (b.dataset.remove) { change([{ op: 'remove', id: b.dataset.remove }]); return; }
+      if (b.dataset.plan !== undefined) {
+        var s = nextSteps(state.mem || {})[+b.dataset.plan]; if (!s) return;
+        var day = freeDay(state.mem || {});
+        change([{ op: 'add', date: day, title: s.event, kind: 'study', subject: 'Maths', lesson: s.lesson }]).then(function () {
+          // show the week the plan landed in, with it chosen
+          var made = events().filter(function (e) { return e.date === day && e.lesson === s.lesson && e.kind === 'study'; })[0];
+          if (made) { state.week = monday(day); state.selected = made.id; paint(); }
+        });
+      }
+    });
+    root.addEventListener('change', function (ev) {
+      if (!ev.target.classList.contains('cal-date') || !state.selected || !ev.target.value) return;
+      var id = state.selected, d = ev.target.value;
+      change([{ op: 'move', id: id, date: d }]).then(function () { state.week = monday(d); state.selected = id; paint(); });
+    });
+    load();
+  }
+
+  window.LMCalendar = {
+    init: function (d) { deps = d; },
+    render: render,
+    _nextSteps: nextSteps, _freeDay: freeDay,
+  };
+})();
