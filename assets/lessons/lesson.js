@@ -140,7 +140,7 @@
     if (!spec.noTicks) for (i = Math.ceil(y0 / stepY) * stepY; i <= y1 - 0.01; i += stepY) if (i !== 0) out.push('<text x="' + (ay - 6) + '" y="' + (sy(i) + 4) + '" class="lx-tick" text-anchor="end">' + num(i) + '</text>');
     if (!spec.noTicks) out.push('<text x="' + (ay - 6) + '" y="' + (ax + 16) + '" class="lx-tick" text-anchor="end">0</text>');
     var place = function (px, py, pos, dx, dy) {
-      var o = { n: [0, -10, 'middle'], s: [0, 20, 'middle'], e: [10, 5, 'start'], w: [-10, 5, 'end'], ne: [8, -8, 'start'], nw: [-8, -8, 'end'], se: [8, 18, 'start'], sw: [-8, 18, 'end'] }[pos || 'ne'];
+      var o = { c: [0, 5, 'middle'], n: [0, -10, 'middle'], s: [0, 20, 'middle'], e: [10, 5, 'start'], w: [-10, 5, 'end'], ne: [8, -8, 'start'], nw: [-8, -8, 'end'], se: [8, 18, 'start'], sw: [-8, 18, 'end'] }[pos] || [8, -8, 'start'];
       return { x: px + o[0] + (dx || 0), y: py + o[1] + (dy || 0), anchor: o[2] };
     };
     var text = function (px, py, str, color, pos, dx, dy) { var p = place(px, py, pos, dx, dy); return '<text x="' + p.x + '" y="' + p.y + '" text-anchor="' + p.anchor + '" class="lx-lab" fill="' + COLOR(color) + '">' + esc(str) + '</text>'; };
