@@ -267,9 +267,16 @@ a{color:var(--ink)}
   client.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { recovering = true; setMode('recovery'); } });
 
   (async () => {
-    let user = null;
-    try { const { data } = await client.auth.getSession(); user = data && data.session && data.session.user; }
-    catch (err) { console.error('LastMind: could not read the session.', err); }
+    let user = null, readProblem = '';
+    try { const { data, error } = await client.auth.getSession(); user = data && data.session && data.session.user; if (error) readProblem = error.name + ' ' + error.message; }
+    catch (err) { readProblem = (err.name || '') + ' ' + (err.message || err); console.error('LastMind: could not read the session.', err); }
+    // what both pages saw, shown only when somebody who has just logged in is sent back here
+    function details() {
+        let gate = 'none', stored = 'none';
+        try { gate = sessionStorage.getItem('lm-gate') || 'none'; } catch (e) { gate = 'unreadable'; }
+        try { const s = JSON.parse(localStorage.getItem(SESSION) || 'null'); if (s) stored = ['access_token', 'refresh_token', 'expires_at', 'user'].filter((k) => k in s).length + '/4 left=' + Math.round(s.expires_at - Date.now() / 1000) + 's'; } catch (e) { stored = 'unreadable'; }
+        return 'Details: app saw [' + gate.replace(/ at=(\d+)/, (m, t) => ' ' + Math.round((Date.now() - t) / 1000) + 's ago') + ']; stored [' + stored + ']; read [' + (readProblem || 'ok') + ']';
+    }
     if (recovering && user) return setMode('recovery');
     if (user && !user.is_anonymous) {
       current = user; remember(user.email);
@@ -280,7 +287,7 @@ a{color:var(--ink)}
     const justIn = /^lm-in:/.test(window.name) && Date.now() - Number(window.name.slice(6)) < 60000;
     window.name = '';
     setMode(wanted === 'login' || justIn || (wanted !== 'signup' && last) ? 'login' : 'signup');
-    if (justIn) say('You logged in, but the next page couldn’t find your login (' + (saved() ? 'saved, then rejected' : 'saved, then removed') + ').', true);
+    if (justIn) say('You logged in, but the next page couldn’t find your login. ' + details(), true);
     if (/error_code=|error=access_denied/.test(fromEmail)) say('That email link has expired.', true);
   })();
 })();

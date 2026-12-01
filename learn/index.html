@@ -37781,6 +37781,8 @@ So, tell me about you. What level are you studying, and which subjects do you ta
                 const { data, error } = await supabaseClient.auth.getSession();
                 const user = data && data.session && data.session.user;
                 if (!error && (!user || user.is_anonymous)) {
+                    let kept = 0; try { kept = localStorage.getItem('sb-evgdecewwmkupiadgfop-auth-token') ? 1 : 0; } catch (_) { kept = -1; }
+                    try { sessionStorage.setItem('lm-gate', (user ? 'guest' : 'nobody') + ' kept=' + kept + ' at=' + Date.now()); } catch (_) { /* nothing to record in */ }
                     window.location.replace('/account/?returnTo=' + encodeURIComponent(location.pathname + location.search));
                     return;
                 }
