@@ -79,6 +79,7 @@ a{color:var(--ink)}
   <div id="status" role="status" aria-live="polite"></div>
 </main>
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
+<script src="/assets/auth-storage.js?v=1"></script>
 <script>
 (function () {
   // The publishable key is meant to be public; the data is protected by Row Level Security.
@@ -158,17 +159,13 @@ a{color:var(--ink)}
     $('who').textContent = user.email || '';
     say('');
   }
-  // is the login actually saved? If the browser blocks or has run out of storage, the next page would find nobody signed in and send them back here
-  const SESSION = 'sb-evgdecewwmkupiadgfop-auth-token';
-  const saved = () => { try { return !!localStorage.getItem(SESSION); } catch (e) { return false; } };
-  function whyNotSaved() {
-    try { localStorage.setItem('lm-probe', 'x'.repeat(8000)); localStorage.removeItem('lm-probe'); return 'Your email and password are right, but this browser didn’t keep the login (not saved).'; }
-    catch (e) { return /quota/i.test(e.name || '') ? 'Your email and password are right, but this browser’s storage for LastMind is full, so the login can’t be kept.' : 'Your email and password are right, but this browser is blocking LastMind from saving the login. Allow site data for lastmind.co.uk, then try again.'; }
-  }
-  const leave = () => {
-    if (!saved()) { say(whyNotSaved(), true); return; }
+  // the next page needs to find the login, so it is read back before going there
+  const leave = async () => {
+    let kept = false;
+    try { const { data } = await client.auth.getSession(); kept = !!(data && data.session); } catch (e) { console.error('LastMind: the login could not be read back.', e); }
+    if (!kept) { say('We couldn’t keep you logged in on this browser. Please try again.', true); return; }
     remember(pendingEmail || (current && current.email));
-    window.name = 'lm-in:' + Date.now();   // stays with this tab, so an immediate return here can be noticed
+    window.name = 'lm-in:' + Date.now();   // stays with this tab, so an immediate return here is not sent round again
     location.replace(after);
   };
   const explain = (error) => (/rate limit|too many|seconds/i.test(error.message || '') ? 'Too many tries just now. Wait a minute, then try again.' : (error.message || 'That didn’t work. Please try again.'));
@@ -267,16 +264,9 @@ a{color:var(--ink)}
   client.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { recovering = true; setMode('recovery'); } });
 
   (async () => {
-    let user = null, readProblem = '';
-    try { const { data, error } = await client.auth.getSession(); user = data && data.session && data.session.user; if (error) readProblem = error.name + ' ' + error.message; }
-    catch (err) { readProblem = (err.name || '') + ' ' + (err.message || err); console.error('LastMind: could not read the session.', err); }
-    // what both pages saw, shown only when somebody who has just logged in is sent back here
-    function details() {
-        let gate = 'none', stored = 'none';
-        try { gate = sessionStorage.getItem('lm-gate') || 'none'; } catch (e) { gate = 'unreadable'; }
-        try { const s = JSON.parse(localStorage.getItem(SESSION) || 'null'); if (s) stored = ['access_token', 'refresh_token', 'expires_at', 'user'].filter((k) => k in s).length + '/4 left=' + Math.round(s.expires_at - Date.now() / 1000) + 's'; } catch (e) { stored = 'unreadable'; }
-        return 'Details: app saw [' + gate.replace(/ at=(\d+)/, (m, t) => ' ' + Math.round((Date.now() - t) / 1000) + 's ago') + ']; stored [' + stored + ']; read [' + (readProblem || 'ok') + ']';
-    }
+    let user = null;
+    try { const { data, error } = await client.auth.getSession(); user = data && data.session && data.session.user; if (error) console.error('LastMind: session problem.', error); }
+    catch (err) { console.error('LastMind: could not read the session.', err); }
     if (recovering && user) return setMode('recovery');
     if (user && !user.is_anonymous) {
       current = user; remember(user.email);
@@ -287,7 +277,7 @@ a{color:var(--ink)}
     const justIn = /^lm-in:/.test(window.name) && Date.now() - Number(window.name.slice(6)) < 60000;
     window.name = '';
     setMode(wanted === 'login' || justIn || (wanted !== 'signup' && last) ? 'login' : 'signup');
-    if (justIn) say('You logged in, but the next page couldn’t find your login. ' + details(), true);
+    if (justIn) say('We couldn’t keep you logged in. Please try again.', true);
     if (/error_code=|error=access_denied/.test(fromEmail)) say('That email link has expired.', true);
   })();
 })();

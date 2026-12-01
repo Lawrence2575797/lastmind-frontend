@@ -91,6 +91,17 @@
         letter-spacing: 0.04em;
     }
 
+    /* loading: the middle dot pops up, the others jump out from it one at a time, then they jump back in from the outside */
+    #gate-message { flex-direction: column; gap: 18px; opacity: 1; }
+    .lm-loading { position: relative; display: block; width: 90px; height: 30px; color: var(--text, #ffffff); }
+    .lm-loading i { position: absolute; left: 38px; top: 8px; width: 14px; height: 14px; border-radius: 50%; background: currentColor; animation: lmDotMid 1.8s ease-in-out infinite; }
+    .lm-loading i:nth-child(2) { animation-name: lmDotLeft; }
+    .lm-loading i:nth-child(3) { animation-name: lmDotRight; }
+    @keyframes lmDotMid { 0% { transform: scale(0); } 9% { transform: translateY(-7px) scale(1.2); } 15%, 84% { transform: none; } 90% { transform: translateY(-7px) scale(1.1); } 97%, 100% { transform: scale(0); } }
+    @keyframes lmDotLeft { 0%, 16% { transform: none; opacity: 0; } 18% { opacity: 1; } 23% { transform: translate(-16px, -11px) scale(1.15); } 30%, 68% { transform: translateX(-28px); opacity: 1; } 75% { transform: translate(-14px, -11px); opacity: 1; } 81% { transform: none; opacity: 1; } 83%, 100% { transform: none; opacity: 0; } }
+    @keyframes lmDotRight { 0%, 31% { transform: none; opacity: 0; } 33% { opacity: 1; } 38% { transform: translate(16px, -11px) scale(1.15); } 45%, 52% { transform: translateX(28px); opacity: 1; } 59% { transform: translate(14px, -11px); opacity: 1; } 65% { transform: none; opacity: 1; } 67%, 100% { transform: none; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .lm-loading i { animation: none; } .lm-loading i:nth-child(2) { transform: translateX(-28px); } .lm-loading i:nth-child(3) { transform: translateX(28px); } }
+
     #app {
         display: none;
         height: 100vh;
@@ -6974,7 +6985,7 @@
 <body>
 <script>if (/[?&]embed=wbnotes\b/.test(location.search)) document.documentElement.classList.add('embed-notes');</script>
 
-<div id="gate-message" style="background:#2c664b; color:#ffffff;">Loading LastMind…</div>
+<div id="gate-message" style="background:#2c664b; color:#ffffff;"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>
 
 <div id="app">
     <div class="layout">
@@ -7710,6 +7721,7 @@
 
 <!-- Fill this in with your backend's real base URL -->
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
+<script src="/assets/auth-storage.js?v=1"></script>
 <script>
     const BACKEND_URL = 'https://lastmind-stripe-backend.onrender.com'; // Stripe webhook / JWT / portal backend — confirm this matches your real Render URL
     const COMPILE_BACKEND_URL = 'https://lastmind-compile-backend.onrender.com'; // Claude compile backend — live
@@ -37555,7 +37567,7 @@ So, tell me about you. What level are you studying, and which subjects do you ta
         // "Finding your next lesson..." was stale wording from before Cortex
         // became the default landing view - this boot screen isn't finding
         // a lesson at all any more.
-        contentInner.innerHTML = `<style>@keyframes lmSpin{to{transform:rotate(360deg)}}</style><div class="dashboard-view dashboard-locked" style="display:flex;justify-content:center;padding-top:80px"><div id="sfLoadingMessage" role="status" aria-label="Loading" style="width:38px;height:38px;border:3px solid rgba(217,195,152,.25);border-top-color:#D9C398;border-radius:50%;animation:lmSpin .8s linear infinite"></div></div>`;
+        contentInner.innerHTML = `<div class="dashboard-view dashboard-locked" style="display:flex;justify-content:center;padding-top:80px"><span id="sfLoadingMessage" class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>`;
     }
 
     // The paid-only parts of the chrome. Split out so a student who was let
@@ -37781,8 +37793,6 @@ So, tell me about you. What level are you studying, and which subjects do you ta
                 const { data, error } = await supabaseClient.auth.getSession();
                 const user = data && data.session && data.session.user;
                 if (!error && (!user || user.is_anonymous)) {
-                    let kept = 0; try { kept = localStorage.getItem('sb-evgdecewwmkupiadgfop-auth-token') ? 1 : 0; } catch (_) { kept = -1; }
-                    try { sessionStorage.setItem('lm-gate', (user ? 'guest' : 'nobody') + ' kept=' + kept + ' at=' + Date.now()); } catch (_) { /* nothing to record in */ }
                     window.location.replace('/account/?returnTo=' + encodeURIComponent(location.pathname + location.search));
                     return;
                 }
@@ -37810,21 +37820,9 @@ So, tell me about you. What level are you studying, and which subjects do you ta
         // is hidden (enterApp's own first real action), touches nothing
         // about the actual auth/verification logic below.
         const gateMessageEl = document.getElementById('gate-message');
-        let gateMessageStep = 0;
-        const gateMessages = ['Loading LastMind…', 'Still loading…', 'Almost there…'];
-        const gateMessageInterval = setInterval(() => {
-            if (!gateMessageEl || gateMessageEl.style.display === 'none') { clearInterval(gateMessageInterval); return; }
-            gateMessageStep = (gateMessageStep + 1) % gateMessages.length;
-            gateMessageEl.textContent = gateMessages[gateMessageStep];
-        }, 3000);
-        setTimeout(() => {
-            if (!gateMessageEl || gateMessageEl.style.display === 'none') { clearInterval(gateMessageInterval); return; }
-            clearInterval(gateMessageInterval);
-            gateMessageEl.textContent = "Still checking — this is taking longer than usual, but hasn't failed. Hang tight.";
-        }, 8000);
         setTimeout(() => {
             if (!gateMessageEl || gateMessageEl.style.display === 'none') return;
-            gateMessageEl.innerHTML = 'Still not through. <button type="button" style="margin-left:10px;padding:6px 14px;cursor:pointer;" onclick="location.reload()">Reload</button>';
+            gateMessageEl.innerHTML += '<button type="button" style="margin-left:10px;padding:6px 14px;cursor:pointer;" onclick="location.reload()">Reload</button>';
         }, 60000);
 
         // The free plan must always load. However the checks below go (slow
