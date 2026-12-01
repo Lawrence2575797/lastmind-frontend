@@ -19,11 +19,11 @@
     *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 
     :root {
-        --bg: #1A1A1C;
-        --panel: #201F21;
+        --bg: #10231c;
+        --panel: #173026;
         --text: #f1ead7;
         --accent: #f1ead7;
-        --logo-l-color: #201F21;
+        --logo-l-color: #173026;
         --logo-m-color: #f1ead7;
     }
 
@@ -370,7 +370,9 @@
     }
 
     loginTab.addEventListener('click', () => setMode('login'));
-    signupTab.addEventListener('click', () => setMode('signup'));
+    // signing up happens on the new screen (forename, email, date of birth, emailed code)
+    const goSignUp = () => window.location.assign('/welcome/' + (requestedReturn ? '?returnTo=' + encodeURIComponent(afterAuth) : ''));
+    signupTab.addEventListener('click', goSignUp);
     forgotBtn.addEventListener('click', () => setMode(mode === 'forgot' ? 'login' : 'forgot'));
 
     submitBtn.addEventListener('click', async () => {
@@ -525,7 +527,8 @@
     (async function boot() {
         const { data } = await getSession();
         const requestedMode = new URLSearchParams(window.location.search).get('mode');
-        if (requestedMode === 'signup' || requestedMode === 'login') setMode(requestedMode);
+        if (requestedMode === 'signup' && !(data.session && !data.session.user?.is_anonymous)) { goSignUp(); return; }
+        if (requestedMode === 'login') setMode(requestedMode);
         if (data.session && !data.session.user?.is_anonymous) {
             if (requestedReturn) window.location.replace(afterAuth);
             else renderSession(data.session);
