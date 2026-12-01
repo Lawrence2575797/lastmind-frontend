@@ -191,13 +191,32 @@
     var inner = b.plot ? plotSvg(b.plot) : b.plots ? '<div class="lx-figrow">' + b.plots.map(plotSvg).join('') + '</div>' : b.machine ? machineSvg(b.machine) : b.square ? squareSvg(b.square) : '';
     return '<figure class="lx-fig" aria-label="' + esc(b.alt || '') + '">' + inner + '</figure>';
   }
+  // lines: one point per line; a leading > per level makes a sub-point, drawn hanging off the line above with an arrow; a $$...$$ line is working
+  function linesHtml(lines, ordered) {
+    var root = [], stack = [{ depth: -1, kids: root }];
+    lines.forEach(function (raw) {
+      var d = (/^>*/.exec(raw) || [''])[0].length, text = raw.slice(d).trim();
+      while (stack[stack.length - 1].depth >= d) stack.pop();
+      var node = { text: text, kids: [] };
+      stack[stack.length - 1].kids.push(node);
+      stack.push({ depth: d, kids: node.kids });
+    });
+    var draw = function (list, sub) {
+      var tag = !sub && ordered ? 'ol' : 'ul';
+      return '<' + tag + ' class="lx-tree' + (sub ? ' lx-sub' : '') + '">' + list.map(function (n) {
+        var work = /^\$\$[\s\S]*\$\$$/.test(n.text);
+        return '<li' + (work ? ' class="lx-work-line"' : '') + '><div class="lx-line">' + mathHtml(n.text) + '</div>' + (n.kids.length ? draw(n.kids, true) : '') + '</li>';
+      }).join('') + '</' + tag + '>';
+    };
+    return draw(root, false);
+  }
   function blockHtml(b) {
     var a = ' data-block="' + esc(b.id) + '"';
     if (b.type === 'h') return '<h2 class="lx-h"' + a + '>' + esc(b.text) + '</h2>';
-    if (b.type === 'p') return '<p class="lx-p"' + a + '>' + mathHtml(b.html) + '</p>';
+    if (b.type === 'p') return b.lines ? '<div class="lx-p"' + a + '>' + linesHtml(b.lines) + '</div>' : '<p class="lx-p"' + a + '>' + mathHtml(b.html) + '</p>';
     if (b.type === 'eq') return '<div class="lx-eqb"' + a + '>' + kx(b.tex, true) + '</div>';
     if (b.type === 'fig') return '<div class="lx-figb"' + a + '>' + figureHtml(b) + '</div>';
-    if (b.type === 'box') return '<div class="lx-box lx-box-' + esc(b.kind) + '"' + a + '><div class="lx-box-t">' + esc(b.title) + '</div><div class="lx-box-b">' + mathHtml(b.html) + '</div></div>';
+    if (b.type === 'box') return '<div class="lx-box lx-box-' + esc(b.kind) + '"' + a + '><div class="lx-box-t">' + esc(b.title) + '</div><div class="lx-box-b">' + (b.lines ? linesHtml(b.lines, b.ordered) : mathHtml(b.html)) + '</div></div>';
     return '';
   }
 

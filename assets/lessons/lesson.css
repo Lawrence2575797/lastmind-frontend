@@ -182,3 +182,26 @@ mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.1
   .lx-sheet { padding: 18px 16px; }
   .lx-q { flex-direction: column; gap: 4px; }
 }
+
+/* notes as lines: a bullet for each point, sub-points hanging off the line above with an elbow arrow */
+.lx-tree { list-style: none; margin: 0; padding: 0; --lx-arrow: #8fa69a; }
+.lx-p > .lx-tree { margin-bottom: 18px; }
+.lx-tree > li { position: relative; padding-left: 22px; margin: 2px 0; }
+.lx-tree:not(.lx-sub) > li::before { content: ''; position: absolute; left: 3px; top: 0.72em; width: 7px; height: 7px; border-radius: 50%; background: var(--lx-green); }
+ol.lx-tree { counter-reset: lxstep; }
+ol.lx-tree > li { counter-increment: lxstep; padding-left: 28px; }
+ol.lx-tree > li::before { content: counter(lxstep) '.'; width: auto; height: auto; border-radius: 0; background: none; top: 0; left: 2px; font-weight: 700; color: var(--lx-green); }
+.lx-sub { margin: 0 0 0 4px; }
+.lx-sub > li { padding-left: 38px; background: linear-gradient(var(--lx-arrow), var(--lx-arrow)) no-repeat 6px 0 / 1.6px 100%; }
+.lx-sub > li:last-child { background: none; }
+.lx-sub > li::before { content: ''; position: absolute; left: 6px; top: -2px; width: 20px; height: calc(0.88em + 2px); border-left: 1.6px solid var(--lx-arrow); border-bottom: 1.6px solid var(--lx-arrow); border-bottom-left-radius: 3px; }
+.lx-sub > li::after { content: ''; position: absolute; left: 25px; top: calc(0.88em - 4.2px); border-left: 7px solid var(--lx-arrow); border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; }
+.lx-sub > li.lx-work-line::before { height: calc(1.15em + 2px); }
+.lx-sub > li.lx-work-line::after { top: calc(1.15em - 4.2px); }
+.lx-tree .katex-display { margin: 2px 0; text-align: left; }
+.lx-tree .katex-display > .katex { text-align: left; }
+.lx-work-line > .lx-line { overflow-x: auto; overflow-y: hidden; }
+.lx-box .lx-tree { margin-bottom: 4px; }
+/* equations line up with the text of the points, on the left */
+.lx-eqb { padding-left: 22px; }
+.lx-eqb .katex-display, .lx-eqb .katex-display > .katex { text-align: left; }
