@@ -37,7 +37,7 @@ a{color:var(--ink)}
   <h1 id="title">Let’s get you started</h1>
 
   <form id="details" novalidate>
-    <label>Name<input id="name" autocomplete="given-name" maxlength="60" required></label>
+    <label>Forename<input id="name" autocomplete="given-name" maxlength="60" required></label>
     <label>Email<input id="email" type="email" autocomplete="email" required></label>
     <label>Date of birth<input id="dob" type="date" autocomplete="bday" required></label>
     <button type="submit" id="send">Continue</button>
@@ -59,7 +59,8 @@ a{color:var(--ink)}
 (function () {
   const client = window.supabase.createClient('https://evgdecewwmkupiadgfop.supabase.co', 'sb_publishable_Bb-f61P1zqy_xW63D26nUw_VTOVXaub');
   const $ = (id) => document.getElementById(id);
-  const MIN_AGE = 13, UNDER = 'lm-under-age';
+  const MIN_AGE = 13, UNDER = 'lm-under-age', PENDING = 'lm-signup-pending';
+  const fromEmail = location.hash + location.search;   // read before the sign-in library tidies the address
   const asked = new URLSearchParams(location.search).get('returnTo') || '';
   // only a path on this site may be returned to
   const after = (() => { try { if (!asked.startsWith('/') || /[\\\u0000-\u001f]/.test(asked)) return '/learn/'; const u = new URL(asked, location.origin); const p = u.pathname + u.search + u.hash; return u.origin === location.origin && !p.startsWith('//') && !p.startsWith('/welcome') ? p : '/learn/'; } catch (e) { return '/learn/'; } })();
@@ -77,20 +78,25 @@ a{color:var(--ink)}
   try { if (localStorage.getItem(UNDER)) tooYoung(); } catch (e) { /* private window */ }
 
   async function sendCode() {
-    const { error } = await client.auth.signInWithOtp({ email: who.email, options: { shouldCreateUser: true, data: who.data } });
+    const { error } = await client.auth.signInWithOtp({ email: who.email, options: { shouldCreateUser: true, data: who.data, emailRedirectTo: location.origin + '/welcome/?returnTo=' + encodeURIComponent(after) } });
     if (error) throw error;
+    try { localStorage.setItem(PENDING, JSON.stringify(who)); } catch (e) { /* private window */ }
   }
   const explain = (error) => (/rate limit|too many|seconds/i.test(error.message || '') ? 'Too many tries just now. Wait a minute, then try again.' : 'That didn’t work: ' + (error.message || 'please try again.'));
 
   $('details').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('name').value.trim(), email = $('email').value.trim(), dob = $('dob').value, age = ageOf(dob);
-    if (!name) return say('Enter your name.', true);
+    if (!name) return say('Enter your forename.', true);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say('Enter a valid email address.', true);
     if (age === null) return say('Enter your date of birth.', true);
     if (age < MIN_AGE) { try { localStorage.setItem(UNDER, '1'); } catch (err) { /* private window */ } return tooYoung(); }
     who = { email, data: { first_name: name, date_of_birth: dob, signup_v: 2 } };
     $('send').disabled = true; say('Sending your code…');
+    try {
+      const { data } = await client.auth.getSession(), user = data && data.session && data.session.user;
+      if (user && /access_token=|[?&#]code=/.test(fromEmail) && String(user.email).toLowerCase() === email.toLowerCase()) { const saved = await client.auth.updateUser({ data: who.data }); if (saved.error) throw saved.error; location.replace(after); return; }
+    } catch (err) { say(explain(err), true); $('send').disabled = false; return; }
     try { await sendCode(); $('details').hidden = true; $('verify').hidden = false; $('title').textContent = 'Check your email'; $('sentTo').textContent = 'We sent a code to ' + email + '.'; say(''); $('code').focus(); }
     catch (err) { say(explain(err), true); }
     $('send').disabled = false;
@@ -107,9 +113,26 @@ a{color:var(--ink)}
       // an account that already existed gets the details just typed
       const saved = await client.auth.updateUser({ data: who.data });
       if (saved.error) throw saved.error;
+      try { localStorage.removeItem(PENDING); } catch (e) { /* private window */ }
       location.replace(after);
     } catch (err) { say(/expired|invalid/i.test(err.message || '') ? 'That code is wrong or has expired.' : explain(err), true); $('check').disabled = false; }
   });
+
+  // someone who used the link in the email, instead of typing the code, arrives here already signed in: finish the sign-up for them
+  (async () => {
+    if (/error_code=|error=access_denied/.test(fromEmail)) return say('That email link has expired. Enter your details to get a new one.', true);
+    if (!/access_token=|[?&#]code=/.test(fromEmail)) return;
+    say('Signing you in…');
+    try {
+      const { data } = await client.auth.getSession(), user = data && data.session && data.session.user;
+      if (!user) return say('That link didn’t sign you in. Enter your details to try again.', true);
+      let pending = null; try { pending = JSON.parse(localStorage.getItem(PENDING) || 'null'); } catch (e) { /* none */ }
+      if (pending && String(pending.email).toLowerCase() === String(user.email).toLowerCase()) { const saved = await client.auth.updateUser({ data: pending.data }); if (saved.error) throw saved.error; }
+      else if (!(user.user_metadata && user.user_metadata.signup_v >= 2)) { $('email').value = user.email; return say('You’re signed in. Fill in your details to finish.'); }
+      try { localStorage.removeItem(PENDING); } catch (e) { /* private window */ }
+      location.replace(after);
+    } catch (err) { say(explain(err), true); }
+  })();
 
   $('again').addEventListener('click', async () => { $('again').disabled = true; say('Sending…'); try { await sendCode(); say('A new code is on its way.'); } catch (err) { say(explain(err), true); } setTimeout(() => { $('again').disabled = false; }, 30000); });
   $('change').addEventListener('click', () => { $('verify').hidden = true; $('details').hidden = false; $('title').textContent = 'Let’s get you started'; say(''); $('email').focus(); });
