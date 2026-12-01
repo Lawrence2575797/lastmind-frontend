@@ -84,18 +84,20 @@
     };
 
     // a change made here goes to the server, which hands back the updated records
-    var change = async function (ops) {
+    var change = async function (ops, preview) {
       if (state.busy) return;
       var ses = await session();
       if (!ses || ses.user.is_anonymous) { state.problem = '<a href="/account/?returnTo=%2Flearn%2F">Log in</a> to keep a calendar.'; paint(); return; }
       if (navigator.onLine === false) { state.problem = 'You’re offline. Reconnect to the internet, then try again.'; paint(); return; }
-      state.busy = true; state.problem = ''; paint();
+      var before = state.mem;
+      if (preview) { var shown = JSON.parse(JSON.stringify(before)); preview(shown); state.mem = shown; }
+      state.busy = !preview; state.problem = ''; paint();
       try {
-        var r = await fetch(deps.backend + '/tutor/calendar', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token }, body: JSON.stringify({ ops: ops, today: today(), memory: state.mem }) });
+        var r = await fetch(deps.backend + '/tutor/calendar', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token }, body: JSON.stringify({ ops: ops, today: today(), memory: before }) });
         var b = await r.json().catch(function () { return {}; });
         if (r.ok && b.memory) { state.mem = b.memory; await window.LMLessons.memory(ses.user.id, b.memory); }
-        else state.problem = r.status === 429 ? 'Slow down a moment, then try again.' : 'That didn’t save. Try again.';
-      } catch (e) { state.problem = 'The calendar couldn’t be reached. Check your internet connection, then try again.'; }
+        else { state.mem = before; state.problem = r.status === 429 ? 'Slow down a moment, then try again.' : 'That didn’t save. Try again.'; }
+      } catch (e) { state.mem = before; state.problem = 'The calendar couldn’t be reached. Check your internet connection, then try again.'; }
       state.busy = false;
       if (root.isConnected) paint();
     };
@@ -104,7 +106,7 @@
     var byId = function (id) { return events().filter(function (e) { return e.id === id; })[0] || null; };
 
     function chip(e) {
-      return '<button type="button" class="cal-ev cal-' + e.kind + (e.done ? ' cal-done' : '') + (state.selected === e.id ? ' cal-sel' : '') + '" data-ev="' + esc(e.id) + '">'
+      return '<button type="button" data-drag-ev="' + esc(e.id) + '" class="cal-ev cal-' + e.kind + (e.done ? ' cal-done' : '') + (state.selected === e.id ? ' cal-sel' : '') + '" data-ev="' + esc(e.id) + '">'
         + (e.time ? '<span class="cal-ev-time">' + esc(e.time) + '</span>' : '')
         + '<span class="cal-ev-t">' + esc(e.title) + '</span>'
         + (e.done ? '<span class="cal-ev-tick" aria-label="Done">✓</span>' : '') + '</button>';
@@ -114,7 +116,7 @@
       var t = today(), cols = '';
       for (var k = 0; k < 7; k++) {
         var d = addDays(state.week, k), list = events().filter(function (e) { return e.date === d; });
-        cols += '<div class="cal-day' + (d === t ? ' cal-today' : '') + (d < t ? ' cal-past' : '') + '">'
+        cols += '<div data-date="' + d + '" class="cal-day' + (d === t ? ' cal-today' : '') + (d < t ? ' cal-past' : '') + '">'
           + '<div class="cal-day-h"><span>' + DAY_NAMES[k] + '</span><b>' + fromIso(d).getDate() + '</b>' + (d === t ? '<em>Today</em>' : '') + '</div>'
           + '<div class="cal-day-evs">' + list.map(chip).join('') + '</div></div>';
       }
@@ -140,11 +142,11 @@
       var steps = nextSteps(mem);
       var rv = reviews.length ? reviews.map(function (e) {
         var late = e.date < t;
-        return '<li class="cal-item' + (late ? ' cal-late' : '') + '"><div><b>' + esc(titleOf(e.lesson) || e.title) + '</b><span>' + (late ? 'Overdue · ' : '') + esc(whenText(e.date)) + ' · ' + esc(longDate(e.date)) + '</span></div>'
+        return '<li class="cal-item cal-drag' + (late ? ' cal-late' : '') + '" data-drag-ev="' + esc(e.id) + '"><div><b>' + esc(titleOf(e.lesson) || e.title) + '</b><span>' + (late ? 'Overdue · ' : '') + esc(whenText(e.date)) + ' · ' + esc(longDate(e.date)) + '</span></div>'
           + '<div class="cal-acts">' + (e.lesson ? '<button type="button" class="cal-btn" data-open="' + esc(e.lesson) + '">Open</button>' : '') + '<button type="button" class="cal-btn cal-btn-main" data-done="' + esc(e.id) + '">Done</button></div></li>';
       }).join('') : '<li class="cal-none">No reviews yet. When you finish a lesson, its first review is booked three days later, then at longer gaps each time.</li>';
       var st = steps.length ? steps.map(function (s, i) {
-        return '<li class="cal-item"><div><b>' + esc(s.title) + '</b><span>' + esc(s.why) + '</span></div>'
+        return '<li class="cal-item cal-drag" data-drag-step="' + i + '"><div><b>' + esc(s.title) + '</b><span>' + esc(s.why) + '</span></div>'
           + '<div class="cal-acts"><button type="button" class="cal-btn" data-open="' + esc(s.lesson) + '">Open</button>' + (s.planned ? '<span class="cal-planned">Planned</span>' : '<button type="button" class="cal-btn cal-btn-main" data-plan="' + i + '">Plan it</button>') + '</div></li>';
       }).join('') : '<li class="cal-none">Every maths lesson is covered. Keep up your reviews.</li>';
       return '<h2 class="cal-side-h">Reviews</h2><ul class="cal-list">' + rv + '</ul><h2 class="cal-side-h">Next steps</h2><ul class="cal-list">' + st + '</ul>';
@@ -181,10 +183,105 @@
         + (state.problem ? '<p class="cal-problem">' + state.problem + '</p>' : '')
         + '<div class="cal-body' + (state.busy ? ' cal-saving' : '') + '"><div class="cal-week">' + weekHtml() + '</div>'
         + '<aside class="cal-side"><section class="cal-plan">' + planHtml() + '</section><section class="cal-notes">' + commentsHtml() + '</section></aside></div>'
-        + '<p class="cal-tip">Ask LastMind to add a test, an exam or anything else, or to move things around.</p>';
+        + '<p class="cal-tip">' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Press and hold' : 'Drag') + ' an event to move it to another day, or a review or next step to put it on one. Ask LastMind to add a test, an exam or anything else.</p>';
     }
 
+    // ---------- drag and drop: events between days, and reviews or next steps from the panel onto a day.
+    // A mouse drags once it has moved a few pixels; a finger has to press and hold first, so the page still scrolls normally.
+    var drag = null, justDragged = false;
+    function dayAt(x, y) { var el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('.cal-day[data-date]') : null; }
+    function weekBtnAt(x, y) { var el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('[data-week]') : null; }
+    // near the top or bottom of the screen the page scrolls, so a next step can be carried up to the week on a phone
+    function scroller() {
+      for (var n = root.parentNode; n && n !== document.body; n = n.parentNode) {
+        var oy = getComputedStyle(n).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 4) return n;
+      }
+      return document.scrollingElement || document.documentElement;
+    }
+    function autoScroll() {
+      var d = drag; if (!d || !d.on) return;
+      var top = 0, bottom = window.innerHeight, sc = d.sc;
+      if (sc !== document.scrollingElement && sc !== document.documentElement) { var r = sc.getBoundingClientRect(); top = Math.max(0, r.top); bottom = Math.min(bottom, r.bottom); }
+      var edge = 70, v = 0;
+      if (d.py < top + edge) v = -Math.ceil((top + edge - d.py) / 5);
+      else if (d.py > bottom - edge) v = Math.ceil((d.py - (bottom - edge)) / 5);
+      if (v) { sc.scrollTop += v; moveDrag(d.px, d.py); }
+      d.raf = requestAnimationFrame(autoScroll);
+    }
+    function startDrag(d) {
+      d.on = true; d.sc = scroller(); d.raf = requestAnimationFrame(autoScroll);
+      var src = d.el.classList.contains('cal-ev') ? d.el : (d.el.querySelector('b') || d.el);
+      var g = document.createElement('div');
+      g.className = 'cal-ghost cal-ev ' + (d.el.classList.contains('cal-ev') ? Array.prototype.filter.call(d.el.classList, function (c) { return /^cal-(exam|test|review|study|busy|other)$/.test(c); }).join(' ') : (d.step != null ? 'cal-study' : 'cal-review'));
+      g.textContent = src.textContent.replace('✓', '').trim();
+      document.body.appendChild(g); d.ghost = g;
+      root.classList.add('cal-is-dragging');
+      if (navigator.vibrate && d.touch) try { navigator.vibrate(12); } catch (e) { /* not on this device */ }
+    }
+    function moveDrag(x, y) {
+      var d = drag; if (!d || !d.on) return;
+      d.px = x; d.py = y;
+      d.ghost.style.transform = 'translate(' + (x + 12) + 'px,' + (y + 10) + 'px) rotate(-2deg)';
+      var day = dayAt(x, y);
+      root.querySelectorAll('.cal-drop').forEach(function (n) { if (n !== day) n.classList.remove('cal-drop'); });
+      if (day) day.classList.add('cal-drop');
+      // holding over the week arrows turns the page, so a thing can go to any week
+      var wb = weekBtnAt(x, y);
+      if (wb && wb.dataset.week !== '0') {
+        if (!d.flip) d.flip = setTimeout(function () { d.flip = null; state.week = addDays(state.week, 7 * +wb.dataset.week); paint(); root.classList.add('cal-is-dragging'); }, 550);
+      } else if (d.flip) { clearTimeout(d.flip); d.flip = null; }
+    }
+    function endDrag(x, y, cancelled) {
+      var d = drag; drag = null;
+      if (!d) return;
+      clearTimeout(d.hold); clearTimeout(d.flip); if (d.raf) cancelAnimationFrame(d.raf);
+      document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', onUp); document.removeEventListener('pointercancel', onCancel);
+      if (!d.on) return;
+      d.ghost.remove(); root.classList.remove('cal-is-dragging');
+      root.querySelectorAll('.cal-drop').forEach(function (n) { n.classList.remove('cal-drop'); });
+      justDragged = true; setTimeout(function () { justDragged = false; }, 0);
+      var day = !cancelled && dayAt(x, y); if (!day) return;
+      var date = day.dataset.date;
+      if (d.ev) {
+        var e = byId(d.ev); if (!e || e.date === date) return;
+        state.selected = e.id;
+        change([{ op: 'move', id: e.id, date: date }], function (m) { m.calendar.forEach(function (x) { if (x.id === e.id) x.date = date; }); });
+      } else if (d.step != null) {
+        var s = nextSteps(state.mem || {})[d.step]; if (!s) return;
+        change([{ op: 'add', date: date, title: s.event, kind: 'study', subject: 'Maths', lesson: s.lesson }], function (m) { m.calendar.push({ id: 'new', date: date, time: '', title: s.event, kind: 'study', subject: 'Maths', lesson: s.lesson, step: 0, done: false, note: '' }); })
+          .then(function () { var made = events().filter(function (x) { return x.date === date && x.lesson === s.lesson && x.kind === 'study'; })[0]; if (made) { state.selected = made.id; paint(); } });
+      }
+    }
+    function onMove(ev) {
+      var d = drag; if (!d) return;
+      if (!d.on) {
+        var far = Math.abs(ev.clientX - d.x) + Math.abs(ev.clientY - d.y);
+        if (d.touch) { if (far > 10) endDrag(0, 0, true); return; }   // a finger that moves before the hold is scrolling
+        if (far < 6) return;
+        startDrag(d);
+      }
+      moveDrag(ev.clientX, ev.clientY);
+    }
+    function onUp(ev) { endDrag(ev.clientX, ev.clientY, false); }
+    function onCancel() { endDrag(0, 0, true); }
+    // while a finger drags, the page must not scroll under it
+    document.addEventListener('touchmove', function (ev) { if (drag && drag.on && root.isConnected) ev.preventDefault(); }, { passive: false });
+    root.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0 || state.busy) return;
+      var el = ev.target.closest('[data-drag-ev], [data-drag-step]');
+      // the buttons inside a list item (Open, Done, Plan it) are pressed, not dragged
+      if (!el || (ev.target.closest('button') && ev.target.closest('button') !== el)) return;
+      drag = { el: el, ev: el.dataset.dragEv || null, step: el.dataset.dragStep != null ? +el.dataset.dragStep : null, x: ev.clientX, y: ev.clientY, touch: ev.pointerType !== 'mouse', on: false };
+      if (drag.touch) { var d = drag; d.hold = setTimeout(function () { if (drag === d) { startDrag(d); moveDrag(d.x, d.y); } }, 380); }
+      else ev.preventDefault();   // no text selection while dragging with a mouse
+      document.addEventListener('pointermove', onMove); document.addEventListener('pointerup', onUp); document.addEventListener('pointercancel', onCancel);
+    });
+    // a long press would otherwise open the phone's menu over the event
+    root.addEventListener('contextmenu', function (ev) { if (ev.target.closest('[data-drag-ev], [data-drag-step]')) ev.preventDefault(); });
+
     root.addEventListener('click', function (ev) {
+      if (justDragged) return;
       var b = ev.target.closest('button'); if (!b || !root.contains(b)) return;
       if (b.dataset.week !== undefined) { var w = +b.dataset.week; state.week = w === 0 ? monday(today()) : addDays(state.week, 7 * w); state.selected = null; paint(); return; }
       if (b.dataset.ev) { state.selected = b.dataset.ev; paint(); return; }
