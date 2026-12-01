@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Join LastMind</title>
+<link rel="icon" href="/icons/lastmind-logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#10231c;--panel:#173026;--ink:#f1ead7;--dim:#a9bcae;--brass:#c9a55c;--line:rgba(241,234,215,.18);--bad:#f0a58a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+main{width:min(420px,100%);display:flex;flex-direction:column;gap:18px;text-align:center}
+.logo{font:600 15px Newsreader,Georgia,serif;letter-spacing:.32em;color:var(--brass)}
+h1{font:600 32px/1.2 Newsreader,Georgia,serif;text-wrap:balance}
+p{color:var(--dim)}
+form{display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+input{height:46px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--ink);font:16px Inter,system-ui,sans-serif;width:100%}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+#code{text-align:center;letter-spacing:.4em;font-size:22px}
+button{height:46px;border-radius:8px;border:0;background:var(--brass);color:#17120a;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button.link{height:auto;background:none;color:var(--dim);font-weight:400;text-decoration:underline;padding:4px}
+.small{font-size:12.5px;text-align:center}
+a{color:var(--ink)}
+#status{min-height:1.5em;text-align:center;font-size:13.5px}
+#status.bad{color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">LASTMIND</div>
+  <h1 id="title">Let’s get you started</h1>
+
+  <form id="details" novalidate>
+    <label>Name<input id="name" autocomplete="given-name" maxlength="60" required></label>
+    <label>Email<input id="email" type="email" autocomplete="email" required></label>
+    <label>Date of birth<input id="dob" type="date" autocomplete="bday" required></label>
+    <button type="submit" id="send">Continue</button>
+    <p class="small">By continuing you agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+  </form>
+
+  <form id="verify" novalidate hidden>
+    <p class="small" id="sentTo"></p>
+    <label>Your code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+    <button type="submit" id="check">Start</button>
+    <button type="button" class="link" id="again">Send another code</button>
+    <button type="button" class="link" id="change">Use a different email</button>
+  </form>
+
+  <div id="status" role="status" aria-live="polite"></div>
+</main>
+<script src="/assets/vendor/supabase-js-2.118.0.js"></script>
+<script>
+(function () {
+  const client = window.supabase.createClient('https://evgdecewwmkupiadgfop.supabase.co', 'sb_publishable_Bb-f61P1zqy_xW63D26nUw_VTOVXaub');
+  const $ = (id) => document.getElementById(id);
+  const MIN_AGE = 13, UNDER = 'lm-under-age';
+  const asked = new URLSearchParams(location.search).get('returnTo') || '';
+  // only a path on this site may be returned to
+  const after = (() => { try { if (!asked.startsWith('/') || /[\\\u0000-\u001f]/.test(asked)) return '/learn/'; const u = new URL(asked, location.origin); const p = u.pathname + u.search + u.hash; return u.origin === location.origin && !p.startsWith('//') && !p.startsWith('/welcome') ? p : '/learn/'; } catch (e) { return '/learn/'; } })();
+  let who = null;
+
+  const say = (text, bad) => { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; };
+  function ageOf(iso) {
+    const d = new Date(iso + 'T00:00:00'), now = new Date();
+    if (!iso || Number.isNaN(d.getTime()) || d > now || d.getFullYear() < 1900) return null;
+    let a = now.getFullYear() - d.getFullYear();
+    if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) a--;
+    return a;
+  }
+  function tooYoung() { $('details').hidden = true; $('verify').hidden = true; $('title').textContent = 'LastMind is for ages 13 and over'; say('Come back when you are 13.'); }
+  try { if (localStorage.getItem(UNDER)) tooYoung(); } catch (e) { /* private window */ }
+
+  async function sendCode() {
+    const { error } = await client.auth.signInWithOtp({ email: who.email, options: { shouldCreateUser: true, data: who.data } });
+    if (error) throw error;
+  }
+  const explain = (error) => (/rate limit|too many|seconds/i.test(error.message || '') ? 'Too many tries just now. Wait a minute, then try again.' : 'That didn’t work: ' + (error.message || 'please try again.'));
+
+  $('details').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('name').value.trim(), email = $('email').value.trim(), dob = $('dob').value, age = ageOf(dob);
+    if (!name) return say('Enter your name.', true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say('Enter a valid email address.', true);
+    if (age === null) return say('Enter your date of birth.', true);
+    if (age < MIN_AGE) { try { localStorage.setItem(UNDER, '1'); } catch (err) { /* private window */ } return tooYoung(); }
+    who = { email, data: { first_name: name, date_of_birth: dob, signup_v: 2 } };
+    $('send').disabled = true; say('Sending your code…');
+    try { await sendCode(); $('details').hidden = true; $('verify').hidden = false; $('title').textContent = 'Check your email'; $('sentTo').textContent = 'We sent a code to ' + email + '.'; say(''); $('code').focus(); }
+    catch (err) { say(explain(err), true); }
+    $('send').disabled = false;
+  });
+
+  $('verify').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const token = $('code').value.replace(/\s/g, '');
+    if (!/^\d{6,10}$/.test(token)) return say('Enter the code from the email.', true);
+    $('check').disabled = true; say('Checking…');
+    try {
+      const { error } = await client.auth.verifyOtp({ email: who.email, token, type: 'email' });
+      if (error) throw error;
+      // an account that already existed gets the details just typed
+      const saved = await client.auth.updateUser({ data: who.data });
+      if (saved.error) throw saved.error;
+      location.replace(after);
+    } catch (err) { say(/expired|invalid/i.test(err.message || '') ? 'That code is wrong or has expired.' : explain(err), true); $('check').disabled = false; }
+  });
+
+  $('again').addEventListener('click', async () => { $('again').disabled = true; say('Sending…'); try { await sendCode(); say('A new code is on its way.'); } catch (err) { say(explain(err), true); } setTimeout(() => { $('again').disabled = false; }, 30000); });
+  $('change').addEventListener('click', () => { $('verify').hidden = true; $('details').hidden = false; $('title').textContent = 'Let’s get you started'; say(''); $('email').focus(); });
+})();
+</script>
+</body>
+</html>
