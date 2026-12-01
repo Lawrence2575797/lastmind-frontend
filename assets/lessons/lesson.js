@@ -243,12 +243,20 @@
   async function renderSubject(host, o) {
     var map = (window.LM_MAPS || {})[o.subject];
     var me = await uid(), memory = await kv.get(me + ':memory');
-    var known = (memory && memory.topics) || {};
+    // from LastMind's records: a lesson is covered when it, or all its ideas, are; it is flagged while an issue in it is still open
+    var covered = new Set((memory && memory.covered) || []), issues = ((memory && memory.issues) || []).filter(function (x) { return x.status === 'open'; });
+    var stateOf = function (n) {
+      var ideas = map.nodes.filter(function (x) { return x.home === n.id; }).map(function (x) { return x.id; });
+      var count = issues.filter(function (x) { return x.node === n.id || ideas.indexOf(x.node) >= 0; }).length;
+      if (count) return { cls: 'issues', title: count + ' thing' + (count === 1 ? '' : 's') + ' to fix' };
+      if (covered.has(n.id) || (ideas.length && ideas.every(function (id) { return covered.has(id); }))) return { cls: 'secure', title: 'Covered' };
+      return null;
+    };
     var rows = lessonOrder(map).map(function (n, i) {
-      var open = !!(window.LM_LESSONS || {})[n.id], state = known[n.id];
+      var open = !!(window.LM_LESSONS || {})[n.id], st = stateOf(n);
       return '<li><button type="button" class="lx-row' + (open ? '' : ' lx-row-off') + '" data-lesson="' + esc(n.id) + '"' + (open ? '' : ' disabled') + '>'
         + '<span class="lx-row-n">' + (i + 1) + '</span><span class="lx-row-t">' + esc(n.title) + '</span><span class="lx-row-s">' + esc(n.spec.join(' · ')) + '</span>'
-        + (state ? '<span class="lx-row-k lx-k-' + esc(state) + '" title="' + esc(state) + '"></span>' : '<span class="lx-row-k"></span>') + '</button></li>';
+        + (st ? '<span class="lx-row-k lx-k-' + st.cls + '" title="' + esc(st.title) + '" aria-label="' + esc(st.title) + '"></span>' : '<span class="lx-row-k"></span>') + '</button></li>';
     }).join('');
     host.innerHTML = '<section class="lx-subject"><div class="lib-head"><h1 class="lib-title">' + esc(o.title) + '</h1><button type="button" class="create-back" data-back>← Subjects</button></div><ol class="lx-rows">' + rows + '</ol></section>';
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
@@ -258,8 +266,8 @@
       fetch(deps.backend + '/tutor/memory', { headers: { Authorization: 'Bearer ' + ses.access_token } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
         if (!b || !b.memory || !host.isConnected || !host.querySelector('.lx-subject')) return;
         var mine = b.memory, had = memory || {};
-        if (!mine.notes && !Object.keys(mine.topics || {}).length) return;
-        if (JSON.stringify(mine) === JSON.stringify({ notes: had.notes || '', topics: had.topics || {} })) return;
+        if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length) return;
+        if (JSON.stringify(mine) === JSON.stringify(had)) return;
         kv.set(me + ':memory', mine).then(function () { renderSubject(host, Object.assign({}, o, { refreshed: true })); });
       }).catch(function () { /* the copy here stands */ });
     });
