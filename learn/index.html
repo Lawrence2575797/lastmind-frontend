@@ -6980,7 +6980,7 @@
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=2">
 <script src="/assets/lessons/maths-map.js?v=1"></script>
 <script src="/assets/lessons/completing-the-square.js?v=1"></script>
-<script src="/assets/lessons/lesson.js?v=2"></script>
+<script src="/assets/lessons/lesson.js?v=3"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -10995,11 +10995,17 @@ SQIDAQAB
         try { const { data: { session } } = await supabaseClient.auth.getSession(); if (session && session.user) id = ':' + session.user.id; } catch (_) { /* signed out */ }
         const key = 'lm-tutor-v2' + id;
         if (tutorStore && key === tutorStoreKey) return tutorStore;
-        let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { saved = null; }
+        // kept in IndexedDB (assets/lessons/lesson.js), which has room when the browser's small storage is full; an older copy in localStorage is still read
+        let saved = null;
+        try { if (window.LMLessons) saved = await window.LMLessons.store.get(key); } catch (_) { saved = null; }
+        if (!saved) { try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { saved = null; } }
         tutorStoreKey = key; tutorStore = saved && Array.isArray(saved.chat) && Array.isArray(saved.subjects) ? saved : { chat: [], level: '', subjects: [] };
         return tutorStore;
     }
-    const tutorSave = () => { try { localStorage.setItem(tutorStoreKey, JSON.stringify(tutorStore)); } catch (_) { /* kept for this visit only */ } };
+    const tutorSave = () => {
+        if (window.LMLessons) window.LMLessons.store.set(tutorStoreKey, JSON.parse(JSON.stringify(tutorStore)));
+        try { localStorage.setItem(tutorStoreKey, JSON.stringify(tutorStore)); } catch (_) { /* full: the IndexedDB copy stands */ }
+    };
     async function renderTutorChat(contentInner) {
         contentInner.innerHTML = `
             <section class="tutor-chat" aria-labelledby="simGreeting">

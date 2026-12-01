@@ -586,6 +586,7 @@
     renderSubject: renderSubject,
     openLesson: openLesson,
     has: function (subject) { return !!(window.LM_MAPS || {})[subject]; },
+    store: { get: function (k) { return kv.get(k); }, set: function (k, v) { return kv.set(k, v); } },
     memory: function (userId, value) { return value === undefined ? kv.get(userId + ':memory') : kv.set(userId + ':memory', value); },
     _workText: workText,
     _blockHtml: blockHtml,
