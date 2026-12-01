@@ -26,6 +26,7 @@
 /* ---- notes: paper and chat side by side */
 .lx-notes, .lx-practice { display: grid; gap: 20px; align-items: start; }
 .lx-notes { grid-template-columns: minmax(0, 1fr) 380px; }
+.lx-notes:not(.lx-narrow) .lx-tools { margin-left: 16px; }
 .lx-side { position: sticky; top: 12px; height: calc(100vh - 150px); min-height: 420px; }
 .lx-fab { display: none; }
 .lx-notes.lx-narrow { grid-template-columns: minmax(0, 1fr); }
@@ -36,7 +37,9 @@
 .lx-fab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .lx-notes.lx-chat-open .lx-fab { background: var(--lx-deep); color: #fff; }
 
-.lx-paperwrap { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.lx-paperwrap { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.lx-notes.lx-narrow .lx-paperwrap { align-items: center; }
+.lx-paperwrap .lx-tools { align-self: auto; }
 .lx-scale { position: relative; }
 .lx-paper { position: absolute; left: 0; top: 0; width: 880px; transform-origin: 0 0; background: #fff; color: var(--lx-ink); border-radius: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.28), 0 2px 6px rgba(0,0,0,.12);
   background-image: linear-gradient(to right, transparent 46px, #f1c9c3 46px, #f1c9c3 47.5px, transparent 47.5px); }

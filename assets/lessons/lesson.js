@@ -29,6 +29,22 @@
   }
   function debounce(fn, ms) { var t; return function () { var a = arguments; clearTimeout(t); t = setTimeout(function () { fn.apply(null, a); }, ms); }; }
 
+  // ---------- the maths renderer: if the page has not got it, it is fetched from this site before anything is drawn
+  var katexReady = null;
+  function ensureKatex() {
+    if (window.katex) return Promise.resolve(true);
+    if (katexReady) return katexReady;
+    katexReady = new Promise(function (resolve) {
+      var base = '/assets/vendor/katex-0.16.11/';
+      if (!document.querySelector('link[href*="katex.min.css"]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'katex.min.css'; document.head.appendChild(l); }
+      var sc = document.createElement('script'); sc.src = base + 'katex.min.js';
+      sc.onload = function () { resolve(!!window.katex); }; sc.onerror = function () { resolve(false); };
+      document.head.appendChild(sc);
+      setTimeout(function () { resolve(!!window.katex); }, 10000);
+    });
+    return katexReady;
+  }
+
   // ---------- storage: IndexedDB, with memory as a fallback
   var kv = (function () {
     var dbp = null, mem = {};
@@ -256,6 +272,7 @@
   // ---------- the lesson
   async function openLesson(host, lessonId, o) {
     var lesson = window.LM_LESSONS[lessonId], me = await uid();
+    await ensureKatex();
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
     host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← Maths</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>'
       + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button></div></header><div class="lx-body"></div></section>';
@@ -442,7 +459,7 @@
     fab.addEventListener('click', function () { var open = !notesEl.classList.contains('lx-chat-open'); notesEl.classList.toggle('lx-chat-open', open); fab.setAttribute('aria-expanded', String(open)); });
     var narrowNow = null;
     function arrange() {
-      var narrow = notesEl.clientWidth < PAPER_W * 0.86 + 400;
+      var narrow = notesEl.clientWidth < PAPER_W * 0.75 + 400;
       if (narrow !== narrowNow) { narrowNow = narrow; notesEl.classList.toggle('lx-narrow', narrow); if (!narrow) notesEl.classList.remove('lx-chat-open'); }
     }
     setTool('read'); drawInk(); renderAi(); arrange();
