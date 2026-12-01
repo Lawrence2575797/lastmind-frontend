@@ -1,0 +1,52 @@
+/* LastMind: the guide to typing maths. White pages on the app's green, like the lessons. */
+.tg { --tg-ink: #1d2a24; --tg-green: #2c664b; --tg-deep: #1f5039; --tg-mine: #15803d; --tg-line: #e3ece6; --tg-soft: #f1f7f3; --tg-muted: #6d7d74;
+  max-width: 980px; margin: 0 auto; padding: 0 16px 56px; box-sizing: border-box; color: var(--text, #fff); }
+.tg-hero { padding: 6px 0 18px; }
+.tg-hero .lib-title { margin: 0 0 10px; text-align: left; }
+.tg-lead { margin: 0; max-width: 680px; font: 1.05rem/1.6 'Lora', Georgia, serif; opacity: .92; }
+.tg-nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; margin-bottom: 8px; background: var(--bg, #2c664b); }
+.tg-nav a { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); color: var(--text, #fff); font: 700 0.8rem Arial, sans-serif; text-decoration: none; white-space: nowrap; }
+.tg-nav a:hover, .tg-nav a:focus-visible { background: #fff; color: var(--tg-deep); outline: none; }
+
+.tg-card { background: #fff; color: var(--tg-ink); border-radius: 12px; padding: 22px 24px 20px; margin: 0 0 18px; box-shadow: 0 18px 50px rgba(0,0,0,.2); scroll-margin-top: 64px; }
+.tg-card h2 { margin: 0 0 6px; font: 700 1.4rem/1.25 'Lora', Georgia, serif; color: var(--tg-green); }
+.tg-card > p, .tg-card li { font: 0.98rem/1.6 'Lora', Georgia, serif; }
+.tg-card > p { margin: 0 0 12px; }
+.tg-card ul { margin: 0 0 12px; padding-left: 20px; }
+.tg-card b { color: var(--tg-deep); }
+
+/* a row: what you press, what you get, why */
+.tg-rows { display: flex; flex-direction: column; border: 1px solid var(--tg-line); border-radius: 10px; overflow: hidden; }
+.tg-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--tg-line); }
+.tg-row:first-child { border-top: 0; }
+.tg-row:nth-child(even) { background: #fafcfb; }
+.tg-head { background: var(--tg-soft) !important; padding-top: 8px; padding-bottom: 8px; }
+.tg-head span { font: 700 0.7rem Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--tg-muted); }
+.tg-keys { font: 0.92rem/2 Arial, sans-serif; color: var(--tg-ink); }
+.tg-keys kbd { display: inline-block; min-width: 1.7em; padding: 1px 7px; margin: 0 1px; text-align: center; border: 1px solid #c9d5ce; border-bottom-width: 3px; border-radius: 6px; background: #fff; color: var(--tg-ink); font: 700 0.82rem/1.6 Arial, sans-serif; }
+.tg-keys .tg-t { font: 600 0.95rem 'Courier New', monospace; color: var(--tg-deep); padding: 0 1px; }
+.tg-keys .tg-d { font: 0.86rem Arial, sans-serif; color: var(--tg-muted); }
+.tg-keys .tg-then { color: var(--tg-muted); padding: 0 3px; }
+.tg-got { font-size: 1.12rem; color: var(--tg-mine); overflow-x: auto; overflow-y: hidden; }
+.tg-got .katex { color: var(--tg-mine); }
+.tg-why { font: 0.9rem/1.5 Arial, sans-serif; color: #44544b; }
+
+/* the practice box */
+.tg-try { background: #fff; color: var(--tg-ink); border-radius: 12px; padding: 18px 20px; margin: 0 0 18px; box-shadow: 0 18px 50px rgba(0,0,0,.2); }
+.tg-try h2 { margin: 0 0 4px; font: 700 1.1rem 'Lora', Georgia, serif; color: var(--tg-green); }
+.tg-try p { margin: 0 0 10px; font: 0.9rem/1.5 Arial, sans-serif; color: var(--tg-muted); }
+.tg-try .math-shortcut-wrap { --text: var(--tg-mine); margin: 0; }
+.tg-try .math-shortcut-editor { min-height: 120px; padding: 6px 12px; border: 1px solid #d3ded8 !important; border-radius: 8px; background: #fff !important; color: var(--tg-mine) !important; caret-color: var(--tg-mine); font: 19px/36px 'Lora', Georgia, serif !important;
+  background-image: repeating-linear-gradient(transparent 0 35px, #edf2ef 35px 36px) !important; }
+.tg-try .math-shortcut-editor * { color: inherit !important; }
+
+.tg-tip { margin: 14px 0 0; padding: 10px 14px; border-radius: 9px; background: var(--tg-soft); border-left: 3px solid var(--tg-green); font: 0.92rem/1.55 Arial, sans-serif; }
+
+@media (max-width: 720px) {
+  .tg-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 8px; padding: 10px 16px; }
+  .tg-nav::-webkit-scrollbar { display: none; }
+  .tg-card { padding: 18px 16px; }
+  .tg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; }
+  .tg-why { grid-column: 1 / -1; }
+  .tg-head span:last-child { display: none; }
+}

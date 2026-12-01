@@ -7005,6 +7005,8 @@
 <script src="/assets/lessons/lesson.js?v=8"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=1">
 <script src="/assets/calendar/calendar.js?v=1"></script>
+<link rel="stylesheet" href="/assets/guide/typing-guide.css?v=1">
+<script src="/assets/guide/typing-guide.js?v=1"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -7380,6 +7382,7 @@
                             <button class="cortex-btn-topbar" id="econDiagramToolTopbarBtn" type="button">Economics Drawing Tool</button>
                         </div>
                     </div>
+                    <button class="cortex-btn-topbar" id="typingGuideTopbarBtn" type="button">Typing maths</button>
                     <button class="cortex-btn-topbar" id="adminQueueTopbarBtn" type="button" style="display:none;">Overdue Requests<span class="mt-badge" id="aqBadge" style="display:none;"></span></button>
                 </div>
                 <!-- Mobile-only "there's more here" hint — a fade plus a
@@ -10922,6 +10925,7 @@ SQIDAQAB
         if (view === 'projects' || view === 'gallery') { renderLibraryHome(contentInner); return; }
         if (view === 'learn') { renderLearn(contentInner); return; }
         if (view === 'calendar') { renderCalendarPage(contentInner); return; }
+        if (view === 'typing-guide') { renderTypingGuidePage(contentInner); return; }
         if (view === 'criminal-trial') { if (lawDemoOpening) renderCreateTrialBuilder(contentInner); else renderCreatePage('law'); return; }
         if (view === 'chancellor') { renderChancellorBuilder(contentInner); return; }
         if (view === 'criminal-lawyer-career') {
@@ -11193,6 +11197,18 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const btn = document.getElementById('sidebarCalendarBtn'), main = document.getElementById('contentInner');
         if (btn) btn.addEventListener('click', () => { goToSimulateHome(); renderCreatePage('calendar'); });
         if (btn && main) new MutationObserver(() => { if (main.querySelector('.cal')) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current'); }).observe(main, { childList: true, subtree: true });
+    }
+    // the guide to typing maths (assets/guide/typing-guide.js), with a box to try the shortcuts in
+    function renderTypingGuidePage(contentInner) {
+        document.getElementById('topbarTitle').textContent = 'Typing maths';
+        if (!window.LMTypingGuide) { contentInner.innerHTML = '<p class="lib-empty">The guide could not load. Refresh the page to try again.</p>'; return; }
+        contentInner.innerHTML = '<div class="tg-host"></div>';
+        window.LMTypingGuide.render(contentInner.querySelector('.tg-host'), { makeEditor: createSmartAnswerEditor });
+        contentInner.scrollTop = 0;
+    }
+    {
+        const btn = document.getElementById('typingGuideTopbarBtn');
+        if (btn) btn.addEventListener('click', () => { goToSimulateHome(); renderCreatePage('typing-guide'); });
     }
     // the lessons (assets/lessons/lesson.js) use the app's sign-in, its backend and its maths keyboard
     let lessonsStarted = false;
@@ -20690,33 +20706,11 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // inserted, so they never show up in the answer.
     // The shortcut list, shared by the editor's own collapsible hint and the Notes page's closable popup, so the two can never differ.
     const K = (t) => `<kbd>${t}</kbd>`;
-    const SC_MATHS_SYMBOLS = ['Maths keyboard: symbols', [
-        [K('^'), 'Starts a power, such as x². Press ' + K('Space') + ' or ' + K('→') + ' to leave the power and carry on at normal size.'],
-        [K('_'), 'Starts a subscript, such as x₁. Leave it the same way as a power.'],
-        [K('/'), 'Makes a fraction. After a number it uses that number as the top (3/ gives 3 over a box). After a closing bracket it uses everything inside the brackets as the top.'],
-        [K('*'), 'Types a multiplication sign ×.'],
-        [K('~'), 'Starts a square root. Its top line grows across anything typed inside it; press ' + K('→') + ' or ' + K('Tab') + ' to leave it.'],
-        [K('Caps Lock') + ' + ' + K('~'), 'Types a root with a small box for the index, such as a cube root. Press ' + K('Space') + ' to leave the box.'],
-        [K('Shift') + ' + a letter', 'Types the Greek letter for it (Shift+A gives α). With Caps Lock on you get the capital.'],
-        [K('&lt;=') + ' ' + K('&gt;=') + ' ' + K('!='), 'Typed as two keys, these turn into ≤, ≥ and ≠.'],
-        [K('Ctrl') + ' + ' + K('-'), 'Puts a bar over the letter before the cursor (x̄), or over the selected text. Press it again to take it off.'],
-        [K('Shift') + ' + ' + K('E'), 'Types ∈, "belongs to the set of", such as c ∈ ℝ.'],
-        [K('f'), 'Types f(x). Press ' + K("'") + ' straight after it for f′(x), and again for f″(x).'],
-        [K('Shift') + ' + ' + K('I'), 'Types an integral sign. Then press ' + K('d') + ' to add the limits.'],
-        [K(']'), 'After an integral sign, closing a square bracket evaluates between limits, such as ∫ 2x dx = [x²] from 0 to 2. Square brackets anywhere else stay as they are.'],
-        [K('~') + K('~'), 'Two tildes in a row type ≈, approximately equal to.'],
-    ]];
-    const SC_MATHS_LAYOUT = ['Maths keyboard: layout and switching', [
-        [K('Space') + ' on a new line', 'If the line above has an equals sign, the new line lines up under the right-hand side of it. This keeps working lines neat.'],
-        [K('Shift') + ' + ' + K('M'), 'Starts a matrix. Type the size as (rows*columns), for example (3*3), then press ' + K(')') + ' or ' + K('Enter') + '.'],
-        [K('Tab') + ' or arrows', 'Move between the cells of a matrix. ' + K('→') + ' from the last cell leaves it, and then ' + K('^') + ' gives a power such as −1.'],
-        [K('#'), 'Switches this text box between the maths keyboard and normal writing. Each text box remembers its own setting.'],
-    ]];
     // One table builder for every shortcut list, so the Notes popup and the Maths Tool hint look and read the same.
     function shortcutTableHtml(sections) {
         return sections.map(([title, rows]) => `<table class="sc-table"><caption>${title}</caption><thead><tr><th scope="col">You press</th><th scope="col">What happens</th></tr></thead><tbody>${rows.map(([k, d]) => `<tr><th scope="row">${k}</th><td>${d}</td></tr>`).join('')}</tbody></table>`).join('');
     }
-    const MATHS_SHORTCUT_ITEMS_HTML = shortcutTableHtml([SC_MATHS_SYMBOLS, SC_MATHS_LAYOUT]);
+    let MATHS_SHORTCUT_ITEMS_HTML = '';
     // Notes page: one keyboard, and LastMind works out from what is around the cursor whether a key is maths or ordinary writing.
     const SC_NOTES_SYMBOLS = ['Maths shortcuts (they apply by themselves as you write)', [
         [K('^') + ' ' + K('_'), 'Start a power (x²) or a subscript (x₁) when typed straight after a letter, a number or a bracket. Press ' + K('Space') + ' or ' + K('→') + ' to leave it.'],
@@ -20735,6 +20729,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         [K('Shift') + ' + ' + K('M'), 'Starts a matrix in maths. Type the size as (rows*columns), for example (3*3), then press ' + K(')') + ' or ' + K('Enter') + '.'],
         [K('Space') + ' on a new line', 'If the line above has an equals sign, the new line lines up under the right-hand side of it.'],
     ]];
+    MATHS_SHORTCUT_ITEMS_HTML = shortcutTableHtml([SC_NOTES_SYMBOLS]);
 
     // opts (all optional): onModeChange(writingMode) when the keyboard switches between maths and English; hideShortcutHint to leave the
     // inline shortcut list out (the Notes page shows it as a popup instead).
@@ -20900,7 +20895,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         opts = opts || {};
         // auto: no keyboard to switch. The maths shortcuts are always on, and each one that could get in the way of ordinary writing only fires
         // where the text around the cursor says it is maths (see mathsContext below). Used by the Notes page.
-        const auto = !!opts.auto;
+        // Every box now works this way (there is no separate maths and writing keyboard); only a box that is all maths, such as the graph
+        // drawer's y = f(x), passes auto: false and treats every key as maths.
+        const auto = opts.auto !== false;
         const wrap = document.createElement('div');
         wrap.className = 'math-shortcut-wrap';
         const editor = document.createElement('div');
@@ -20939,9 +20936,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             // Red spelling underlines belong to writing, not to maths: "lim", "sin" and variable names are not misspellings.
             const shown = auto ? true : writingMode;
             editor.spellcheck = shown; editor.setAttribute('spellcheck', String(shown));
-            modeBadge.textContent = shown ? 'Mode: writing (# for maths)' : 'Mode: maths (# for writing)';
-            modeBadge.classList.toggle('writing', shown);
-            modeBadge.hidden = auto;
+            modeBadge.textContent = '';
+            modeBadge.hidden = true;
             if (typeof opts.onModeChange === 'function') opts.onModeChange(shown);
         }
         updateModeBadge();
@@ -21635,7 +21631,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             // Selecting the maths keyboard is an explicit instruction. Do
             // not second-guess it from the surrounding prose: Shift+letter
             // must work at the start of a line and after ordinary words too.
-            const wantsMaths = true;
+            const wantsMaths = !auto || ev.altKey || mathsContext();
             // "c " then Shift+E is the element-of sign, even though a letter and a space would otherwise read as ordinary writing
             const afterVariable = keyLetter === 'e' && /(^|[^A-Za-z])[A-HJ-Za-z]\s$/.test(lineBeforeCaret()) && !/(^|[^A-Za-z])a\s$/.test(lineBeforeCaret());
             if (shiftLetter && (wantsMaths || afterVariable)) {
@@ -21887,7 +21883,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // ─── Notes (sidebar) ───
     // Your own notes: folders, folders inside folders, and pages. A page is one big sheet: click anywhere on it to start typing there
     // (no need to begin at the left), drag a text box or diagram by its grip, and drop an Economics diagram in among the text. Text boxes
-    // use the same editor as the Maths Tool (English keyboard by default, # for the maths one). Everything is saved in this browser as
+    // use the same editor as the Maths Tool (one keyboard: maths shortcuts apply where the writing around the cursor is maths). Everything is saved in this browser as
     // you work, under the signed-in account, so another account on the same computer never sees it.
     const NOTES_KEY = 'lastmind-notes-v2';
     const OLD_MATHS_NOTES_KEY = 'lastmind-maths-notes-v1';
@@ -25565,7 +25561,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         if (options && options.only2d) { const mg = host.querySelector('.coord-graph-mode'); if (mg) mg.remove(); }
         let editing = false, hd = null, curveSeq = 1;
         const canvas = host.querySelector('canvas'), stage = host.querySelector('.coord-graph-stage'), expressionHost = host.querySelector('.coord-graph-expression-host'), error = host.querySelector('.coord-graph-error'), help = host.querySelector('.coord-graph-help');
-        const expressionEditor = createSmartAnswerEditor('Enter y = f(x)', { hideShortcutHint: true });
+        const expressionEditor = createSmartAnswerEditor('Enter y = f(x)', { hideShortcutHint: true, auto: false });
         expressionHost.appendChild(expressionEditor.container);
         expressionHost.insertAdjacentHTML('beforeend', '<button type="button" class="coord-graph-submit" aria-label="Draw graph" title="Draw graph (or press Enter)">→</button>');
         expressionEditor.setWritingMode(false);
@@ -37341,7 +37337,6 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 <div class="pt-write-answer-head">
                     <span class="pt-write-label">${isMark ? 'Your answer' : 'Your working'}</span>
                     <div class="pt-write-tools">
-                        <button type="button" class="btn" id="ptKbToggle">Keyboard: English</button>
                         <button type="button" class="btn" id="ptNotesToggle" aria-expanded="false">Quick notes ▸</button>
                     </div>
                 </div>
@@ -37354,13 +37349,11 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 <p class="pt-write-status" id="ptWriteStatus" style="display:none;"></p>
             </div>`;
         const editor = createSmartAnswerEditor(isMark ? 'Type or paste your answer…' : 'Type or paste your working…');
-        editor.setWritingMode(true); // English by default
         const host = panel.querySelector('#ptWriteAnswerHost');
         host.appendChild(editor.container);
         const q = panel.querySelector('#ptWriteQuestion');
         const meta = panel.querySelector('#ptWriteMeta');
         const submit = panel.querySelector('#ptWriteSubmit');
-        const kb = panel.querySelector('#ptKbToggle');
         function validate() {
             const words = countWordsClient(editor.getValue());
             const ok = !!q.value.trim() && words > 0 && words <= MARKING_ANSWER_MAX_WORDS;
@@ -37370,11 +37363,6 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         q.addEventListener('input', validate);
         host.addEventListener('input', validate);
         host.addEventListener('keyup', validate);
-        kb.addEventListener('click', () => {
-            editor.setWritingMode(!editor.isWritingMode());
-            kb.textContent = editor.isWritingMode() ? 'Keyboard: English' : 'Keyboard: Maths';
-            editor.focus();
-        });
         const notes = panel.querySelector('#ptQuickNotes');
         const notesBtn = panel.querySelector('#ptNotesToggle');
         notesBtn.addEventListener('click', () => {
