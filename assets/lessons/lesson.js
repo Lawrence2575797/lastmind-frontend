@@ -6,7 +6,8 @@
   'use strict';
   var deps = null;              // { supabase, backend, makeEditor }
   var PAPER_W = 880;
-  var INK = { green: '#2c664b', navy: '#1e3a8a', muted: '#8a9a91', mine: '#15803d' };
+  var INK = { green: '#2c664b', navy: '#1e3a8a', muted: '#8a9a91', mine: '#15803d', ink: '#1d2a24', red: '#b4462b',
+    greenSoft: '#e3efe8', navySoft: '#dfe6f3', mutedSoft: '#eef2ef', redSoft: '#f6e3dd', white: '#ffffff', none: 'none' };
 
   // ---------- small helpers
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -93,10 +94,12 @@
     var s = await session();
     if (!s || s.user.is_anonymous) return { problem: 'signin' };
     payload.memory = await kv.get(s.user.id + ':memory');
-    var resp;
+    if (navigator.onLine === false) return { problem: 'offline' };
+    var resp, ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 75000);
     try {
-      resp = await fetch(deps.backend + '/tutor/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify(payload) });
-    } catch (e) { return { problem: 'network' }; }
+      resp = await fetch(deps.backend + '/tutor/lesson', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify(payload), signal: ctl ? ctl.signal : undefined });
+    } catch (e) { return { problem: e && e.name === 'AbortError' ? 'timeout' : navigator.onLine === false ? 'offline' : 'network' }; }
+    finally { clearTimeout(timer); }
     var body = await resp.json().catch(function () { return {}; });
     if (!resp.ok) return { problem: resp.status === 402 ? 'locks' : resp.status === 429 ? 'slow' : resp.status === 401 ? 'signin' : 'failed' };
     if (body.memory) kv.set(s.user.id + ':memory', body.memory);
@@ -106,7 +109,9 @@
     signin: 'Log in to talk to LastMind.',
     locks: 'You have used all your Locks for this month.',
     slow: 'One moment, then <button type="button" data-retry>try again</button>.',
-    network: 'LastMind couldn’t be reached. <button type="button" data-retry>Try again</button>',
+    network: 'LastMind couldn’t be reached. Check your internet connection, then <button type="button" data-retry>try again</button>.',
+    offline: 'You’re offline. Reconnect to the internet, then <button type="button" data-retry>try again</button>.',
+    timeout: 'LastMind is taking too long to answer. <button type="button" data-retry>Try again</button>',
     failed: 'That didn’t go through. <button type="button" data-retry>Try again</button>',
   };
 
@@ -120,21 +125,31 @@
     var out = [], uidm = 'm' + Math.random().toString(36).slice(2, 8);
     out.push('<svg class="lx-plot" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img">');
     out.push('<defs><marker id="' + uidm + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>');
-    var stepX = (x1 - x0) > 12 ? 2 : 1, stepY = (y1 - y0) > 12 ? 2 : 1, i;
-    for (i = Math.ceil(x0); i <= x1; i += 1) out.push('<line x1="' + sx(i) + '" y1="' + sy(y0) + '" x2="' + sx(i) + '" y2="' + sy(y1) + '" stroke="#e6eee9" stroke-width="1"/>');
-    for (i = Math.ceil(y0); i <= y1; i += 1) out.push('<line x1="' + sx(x0) + '" y1="' + sy(i) + '" x2="' + sx(x1) + '" y2="' + sy(i) + '" stroke="#e6eee9" stroke-width="1"/>');
+    var stepX = spec.stepX || ((x1 - x0) > 12 ? 2 : 1), stepY = spec.stepY || ((y1 - y0) > 12 ? 2 : 1), i;
+    var gridX = spec.gridX || ((x1 - x0) > 24 ? stepX : 1), gridY = spec.gridY || ((y1 - y0) > 24 ? stepY : 1);
+    var num = function (v) { var r = Math.round(v * 1000) / 1000; return r < 0 ? '−' + (-r) : String(r); };
+    for (i = Math.ceil(x0 / gridX) * gridX; i <= x1 + 1e-9; i += gridX) out.push('<line x1="' + sx(i) + '" y1="' + sy(y0) + '" x2="' + sx(i) + '" y2="' + sy(y1) + '" stroke="#e6eee9" stroke-width="1"/>');
+    for (i = Math.ceil(y0 / gridY) * gridY; i <= y1 + 1e-9; i += gridY) out.push('<line x1="' + sx(x0) + '" y1="' + sy(i) + '" x2="' + sx(x1) + '" y2="' + sy(i) + '" stroke="#e6eee9" stroke-width="1"/>');
     var ax = sy(Math.min(Math.max(0, y0), y1)), ay = sx(Math.min(Math.max(0, x0), x1));
     out.push('<line x1="' + sx(x0) + '" y1="' + ax + '" x2="' + (sx(x1) + 6) + '" y2="' + ax + '" stroke="#33443b" stroke-width="1.4" marker-end="url(#' + uidm + ')"/>');
     out.push('<line x1="' + ay + '" y1="' + sy(y0) + '" x2="' + ay + '" y2="' + (sy(y1) - 6) + '" stroke="#33443b" stroke-width="1.4" marker-end="url(#' + uidm + ')"/>');
-    out.push('<text x="' + (sx(x1) + 2) + '" y="' + (ax - 8) + '" class="lx-ax" text-anchor="end">x</text><text x="' + (ay + 8) + '" y="' + (sy(y1) + 6) + '" class="lx-ax">y</text>');
-    if (!spec.noTicks) for (i = Math.ceil(x0 / stepX) * stepX; i <= x1 - 0.01; i += stepX) if (i !== 0) out.push('<text x="' + sx(i) + '" y="' + (ax + 16) + '" class="lx-tick" text-anchor="middle">' + (i < 0 ? '−' + (-i) : i) + '</text>');
-    if (!spec.noTicks) for (i = Math.ceil(y0 / stepY) * stepY; i <= y1 - 0.01; i += stepY) if (i !== 0) out.push('<text x="' + (ay - 6) + '" y="' + (sy(i) + 4) + '" class="lx-tick" text-anchor="end">' + (i < 0 ? '−' + (-i) : i) + '</text>');
+    out.push('<text x="' + (sx(x1) + 2) + '" y="' + (ax - 8) + '" class="lx-ax" text-anchor="end">' + esc(spec.xLabel || 'x') + '</text><text x="' + (ay + 8) + '" y="' + (sy(y1) + 6) + '" class="lx-ax">' + esc(spec.yLabel || 'y') + '</text>');
+    if (!spec.noTicks) for (i = Math.ceil(x0 / stepX) * stepX; i <= x1 - 0.01; i += stepX) if (i !== 0) out.push('<text x="' + sx(i) + '" y="' + (ax + 16) + '" class="lx-tick" text-anchor="middle">' + num(i) + '</text>');
+    if (!spec.noTicks) for (i = Math.ceil(y0 / stepY) * stepY; i <= y1 - 0.01; i += stepY) if (i !== 0) out.push('<text x="' + (ay - 6) + '" y="' + (sy(i) + 4) + '" class="lx-tick" text-anchor="end">' + num(i) + '</text>');
     if (!spec.noTicks) out.push('<text x="' + (ay - 6) + '" y="' + (ax + 16) + '" class="lx-tick" text-anchor="end">0</text>');
     var place = function (px, py, pos, dx, dy) {
       var o = { n: [0, -10, 'middle'], s: [0, 20, 'middle'], e: [10, 5, 'start'], w: [-10, 5, 'end'], ne: [8, -8, 'start'], nw: [-8, -8, 'end'], se: [8, 18, 'start'], sw: [-8, 18, 'end'] }[pos || 'ne'];
       return { x: px + o[0] + (dx || 0), y: py + o[1] + (dy || 0), anchor: o[2] };
     };
     var text = function (px, py, str, color, pos, dx, dy) { var p = place(px, py, pos, dx, dy); return '<text x="' + p.x + '" y="' + p.y + '" text-anchor="' + p.anchor + '" class="lx-lab" fill="' + COLOR(color) + '">' + esc(str) + '</text>'; };
+    (spec.rects || []).forEach(function (r) {
+      out.push('<rect x="' + sx(r.x0) + '" y="' + sy(r.y1) + '" width="' + (sx(r.x1) - sx(r.x0)) + '" height="' + (sy(r.y0) - sy(r.y1)) + '" fill="' + COLOR(r.fill || 'greenSoft') + '" stroke="' + COLOR(r.color || 'green') + '" stroke-width="1.6"/>');
+      if (r.label) out.push(text((sx(r.x0) + sx(r.x1)) / 2, sy(r.y1), r.label, r.color || 'green', 'n'));
+    });
+    (spec.polylines || []).forEach(function (p) {
+      out.push('<polyline points="' + p.pts.map(function (q) { return sx(q[0]).toFixed(1) + ',' + sy(q[1]).toFixed(1); }).join(' ') + '" fill="none" stroke="' + COLOR(p.color) + '" stroke-width="2.4" stroke-linejoin="round"' + (p.dash ? ' stroke-dasharray="6 6"' : '') + '/>');
+      if (p.dots) p.pts.forEach(function (q) { out.push('<circle cx="' + sx(q[0]) + '" cy="' + sy(q[1]) + '" r="3.6" fill="' + COLOR(p.color) + '"/>'); });
+    });
     (spec.curves || []).forEach(function (c) {
       var d = '', pen = false, n = 240;
       for (var k = 0; k <= n; k++) {
@@ -160,6 +175,97 @@
       if (d.label) out.push(text(sx(d.at[0]), sy(d.at[1]), d.label, d.color, d.pos));
     });
     (spec.labels || []).forEach(function (l) { out.push(text(sx(l.at[0]), sy(l.at[1]), l.text, l.color, l.pos, l.dx, l.dy)); });
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  // a drawn diagram: { w, h, view: [x0, x1, y0, y1], grid?, axes?, items: [...] } in its own coordinates, y upwards
+  function geoMap(spec) {
+    var W = spec.w || 520, H = spec.h || 360, P = spec.axes ? { l: 34, r: 18, t: 16, b: 28 } : { l: 18, r: 18, t: 18, b: 18 }, v = spec.view;
+    return { W: W, H: H, sx: function (x) { return P.l + (x - v[0]) / (v[1] - v[0]) * (W - P.l - P.r); }, sy: function (y) { return P.t + (v[3] - y) / (v[3] - v[2]) * (H - P.t - P.b); } };
+  }
+  function geoSvg(spec) {
+    var m = geoMap(spec), sx = m.sx, sy = m.sy, v = spec.view, out = [], id = 'g' + Math.random().toString(36).slice(2, 8), i;
+    var pt = function (p) { return sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1); };
+    var place = function (px, py, pos, dx, dy) {
+      var o = { n: [0, -10, 'middle'], s: [0, 20, 'middle'], e: [10, 5, 'start'], w: [-10, 5, 'end'], ne: [8, -8, 'start'], nw: [-8, -8, 'end'], se: [8, 18, 'start'], sw: [-8, 18, 'end'], c: [0, 5, 'middle'] }[pos || 'ne'];
+      return { x: px + o[0] + (dx || 0), y: py + o[1] + (dy || 0), anchor: o[2] };
+    };
+    var label = function (px, py, str, color, pos, dx, dy, cls) { var p = place(px, py, pos, dx, dy); return '<text x="' + p.x.toFixed(1) + '" y="' + p.y.toFixed(1) + '" text-anchor="' + p.anchor + '" class="' + (cls || 'lx-lab') + '" fill="' + COLOR(color || 'ink') + '">' + esc(str) + '</text>'; };
+    out.push('<svg class="lx-plot" viewBox="0 0 ' + m.W + ' ' + m.H + '" width="' + m.W + '" height="' + m.H + '" role="img"><defs><marker id="' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>');
+    if (spec.grid) {
+      for (i = Math.ceil(v[0]); i <= v[1]; i++) out.push('<line x1="' + sx(i) + '" y1="' + sy(v[2]) + '" x2="' + sx(i) + '" y2="' + sy(v[3]) + '" stroke="#e6eee9"/>');
+      for (i = Math.ceil(v[2]); i <= v[3]; i++) out.push('<line x1="' + sx(v[0]) + '" y1="' + sy(i) + '" x2="' + sx(v[1]) + '" y2="' + sy(i) + '" stroke="#e6eee9"/>');
+    }
+    if (spec.axes) {
+      var ax = sy(Math.min(Math.max(0, v[2]), v[3])), ay = sx(Math.min(Math.max(0, v[0]), v[1]));
+      out.push('<line x1="' + sx(v[0]) + '" y1="' + ax + '" x2="' + (sx(v[1]) + 6) + '" y2="' + ax + '" stroke="#33443b" stroke-width="1.4" marker-end="url(#' + id + ')"/><line x1="' + ay + '" y1="' + sy(v[2]) + '" x2="' + ay + '" y2="' + (sy(v[3]) - 6) + '" stroke="#33443b" stroke-width="1.4" marker-end="url(#' + id + ')"/>');
+      out.push('<text x="' + (sx(v[1]) + 2) + '" y="' + (ax - 8) + '" class="lx-ax" text-anchor="end">x</text><text x="' + (ay + 8) + '" y="' + (sy(v[3]) + 6) + '" class="lx-ax">y</text>');
+      if (spec.ticks !== false) {
+        for (i = Math.ceil(v[0]); i <= v[1] - 0.01; i++) if (i) out.push('<text x="' + sx(i) + '" y="' + (ax + 16) + '" class="lx-tick" text-anchor="middle">' + (i < 0 ? '−' + (-i) : i) + '</text>');
+        for (i = Math.ceil(v[2]); i <= v[3] - 0.01; i++) if (i) out.push('<text x="' + (ay - 6) + '" y="' + (sy(i) + 4) + '" class="lx-tick" text-anchor="end">' + (i < 0 ? '−' + (-i) : i) + '</text>');
+      }
+    }
+    var stroke = function (it, w) { return ' stroke="' + COLOR(it.color || 'ink') + '" stroke-width="' + (it.w || w || 2) + '"' + (it.dash ? ' stroke-dasharray="6 5"' : '') + ' stroke-linecap="round" stroke-linejoin="round"'; };
+    (spec.items || []).forEach(function (it) {
+      var a, b, c, r, mid;
+      switch (it.t) {
+        case 'seg': case 'vec':
+          a = it.a; b = it.b;
+          out.push('<line x1="' + sx(a[0]) + '" y1="' + sy(a[1]) + '" x2="' + sx(b[0]) + '" y2="' + sy(b[1]) + '"' + stroke(it, it.t === 'vec' ? 2.6 : 2) + ((it.arrow || it.t === 'vec') ? ' marker-end="url(#' + id + ')"' : '') + (it.arrow === 'both' ? ' marker-start="url(#' + id + ')"' : '') + '/>');
+          if (it.label) out.push(label((sx(a[0]) + sx(b[0])) / 2, (sy(a[1]) + sy(b[1])) / 2, it.label, it.labelColor || it.color, it.pos || 'n', it.dx, it.dy));
+          break;
+        case 'poly':
+          out.push('<' + (it.open ? 'polyline' : 'polygon') + ' points="' + it.pts.map(pt).join(' ') + '" fill="' + COLOR(it.fill || 'none') + '"' + stroke(it) + '/>');
+          break;
+        case 'circle':
+          c = it.c; r = Math.abs(sx(c[0] + it.r) - sx(c[0]));
+          out.push('<circle cx="' + sx(c[0]) + '" cy="' + sy(c[1]) + '" r="' + r.toFixed(1) + '" fill="' + COLOR(it.fill || 'none') + '"' + stroke(it) + '/>');
+          if (it.label) out.push(label(sx(c[0]), sy(c[1]) - r, it.label, it.labelColor || it.color, it.pos || 'ne', it.dx, it.dy));
+          break;
+        case 'arc':
+          c = it.c; r = Math.abs(sx(c[0] + it.r) - sx(c[0]));
+          a = it.from * Math.PI / 180; b = it.to * Math.PI / 180;
+          out.push('<path d="M' + (sx(c[0]) + r * Math.cos(a)).toFixed(1) + ',' + (sy(c[1]) - r * Math.sin(a)).toFixed(1) + ' A' + r.toFixed(1) + ',' + r.toFixed(1) + ' 0 ' + (((it.to - it.from + 360) % 360) > 180 ? 1 : 0) + ' 0 ' + (sx(c[0]) + r * Math.cos(b)).toFixed(1) + ',' + (sy(c[1]) - r * Math.sin(b)).toFixed(1) + '" fill="none"' + stroke(it, 2.6) + '/>');
+          break;
+        case 'angle': {
+          var vx = sx(it.at[0]), vy = sy(it.at[1]), rr = it.r || 22;
+          var t1 = Math.atan2(sy(it.a[1]) - vy, sx(it.a[0]) - vx), t2 = Math.atan2(sy(it.b[1]) - vy, sx(it.b[0]) - vx);
+          var d = t2 - t1; while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI;
+          if (it.reflex) d = d > 0 ? d - 2 * Math.PI : d + 2 * Math.PI;
+          var col = COLOR(it.color || 'navy');
+          if (it.right) {
+            var u1 = [Math.cos(t1) * 13, Math.sin(t1) * 13], u2 = [Math.cos(t2) * 13, Math.sin(t2) * 13];
+            out.push('<path d="M' + (vx + u1[0]) + ',' + (vy + u1[1]) + ' L' + (vx + u1[0] + u2[0]) + ',' + (vy + u1[1] + u2[1]) + ' L' + (vx + u2[0]) + ',' + (vy + u2[1]) + '" fill="none" stroke="' + col + '" stroke-width="1.6"/>');
+          } else {
+            out.push('<path d="M' + (vx + rr * Math.cos(t1)).toFixed(1) + ',' + (vy + rr * Math.sin(t1)).toFixed(1) + ' A' + rr + ',' + rr + ' 0 ' + (Math.abs(d) > Math.PI ? 1 : 0) + ' ' + (d > 0 ? 1 : 0) + ' ' + (vx + rr * Math.cos(t1 + d)).toFixed(1) + ',' + (vy + rr * Math.sin(t1 + d)).toFixed(1) + '" fill="' + (it.fill ? COLOR(it.fill) : 'none') + '" stroke="' + col + '" stroke-width="1.8"/>');
+          }
+          if (it.label) { var tm = t1 + d / 2, lr = rr + (it.labelR || 14); out.push('<text x="' + (vx + lr * Math.cos(tm)).toFixed(1) + '" y="' + (vy + lr * Math.sin(tm) + 5).toFixed(1) + '" text-anchor="middle" class="lx-lab" fill="' + col + '">' + esc(it.label) + '</text>'); }
+          break;
+        }
+        case 'dot':
+          out.push('<circle cx="' + sx(it.at[0]) + '" cy="' + sy(it.at[1]) + '" r="' + (it.r || 4.5) + '" fill="' + COLOR(it.color || 'ink') + '" stroke="#fff" stroke-width="1.4"/>');
+          if (it.label) out.push(label(sx(it.at[0]), sy(it.at[1]), it.label, it.labelColor || it.color || 'ink', it.pos, it.dx, it.dy));
+          break;
+        case 'text':
+          out.push(label(sx(it.at[0]), sy(it.at[1]), it.text, it.color || 'ink', it.pos || 'c', it.dx, it.dy, it.big ? 'lx-mid' : it.small ? 'lx-tick' : 'lx-lab'));
+          break;
+        case 'rect':
+          out.push('<rect x="' + sx(Math.min(it.x0, it.x1)) + '" y="' + sy(Math.max(it.y0, it.y1)) + '" width="' + Math.abs(sx(it.x1) - sx(it.x0)) + '" height="' + Math.abs(sy(it.y0) - sy(it.y1)) + '" rx="' + (it.round || 0) + '" fill="' + COLOR(it.fill || 'none') + '"' + stroke(it, 1.8) + '/>');
+          if (it.label) out.push(label((sx(it.x0) + sx(it.x1)) / 2, (sy(it.y0) + sy(it.y1)) / 2, it.label, it.labelColor || it.color, 'c'));
+          break;
+        case 'tick': case 'par': {
+          a = [sx(it.a[0]), sy(it.a[1])]; b = [sx(it.b[0]), sy(it.b[1])]; mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          var L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, n = it.n || 1, k;
+          for (k = 0; k < n; k++) {
+            var off = (k - (n - 1) / 2) * 6, cx2 = mid[0] + ux * off, cy2 = mid[1] + uy * off;
+            if (it.t === 'tick') out.push('<line x1="' + (cx2 - uy * 7) + '" y1="' + (cy2 + ux * 7) + '" x2="' + (cx2 + uy * 7) + '" y2="' + (cy2 - ux * 7) + '" stroke="' + COLOR(it.color || 'ink') + '" stroke-width="1.8"/>');
+            else out.push('<path d="M' + (cx2 - ux * 6 - uy * 6) + ',' + (cy2 - uy * 6 + ux * 6) + ' L' + cx2 + ',' + cy2 + ' L' + (cx2 - ux * 6 + uy * 6) + ',' + (cy2 - uy * 6 - ux * 6) + '" fill="none" stroke="' + COLOR(it.color || 'ink') + '" stroke-width="1.8"/>');
+          }
+          break;
+        }
+      }
+    });
     out.push('</svg>');
     return out.join('');
   }
@@ -189,12 +295,12 @@
   }
   function figureHtml(b) {
     // a graph with its explanations beside it, each joined by an arrow to what it explains (placed by layoutCallouts)
-    if (b.callouts && b.plot) {
-      return '<figure class="lx-callfig" aria-label="' + esc(b.alt || '') + '"><div class="lx-cf-graph">' + plotSvg(b.plot) + '</div><div class="lx-cf-notes">'
+    if (b.callouts && (b.plot || b.geo)) {
+      return '<figure class="lx-callfig" aria-label="' + esc(b.alt || '') + '"><div class="lx-cf-graph">' + (b.geo ? geoSvg(b.geo) : plotSvg(b.plot)) + '</div><div class="lx-cf-notes">'
         + b.callouts.map(function (c, i) { return '<div class="lx-callout" data-i="' + i + '"><span class="lx-cf-n" aria-hidden="true">' + (i + 1) + '</span>' + linesHtml(c.lines) + '</div>'; }).join('')
         + '</div><svg class="lx-cf-ink" aria-hidden="true"></svg></figure>';
     }
-    var inner = b.plot ? plotSvg(b.plot) : b.plots ? '<div class="lx-figrow">' + b.plots.map(plotSvg).join('') + '</div>' : b.machine ? machineSvg(b.machine) : b.square ? squareSvg(b.square) : '';
+    var inner = b.plot ? plotSvg(b.plot) : b.plots ? '<div class="lx-figrow">' + b.plots.map(plotSvg).join('') + '</div>' : b.geo ? geoSvg(b.geo) : b.geos ? '<div class="lx-figrow">' + b.geos.map(geoSvg).join('') + '</div>' : b.machine ? machineSvg(b.machine) : b.square ? squareSvg(b.square) : '';
     return '<figure class="lx-fig" aria-label="' + esc(b.alt || '') + '">' + inner + '</figure>';
   }
   // lines: one point per line; a leading > per level makes a sub-point, drawn hanging off the line above with an arrow; a $$...$$ line is working
@@ -221,9 +327,12 @@
       var holder = fig.closest('[data-block]'), b = holder && lesson.blocks.find(function (x) { return x.id === holder.dataset.block; });
       var ink = fig.querySelector('.lx-cf-ink'), notes = Array.from(fig.querySelectorAll('.lx-callout'));
       if (!b || flow) { ink.innerHTML = ''; fig.style.minHeight = ''; notes.forEach(function (n) { n.style.top = ''; }); return; }
-      var sp = b.plot, W = sp.w || 520, H = sp.h || 380, P = { l: 34, r: 18, t: 16, b: 28 }, graph = fig.querySelector('.lx-cf-graph');
-      var k = graph.offsetWidth / W, gx = graph.offsetLeft, gy = graph.offsetTop, col = fig.querySelector('.lx-cf-notes').offsetLeft;
-      var at = function (pt) { return [gx + (P.l + (pt[0] - sp.x[0]) / (sp.x[1] - sp.x[0]) * (W - P.l - P.r)) * k, gy + (P.t + (sp.y[1] - pt[1]) / (sp.y[1] - sp.y[0]) * (H - P.t - P.b)) * k]; };
+      var graph = fig.querySelector('.lx-cf-graph'), gx = graph.offsetLeft, gy = graph.offsetTop, col = fig.querySelector('.lx-cf-notes').offsetLeft, at;
+      if (b.geo) { var gm = geoMap(b.geo), kg = graph.offsetWidth / gm.W; at = function (pt) { return [gx + gm.sx(pt[0]) * kg, gy + gm.sy(pt[1]) * kg]; }; }
+      else {
+        var sp = b.plot, W = sp.w || 520, H = sp.h || 380, P = { l: 34, r: 18, t: 16, b: 28 }, k = graph.offsetWidth / W;
+        at = function (pt) { return [gx + (P.l + (pt[0] - sp.x[0]) / (sp.x[1] - sp.x[0]) * (W - P.l - P.r)) * k, gy + (P.t + (sp.y[1] - pt[1]) / (sp.y[1] - sp.y[0]) * (H - P.t - P.b)) * k]; };
+      }
       var y = 0, paths = [];
       notes.map(function (n) { return { n: n, p: at(b.callouts[Number(n.dataset.i)].at) }; }).sort(function (a, c) { return a.p[1] - c.p[1]; }).forEach(function (o) {
         var top = Math.max(y, o.p[1] - 16); o.n.style.top = top + 'px'; y = top + o.n.offsetHeight + 14;
@@ -277,31 +386,25 @@
   }
 
   // ---------- the lesson list
-  function lessonOrder(map) {
-    var lessons = map.nodes.filter(function (n) { return n.kind === 'lesson'; }), done = {}, out = [];
-    var visit = function (n) { if (done[n.id]) return; done[n.id] = 1; n.needs.forEach(function (id) { var p = lessons.find(function (x) { return x.id === id; }); if (p) visit(p); }); out.push(n); };
-    lessons.forEach(visit);
-    return out;
-  }
   async function renderSubject(host, o) {
-    var map = (window.LM_MAPS || {})[o.subject];
+    var course = (window.LM_COURSES || {})[o.subject];
     var me = await uid(), memory = await kv.get(me + ':memory');
-    // from LastMind's records: a lesson is covered when it, or all its ideas, are; it is flagged while an issue in it is still open
+    // from LastMind's records: a lesson is covered once it says so, and flagged while an issue in it is still open
     var covered = new Set((memory && memory.covered) || []), issues = ((memory && memory.issues) || []).filter(function (x) { return x.status === 'open'; });
-    var stateOf = function (n) {
-      var ideas = map.nodes.filter(function (x) { return x.home === n.id; }).map(function (x) { return x.id; });
-      var count = issues.filter(function (x) { return x.node === n.id || ideas.indexOf(x.node) >= 0; }).length;
+    var stateOf = function (id) {
+      var count = issues.filter(function (x) { return x.node === id; }).length;
       if (count) return { cls: 'issues', title: count + ' thing' + (count === 1 ? '' : 's') + ' to fix' };
-      if (covered.has(n.id) || (ideas.length && ideas.every(function (id) { return covered.has(id); }))) return { cls: 'secure', title: 'Covered' };
+      if (covered.has(id)) return { cls: 'secure', title: 'Covered' };
       return null;
     };
-    var rows = lessonOrder(map).map(function (n, i) {
-      var open = !!(window.LM_LESSONS || {})[n.id], st = stateOf(n);
-      return '<li><button type="button" class="lx-row' + (open ? '' : ' lx-row-off') + '" data-lesson="' + esc(n.id) + '"' + (open ? '' : ' disabled') + '>'
+    var row = function (n, i) {
+      var st = stateOf(n.id);
+      return '<li><button type="button" class="lx-row' + (n.ready ? '' : ' lx-row-off') + '" data-lesson="' + esc(n.id) + '"' + (n.ready ? '' : ' disabled') + '>'
         + '<span class="lx-row-n">' + (i + 1) + '</span><span class="lx-row-t">' + esc(n.title) + '</span><span class="lx-row-s">' + esc(n.spec.join(' · ')) + '</span>'
         + (st ? '<span class="lx-row-k lx-k-' + st.cls + '" title="' + esc(st.title) + '" aria-label="' + esc(st.title) + '"></span>' : '<span class="lx-row-k"></span>') + '</button></li>';
-    }).join('');
-    host.innerHTML = '<section class="lx-subject"><div class="lib-head"><h1 class="lib-title">' + esc(o.title) + '</h1><button type="button" class="create-back" data-back>← Subjects</button></div><ol class="lx-rows">' + rows + '</ol></section>';
+    };
+    host.innerHTML = '<section class="lx-subject"><div class="lib-head"><h1 class="lib-title">' + esc(o.title) + '</h1><button type="button" class="create-back" data-back>← Subjects</button></div>'
+      + course.topics.map(function (t) { return '<div class="lx-topic"><h2 class="lx-topic-t">' + esc(t.title) + '</h2><ol class="lx-rows">' + t.lessons.map(row).join('') + '</ol></div>'; }).join('') + '</section>';
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
     // the account's copy of the memory, so progress shows on every device
     if (!o.refreshed) session().then(function (ses) {
@@ -314,18 +417,35 @@
         kv.set(me + ':memory', mine).then(function () { renderSubject(host, Object.assign({}, o, { refreshed: true })); });
       }).catch(function () { /* the copy here stands */ });
     });
-    host.querySelector('.lx-rows').addEventListener('click', function (e) {
+    host.querySelector('.lx-subject').addEventListener('click', function (e) {
       var b = e.target.closest('[data-lesson]'); if (!b || b.disabled) return;
-      openLesson(host, b.dataset.lesson, { onBack: function () { renderSubject(host, o); } });
+      openLesson(host, b.dataset.lesson, { subject: o.subject, subjectTitle: o.title, onBack: function () { renderSubject(host, o); } });
     });
   }
 
   // ---------- the lesson
+  function loadLesson(subject, id) {
+    if ((window.LM_LESSONS || {})[id]) return Promise.resolve(window.LM_LESSONS[id]);
+    var course = (window.LM_COURSES || {})[subject], entry = null;
+    if (course) course.topics.forEach(function (t) { t.lessons.forEach(function (l) { if (l.id === id) entry = l; }); });
+    return new Promise(function (resolve) {
+      var sc = document.createElement('script');
+      sc.src = '/assets/lessons/' + subject + '/' + id + '.js?v=' + ((entry && entry.v) || '');
+      sc.onload = function () { resolve((window.LM_LESSONS || {})[id] || null); };
+      sc.onerror = function () { sc.remove(); resolve(null); };
+      document.head.appendChild(sc);
+    });
+  }
   async function openLesson(host, lessonId, o) {
-    var lesson = window.LM_LESSONS[lessonId], me = await uid();
-    await ensureKatex();
+    host.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
+    var got = await Promise.all([loadLesson(o.subject || 'maths', lessonId), ensureKatex()]), lesson = got[0], me = await uid();
+    if (!lesson) {
+      host.innerHTML = '<div class="lx-loading"><p class="lx-problem">This lesson couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p></div>';
+      host.querySelector('[data-retry]').addEventListener('click', function () { openLesson(host, lessonId, o); });
+      return;
+    }
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
-    host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← Maths</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>'
+    host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>'
       + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button></div></header><div class="lx-body"></div></section>';
     var body = host.querySelector('.lx-body');
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
@@ -637,7 +757,7 @@
     init: function (d) { deps = d; fonts(); },
     renderSubject: renderSubject,
     openLesson: openLesson,
-    has: function (subject) { return !!(window.LM_MAPS || {})[subject]; },
+    has: function (subject) { return !!(window.LM_COURSES || {})[subject]; },
     store: { get: function (k) { return kv.get(k); }, set: function (k, v) { return kv.set(k, v); } },
     memory: function (userId, value) { return value === undefined ? kv.get(userId + ':memory') : kv.set(userId + ':memory', value); },
     _workText: workText,

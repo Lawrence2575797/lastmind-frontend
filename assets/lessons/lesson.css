@@ -223,3 +223,9 @@ ol.lx-tree > li::before { content: counter(lxstep) '.'; width: auto; height: aut
 .lx-cf-n { position: absolute; left: 0; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--lx-green); color: #fff; font: 700 12px/22px Arial, sans-serif; text-align: center; }
 .lx-callout > .lx-tree:not(.lx-sub) > li { padding-left: 0; }
 .lx-callout > .lx-tree:not(.lx-sub) > li::before { display: none; }
+
+/* the lesson list, by topic */
+.lx-topic + .lx-topic { margin-top: 26px; }
+.lx-topic-t { margin: 18px 0 8px; font: 700 0.78rem Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--text, #fff); opacity: .8; }
+.lx-loading { display: grid; place-items: center; min-height: 50vh; }
+.lx-loading .lx-problem { text-align: center; }

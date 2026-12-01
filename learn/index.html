@@ -6994,10 +6994,9 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
-<link rel="stylesheet" href="/assets/lessons/lesson.css?v=5">
-<script src="/assets/lessons/maths-map.js?v=1"></script>
-<script src="/assets/lessons/completing-the-square.js?v=3"></script>
-<script src="/assets/lessons/lesson.js?v=6"></script>
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=6">
+<script src="/assets/lessons/maths/course.js?v=e08f25a3"></script>
+<script src="/assets/lessons/lesson.js?v=7"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -11094,11 +11093,14 @@ So, tell me about you. What level are you studying, and which subjects do you ta
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 if (!session || session.user.is_anonymous) problem = signUp;
                 else {
+                    if (navigator.onLine === false) throw Object.assign(new Error('offline'), { offline: true });
+                    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 75000);
                     const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/chat`, {
-                        method: 'POST',
+                        method: 'POST', signal: ctl.signal,
                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
                         body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })), memory: window.LMLessons ? await window.LMLessons.memory(session.user.id) : null, profile: { level: store.level || '', subjects: store.subjects } }),
                     });
+                    clearTimeout(timer);
                     const body = await resp.json().catch(() => ({}));
                     if (resp.ok && body.memory && window.LMLessons) window.LMLessons.memory(session.user.id, body.memory);
                     if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; tutorSave(); tutorKeepProfile(); }
@@ -11108,7 +11110,12 @@ So, tell me about you. What level are you studying, and which subjects do you ta
                     else if (resp.status === 429) problem = 'Slow down a moment, then <button type="button" data-retry>try again</button>.';
                     else problem = 'That didn’t go through. <button type="button" data-retry>Try again</button>';
                 }
-            } catch (err) { console.error('LastMind: the chat could not be reached.', err); problem = 'LastMind couldn’t be reached. <button type="button" data-retry>Try again</button>'; }
+            } catch (err) {
+                console.error('LastMind: the chat could not be reached.', err);
+                problem = err && err.name === 'AbortError' ? 'LastMind is taking too long to answer. <button type="button" data-retry>Try again</button>'
+                    : (err && err.offline) || navigator.onLine === false ? 'You’re offline. Reconnect to the internet, then <button type="button" data-retry>try again</button>.'
+                    : 'LastMind couldn’t be reached. Check your internet connection, then <button type="button" data-retry>try again</button>.';
+            }
             waiting = false; if (view.isConnected) { paint(); view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' }); }
         };
         logEl.addEventListener('click', (e) => { if (e.target.closest('[data-retry]') && !waiting) ask(); });

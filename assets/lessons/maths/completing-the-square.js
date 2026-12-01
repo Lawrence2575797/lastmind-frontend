@@ -2,7 +2,7 @@
    Notes blocks: h (heading), p (lines), eq (display maths), fig (diagram), box (recap / example / key point, with lines).
    `lines`: one point per line; a leading > per level makes it a sub-point (drawn with an arrow); a line that is $$...$$ is a line of working.
    Maths is TeX between $...$ (inline) and in eq blocks. `covers` names the knowledge-map ideas a block teaches.
-   Diagrams are plot specs drawn by lesson.js. This file is also read by the backend (scripts/build-lessons.js), which ignores the plots. */
+   Diagrams are plot specs drawn by lesson.js. Source file: scripts/build-lessons.js copies it to the site without the mark schemes, and gives the tutor its text. */
 (function (root) {
   var G = 'green', B = 'navy', M = 'muted';
   var LESSON = {
