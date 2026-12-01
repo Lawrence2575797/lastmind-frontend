@@ -1,12 +1,12 @@
 /* LastMind lessons: the lesson list for a subject (ordered by its knowledge map) and the lesson itself, with Notes and Practice.
    Notes: the written notes on a white page, the student's own green annotations (pen and typed), and LastMind's margin notes.
-   Practice: the question, the student's working page, LastMind's own page (only it writes there, with arrows), and a chat.
+   Practice: the questions in a box, the student's own notes page (write anywhere; drag a question onto it), LastMind's own page and a chat.
    Everything a student adds is kept per account in this browser's IndexedDB; none of it is written into the Notes library. */
 (function () {
   'use strict';
   var deps = null;              // { supabase, backend, makeEditor }
   var PAPER_W = 880;
-  var INK = { green: '#2c664b', navy: '#1e3a8a', muted: '#8a9a91', mine: '#15803d', ink: '#1d2a24', red: '#b4462b',
+  var INK = { green: '#2c664b', navy: '#1e3a8a', muted: '#8a9a91', mine: '#2c664b', ink: '#1d2a24', red: '#b4462b',
     greenSoft: '#e3efe8', navySoft: '#dfe6f3', mutedSoft: '#eef2ef', redSoft: '#f6e3dd', white: '#ffffff', none: 'none' };
 
   // ---------- small helpers
@@ -637,7 +637,7 @@
       if (narrow !== narrowNow) { narrowNow = narrow; notesEl.classList.toggle('lx-narrow', narrow); if (!narrow) notesEl.classList.remove('lx-chat-open'); }
     }
     setTool('read'); drawInk(); renderAi(); arrange();
-    var ro = new ResizeObserver(function () { if (!host.isConnected) { ro.disconnect(); return; } arrange(); fit(); }); ro.observe(wrap); ro.observe(notesEl);
+    var ro = new ResizeObserver(function () { if (!wrap.isConnected) { ro.disconnect(); return; } arrange(); fit(); }); ro.observe(wrap); ro.observe(notesEl);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (host.isConnected) fit(); });
     fit();
   }
@@ -665,48 +665,218 @@
     };
     return ser(node).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
+  // Practice: the questions in a box at the top, the student's own notes page under it (a blank sheet: click anywhere to write there, drag a question
+  // onto it to work through it), and on the right LastMind's page with the chat under it. The notes page is one per lesson, not one per question:
+  // it is for notes as well as working, and it can be exported to the Notes in the sidebar.
   async function practiceView(host, lesson, key) {
     var qs = lesson.questions;
-    host.innerHTML = '<div class="lx-practice"><nav class="lx-qtabs" aria-label="Questions">' + qs.map(function (q, i) { return '<button type="button" data-q="' + esc(q.id) + '">' + (i + 1) + '</button>'; }).join('') + '</nav>'
-      + '<div class="lx-pages"><section class="lx-sheet lx-sheet-me"><div class="lx-sheet-h">Your working</div><div class="lx-q"></div><div class="lx-work"></div>'
-      + '<div class="lx-sheet-f"><button type="button" class="lx-check">Check my work <kbd>Ctrl</kbd><kbd>↵</kbd></button></div></section>'
-      + '<section class="lx-sheet lx-sheet-lm"><div class="lx-sheet-h">LastMind</div><div class="lx-board"></div></section></div><aside class="lx-side"></aside></div>';
-    var qEl = host.querySelector('.lx-q'), boardEl = host.querySelector('.lx-board');
-    var editor = deps.makeEditor('', { hideShortcutHint: true });
-    host.querySelector('.lx-work').appendChild(editor.container);
-    var edEl = editor.container.querySelector('.math-shortcut-editor');
-    var q = null, log = [], loading = false;
-    var chat = makeChat(host.querySelector('.lx-side'), { onSend: function (text) { log.push({ who: 'me', text: text }); go(false); }, onRetry: function () { go(lastCheck); } });
-    var saveWork = debounce(function () { if (q) kv.set(key('work:' + q.id), editor.getHtml()); }, 400);
-    editor.onChange(function () { if (!loading) saveWork(); });
-    var lastCheck = false;
-
-    async function pick(id) {
-      if (q) kv.set(key('work:' + q.id), editor.getHtml());
-      q = qs.find(function (x) { return x.id === id; }) || qs[0];
-      kv.set(key('q'), q.id);
-      host.querySelectorAll('[data-q]').forEach(function (b) { b.setAttribute('aria-current', String(b.dataset.q === q.id)); });
-      qEl.innerHTML = '<div class="lx-q-t">' + mathHtml(q.tex) + '</div><div class="lx-q-m">(' + q.marks + ' mark' + (q.marks === 1 ? '' : 's') + ')</div>';
-      loading = true; editor.setHtml((await kv.get(key('work:' + q.id))) || ''); loading = false;
-      editor.setWritingMode(false);
-      log = (await kv.get(key('chat:' + q.id))) || []; chat.set(log);
-      drawBoard((await kv.get(key('board:' + q.id))) || null, false);
+    host.innerHTML = '<div class="lx-practice">'
+      + '<div class="lx-pcol">'
+      + '<section class="lx-qbox" aria-label="Questions"><div class="lx-qbox-h"><button type="button" class="lx-qnav" data-step="-1" aria-label="Previous question">‹</button><span class="lx-qcount"></span><button type="button" class="lx-qnav" data-step="1" aria-label="Next question">›</button>'
+      + '<button type="button" class="lx-qdrag" title="Drag this question onto your notes, or click to add it at the end">⠿ Drag into your notes</button></div><div class="lx-q"></div></section>'
+      + '<section class="lx-sheet lx-sheet-me"><div class="lx-sheet-bar"><span class="lx-sheet-h">Your notes</span><span class="lx-saved" aria-live="polite"></span>'
+      + '<button type="button" class="lx-export">Export to notes</button><button type="button" class="lx-check">Check my notes <kbd>Ctrl</kbd><kbd>↵</kbd></button></div>'
+      + '<div class="lx-canvas-scroll"><div class="lx-canvas" role="region" aria-label="Your notes page: click anywhere to write"><p class="lx-canvas-hint">Click anywhere to write. Drag a question here to work through it.</p></div></div></section>'
+      + '</div>'
+      + '<div class="lx-pcol lx-pcol-r"><section class="lx-sheet lx-sheet-lm"><div class="lx-sheet-h">LastMind</div><div class="lx-board"></div></section><aside class="lx-side"></aside></div>'
+      + '</div>';
+    var qEl = host.querySelector('.lx-q'), boardEl = host.querySelector('.lx-board'), canvas = host.querySelector('.lx-canvas'), scroller = host.querySelector('.lx-canvas-scroll');
+    var savedEl = host.querySelector('.lx-saved');
+    var qi = 0;
+    var page = (await kv.get(key('pnotes'))) || { blocks: [] };
+    if (!Array.isArray(page.blocks)) page.blocks = [];
+    // a box that was left empty is not kept
+    var blank = function (html) { return !String(html || '').replace(/<[^>]+>|\u200b|&nbsp;|\s/g, ''); };
+    page.blocks = page.blocks.filter(function (b) { return b.type !== 'text' || !blank(b.html); });
+    // an older copy kept working per question: it becomes the start of the page, one box per question
+    if (!page.blocks.length && !page.migrated) {
+      var y0 = 20;
+      for (var k = 0; k < qs.length; k++) {
+        var oldHtml = await kv.get(key('work:' + qs[k].id));
+        if (oldHtml && String(oldHtml).replace(/<[^>]+>|​|&nbsp;|\s/g, '')) {
+          page.blocks.push({ id: 'b' + (page.blocks.length + 1), type: 'question', qid: qs[k].id, x: 20, y: y0, w: 520 }); y0 += 110;
+          page.blocks.push({ id: 'b' + (page.blocks.length + 1), type: 'text', x: 20, y: y0, w: 560, html: oldHtml }); y0 += 160;
+        }
+      }
+      page.migrated = true;
     }
-    host.querySelector('.lx-qtabs').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (b) pick(b.dataset.q); });
+    var nextId = function () { var n = page.blocks.reduce(function (m, b) { return Math.max(m, Number(String(b.id).slice(1)) || 0); }, 0); return 'b' + (n + 1); };
+    var save = debounce(function () { kv.set(key('pnotes'), page); savedEl.textContent = 'Saved'; setTimeout(function () { if (savedEl.isConnected) savedEl.textContent = ''; }, 1200); }, 400);
+    var qOf = function (id) { return qs.filter(function (x) { return x.id === id; })[0] || null; };
+    var qLabel = function (q) { return 'Question ' + (qs.indexOf(q) + 1); };
 
+    // ----- the question box
+    function showQ(i) {
+      qi = (i + qs.length) % qs.length; var q = qs[qi];
+      kv.set(key('q'), q.id);
+      host.querySelector('.lx-qcount').textContent = 'Question ' + (qi + 1) + ' of ' + qs.length;
+      qEl.innerHTML = '<div class="lx-q-t">' + mathHtml(q.tex) + '</div><div class="lx-q-m">(' + q.marks + ' mark' + (q.marks === 1 ? '' : 's') + ')</div>';
+    }
+    host.querySelector('.lx-qbox-h').addEventListener('click', function (e) { var b = e.target.closest('[data-step]'); if (b) showQ(qi + Number(b.dataset.step)); });
+
+    // ----- the notes page
+    var editors = {};
+    function hintShown() { canvas.querySelector('.lx-canvas-hint').hidden = page.blocks.length > 0; }
+    function grow() {
+      var bottom = 0;
+      canvas.querySelectorAll('.lx-nb').forEach(function (n) { bottom = Math.max(bottom, n.offsetTop + n.offsetHeight); });
+      canvas.style.minHeight = Math.max(scroller.clientHeight - 2, bottom + 260) + 'px';
+    }
+    // on a narrower screen than the one it was written on, a box is shown pulled in from the edge (what is saved stays as it was)
+    function place(node, b) {
+      var cw = canvas.clientWidth || 600, w = Math.max(160, Math.min(b.w, cw - 44)), x = Math.max(22, Math.min(b.x, cw - w - 12));
+      node.style.left = x + 'px'; node.style.top = b.y + 'px'; node.style.width = w + 'px';
+    }
+    function placeAll() { page.blocks.forEach(function (b) { var n = canvas.querySelector('.lx-nb[data-id="' + CSS.escape(b.id) + '"]'); if (n) place(n, b); }); }
+    function widthAt(x, want) { return Math.max(180, Math.min(want, canvas.clientWidth - x - 16)); }
+    function blockNode(b) {
+      var node = el('<div class="lx-nb lx-nb-' + b.type + '" data-id="' + esc(b.id) + '"><span class="lx-nb-grip" title="Drag to move" aria-label="Drag to move">⠿</span><button type="button" class="lx-nb-del" aria-label="Delete" title="Delete">×</button><div class="lx-nb-body"></div></div>');
+      place(node, b);
+      var body = node.querySelector('.lx-nb-body');
+      if (b.type === 'question') {
+        var q = qOf(b.qid);
+        body.innerHTML = q ? '<div class="lx-nb-qn">' + esc(qLabel(q)) + ' <span>(' + q.marks + ' mark' + (q.marks === 1 ? '' : 's') + ')</span></div><div class="lx-nb-qt">' + mathHtml(q.tex) + '</div>' : '<div class="lx-nb-qt">This question is no longer in the lesson.</div>';
+      } else {
+        var ed = deps.makeEditor('', { hideShortcutHint: true });
+        body.appendChild(ed.container);
+        ed.setHtml(b.html || '');
+        ed.onChange(function () { b.html = ed.getHtml(); save(); grow(); });
+        editors[b.id] = ed;
+        // a box left empty goes when the student clicks away from it
+        node.addEventListener('focusout', function () {
+          setTimeout(function () {
+            if (!node.isConnected || node.contains(document.activeElement)) return;
+            if (!workText(ed.container.querySelector('.math-shortcut-editor'))) remove(b.id);
+          }, 120);
+        });
+      }
+      canvas.appendChild(node);
+      return node;
+    }
+    function remove(id) {
+      page.blocks = page.blocks.filter(function (x) { return x.id !== id; });
+      var n = canvas.querySelector('.lx-nb[data-id="' + CSS.escape(id) + '"]'); if (n) n.remove();
+      delete editors[id]; save(); hintShown(); grow();
+    }
+    function addText(x, y) {
+      var b = { id: nextId(), type: 'text', x: Math.max(22, Math.round(x)), y: Math.max(8, Math.round(y)), w: 0, html: '' };
+      b.w = widthAt(b.x, 560);
+      page.blocks.push(b); blockNode(b); hintShown(); grow();
+      var e = editors[b.id]; if (e) e.focus();
+      save();
+    }
+    function addQuestion(q, x, y) {
+      if (x == null) {   // clicked rather than dragged: it goes under everything on the page
+        var bottom = 12; canvas.querySelectorAll('.lx-nb').forEach(function (n) { bottom = Math.max(bottom, n.offsetTop + n.offsetHeight + 24); });
+        x = 20; y = bottom;
+      }
+      var b = { id: nextId(), type: 'question', qid: q.id, x: Math.max(22, Math.round(x)), y: Math.max(8, Math.round(y)), w: 0 };
+      b.w = widthAt(b.x, 520);
+      page.blocks.push(b); var node = blockNode(b); hintShown(); grow(); save();
+      // a box to work in, straight under it
+      requestAnimationFrame(function () { addText(b.x, b.y + node.offsetHeight + 12); node.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+    }
+    page.blocks.forEach(blockNode); hintShown();
+    requestAnimationFrame(grow);
+
+    // a click on the blank page starts a box exactly there
+    canvas.addEventListener('click', function (e) {
+      if (e.target !== canvas && !e.target.classList.contains('lx-canvas-hint')) return;
+      var r = canvas.getBoundingClientRect();
+      addText(e.clientX - r.left - 4, e.clientY - r.top - 16);
+    });
+    canvas.addEventListener('click', function (e) { var d = e.target.closest('.lx-nb-del'); if (d) remove(d.closest('.lx-nb').dataset.id); });
+
+    // moving a box by its grip
+    canvas.addEventListener('pointerdown', function (e) {
+      var grip = e.target.closest('.lx-nb-grip'); if (!grip || e.button !== 0) return;
+      e.preventDefault();
+      var node = grip.closest('.lx-nb'), b = page.blocks.filter(function (x) { return x.id === node.dataset.id; })[0]; if (!b) return;
+      var sx = e.clientX, sy = e.clientY, bx = node.offsetLeft, by = b.y;
+      try { grip.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer tracks */ } node.classList.add('lx-nb-moving');
+      var move = function (ev) {
+        b.x = Math.max(22, Math.min(canvas.clientWidth - 60, Math.round(bx + ev.clientX - sx)));
+        b.y = Math.max(0, Math.round(by + ev.clientY - sy)); place(node, b);
+      };
+      var up = function () { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); node.classList.remove('lx-nb-moving'); save(); grow(); };
+      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+    });
+
+    // dragging the question in the box onto the page (a click adds it at the end instead)
+    var dragBtn = host.querySelector('.lx-qdrag');
+    dragBtn.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      var q = qs[qi], sx = e.clientX, sy = e.clientY, ghost = null;
+      try { dragBtn.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer tracks */ }
+      var move = function (ev) {
+        if (!ghost) {
+          if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 6) return;
+          ghost = el('<div class="lx-qghost"><b>' + esc(qLabel(q)) + '</b><div>' + mathHtml(q.tex) + '</div></div>'); document.body.appendChild(ghost);
+        }
+        ghost.style.transform = 'translate(' + (ev.clientX + 10) + 'px,' + (ev.clientY + 8) + 'px)';
+        var r = scroller.getBoundingClientRect(), over = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+        scroller.classList.toggle('lx-drop', over);
+        // near the bottom of the page it scrolls on
+        if (over && ev.clientY > r.bottom - 50) scroller.scrollTop += 14; else if (over && ev.clientY < r.top + 40) scroller.scrollTop -= 14;
+      };
+      var up = function (ev) {
+        dragBtn.removeEventListener('pointermove', move); dragBtn.removeEventListener('pointerup', up); dragBtn.removeEventListener('pointercancel', cancel);
+        scroller.classList.remove('lx-drop');
+        if (!ghost) { addQuestion(q); return; }
+        ghost.remove();
+        var r = canvas.getBoundingClientRect(), sr = scroller.getBoundingClientRect();
+        if (ev.clientX >= sr.left && ev.clientX <= sr.right && ev.clientY >= sr.top && ev.clientY <= sr.bottom) addQuestion(q, ev.clientX - r.left - 10, ev.clientY - r.top - 12);
+      };
+      var cancel = function () { dragBtn.removeEventListener('pointermove', move); dragBtn.removeEventListener('pointerup', up); dragBtn.removeEventListener('pointercancel', cancel); scroller.classList.remove('lx-drop'); if (ghost) ghost.remove(); };
+      dragBtn.addEventListener('pointermove', move); dragBtn.addEventListener('pointerup', up); dragBtn.addEventListener('pointercancel', cancel);
+    });
+
+    // the page as text for LastMind, top to bottom and then left to right
+    function pageText() {
+      return page.blocks.slice().sort(function (a, b) { return Math.abs(a.y - b.y) < 12 ? a.x - b.x : a.y - b.y; }).map(function (b) {
+        if (b.type === 'question') { var q = qOf(b.qid); return q ? '[' + qLabel(q) + ' (' + q.id + '): ' + q.tex + ']' : ''; }
+        var ed = editors[b.id]; return ed ? workText(ed.container.querySelector('.math-shortcut-editor')) : '';
+      }).filter(Boolean).join('\n\n');
+    }
+
+    // ----- export: the page goes into the Notes in the sidebar (the same page again if it was exported before)
+    var exportBtn = host.querySelector('.lx-export');
+    exportBtn.addEventListener('click', async function () {
+      if (!deps.exportNotes) return;
+      if (!page.blocks.length) { savedEl.textContent = 'Nothing to export yet'; return; }
+      exportBtn.disabled = true;
+      try {
+        var blocks = page.blocks.filter(function (b) { return b.type !== 'text' || !blank(b.html); }).map(function (b) {
+          if (b.type === 'question') { var q = qOf(b.qid); return { type: 'question', x: b.x, y: b.y, w: b.w, label: q ? qLabel(q) + ' (' + q.marks + ' mark' + (q.marks === 1 ? '' : 's') + ')' : 'Question', tex: q ? q.tex : '' }; }
+          return { type: 'text', x: b.x, y: b.y, w: b.w, html: b.html || '' };
+        });
+        var res = await deps.exportNotes({ pageId: page.exportedTo || null, title: lesson.title + ': practice notes', blocks: blocks });
+        if (res && res.id) { page.exportedTo = res.id; save(); }
+        savedEl.textContent = res && res.updated ? 'Updated in your notes' : 'Added to your notes. Drag it into any folder in the sidebar.';
+      } catch (err) { console.error('LastMind: the notes could not be exported.', err); savedEl.textContent = 'That didn’t export. Try again.'; }
+      exportBtn.disabled = false;
+    });
+
+    // ----- LastMind: the chat (one for the whole page) and its own page
+    var log = (await kv.get(key('pchat'))) || [];
+    var lastCheck = false;
+    var chat = makeChat(host.querySelector('.lx-side'), { onSend: function (text) { log.push({ who: 'me', text: text }); go(false); }, onRetry: function () { go(lastCheck); } });
+    chat.set(log);
     async function go(check) {
       lastCheck = check;
-      var work = workText(edEl);
-      if (check && !work) { editor.focus(); return; }
+      var work = pageText();
+      if (check && !work) { savedEl.textContent = 'Write something first'; return; }
+      var q = qs[qi];
       chat.set(log); chat.busy(true);
-      var r = await askTutor({ lessonId: lesson.id, view: 'practice', questionId: q.id, work: work.slice(0, 4000), check: !!check,
+      var r = await askTutor({ lessonId: lesson.id, view: 'practice', questionId: q.id, work: work.slice(0, 8000), check: !!check,
         messages: log.slice(-12).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }) });
       chat.busy(false);
       if (r.problem) { chat.problem(r.problem); return; }
       if (r.reply) log.push({ who: 'lm', text: r.reply });
       if (log.length > 60) log.splice(0, log.length - 60);
-      kv.set(key('chat:' + q.id), log); chat.set(log);
-      if (r.board && Array.isArray(r.board.items) && r.board.items.length) { kv.set(key('board:' + q.id), r.board); drawBoard(r.board, true); }
+      kv.set(key('pchat'), log); chat.set(log);
+      if (r.board && Array.isArray(r.board.items) && r.board.items.length) { kv.set(key('pboard'), r.board); drawBoard(r.board, true); }
     }
     var check = function () { go(true); };
     host.querySelector('.lx-check').addEventListener('click', check);
@@ -734,7 +904,7 @@
           // out to the right of both, round, and back in: the label sits on the bend
           var x1 = f.right - wr.left + 6, y1 = f.top - wr.top + f.height / 2;
           var x2 = t.right - wr.left + 8, y2 = t.top - wr.top + t.height / 2;
-          var cx = Math.max(x1, x2) + 46 + i * 8, my = (y1 + y2) / 2, mx = cx - 10;
+          var cx = Math.max(x1, x2) + 46 + i * 8, my = (y1 + y2) / 2;
           var d = 'M' + x1 + ',' + y1 + ' C' + cx + ',' + y1 + ' ' + cx + ',' + y2 + ' ' + x2 + ',' + y2;
           paths.push('<path class="' + (animate ? 'lx-draw' : '') + '" style="animation-delay:' + (items.length * 0.35 + i * 0.3) + 's" d="' + d + '" fill="none" stroke="' + INK.navy + '" stroke-width="2" marker-end="url(#lxbd)"/>');
           if (a.label) paths.push('<text x="' + (cx - 4) + '" y="' + (my + 5) + '" class="lx-board-lab' + (animate ? ' lx-in' : '') + '" style="animation-delay:' + (items.length * 0.35 + i * 0.3 + 0.3) + 's" text-anchor="start">' + esc(String(a.label).slice(0, 60)) + '</text>');
@@ -743,8 +913,11 @@
         svg.innerHTML = '<defs><marker id="lxbd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9" fill="none" stroke="' + INK.navy + '" stroke-width="1.8"/></marker></defs>' + paths.join('');
       });
     }
+    drawBoard((await kv.get(key('pboard'))) || null, false);
 
-    pick((await kv.get(key('q'))) || qs[0].id);
+    var firstQ = (await kv.get(key('q'))) || qs[0].id;
+    showQ(Math.max(0, qs.findIndex(function (x) { return x.id === firstQ; })));
+    var ro = new ResizeObserver(function () { if (!scroller.isConnected) { ro.disconnect(); return; } placeAll(); grow(); }); ro.observe(scroller);
   }
 
   // ---------- loading the handwriting face once

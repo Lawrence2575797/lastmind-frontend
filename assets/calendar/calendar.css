@@ -1,5 +1,5 @@
 /* LastMind calendar: a week on white paper on the app's green, with the reviews and comments panel on the right. */
-.cal { --cal-ink: #1d2a24; --cal-green: #2c664b; --cal-deep: #1f5039; --cal-navy: #1e3a8a; --cal-line: #e3ece6; --cal-soft: #f1f7f3; --cal-muted: #6d7d74;
+.cal { --cal-ink: #1d2a24; --cal-green: #2c664b; --cal-deep: #2c664b; --cal-navy: #1e3a8a; --cal-line: #e3ece6; --cal-soft: #f1f7f3; --cal-muted: #6d7d74;
   max-width: 1320px; margin: 0 auto; padding: 0 16px 40px; box-sizing: border-box; color: var(--text, #fff); }
 .cal-loading { display: grid; place-items: center; min-height: 40vh; }
 .cal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 4px 0 16px; }

@@ -1,5 +1,5 @@
 /* LastMind: the guide to typing maths. White pages on the app's green, like the lessons. */
-.tg { --tg-ink: #1d2a24; --tg-green: #2c664b; --tg-deep: #1f5039; --tg-mine: #15803d; --tg-line: #e3ece6; --tg-soft: #f1f7f3; --tg-muted: #6d7d74;
+.tg { --tg-ink: #1d2a24; --tg-green: #2c664b; --tg-deep: #2c664b; --tg-mine: #2c664b; --tg-line: #e3ece6; --tg-soft: #f1f7f3; --tg-muted: #6d7d74;
   max-width: 980px; margin: 0 auto; padding: 0 16px 56px; box-sizing: border-box; color: var(--text, #fff); }
 .tg-hero { padding: 6px 0 18px; }
 .tg-hero .lib-title { margin: 0 0 10px; text-align: left; }
