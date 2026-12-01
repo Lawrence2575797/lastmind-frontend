@@ -153,7 +153,7 @@
         var late = e.date < t;
         return '<li class="cal-item cal-drag' + (late ? ' cal-late' : '') + '" data-drag-ev="' + esc(e.id) + '"><div><b>' + esc(titleOf(e.lesson) || e.title) + '</b><span>' + (late ? 'Overdue · ' : '') + esc(whenText(e.date)) + ' · ' + esc(longDate(e.date)) + '</span></div>'
           + '<div class="cal-acts">' + (e.lesson ? '<button type="button" class="cal-btn" data-open="' + esc(e.lesson) + '">Open</button>' : '') + '<button type="button" class="cal-btn cal-btn-main" data-done="' + esc(e.id) + '">Done</button></div></li>';
-      }).join('') : '<li class="cal-none">No reviews yet. When you finish a lesson, its first review is booked three days later, then at longer gaps each time.</li>';
+      }).join('') : '<li class="cal-none">No reviews yet</li>';
       var st = steps.length ? steps.map(function (s, i) {
         return '<li class="cal-item cal-drag" data-drag-step="' + i + '"><div><b>' + esc(s.title) + '</b><span>' + esc(s.why) + '</span></div>'
           + '<div class="cal-acts"><button type="button" class="cal-btn" data-open="' + esc(s.lesson) + '">Open</button>' + (s.planned ? '<span class="cal-planned">Planned</span>' : '<button type="button" class="cal-btn cal-btn-main" data-plan="' + i + '">Plan it</button>') + '</div></li>';
