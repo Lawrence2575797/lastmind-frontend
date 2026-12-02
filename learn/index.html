@@ -1992,7 +1992,8 @@
     .math-shortcut-editor:focus { border-color: var(--accent); }
     .math-shortcut-editor:empty::before { content: attr(data-placeholder); color: var(--text); opacity: 0.4; font-style: normal; }
     .math-shortcut-editor sup, .math-shortcut-editor sub { color: var(--accent); font-weight: 500; }
-    .math-shortcut-editor .math-symbol { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 1em; line-height: inherit; font-style: italic; color: var(--accent); }
+    .math-shortcut-editor .math-symbol { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 1em; line-height: inherit; font-style: normal; color: var(--accent); }
+    .math-shortcut-editor i, .math-shortcut-editor em { font-style: normal; }
     .math-shortcut-editor .math-symbol.math-greek-upper { font-style: normal; font-size: 1em; }
     .math-shortcut-editor .math-bracket, .math-shortcut-editor .math-function-argument { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 1em; line-height: inherit; font-style: normal; vertical-align: baseline; }
     .math-shortcut-editor .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.2em; font-size: 0.82em; line-height: 1.15; }
@@ -6999,15 +7000,15 @@
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=12">
-<link rel="stylesheet" href="/assets/papers/papers.css?v=1">
+<link rel="stylesheet" href="/assets/papers/papers.css?v=3">
 <script src="/assets/lessons/maths/course.js?v=48bd4867"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
 <script src="/assets/lessons/lesson.js?v=12"></script>
-<script src="/assets/papers/papers.js?v=1"></script>
+<script src="/assets/papers/papers.js?v=3"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
-<script src="/assets/guide/typing-guide.js?v=2"></script>
+<script src="/assets/guide/typing-guide.js?v=3"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -20741,7 +20742,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     const SC_NOTES_SYMBOLS = ['Maths shortcuts (they apply by themselves as you write)', [
         [K('^') + ' ' + K('_'), 'Start a power (x²) or a subscript (x₁) when typed straight after a letter, a number or a bracket. Press ' + K('Space') + ' or ' + K('→') + ' to leave it.'],
         [K('/'), 'Makes a fraction after a number, a bracket or a short variable (3/, (a+b)/, x/). After a word it is just a slash, so and/or stays as typed.'],
-        [K('*'), 'Types a multiplication sign × after a number, letter or bracket.'],
+        [K('Ctrl') + ' + ' + K('8'), 'Types a multiplication sign ×. ' + K('Shift') + ' + ' + K('8') + ' types an ordinary *.'],
         [K('~'), 'Starts a square root when it follows an equals or other maths sign (x = ~). Press ' + K('→') + ' or ' + K('Tab') + ' to leave it.'],
         [K('Caps Lock') + ' + ' + K('~'), 'Types a root with a small box for the index, such as a cube root.'],
         [K('Shift') + ' + a letter', 'Always types the Greek letter (Shift + B is β). With Caps Lock on you get the capital Greek letter. For an ordinary capital letter, use Caps Lock without Shift.'],
@@ -20917,6 +20918,22 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         return true;
     }
 
+    // A maths symbol (×, a Greek letter, ∫) is its own little element. When the caret ends up inside one, what is typed next would land
+    // inside it and take on its look; this moves any such text back out into the ordinary line, leaving the caret where it was typing.
+    function mathsFreeTypedText(editor) {
+        editor.querySelectorAll('i.math-symbol').forEach((sym) => {
+            if (sym.contentEditable === 'false' || sym.children.length) return;
+            const full = sym.textContent, core = full.replace(/​/g, '');
+            if (core.length <= 1) return;
+            const keep = sym.dataset.sym && full.indexOf(sym.dataset.sym) >= 0 ? sym.dataset.sym : core.charAt(0);
+            const at = full.indexOf(keep), before = full.slice(0, at), after = full.slice(at + keep.length);
+            sym.textContent = keep;
+            let caretNode = null;
+            if (before.replace(/​/g, '')) { const n = document.createTextNode(before); sym.before(n); caretNode = n; }
+            if (after) { const n = document.createTextNode(after); sym.after(n); caretNode = n; }
+            if (caretNode) { const sel = window.getSelection(), r = document.createRange(); r.setStart(caretNode, caretNode.textContent.length); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); }
+        });
+    }
     function createSmartAnswerEditor(placeholder, opts) {
         opts = opts || {};
         // auto: no keyboard to switch. The maths shortcuts are always on, and each one that could get in the way of ordinary writing only fires
@@ -20984,7 +21001,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             const range = sel.getRangeAt(0);
             range.deleteContents();
             const span = document.createElement('i');
-            span.className = 'math-symbol';
+            span.className = 'math-symbol'; span.dataset.sym = text;
             if (/^[Α-Ω]$/.test(text)) span.classList.add('math-greek-upper');
             span.textContent = text;
             const landing = document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL);
@@ -21689,7 +21706,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 }
             }
             if (!auto && ev.key === 'f' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !precedingCharIsLetter()) { ev.preventDefault(); insertFuncF(); return; }
-            if (ev.key === '*' && (!auto || afterOperand())) { ev.preventDefault(); insertStyledSymbol('×'); return; }
+            if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.code === 'Digit8') { ev.preventDefault(); insertStyledSymbol('×'); return; }
             if (ev.key === '~' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
                 const radDouble = closestClass('root-radicand'), rootDouble = radDouble && radDouble.parentNode;
                 if (rootDouble && rootDouble.className === 'root' && !rootDouble.querySelector('.root-index') && !radDouble.textContent.replace(/\u200b/g, '')) {
@@ -21764,6 +21781,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             if (intZone && intZone.className === 'int-lower' && ev.key === 'ArrowUp') { ev.preventDefault(); const up = intZone.parentNode.querySelector('.int-upper'); up.normalize && up.normalize(); const toUp = document.createRange(); toUp.setStart(up.firstChild, up.firstChild.textContent.length); toUp.collapse(true); const sU = window.getSelection(); sU.removeAllRanges(); sU.addRange(toUp); return; }
         });
         editor.addEventListener('input', () => { if (!writingMode) maybeConvertTwoChar(); });
+        editor.addEventListener('input', () => mathsFreeTypedText(editor));
         // Text typed straight after a barred word goes outside the bar. The browser would otherwise treat the position just after the bar's last
         // letter as part of it, so the text is placed by hand.
         editor.addEventListener('beforeinput', (e) => {
@@ -35040,7 +35058,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             wrap.appendChild(editor);
             const hint = document.createElement('div');
             hint.className = 'math-shortcut-hint';
-            hint.textContent = 'Shortcuts: ^ power, _ subscript, / fraction, Shift+letter Greek, f function, Shift+I integral, ] evaluate-between-limits, * ×, ~ √';
+            hint.textContent = 'Shortcuts: ^ power, _ subscript, / fraction, Shift+letter Greek, f function, Shift+I integral, ] evaluate-between-limits, Ctrl+8 ×, ~ √';
             wrap.appendChild(hint);
 
             function insertTextAtCaret(text) {
@@ -35059,7 +35077,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 const range = sel.getRangeAt(0);
                 range.deleteContents();
                 const span = document.createElement('i');
-                span.className = 'math-symbol';
+                span.className = 'math-symbol'; span.dataset.sym = text;
                 if (/^[Α-Ω]$/.test(text)) span.classList.add('math-greek-upper');
                 span.textContent = text;
                 const landing = document.createTextNode(MATH_SHORTCUT_ZWS);
@@ -35284,6 +35302,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             }
 
             editor.addEventListener('keydown', (ev) => {
+                if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.code === 'Digit8') { ev.preventDefault(); insertStyledSymbol('×'); return; }
                 if (ev.key === 'Enter' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey) mathsClearClonedAlign(editor);
                 if (ev.key === ' ' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && mathsAlignToEquals(editor)) { ev.preventDefault(); return; }
                 const extendingPrimes = funcPrimeLanding && ev.key === "'" && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && isCaretAt(funcPrimeLanding, 1);
@@ -35324,7 +35343,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                     if (lower === 'i' && ev.key.length === 1) { ev.preventDefault(); insertStyledSymbol('∫'); pendingIntegral = true; return; }
                 }
                 if (ev.key === 'f' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !precedingCharIsLetter()) { ev.preventDefault(); insertFuncF(); return; }
-                if (ev.key === '*') { ev.preventDefault(); insertStyledSymbol('×'); return; }
+
                 if (ev.key === '~') {
                     ev.preventDefault();
                     const selT = window.getSelection();
@@ -35370,6 +35389,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 if (intZone && intZone.className === 'int-lower' && (ev.key === ' ' || (ev.key === 'Tab' && !ev.shiftKey))) { ev.preventDefault(); exitIntLimits(intZone); return; }
             });
             editor.addEventListener('input', () => maybeConvertTwoChar());
+            editor.addEventListener('input', () => mathsFreeTypedText(editor));
 
             // Serializes the rich contenteditable structure into a plain,
             // readable string for the backend's grading prompt — not real

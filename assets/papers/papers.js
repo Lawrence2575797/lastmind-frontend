@@ -69,18 +69,57 @@
     var KEY = me + ':paper:' + id;
     var st = (await store().get(KEY)) || {};
     st.answers = st.answers || {}; st.bars = st.bars || {}; st.boxes = st.boxes || []; st.strokes = st.strokes || []; st.marking = st.marking || null;
-    var save = debounce(function () { store().set(KEY, st); }, 300);
+    // every change is kept on this device straight away (a moment after the last keystroke, and at once when the page is left)
+    var saveT = null;
+    var saveNow = function () { clearTimeout(saveT); saveT = null; return store().set(KEY, st); };
+    var save = function () { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); };
+    var gen = (host._ppGen || 0) + 1; host._ppGen = gen;
+    var alive = function () { var d = host.querySelector('.pp-doc'); return host._ppGen === gen && !!d && d.isConnected; };
+    var onLeave = function () { if (!alive()) { window.removeEventListener('pagehide', onLeave); document.removeEventListener('visibilitychange', onLeave); } if (saveT) saveNow(); };
+    window.addEventListener('pagehide', onLeave); document.addEventListener('visibilitychange', onLeave);
     var undo = [], snap = function () { undo.push(JSON.stringify({ boxes: st.boxes, strokes: st.strokes })); if (undo.length > 60) undo.shift(); };
 
-    function tool(t, name, path) { return '<button type="button" class="lx-tool" data-tool="' + t + '" title="' + name + '" aria-label="' + name + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg></button>'; }
-    host.innerHTML = '<section class="lx pp"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(paper.title) + '</h1></header>'
-      + '<div class="pp-bar-top"><div class="lx-tools" role="toolbar" aria-label="Write on the paper">'
-      + tool('type', 'Type', '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>') + tool('pen', 'Pen', '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>')
-      + tool('arrow', 'Arrow', '<path d="M5 19L19 5"/><path d="M10 5h9v9"/>') + tool('erase', 'Eraser', '<path d="M7 20h12M5 15l7-7 6 6-5 5H9z"/>') + tool('undo', 'Undo', '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')
-      + '</div></div><div class="pp-scroll"><div class="pp-scale"><div class="pp-doc" data-tool="type">'
+    var ICON = {
+      type: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>', arrow: '<path d="M5 19L19 5"/><path d="M10 5h9v9"/>',
+      erase: '<path d="M7 20h12M5 15l7-7 6 6-5 5H9z"/>', undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    };
+    var NAME = { type: 'Type', pen: 'Pen', arrow: 'Arrow', erase: 'Eraser', undo: 'Undo' };
+    var HELP = { type: 'Click anywhere on the paper to write', pen: 'Draw on the paper', arrow: 'Drag to draw an arrow', erase: 'Click a drawing or a box to remove it', undo: 'Undo the last drawing or box' };
+    function tool(t) { return '<button type="button" class="lx-tool pp-tool" data-tool="' + t + '" title="' + HELP[t] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg><span>' + NAME[t] + '</span></button>'; }
+    host.innerHTML = '<section class="lx pp"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(paper.title) + '</h1><div class="pp-clear-wrap"><button type="button" class="create-back" data-clear>Clear paper</button></div></header>'
+      + '<div class="pp-bar-top"><div class="lx-tools pp-tools" role="toolbar" aria-label="Write on the paper">' + ['type', 'pen', 'arrow', 'erase', 'undo'].map(tool).join('')
+      + '</div><button type="button" class="pp-pill" aria-label="Show the tools"></button></div><div class="pp-scroll"><div class="pp-scale"><div class="pp-doc" data-tool="type">'
       + paper.sheets.map(function (h, i) { return h.replace('<section class="sheet', '<section data-s="' + i + '" class="sheet'); }).join('')
       + '</div></div></div><div class="pp-end"></div></section>';
-    host.querySelector('[data-back]').addEventListener('click', o.onBack);
+    host.querySelector('[data-back]').addEventListener('click', function () { saveNow(); o.onBack(); });
+
+    // Clear paper: everything goes only when this is pressed and confirmed
+    var clearWrap = host.querySelector('.pp-clear-wrap');
+    function clearButton() {
+      clearWrap.innerHTML = '<button type="button" class="create-back" data-clear>Clear paper</button>';
+      clearWrap.querySelector('[data-clear]').addEventListener('click', function () {
+        clearWrap.innerHTML = '<span>Clear all your answers?</span><button type="button" class="create-back pp-clear-go" data-go>Clear</button><button type="button" class="create-back" data-no>Cancel</button>';
+        clearWrap.querySelector('[data-no]').addEventListener('click', clearButton);
+        clearWrap.querySelector('[data-go]').addEventListener('click', function () { clearTimeout(saveT); saveT = null; st = { answers: {}, bars: {}, boxes: [], strokes: [], marking: null, at: 0 }; store().set(KEY, st).then(function () { open(host, id, o); }); });
+      });
+    }
+    clearButton();
+
+    // the tools fold away into one small button once the student scrolls, and open again when it is clicked
+    var bar = host.querySelector('.pp-bar-top'), pill = bar.querySelector('.pp-pill'), base = null;
+    var pageY = function () { var se = document.scrollingElement || document.documentElement; var y = se.scrollTop; for (var n = host.parentElement; n; n = n.parentElement) y += n.scrollTop || 0; return y; };
+    function setOpen(v) { bar.classList.toggle('pp-folded', !v); base = pageY(); }
+    pill.addEventListener('click', function () { setOpen(true); });
+    var onScroll = function (e) {
+      if (!alive()) { document.removeEventListener('scroll', onScroll, true); return; }
+      if (e.target !== document && !(e.target.contains && e.target.contains(host))) return;
+      var y = pageY();
+      if (!bar.classList.contains('pp-folded')) { if (base == null) base = y; else if (Math.abs(y - base) > 60) setOpen(false); }
+      // where they are in the paper, so it opens there next time
+      var at = 0; sheets.forEach(function (sh, i) { if (sh.getBoundingClientRect().top < window.innerHeight * 0.4) at = i; });
+      if (at !== st.at) { st.at = at; save(); }
+    };
+    document.addEventListener('scroll', onScroll, true);
     var scroll = host.querySelector('.pp-scroll'), scaleBox = host.querySelector('.pp-scale'), doc = host.querySelector('.pp-doc'), end = host.querySelector('.pp-end');
     var sheets = Array.prototype.slice.call(doc.querySelectorAll('.sheet'));
     sheets.forEach(function (sh) {
@@ -202,6 +241,7 @@
       if (t === 'undo') { if (undo.length) { var u = JSON.parse(undo.pop()); st.boxes = u.boxes; st.strokes = u.strokes; save(); drawBoxes(); drawInk(); } return; }
       toolNow = t; doc.dataset.tool = t;
       host.querySelectorAll('.lx-tool').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tool === t)); });
+      pill.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg><span>' + NAME[t] + '</span><b aria-hidden="true">▾</b>';
     }
     host.querySelector('.lx-tools').addEventListener('click', function (e) { var b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
     sheets.forEach(function (sh, i) {
@@ -326,7 +366,7 @@
           var box = end.querySelector('[data-restart]');
           box.innerHTML = '<span>This clears your answers, working and marking.</span><button type="button" data-go>Clear it</button><button type="button" data-no>Keep it</button>';
           box.querySelector('[data-no]').addEventListener('click', function () { showEnd(); });
-          box.querySelector('[data-go]').addEventListener('click', function () { st = { answers: {}, bars: {}, boxes: [], strokes: [], marking: null }; store().set(KEY, st).then(function () { open(host, id, o); }); });
+          box.querySelector('[data-go]').addEventListener('click', function () { clearTimeout(saveT); saveT = null; st = { answers: {}, bars: {}, boxes: [], strokes: [], marking: null, at: 0 }; store().set(KEY, st).then(function () { open(host, id, o); }); });
         });
         return;
       }
@@ -352,6 +392,7 @@
 
     setTool('type');
     drawBoxes(); fit(); drawInk(); drawMarking(); showEnd();
+    requestAnimationFrame(function () { if (st.at > 0 && sheets[st.at]) sheets[st.at].scrollIntoView({ block: 'start' }); base = pageY(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (host.isConnected) { fit(); drawMarking(); } });
     var ro = new ResizeObserver(function () { if (!scroll.isConnected) { ro.disconnect(); return; } fit(); }); ro.observe(scroll);
   }

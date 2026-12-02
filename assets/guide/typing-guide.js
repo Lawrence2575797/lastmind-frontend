@@ -40,7 +40,7 @@
       [seq(T('='), K('Caps Lock'), D('on,'), K('~'), T('3'), K('Space'), T('27')), '= \\sqrt[3]{27}', 'With Caps Lock on, the root has a small box for its index (here a cube root). Type the index, press Space, then type what goes under the root.'],
     ] },
     { id: 'signs', title: 'Signs and symbols', intro: ['Some signs are made from two keys typed one after the other.'], rows: [
-      [seq(T('x'), K('*'), T('3')), 'x \\times 3', 'A star after a number, letter or bracket becomes a times sign.'],
+      [seq(T('x'), K('Ctrl') + P + K('8'), T('3')), 'x \\times 3', 'Ctrl + 8 types a times sign. Shift + 8 types an ordinary star, *.'],
       [seq(T('x'), K('<'), K('=')), 'x \\le', 'Less than or equal to.'],
       [seq(T('x'), K('>'), K('=')), 'x \\ge', 'Greater than or equal to.'],
       [seq(T('a'), K('!'), K('=')), 'a \\ne', 'Not equal to.'],
