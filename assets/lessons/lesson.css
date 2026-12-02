@@ -48,7 +48,7 @@
 .lx-h:first-child { margin-top: 0; }
 .lx-p { margin: 0 0 14px; }
 .lx-p b, .lx-box b { color: var(--lx-deep); }
-.lx-eqb { margin: 6px 0 16px; overflow-x: auto; }
+.lx-eqb { margin: 2px 0 12px; padding-block: 4px; overflow-x: auto; overflow-y: hidden; }
 .lx-eqb .katex-display { margin: 0; }
 .lx-figb { margin: 10px 0 20px; }
 .lx-fig { margin: 0; display: flex; justify-content: center; }
@@ -74,7 +74,7 @@
 .lx-box-t { font: 700 0.74rem Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--lx-green); margin-bottom: 4px; }
 .lx-box-b { margin-bottom: 8px; }
 .lx-box ol { margin: 4px 0 6px; padding-left: 22px; } .lx-box li { margin: 2px 0; }
-.lx-eq { display: block; margin: 6px 0; overflow-x: auto; }
+.lx-eq { display: block; margin: 2px 0; padding-block: 4px; overflow-x: auto; overflow-y: hidden; }
 .lx-eq .katex-display { margin: 4px 0; }
 
 /* the student's annotations: green; LastMind's: navy, in the margin */
