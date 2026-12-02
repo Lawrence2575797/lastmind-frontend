@@ -7002,6 +7002,7 @@
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=12">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=3">
 <script src="/assets/lessons/maths/course.js?v=48bd4867"></script>
+<script src="/assets/lessons/physics/course.js?v=928cd546"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
 <script src="/assets/lessons/lesson.js?v=12"></script>
@@ -11173,7 +11174,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const subjects = [...store.subjects].sort((a, b) => (b === 'Maths') - (a === 'Maths'));
         const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
         // the subjects with a course of lessons (assets/lessons/<key>/course.js), by the name on their card
-        const COURSE_OF = { 'Maths': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry' };
+        const COURSE_OF = { 'Maths': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics' };
         const lessonsFor = (name) => !!(COURSE_OF[name] && window.LMLessons && window.LMLessons.has(COURSE_OF[name]));
         const card = (c) => `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(store.level || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : '<small>Coming later</small>'}</div></button>`;
         view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map(card).join('')}</div>`;
