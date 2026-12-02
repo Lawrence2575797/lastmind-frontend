@@ -52,6 +52,7 @@
       { id: 'q6', marks: 2, tex: 'Two objects of the same size and shape have different masses. Which has the larger terminal velocity? Explain.' },
       { id: 'q7', marks: 3, tex: 'Explain the shape of the velocity–time graph of a skydiver before the parachute opens.' },
       { id: 'q8', marks: 6, tex: 'Describe and explain the motion of a skydiver from leaving the plane until landing, after the parachute has opened. Include the forces.' },
+      { id: 'q9', marks: 4, tex: 'Explain why a falling skydiver reaches a terminal velocity.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -70,6 +70,7 @@
       { id: 'q7', marks: 1, tex: 'Give one safety precaution when using the immersion heater.' },
       { id: 'q8', marks: 4, tex: 'A 50 W heater runs for 8.0 minutes in a 1.0 kg block. The temperature rises by 25 °C. Calculate the specific heat capacity, and explain why the true value is lower.' },
       { id: 'q9', marks: 6, tex: 'Plan an experiment to find the specific heat capacity of a metal block. Include the measurements, how you would use them, and how you would make the result accurate.' },
+      { id: 'q10', marks: 3, tex: '8400 J is transferred to 0.50 kg of water (4200 J/kg°C) at 18 °C. Calculate its final temperature.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

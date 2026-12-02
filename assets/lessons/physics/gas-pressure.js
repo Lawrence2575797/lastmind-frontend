@@ -44,6 +44,7 @@
       { id: 'q6', marks: 2, tex: 'A car tyre’s pressure is measured when cold and after a long drive. Explain why it is higher after the drive.' },
       { id: 'q7', marks: 2, tex: 'Why does doubling the number of particles in a fixed volume increase the pressure, at the same temperature?' },
       { id: 'q8', marks: 4, tex: 'Plan how a student could show that the pressure of a fixed volume of air increases with its temperature.' },
+      { id: 'q9', marks: 3, tex: 'A sealed, rigid container of gas is cooled. Explain what happens to the pressure.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

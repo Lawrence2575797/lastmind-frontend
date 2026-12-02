@@ -65,6 +65,7 @@
       { id: 'q7', marks: 3, tex: 'A student’s graph of resistance against length is a straight line that crosses the resistance axis at 0.4 Ω. Explain what this shows and suggest a cause.' },
       { id: 'q8', marks: 2, tex: 'A 0.40 m length of wire has a resistance of 2.4 Ω. Predict the resistance of 1.00 m of the same wire.' },
       { id: 'q9', marks: 6, tex: 'Plan an investigation into how the length of a wire affects its resistance.' },
+      { id: 'q10', marks: 3, tex: 'A current of 40 mA flows through a resistor with a p.d. of 6.0 V across it. Calculate the resistance.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -60,6 +60,7 @@
       { id: 'q7', marks: 4, tex: 'Explain how a spark jumps from a charged metal dome to an earthed metal rod held close to it.' },
       { id: 'q8', marks: 2, tex: 'A student rubs a metal rod held in a bare hand, but it does not become charged. Explain why.' },
       { id: 'q9', marks: 3, tex: 'Two charged plates attract. A thin sheet of paper between them starts to move towards one plate. Explain, in terms of charge and force, why the force on it changes as it moves.' },
+      { id: 'q10', marks: 3, tex: 'Explain how rubbing a plastic rod with a cloth gives the rod a negative charge, and what happens to the cloth.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

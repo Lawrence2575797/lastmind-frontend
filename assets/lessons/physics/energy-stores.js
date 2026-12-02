@@ -70,6 +70,7 @@
       { id: 'q7', marks: 2, tex: 'A battery-powered fan is switched on. Describe the energy transfers.' },
       { id: 'q8', marks: 4, tex: 'A pendulum is released and swings to and fro, each swing a little lower than the last, until it stops. Explain this in terms of energy stores.' },
       { id: 'q9', marks: 6, tex: 'A cyclist pedals up a hill, freewheels down the other side, and then brakes to a stop. Describe the changes in energy stores at each stage.' },
+      { id: 'q10', marks: 3, tex: 'A ball is thrown upwards and caught at the same height. Describe the changes in energy stores, ignoring air resistance.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

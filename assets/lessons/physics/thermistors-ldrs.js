@@ -56,6 +56,7 @@
       { id: 'q6', marks: 2, tex: 'An LDR is in series with a fixed resistor. Where should a lamp’s switching circuit be connected so that it receives a larger p.d. in the dark? Explain.' },
       { id: 'q7', marks: 2, tex: 'Describe one difference between the way the resistance of a filament lamp and of a thermistor changes when heated.' },
       { id: 'q8', marks: 4, tex: 'Describe how you would find how the resistance of a thermistor changes with temperature between 0 °C and 80 °C.' },
+      { id: 'q9', marks: 3, tex: 'A thermistor and a fixed resistor are in series with a battery. Explain how the p.d. across the fixed resistor changes as the thermistor gets hotter.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

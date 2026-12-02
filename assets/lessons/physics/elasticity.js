@@ -72,6 +72,7 @@
       { id: 'q7', marks: 3, tex: 'Give three hazards in the spring practical and how to reduce the risk of each.' },
       { id: 'q8', marks: 4, tex: 'A spring of spring constant 80 N/m is stretched by 12 cm. Calculate the force and the energy stored.' },
       { id: 'q9', marks: 6, tex: 'Plan an investigation into how the extension of a spring depends on the force applied to it. Include how you would find the spring constant.' },
+      { id: 'q10', marks: 3, tex: 'A spring of constant 50 N/m and natural length 12 cm has a 2.0 N weight hung on it. Calculate its new length.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

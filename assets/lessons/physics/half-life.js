@@ -58,6 +58,7 @@
       { id: 'q6', marks: 3, tex: 'A detector reads 95 counts per minute from a sample at the start and 35 after 12 hours. The background count is 15 per minute. Find the half-life.' },
       { id: 'q7', marks: 4, tex: 'A medical tracer with a half-life of 6 hours is injected with an activity of 480 MBq. Find its activity after 24 hours and the fraction that has decayed, and explain why a half-life of 6 hours is suitable.' },
       { id: 'q8', marks: 2, tex: 'Explain why radioactive waste with a long half-life is a problem.' },
+      { id: 'q9', marks: 3, tex: 'A source has an activity of 1600 Bq and a half-life of 6.0 hours. Calculate its activity after one day.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -60,6 +60,7 @@
       { id: 'q7', marks: 2, tex: 'Explain what is meant by saying radioactive decay is random.' },
       { id: 'q8', marks: 4, tex: 'Describe an experiment to find which types of radiation a source emits.' },
       { id: 'q9', marks: 3, tex: 'A nucleus emits a beta particle and then a gamma ray. Explain how its number of protons and of neutrons changes at each stage.' },
+      { id: 'q10', marks: 3, tex: 'Compare alpha, beta and gamma radiation in terms of what will stop them.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

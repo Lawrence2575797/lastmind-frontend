@@ -59,6 +59,7 @@
       { id: 'q7', marks: 3, tex: 'A ball is dropped from a bridge and lands after falling 20 m, with negligible air resistance. Calculate its speed just before landing. (a = 9.8 m/s²)' },
       { id: 'q8', marks: 4, tex: 'A train brakes uniformly from 40 m/s to rest over 800 m. Calculate the deceleration and the time taken.' },
       { id: 'q9', marks: 4, tex: 'Describe how you could use a velocity–time graph to find the distance travelled during the first 30 s of a journey in which the velocity increases unevenly.' },
+      { id: 'q10', marks: 3, tex: 'A car accelerates uniformly from 8.0 m/s to 20 m/s over 84 m. Calculate its acceleration.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

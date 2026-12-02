@@ -68,6 +68,7 @@
       { id: 'q7', marks: 2, tex: 'The measured speed of the ball was less than the value calculated. Explain why.' },
       { id: 'q8', marks: 2, tex: 'Two balls of different mass are dropped from the same height. Ignoring air resistance, explain why they land at the same speed.' },
       { id: 'q9', marks: 4, tex: 'A 50 kg skateboarder starts from rest at the top of a ramp 2.5 m high and reaches the bottom at 6.0 m/s. Calculate the energy dissipated. (g = 9.8 N/kg)' },
+      { id: 'q10', marks: 3, tex: 'A 0.50 kg ball falls 5.0 m from rest. Calculate its speed at the bottom, ignoring air resistance (g = 9.8 N/kg).' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

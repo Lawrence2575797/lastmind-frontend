@@ -56,6 +56,7 @@
       { id: 'q8', marks: 4, tex: 'Compare the use of microwaves and infrared in cooking, and explain why a metal tray must not be put in a microwave oven.' },
       { id: 'q9', marks: 4, tex: 'Explain why gamma rays can be used both to cause harm and to treat cancer.' },
       { id: 'q10', marks: 6, tex: 'A hospital uses X-rays for imaging, gamma for treating tumours and ultraviolet to kill bacteria on instruments. Discuss how each wave is suited to its use and how risks are reduced.' },
+      { id: 'q11', marks: 4, tex: 'Compare X-rays and gamma rays with ultraviolet in terms of their uses in hospitals and their hazards.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

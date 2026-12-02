@@ -57,6 +57,7 @@
       { id: 'q7', marks: 3, tex: 'A motor with p.d. 24 V transfers 3600 J in 50 s. Calculate the current.' },
       { id: 'q8', marks: 2, tex: 'The current in a cable is doubled. Explain what happens to the power wasted by heating the cable.' },
       { id: 'q9', marks: 4, tex: 'An electric kettle takes 12 A from a 230 V supply. It heats 1.5 kg of water from 20 °C to 100 °C. Ignoring energy wasted, calculate the time taken. (c of water = 4200 J/kg °C)' },
+      { id: 'q10', marks: 3, tex: 'A 2.3 kW kettle is connected to the 230 V mains. Calculate its resistance.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

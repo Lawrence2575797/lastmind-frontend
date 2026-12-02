@@ -56,6 +56,7 @@
       { id: 'q7', marks: 2, tex: 'Explain why brakes get hot when a car stops.' },
       { id: 'q8', marks: 4, tex: 'A 900 kg car travelling at 20 m/s stops in 45 m. Calculate the kinetic energy lost and the average braking force.' },
       { id: 'q9', marks: 4, tex: 'A 60 kg student pulls a 20 kg sledge, with the rope horizontal, a distance of 50 m along level snow with a force of 70 N. Friction is 70 N. Describe the energy transfers, and calculate the work done by the student.' },
+      { id: 'q10', marks: 3, tex: 'A 15 N force moves a box 240 cm along the floor at a steady speed. Calculate the work done and state the energy store that increases.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

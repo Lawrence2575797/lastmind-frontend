@@ -55,6 +55,7 @@
       { id: 'q7', marks: 2, tex: 'What is the difference between a controlled and an uncontrolled chain reaction?' },
       { id: 'q8', marks: 4, tex: 'Compare fission and fusion.' },
       { id: 'q9', marks: 6, tex: 'Explain how energy is released in a fission reactor and in the Sun, and why power stations do not yet use fusion.' },
+      { id: 'q10', marks: 3, tex: 'Describe how a chain reaction happens in nuclear fission.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

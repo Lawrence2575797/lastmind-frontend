@@ -54,6 +54,7 @@
       { id: 'q6', marks: 2, tex: 'Describe how the weight of an object changes when its mass is doubled, and how you know.' },
       { id: 'q7', marks: 3, tex: 'Describe how to find the centre of mass of a flat irregular card.' },
       { id: 'q8', marks: 4, tex: 'A space probe has a weight of 1960 N on Earth (g = 9.8 N/kg). It lands on a planet where its weight is 740 N. Calculate the gravitational field strength on the planet, and explain why the probe’s mass on the planet is the same as on Earth.' },
+      { id: 'q9', marks: 3, tex: 'An astronaut weighs 784 N on Earth (g = 9.8 N/kg). Calculate the weight on Mars (g = 3.7 N/kg).' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -56,6 +56,7 @@
       { id: 'q7', marks: 3, tex: 'A 900 W microwave oven transfers 108 kJ. Calculate how long it was on, in minutes.' },
       { id: 'q8', marks: 4, tex: 'A 2.0 kW electric motor lifts a 120 kg load at a steady speed. All of its output power is used to lift the load. Calculate the height the load rises in 6.0 s. (g = 9.8 N/kg)' },
       { id: 'q9', marks: 4, tex: 'Describe how you could measure the power of a student running up a flight of stairs.' },
+      { id: 'q10', marks: 3, tex: 'A motor lifts a 20 kg load through 3.0 m in 4.0 s. Calculate its useful power (g = 9.8 N/kg).' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

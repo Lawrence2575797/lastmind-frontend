@@ -53,6 +53,7 @@
       { id: 'q7', marks: 2, tex: '(Higher) Suggest two ways to increase the efficiency of a bicycle.' },
       { id: 'q8', marks: 4, tex: 'A motor of input power 400 W lifts a 20 kg load by 15 m in 12 s. Calculate the efficiency. (g = 9.8 N/kg)' },
       { id: 'q9', marks: 3, tex: 'A 2.0 kW kettle is 85% efficient. How long does it take to transfer 340 kJ to the water?' },
+      { id: 'q10', marks: 3, tex: 'A lamp has an efficiency of 0.40 and is supplied with 60 J each second. Calculate the energy wasted in 10 s.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

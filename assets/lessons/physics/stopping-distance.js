@@ -64,6 +64,7 @@
       { id: 'q7', marks: 2, tex: 'Explain how braking makes brakes hot.' },
       { id: 'q8', marks: 2, tex: 'State two dangers of very large braking forces.' },
       { id: 'q9', marks: 6, tex: 'A driver travels at 30 m/s. Explain how tiredness, the condition of the car and the road, and the speed affect the stopping distance, and how the braking process transfers energy.' },
+      { id: 'q10', marks: 4, tex: 'Explain how the stopping distance changes when a car travels faster on a wet road.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

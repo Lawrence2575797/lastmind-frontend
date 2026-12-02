@@ -80,6 +80,7 @@
       { id: 'q8', marks: 4, tex: 'Compare a nuclear power station with a wind farm as ways of generating electricity.' },
       { id: 'q9', marks: 4, tex: 'A village plans to use a small river for hydro-electricity rather than solar panels. Give four points about both resources that the village should consider.' },
       { id: 'q10', marks: 6, tex: 'A country generates most of its electricity from coal. It plans to replace coal with wind and nuclear power. Evaluate this plan.' },
+      { id: 'q11', marks: 4, tex: 'Compare wind turbines and gas power stations for generating electricity.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

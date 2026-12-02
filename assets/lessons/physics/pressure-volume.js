@@ -60,6 +60,7 @@
       { id: 'q7', marks: 2, tex: 'Results: 100 kPa, 30 cm³; 120 kPa, 25 cm³; 150 kPa, 20 cm³. Show that pV is constant.' },
       { id: 'q8', marks: 4, tex: '(Higher) A diver’s air bubble of volume 2.0 cm³ rises from a depth where the pressure is 500 kPa to the surface at 100 kPa, at constant temperature. Calculate its volume at the surface, and explain in terms of particles why it grows.' },
       { id: 'q9', marks: 6, tex: 'Plan an investigation into how the pressure of a fixed mass of gas depends on its volume at constant temperature.' },
+      { id: 'q10', marks: 3, tex: 'A gas at 100 kPa has a volume of 60 cm³. It is compressed to 24 cm³ at constant temperature. Calculate the new pressure.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

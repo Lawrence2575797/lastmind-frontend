@@ -73,6 +73,7 @@
       { id: 'q7', marks: 3, tex: 'A crown has a mass of 1.93 kg and displaces 120 cm³ of water. Gold has a density of 19.3 g/cm³. Is it pure gold? Show your working.' },
       { id: 'q8', marks: 4, tex: 'Describe how to find the density of a small irregular stone.' },
       { id: 'q9', marks: 6, tex: 'Plan how to find the density of a regular metal block and of an oil, so that the results are accurate.' },
+      { id: 'q10', marks: 3, tex: 'A metal cube of side 3.0 cm has a mass of 216 g. Calculate its density in kg/m³.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

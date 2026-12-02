@@ -51,6 +51,7 @@
       { id: 'q7', marks: 2, tex: 'The current before a lamp in a series circuit is 0.30 A. A student says the current after the lamp will be less because the lamp uses some up. Explain why the student is wrong.' },
       { id: 'q8', marks: 3, tex: 'How long does it take for 240 C to flow when the current is 80 mA? Give your answer in minutes.' },
       { id: 'q9', marks: 4, tex: 'A phone battery can supply 10 800 C in total. The phone takes a steady current of 0.25 A. Calculate how many hours the battery lasts, and explain what is moving in the wires.' },
+      { id: 'q10', marks: 3, tex: 'A current of 0.25 A flows for 2.0 minutes. Calculate the charge that flows.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

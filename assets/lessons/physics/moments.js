@@ -61,6 +61,7 @@
       { id: 'q7', marks: 4, tex: 'A uniform 2.0 m plank weighs 80 N and is pivoted at its centre. A 60 N box is 0.50 m to the left of the centre. Where must a 40 N box be placed to balance?' },
       { id: 'q8', marks: 3, tex: 'A wheelbarrow has a load of 500 N acting 0.40 m from the wheel, which is the pivot. The handles are 1.6 m from the wheel. Calculate the upward force needed to lift the handles.' },
       { id: 'q9', marks: 3, tex: 'Explain why gears are used to change the turning effect.' },
+      { id: 'q10', marks: 3, tex: 'A 300 N child sits 1.6 m from the pivot of a seesaw. Calculate how far from the pivot a 400 N child must sit to balance it.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

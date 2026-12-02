@@ -57,6 +57,7 @@
       { id: 'q7', marks: 2, tex: '(Higher) Explain why a car moving round a bend at a constant 15 m/s is accelerating.' },
       { id: 'q8', marks: 4, tex: 'A boy walks 600 m to school at 1.5 m/s, waits 2 minutes for a friend, then runs the remaining 600 m at 3.0 m/s. Calculate the total time and his average speed for the journey.' },
       { id: 'q9', marks: 3, tex: 'A distance–time graph is curved and gets steeper with time. Describe the motion and explain how the speed at a point can be found.' },
+      { id: 'q10', marks: 3, tex: 'A cyclist travels 600 m in 50 s and then rests for 25 s. Calculate the average speed for the whole journey.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
