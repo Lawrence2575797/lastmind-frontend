@@ -66,7 +66,7 @@
       { id: 'q7', marks: 4, tex: 'Compare the I–V characteristics of a resistor at constant temperature and a filament lamp.' },
       { id: 'q8', marks: 3, tex: 'A graph of current against p.d. for a wire is a straight line through the origin and through (4.0 V, 0.80 A). Calculate the resistance, and the current at 7.0 V.' },
       { id: 'q9', marks: 6, tex: 'Describe how you would find the I–V characteristic of a filament lamp, including the circuit, the measurements and how to make the results reliable.' },
-      { id: 'q10', marks: 3, tex: 'Explain why the resistance of a filament lamp increases as the current increases.' },
+      { id: 'q10', marks: 3, tex: 'A component has a current of 0 A at −2.0 V and 0.20 A at +0.80 V. Identify the component and explain your answer, and calculate its resistance at +0.80 V.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

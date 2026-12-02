@@ -52,7 +52,7 @@
       { id: 'q7', marks: 2, tex: 'Why did it take about 20 years after the discovery of the nucleus for neutrons to be discovered?' },
       { id: 'q8', marks: 4, tex: 'Compare the plum pudding model with the nuclear model.' },
       { id: 'q9', marks: 6, tex: 'Describe the alpha scattering experiment, and explain how the results led to the nuclear model replacing the plum pudding model.' },
-      { id: 'q10', marks: 4, tex: 'Explain how the alpha scattering results led scientists to replace the plum pudding model.' },
+      { id: 'q10', marks: 4, tex: 'Describe how Bohr and Chadwick each changed the nuclear model of the atom, and why scientists accepted the changes.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

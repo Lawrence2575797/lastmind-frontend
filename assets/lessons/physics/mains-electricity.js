@@ -58,7 +58,7 @@
       { id: 'q7', marks: 4, tex: 'The live wire in a metal toaster touches its case. Explain how the earth wire and fuse protect the user.' },
       { id: 'q8', marks: 2, tex: 'A hairdryer has a plastic case and no earth wire. Explain why it is safe.' },
       { id: 'q9', marks: 2, tex: 'Explain why a fuse should be fitted in the live wire and not in the neutral wire.' },
-      { id: 'q10', marks: 3, tex: 'Explain how the earth wire and fuse make a faulty metal appliance safe.' },
+      { id: 'q10', marks: 3, tex: 'Explain why touching the live wire is dangerous even if the appliance is switched off.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

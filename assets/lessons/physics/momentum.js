@@ -54,7 +54,7 @@
       { id: 'q7', marks: 4, tex: '(Higher) A 1200 kg car travelling at 15 m/s to the right hits a 1800 kg van travelling at 5.0 m/s to the left. They stick together. Calculate their velocity after the collision.' },
       { id: 'q8', marks: 2, tex: '(Higher) Explain why momentum is conserved in a collision, using Newton’s third law.' },
       { id: 'q9', marks: 2, tex: '(Higher) A firework explodes into two pieces from rest. Explain why they move in opposite directions.' },
-      { id: 'q10', marks: 3, tex: '(Higher) A 2.0 kg trolley at 3.0 m/s hits a stationary 1.0 kg trolley and they stick together. Calculate their speed.' },
+      { id: 'q10', marks: 3, tex: '(Higher) A 60 kg skater at rest pushes a 40 kg skater, who moves off at 1.5 m/s. Calculate the velocity of the 60 kg skater.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

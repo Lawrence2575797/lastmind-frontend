@@ -69,7 +69,7 @@
       { id: 'q7', marks: 1, tex: 'Why is the track tilted slightly in the practical?' },
       { id: 'q8', marks: 3, tex: 'Describe how light gates are used to measure the acceleration of a trolley.' },
       { id: 'q9', marks: 6, tex: 'Plan an investigation into how the resultant force on a trolley affects its acceleration.' },
-      { id: 'q10', marks: 3, tex: 'A 1200 kg car has a driving force of 3000 N and resistive forces of 600 N. Calculate its acceleration.' },
+      { id: 'q10', marks: 3, tex: 'The same resultant force acts on a 2.0 kg trolley and an 8.0 kg trolley. The 2.0 kg trolley accelerates at 6.0 m/s². Calculate the force and the acceleration of the 8.0 kg trolley.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -66,7 +66,7 @@
       { id: 'q7', marks: 2, tex: 'Why should the results of research into the effects of radiation be published?' },
       { id: 'q8', marks: 3, tex: 'A student works with a gamma source for 30 minutes at a dose rate of 0.020 mSv per hour. The yearly background is 2.4 mSv. Calculate the dose received as a percentage of the yearly background.' },
       { id: 'q9', marks: 4, tex: 'Discuss whether a gamma source or an alpha source is more dangerous to a person (a) standing a metre away, and (b) who has swallowed it.' },
-      { id: 'q10', marks: 3, tex: 'Explain why an alpha source is more dangerous inside the body than outside it.' },
+      { id: 'q10', marks: 3, tex: 'A nurse works near patients treated with gamma sources. Give three ways to reduce the dose received, and say why each works.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
