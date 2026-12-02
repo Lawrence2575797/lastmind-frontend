@@ -62,6 +62,7 @@
       { id: 'q5', marks: 2, tex: 'What is meant by unsaturated? Give the general formula of alkenes.' },
       { id: 'q6', marks: 2, tex: 'Name the product when propene reacts with (a) hydrogen, (b) steam.' },
       { id: 'q7', marks: 2, tex: 'Give two conditions for catalytic cracking.' },
+      { id: 'q8', marks: 4, tex: 'Describe how long-chain alkanes are cracked, and explain why the products are useful.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

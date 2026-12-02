@@ -58,6 +58,7 @@
       { id: 'q4', marks: 2, tex: 'What is meant by equilibrium?' },
       { id: 'q5', marks: 3, tex: 'Explain why a reversible reaction in a closed system reaches equilibrium.' },
       { id: 'q6', marks: 1, tex: 'Why must the system be closed to reach equilibrium?' },
+      { id: 'q7', marks: 4, tex: 'Ammonium chloride is heated in a test tube. It disappears and a white solid forms near the cool top. NH₄Cl ⇌ NH₃ + HCl. Explain these observations, including the energy changes.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

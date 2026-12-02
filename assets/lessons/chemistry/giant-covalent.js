@@ -85,6 +85,7 @@
       { id: 'q5', marks: 2, tex: 'Silicon dioxide melts at 1710 °C. Explain this in terms of structure and bonding.' },
       { id: 'q6', marks: 2, tex: 'Give two properties of graphene and one use.' },
       { id: 'q7', marks: 2, tex: 'Give two uses of fullerenes or carbon nanotubes, linked to a property.' },
+      { id: 'q8', marks: 6, tex: 'Compare diamond and graphite. Explain their hardness, melting points and electrical conductivity in terms of structure and bonding.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

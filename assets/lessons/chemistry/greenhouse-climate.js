@@ -81,6 +81,7 @@
       { id: 'q4', marks: 3, tex: 'Give three possible effects of global climate change.' },
       { id: 'q5', marks: 1, tex: 'What is meant by carbon footprint?' },
       { id: 'q6', marks: 2, tex: 'Give two ways of reducing carbon dioxide emissions and one reason why they are not always used.' },
+      { id: 'q7', marks: 6, tex: 'Human activity is increasing the Earth’s mean temperature. Explain how, and describe the possible effects.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -83,6 +83,7 @@
       { id: 'q5', marks: 2, tex: 'Why was Bohr’s model of electrons in shells accepted by other scientists?' },
       { id: 'q6', marks: 2, tex: 'Which scientist provided evidence for neutrons, and roughly how long after the nucleus was accepted?' },
       { id: 'q7', marks: 2, tex: 'Explain why a few alpha particles bouncing back shows that the positive charge in an atom is concentrated in a very small volume.' },
+      { id: 'q8', marks: 4, tex: 'Compare the nuclear model of the atom today with the plum pudding model.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

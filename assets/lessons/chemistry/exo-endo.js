@@ -84,6 +84,7 @@
       { id: 'q5', marks: 3, tex: 'In the practical, identify the independent variable, the dependent variable and two control variables.' },
       { id: 'q6', marks: 2, tex: 'Explain why the temperature falls when more alkali is added after neutralisation.' },
       { id: 'q7', marks: 1, tex: 'Define activation energy.' },
+      { id: 'q8', marks: 6, tex: 'Plan an investigation into how the temperature change depends on the volume of sodium hydroxide solution added to dilute hydrochloric acid.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

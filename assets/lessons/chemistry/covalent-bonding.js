@@ -83,6 +83,7 @@
       { id: 'q6', marks: 1, tex: 'Explain why methane does not conduct electricity.' },
       { id: 'q7', marks: 2, tex: 'Explain why poly(ethene) is a solid at room temperature but ethene is a gas.' },
       { id: 'q8', marks: 2, tex: 'Oxygen exists as O₂. Explain why there is a double bond between the atoms.' },
+      { id: 'q9', marks: 6, tex: 'Sodium chloride melts at 801 °C and conducts electricity when molten. Methane boils at −162 °C and does not conduct. Explain these properties in terms of structure and bonding.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

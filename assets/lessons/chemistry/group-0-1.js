@@ -61,6 +61,7 @@
       { id: 'q5', marks: 4, tex: 'Explain why potassium is more reactive than sodium.' },
       { id: 'q6', marks: 2, tex: 'Predict the reaction of caesium with water, and the pH of the solution formed.' },
       { id: 'q7', marks: 1, tex: 'Why are Group 1 metals stored under oil?' },
+      { id: 'q8', marks: 6, tex: 'A teacher adds small pieces of lithium, sodium and potassium to water. Describe what is seen and explain the trend in reactivity.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

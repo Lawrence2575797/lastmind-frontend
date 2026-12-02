@@ -52,6 +52,8 @@
       { id: 'q4', marks: 2, tex: 'Why should the solution not be heated until all the water has gone?' },
       { id: 'q5', marks: 6, tex: 'Describe how to make pure, dry crystals of copper sulfate from copper carbonate and dilute sulfuric acid. Include safety precautions.' },
       { id: 'q6', marks: 2, tex: 'Give two hazards in this practical and how to reduce the risk from each.' },
+      { id: 'q7', marks: 4, tex: 'A student makes copper sulfate from copper oxide and sulfuric acid. Identify the variable that is in excess, and explain how the method makes sure the crystals are (a) not contaminated with acid, (b) not contaminated with copper oxide, (c) dry.' },
+      { id: 'q8', marks: 4, tex: 'Plan how to make a pure, dry sample of zinc sulfate crystals from zinc and dilute sulfuric acid.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -47,6 +47,7 @@
       { id: 'q3', marks: 4, tex: '2HBr → H₂ + Br₂. Bond energies: H–Br 366, H–H 436, Br–Br 193 kJ/mol. Calculate the energy change and say whether the reaction is exothermic or endothermic.' },
       { id: 'q4', marks: 1, tex: 'Is breaking a bond exothermic or endothermic?' },
       { id: 'q5', marks: 3, tex: 'Hydrogen burns: 2H₂ + O₂ → 2H₂O. Bond energies: H–H 436, O=O 498, O–H 464 kJ/mol. Calculate the energy change.' },
+      { id: 'q6', marks: 4, tex: 'CH₄ + 2O₂ → CO₂ + 2H₂O. Bond energies in kJ/mol: C–H 413, O=O 498, C=O 805, O–H 464. Calculate the energy change and say whether the reaction is exothermic.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

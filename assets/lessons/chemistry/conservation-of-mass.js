@@ -67,6 +67,7 @@
       { id: 'q5', marks: 2, tex: 'A student heats copper in air. The mass of the solid increases. Explain why, and say whether mass is conserved.' },
       { id: 'q6', marks: 3, tex: 'Four results for a mass: 3.42 g, 3.46 g, 3.44 g, 3.92 g. Give the mean with its uncertainty.' },
       { id: 'q7', marks: 2, tex: 'Calculate the percentage by mass of nitrogen in ammonium nitrate, NH₄NO₃. ($A_r$: N 14, H 1, O 16)' },
+      { id: 'q8', marks: 4, tex: 'Calcium carbonate decomposes when heated: CaCO₃ → CaO + CO₂. Show, using relative formula masses, that mass is conserved, and explain why the mass in an open crucible falls. ($A_r$: Ca 40, C 12, O 16)' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

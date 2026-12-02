@@ -85,6 +85,7 @@
       { id: 'q6', marks: 3, tex: 'Copper is 69% copper-63 and 31% copper-65. Calculate its relative atomic mass to one decimal place.' },
       { id: 'q7', marks: 3, tex: 'Boron has two isotopes: boron-10 and boron-11. Its relative atomic mass is 10.8. Calculate the percentage of boron-11.' },
       { id: 'q8', marks: 2, tex: 'The radius of an atom is $1 \\times 10^{-10}$ m. Estimate the largest radius its nucleus could have.' },
+      { id: 'q9', marks: 4, tex: 'An ion of sulfur is written $^{34}_{16}\\text{S}^{2-}$. Give the number of protons, neutrons and electrons in the ion, and explain why another sulfur atom with mass number 32 is an isotope of it.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

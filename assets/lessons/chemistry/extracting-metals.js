@@ -53,6 +53,8 @@
       { id: 'q4', marks: 1, tex: 'Why is extracting metals by electrolysis expensive?' },
       { id: 'q5', marks: 3, tex: '(Higher) Zinc reacts with copper sulfate solution. Write the ionic equation and the two half equations.' },
       { id: 'q6', marks: 2, tex: '(Higher) In terms of electrons, explain which species is oxidised when iron reacts with copper ions: Fe + Cu²⁺ → Fe²⁺ + Cu.' },
+      { id: 'q7', marks: 4, tex: 'Explain why iron is extracted by heating its oxide with carbon but aluminium is extracted by electrolysis, and why electrolysis costs more.' },
+      { id: 'q8', marks: 4, tex: '(Higher) Magnesium reacts with iron(II) sulfate solution. Write the ionic equation, the two half equations, and say which species is reduced.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

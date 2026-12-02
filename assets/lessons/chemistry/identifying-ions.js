@@ -83,6 +83,8 @@
       { id: 'q6', marks: 3, tex: 'Give three advantages of instrumental methods over chemical tests.' },
       { id: 'q7', marks: 2, tex: 'Explain why flame emission spectroscopy can identify metal ions in a mixture but a flame test may not.' },
       { id: 'q8', marks: 2, tex: 'Give two safety precautions for the hydroxide and halide tests.' },
+      { id: 'q9', marks: 6, tex: 'A white solid is either calcium chloride, potassium carbonate or sodium sulfate. Plan how to identify it, giving the expected results.' },
+      { id: 'q10', marks: 4, tex: 'Solution X gives a green precipitate with sodium hydroxide, and a white precipitate with dilute hydrochloric acid and barium chloride. Identify X, and write the ionic equation for the green precipitate.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

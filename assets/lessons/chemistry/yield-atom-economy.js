@@ -55,6 +55,7 @@
       { id: 'q4', marks: 2, tex: 'Hydrogen can be made by CH₄ + H₂O → CO + 3H₂. Calculate the atom economy for hydrogen.' },
       { id: 'q5', marks: 2, tex: 'Explain why chemical companies prefer reactions with a high atom economy.' },
       { id: 'q6', marks: 4, tex: '(Higher) 20 g of calcium carbonate is heated: CaCO₃ → CaO + CO₂. 10.1 g of calcium oxide is collected. Calculate the percentage yield.' },
+      { id: 'q7', marks: 4, tex: 'Ethanol can be made by C₂H₄ + H₂O → C₂H₅OH or by C₆H₁₂O₆ → 2C₂H₅OH + 2CO₂. Calculate the atom economy of each, and explain which is better for using resources. ($M_r$: C₂H₅OH 46, C₆H₁₂O₆ 180, C₂H₄ 28, H₂O 18)' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

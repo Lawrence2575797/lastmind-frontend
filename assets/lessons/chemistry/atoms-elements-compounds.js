@@ -109,6 +109,7 @@
       { id: 'q8', marks: 2, tex: 'Balance: C₃H₈ + O₂ → CO₂ + H₂O' },
       { id: 'q9', marks: 2, tex: 'Iron sulfide can be made by heating iron with sulfur. Explain why iron sulfide cannot be separated into iron and sulfur using a magnet, but a mixture of iron and sulfur can.' },
       { id: 'q10', marks: 2, tex: 'A student says “when magnesium burns, its mass increases, so mass is created in the reaction”. Explain why the student is wrong.' },
+      { id: 'q11', marks: 4, tex: 'Lithium reacts with oxygen to make lithium oxide, Li₂O. Write the word equation and the balanced symbol equation, and explain why lithium oxide is a compound and not a mixture.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

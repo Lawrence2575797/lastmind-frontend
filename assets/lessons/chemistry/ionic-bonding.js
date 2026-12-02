@@ -117,6 +117,8 @@
       { id: 'q6', marks: 3, tex: 'Explain why solid sodium chloride does not conduct electricity but sodium chloride solution does.' },
       { id: 'q7', marks: 2, tex: 'Give the electronic structures of the ions in potassium sulfide. (K is 2,8,8,1; S is 2,8,6.)' },
       { id: 'q8', marks: 2, tex: 'Give one advantage and one limitation of a dot and cross diagram for an ionic compound.' },
+      { id: 'q9', marks: 4, tex: 'Describe, in terms of electrons, how magnesium (2,8,2) and chlorine (2,8,7) form magnesium chloride, and give its formula.' },
+      { id: 'q10', marks: 4, tex: 'Solid potassium iodide does not conduct electricity and has a high melting point; its solution conducts. Explain these facts.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

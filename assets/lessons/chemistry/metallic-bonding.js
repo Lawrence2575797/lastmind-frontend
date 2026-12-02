@@ -78,6 +78,7 @@
       { id: 'q4', marks: 3, tex: 'Explain why an alloy is harder than the pure metal.' },
       { id: 'q5', marks: 3, tex: 'Explain why iron has a high melting point.' },
       { id: 'q6', marks: 1, tex: 'Why is pure gold rarely used for jewellery?' },
+      { id: 'q7', marks: 4, tex: 'Pure aluminium is soft; an aluminium alloy is used for aircraft. Explain, in terms of structure, why both conduct electricity and why the alloy is harder.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

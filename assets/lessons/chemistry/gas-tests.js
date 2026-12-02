@@ -50,6 +50,7 @@
       { id: 'q4', marks: 2, tex: 'Describe the test for chlorine and the result.' },
       { id: 'q5', marks: 2, tex: 'Explain why limewater turns milky with carbon dioxide.' },
       { id: 'q6', marks: 1, tex: 'Why must the litmus paper be damp in the chlorine test?' },
+      { id: 'q7', marks: 4, tex: 'Four jars contain oxygen, hydrogen, carbon dioxide and chlorine. Describe how to identify each one.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

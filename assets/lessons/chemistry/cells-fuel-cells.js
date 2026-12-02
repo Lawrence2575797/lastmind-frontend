@@ -65,6 +65,7 @@
       { id: 'q4', marks: 1, tex: 'What is the only product of a hydrogen fuel cell?' },
       { id: 'q5', marks: 4, tex: 'Evaluate the use of hydrogen fuel cells instead of rechargeable batteries in cars.' },
       { id: 'q6', marks: 2, tex: '(Higher) Write the half equations at each electrode of a hydrogen fuel cell (acid electrolyte).' },
+      { id: 'q7', marks: 4, tex: 'Compare a rechargeable battery with a non-rechargeable battery, explaining why one can be used again and the other cannot.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -65,6 +65,7 @@
       { id: 'q5', marks: 2, tex: 'Explain why lithium (2,1) and sodium (2,8,1) have similar chemical reactions.' },
       { id: 'q6', marks: 1, tex: 'Which element has the electronic structure 2,8,8?' },
       { id: 'q7', marks: 2, tex: 'Explain why the first electron shell fills before the second.' },
+      { id: 'q8', marks: 4, tex: 'Element Q has atomic number 12. Give its electronic structure, its group and period, and explain the charge on the ion it forms.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -72,6 +72,8 @@
       { id: 'q5', marks: 2, tex: 'Write the balanced equation for bromine reacting with sodium iodide solution.' },
       { id: 'q6', marks: 1, tex: 'Explain why there is no reaction when iodine solution is added to potassium bromide solution.' },
       { id: 'q7', marks: 2, tex: 'Predict two properties of astatine.' },
+      { id: 'q8', marks: 4, tex: 'A student has solutions of chlorine, bromine, potassium chloride and potassium bromide. Describe how the student could show that chlorine is more reactive than bromine, and write the ionic or symbol equation.' },
+      { id: 'q9', marks: 4, tex: 'Chlorine is a gas, bromine is a liquid and iodine is a solid at room temperature. Explain this trend, and explain why none of them conducts electricity.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

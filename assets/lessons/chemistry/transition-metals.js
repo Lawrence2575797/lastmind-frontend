@@ -47,6 +47,7 @@
       { id: 'q3', marks: 2, tex: 'Name the transition metal used as a catalyst in the Haber process, and the product made.' },
       { id: 'q4', marks: 2, tex: 'Iron forms two oxides, FeO and Fe₂O₃. What are the charges on the iron ions in each? (Oxide is O²⁻.)' },
       { id: 'q5', marks: 2, tex: 'A metal X has a melting point of 1495 °C, a density of 8.9 g/cm³ and forms a pink chloride. Is X a Group 1 metal or a transition metal? Give two reasons.' },
+      { id: 'q6', marks: 4, tex: 'Compare the properties of iron and potassium.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -80,6 +80,7 @@
       { id: 'q5', marks: 2, tex: 'Substance A melts at 801 °C; substance B melts at −101 °C. What does this tell you about the forces between the particles in A and B?' },
       { id: 'q6', marks: 2, tex: 'Give two limitations of the particle model.' },
       { id: 'q7', marks: 2, tex: 'Add state symbols: Zn + H₂SO₄ → ZnSO₄ + H₂. Zinc sulfate is dissolved in water.' },
+      { id: 'q8', marks: 4, tex: 'Explain, in terms of particles and forces, what happens when ice at −10 °C is heated until it becomes water at 20 °C.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -79,6 +79,8 @@
       { id: 'q4', marks: 3, tex: 'How do boiling point, viscosity and flammability change as the hydrocarbon chain gets longer?' },
       { id: 'q5', marks: 2, tex: 'Write a balanced equation for the complete combustion of butane, C₄H₁₀.' },
       { id: 'q6', marks: 1, tex: 'Why is crude oil described as a finite resource?' },
+      { id: 'q7', marks: 4, tex: 'Explain why a long-chain hydrocarbon such as C₂₀H₄₂ has a higher boiling point than hexane, and why hexane is the better fuel.' },
+      { id: 'q8', marks: 4, tex: 'Pentane, C₅H₁₂, burns completely in air. Write the balanced equation, and describe how you would test for both products.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

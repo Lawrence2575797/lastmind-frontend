@@ -84,6 +84,7 @@
       { id: 'q4', marks: 2, tex: 'Explain why the carbon anodes must be replaced regularly.' },
       { id: 'q5', marks: 2, tex: '(Higher) Write half equations for the electrolysis of molten aluminium oxide.' },
       { id: 'q6', marks: 2, tex: '(Higher) In the electrolysis of molten lead bromide, which ions are oxidised? Explain.' },
+      { id: 'q7', marks: 4, tex: 'Explain how electrolysis of molten lead bromide produces lead and bromine.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -67,6 +67,7 @@
       { id: 'q4', marks: 4, tex: 'Name the four stages of a life cycle assessment.' },
       { id: 'q5', marks: 2, tex: 'Explain why life cycle assessments are not always objective.' },
       { id: 'q6', marks: 3, tex: 'Give three reasons why recycling aluminium cans is better than making new aluminium.' },
+      { id: 'q7', marks: 6, tex: 'A shop can use glass bottles, which are reused, or plastic bottles made from crude oil. Evaluate, using the stages of a life cycle assessment, which is better.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

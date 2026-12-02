@@ -98,6 +98,7 @@
       { id: 'q5', marks: 3, tex: '(Higher) 25.0 cm³ of KOH is neutralised by 15.0 cm³ of 0.200 mol/dm³ HNO₃. Calculate the concentration of the KOH. KOH + HNO₃ → KNO₃ + H₂O' },
       { id: 'q6', marks: 3, tex: '(Higher) 20.0 cm³ of 0.150 mol/dm³ sulfuric acid neutralises 30.0 cm³ of sodium hydroxide. Calculate the concentration of the sodium hydroxide. 2NaOH + H₂SO₄ → Na₂SO₄ + 2H₂O' },
       { id: 'q7', marks: 6, tex: 'Describe how to carry out a titration to find the volume of hydrochloric acid needed to neutralise 25.0 cm³ of sodium hydroxide solution.' },
+      { id: 'q8', marks: 4, tex: '(Higher) In a titration, 25.0 cm³ of sodium hydroxide solution reacts with 20.0 cm³ of 0.100 mol/dm³ hydrochloric acid. NaOH + HCl → NaCl + H₂O. Calculate the concentration of the sodium hydroxide in mol/dm³ and in g/dm³. ($M_r$ NaOH = 40)' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

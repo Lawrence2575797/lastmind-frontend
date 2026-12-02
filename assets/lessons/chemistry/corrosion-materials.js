@@ -86,6 +86,7 @@
       { id: 'q5', marks: 2, tex: 'Explain why thermosetting polymers do not melt when heated.' },
       { id: 'q6', marks: 2, tex: 'What is a composite? Give one example.' },
       { id: 'q7', marks: 2, tex: 'Give the metals in brass and in bronze.' },
+      { id: 'q8', marks: 4, tex: 'A steel bridge is painted; a steel bucket is galvanised. Explain how each method prevents rusting, and why the bucket is still protected when scratched.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

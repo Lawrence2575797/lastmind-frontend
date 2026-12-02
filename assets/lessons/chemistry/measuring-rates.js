@@ -83,6 +83,7 @@
       { id: 'q6', marks: 2, tex: 'Suggest one improvement to the disappearing cross method and explain why it helps.' },
       { id: 'q7', marks: 2, tex: 'Give two hazards in required practical 5 and how to reduce the risk.' },
       { id: 'q8', marks: 2, tex: '(Higher) A tangent drawn at 30 s passes through (10, 20) and (50, 60) (time in s, volume in cm³). Find the rate at 30 s.' },
+      { id: 'q9', marks: 6, tex: 'Plan an investigation into how the concentration of hydrochloric acid affects the rate of its reaction with magnesium ribbon, by measuring the volume of gas.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

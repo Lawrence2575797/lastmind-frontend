@@ -74,6 +74,7 @@
       { id: 'q5', marks: 2, tex: 'Explain how a catalyst increases the rate of reaction.' },
       { id: 'q6', marks: 1, tex: 'How could you show that a catalyst is not used up in a reaction?' },
       { id: 'q7', marks: 1, tex: 'Why is a catalyst not shown in the word equation?' },
+      { id: 'q8', marks: 4, tex: 'Explain, using collision theory, why a reaction between zinc and sulfuric acid goes faster when the acid is warmed and when powdered zinc is used in place of lumps.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -82,6 +82,7 @@
       { id: 'q4', marks: 3, tex: '(Higher) Give three differences between addition and condensation polymerisation.' },
       { id: 'q5', marks: 2, tex: '(Higher) Name the two functional groups in an amino acid and the type of polymer they form.' },
       { id: 'q6', marks: 2, tex: 'Name the monomers of DNA and of starch.' },
+      { id: 'q7', marks: 4, tex: '(Higher) Compare the formation of poly(ethene) from ethene with the formation of a polyester from a diol and a dicarboxylic acid.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

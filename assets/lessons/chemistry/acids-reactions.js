@@ -57,6 +57,7 @@
       { id: 'q4', marks: 2, tex: 'Write a balanced equation for calcium hydroxide, Ca(OH)₂, reacting with hydrochloric acid.' },
       { id: 'q5', marks: 2, tex: 'Give the formula of potassium sulfate and of iron(III) nitrate. (K⁺, Fe³⁺, SO₄²⁻, NO₃⁻)' },
       { id: 'q6', marks: 3, tex: '(Higher) Zinc reacts with hydrochloric acid. Write the ionic equation and explain which species is reduced.' },
+      { id: 'q7', marks: 4, tex: 'A student adds magnesium carbonate to dilute sulfuric acid. Describe two things the student sees, name the salt, and write the balanced equation.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -87,6 +87,8 @@
       { id: 'q5', marks: 1, tex: 'What is a formulation? Give one example.' },
       { id: 'q6', marks: 2, tex: 'An ink gives three spots on a chromatogram. What does this tell you, and how could you show a dye is pure?' },
       { id: 'q7', marks: 2, tex: 'Name the stationary and mobile phases in paper chromatography.' },
+      { id: 'q8', marks: 6, tex: 'Plan a chromatography experiment to find out which food colourings are in an unknown mixture, and how to calculate their $R_f$ values.' },
+      { id: 'q9', marks: 4, tex: 'On a chromatogram, dye P moves 3.6 cm and dye Q moves 6.3 cm. The solvent moves 9.0 cm. Calculate both $R_f$ values, and explain why the dyes move different distances.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

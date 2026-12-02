@@ -61,6 +61,7 @@
       { id: 'q4', marks: 2, tex: 'Where does sulfur dioxide come from, and what is one effect?' },
       { id: 'q5', marks: 2, tex: 'Give two effects of particulates in the atmosphere.' },
       { id: 'q6', marks: 2, tex: 'Write a balanced equation for the incomplete combustion of methane to carbon monoxide.' },
+      { id: 'q7', marks: 4, tex: 'A car burns petrol containing traces of sulfur. Explain how sulfur dioxide and oxides of nitrogen form, and describe two effects they have.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

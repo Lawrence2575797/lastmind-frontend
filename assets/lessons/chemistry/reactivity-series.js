@@ -51,6 +51,7 @@
       { id: 'q4', marks: 1, tex: 'Will copper react with zinc sulfate solution? Explain.' },
       { id: 'q5', marks: 3, tex: 'Metal X displaces iron from iron sulfate, but not zinc from zinc sulfate. Metal Y displaces nothing. Put X, Y, iron and zinc in order of reactivity, most reactive first.' },
       { id: 'q6', marks: 2, tex: 'Explain why potassium is more reactive than magnesium in terms of ions.' },
+      { id: 'q7', marks: 6, tex: 'Plan an investigation, using displacement reactions, to put copper, magnesium, zinc and iron in order of reactivity.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

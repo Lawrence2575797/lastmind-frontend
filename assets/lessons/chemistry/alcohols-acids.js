@@ -61,6 +61,7 @@
       { id: 'q5', marks: 2, tex: 'Ethanoic acid is added to sodium carbonate. Give one observation and name the gas.' },
       { id: 'q6', marks: 2, tex: 'Name the ester made from ethanoic acid and ethanol, and give one use of esters.' },
       { id: 'q7', marks: 2, tex: 'Explain why ethanoic acid has a higher pH than hydrochloric acid of the same concentration.' },
+      { id: 'q8', marks: 4, tex: 'Ethanol can be made by fermenting sugar or by reacting ethene with steam. Compare the two methods.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -65,6 +65,7 @@
       { id: 'q4', marks: 4, tex: 'Explain how the amount of carbon dioxide in the atmosphere decreased.' },
       { id: 'q5', marks: 2, tex: 'Explain how oxygen came to be in the atmosphere.' },
       { id: 'q6', marks: 1, tex: 'Why are scientists unsure about the early atmosphere?' },
+      { id: 'q7', marks: 4, tex: 'Compare the Earth’s atmosphere today with its early atmosphere, and explain one of the differences.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

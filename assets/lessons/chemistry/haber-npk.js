@@ -66,6 +66,7 @@
       { id: 'q5', marks: 2, tex: '(Higher) Explain why a pressure higher than 200 atm is not used.' },
       { id: 'q6', marks: 3, tex: 'Name the elements in NPK fertilisers and give one source of each.' },
       { id: 'q7', marks: 1, tex: 'Why is phosphate rock treated with acid before use as a fertiliser?' },
+      { id: 'q8', marks: 4, tex: 'Ammonium nitrate can be made in the laboratory and in industry. Compare the two, and say why farmers use NPK fertilisers rather than ammonium nitrate alone.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

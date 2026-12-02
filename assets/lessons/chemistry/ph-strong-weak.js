@@ -72,6 +72,7 @@
       { id: 'q5', marks: 2, tex: 'Hydrochloric acid and ethanoic acid of the same concentration are tested. Which has the lower pH? Explain.' },
       { id: 'q6', marks: 1, tex: '(Higher) How many times greater is the H⁺ concentration at pH 2 than at pH 5?' },
       { id: 'q7', marks: 2, tex: 'Give one advantage of a pH probe over universal indicator, and one advantage of universal indicator.' },
+      { id: 'q8', marks: 4, tex: '(Higher) Two acids both have a concentration of 0.1 mol/dm³. Acid A has pH 1 and acid B has pH 3. Explain the difference, and compare their hydrogen ion concentrations.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

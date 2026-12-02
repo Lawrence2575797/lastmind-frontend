@@ -56,6 +56,7 @@
       { id: 'q4', marks: 2, tex: 'CO + 2H₂ ⇌ CH₃OH (all gases). What happens to the amount of methanol if more hydrogen is added? Explain.' },
       { id: 'q5', marks: 2, tex: '2NO₂ (brown) ⇌ N₂O₄ (colourless), forward exothermic. The mixture is cooled. What colour change is seen? Explain.' },
       { id: 'q6', marks: 2, tex: 'Explain why adding a catalyst does not change the yield at equilibrium.' },
+      { id: 'q7', marks: 4, tex: '(Higher) 2SO₂ + O₂ ⇌ 2SO₃; the forward reaction is exothermic. Explain the effect on the yield of SO₃ of (a) raising the temperature and (b) raising the pressure.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;

@@ -63,6 +63,7 @@
       { id: 'q4', marks: 1, tex: 'A cube’s side is reduced from 20 nm to 2 nm. By what factor does its surface area to volume ratio change?' },
       { id: 'q5', marks: 2, tex: 'Explain why less nanoparticle catalyst is needed than the same catalyst in large pieces.' },
       { id: 'q6', marks: 4, tex: 'Evaluate the use of nanoparticles in sun cream.' },
+      { id: 'q7', marks: 4, tex: 'A cube of side 10 nm is compared with a cube of side 100 nm. Calculate the surface area to volume ratio of each, and explain why nanoparticles make good catalysts.' },
     ],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
