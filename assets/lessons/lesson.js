@@ -406,6 +406,7 @@
         + (st ? '<span class="lx-row-k lx-k-' + st.cls + '" title="' + esc(st.title) + '" aria-label="' + esc(st.title) + '"></span>' : '<span class="lx-row-k"></span>') + '</button></li>';
     };
     host.innerHTML = '<section class="lx-subject"><div class="lib-head"><h1 class="lib-title">' + esc(o.title) + '</h1><button type="button" class="create-back" data-back>← Subjects</button></div>'
+      + (window.LMPapers ? window.LMPapers.rowsHtml(o.subject) : '')
       + course.topics.map(function (t) { return '<div class="lx-topic"><h2 class="lx-topic-t">' + esc(t.title) + '</h2><ol class="lx-rows">' + t.lessons.map(row).join('') + '</ol></div>'; }).join('') + '</section>';
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
     // the account's copy of the memory, so progress shows on every device
@@ -420,6 +421,8 @@
       }).catch(function () { /* the copy here stands */ });
     });
     host.querySelector('.lx-subject').addEventListener('click', function (e) {
+      var pb = e.target.closest('[data-paper]');
+      if (pb) { window.LMPapers.open(host, pb.dataset.paper, { subjectTitle: o.title, onBack: function () { renderSubject(host, o); } }); return; }
       var b = e.target.closest('[data-lesson]'); if (!b || b.disabled) return;
       openLesson(host, b.dataset.lesson, { subject: o.subject, subjectTitle: o.title, onBack: function () { renderSubject(host, o); } });
     });

@@ -6998,10 +6998,12 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
-<link rel="stylesheet" href="/assets/lessons/lesson.css?v=11">
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=12">
+<link rel="stylesheet" href="/assets/papers/papers.css?v=1">
 <script src="/assets/lessons/maths/course.js?v=48bd4867"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=11"></script>
+<script src="/assets/lessons/lesson.js?v=12"></script>
+<script src="/assets/papers/papers.js?v=1"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
@@ -11239,6 +11241,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         if (lessonsStarted || !window.LMLessons) return;
         lessonsStarted = true;
         window.LMLessons.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, exportNotes: lessonExportToNotes, mathInline: (t) => nbMathInline(t, { markdown: false }).replace(/\n/g, '<br>') });
+        if (window.LMPapers) window.LMPapers.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor });
     }
     // the LastMind button shows everywhere except the chat page itself
     {
