@@ -82,7 +82,7 @@ a{color:var(--ink)}
   <div id="status" role="status" aria-live="polite"></div>
 </main>
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
-<script src="/assets/auth-storage.js?v=2"></script>
+<script src="/assets/auth-storage.js?v=2"></script><script src="/assets/device-data.js?v=1"></script>
 <script>
 (function () {
   // The publishable key is meant to be public; the data is protected by Row Level Security.
@@ -281,6 +281,8 @@ a{color:var(--ink)}
   client.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { recovering = true; setMode('recovery'); } });
 
   (async () => {
+    // an account deleted a moment ago: its copy in this browser goes before anything else is read
+    const erased = window.LMDeviceData ? await window.LMDeviceData.finish() : null;
     let user = null;
     try { const { data, error } = await client.auth.getSession(); user = data && data.session && data.session.user; if (error) console.error('LastMind: session problem.', error); }
     catch (err) { console.error('LastMind: could not read the session.', err); }
@@ -295,6 +297,8 @@ a{color:var(--ink)}
     window.name = '';
     setMode(wanted === 'login' || justIn || (wanted !== 'signup' && last) ? 'login' : 'signup');
     if (justIn) say('We couldn’t keep you logged in. Please try again.', true);
+    if (erased) say('Your account has been deleted, and this browser’s copy of it has been cleared.');
+    if (erased === false) say('Your account has been deleted, but this browser’s copy could not be cleared. Clear the site data for lastmind.co.uk in your browser settings.', true);
     if (/error_code=|error=access_denied/.test(fromEmail)) say('That email link has expired.', true);
   })();
 })();

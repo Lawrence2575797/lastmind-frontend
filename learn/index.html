@@ -7761,7 +7761,7 @@
 
 <!-- Fill this in with your backend's real base URL -->
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
-<script src="/assets/auth-storage.js?v=2"></script>
+<script src="/assets/auth-storage.js?v=2"></script><script src="/assets/device-data.js?v=1"></script>
 <script>
     const BACKEND_URL = 'https://lastmind-stripe-backend.onrender.com'; // Stripe webhook / JWT / portal backend — confirm this matches your real Render URL
     const COMPILE_BACKEND_URL = 'https://lastmind-compile-backend.onrender.com'; // Claude compile backend — live
@@ -20370,9 +20370,10 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             });
             const result = await resp.json();
             if (!resp.ok) throw new Error(result.error || `Server returned ${resp.status}`);
-            await clearLocalData();
-            await supabaseClient.auth.signOut();
-            window.location.href = '/';
+            // the account is gone: this browser's copy is cleared on the account page, where nothing here can save it again
+            if (window.LMDeviceData) window.LMDeviceData.ask(session.user.id, session.user.email);
+            try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (err) { console.error('LastMind: sign-out after deletion failed.', err); }
+            window.location.replace('/account/?mode=signup');
         } catch (err) {
             console.error('LastMind: account deletion failed.', err);
             statusEl.textContent = err.message || "Couldn't delete your account — try again.";
