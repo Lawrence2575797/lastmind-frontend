@@ -3,12 +3,11 @@
 // deliberately doesn't try to be an offline-first cache; it precaches the
 // app shell (the HTML entry points + icons) and falls back to cache only
 // when the network is actually unreachable.
-const CACHE_NAME = 'lastmind-shell-v43';
+const CACHE_NAME = 'lastmind-shell-v44';
 const SHELL_URLS = [
     '/',
     '/learn',
     '/account',
-    '/cortex',
     '/icons/icon-192.png',
     '/icons/icon-512.png',
 ];

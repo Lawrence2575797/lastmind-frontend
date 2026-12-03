@@ -7050,7 +7050,6 @@
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@500;600&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="prefetch" href="/learn/derive/player.html" as="document">
 </head>
 <body>
 <script>if (/[?&]embed=wbnotes\b/.test(location.search)) document.documentElement.classList.add('embed-notes');</script>
@@ -10377,67 +10376,6 @@
             : 'Nothing covered yet.';
         listEl.appendChild(hint);
 
-        // Cortex-built custom topics ("teach me X") have no real progress
-        // yet the moment they're built, so they're invisible in the
-        // unified cross-subject graph above (which only shows concepts
-        // with actual concept_reviews history) until a lesson's actually
-        // done - this surfaces them here too, so building a map in chat
-        // doesn't strand it there until you've started it.
-        fetchMyCustomTopics().then((topics) => {
-            if (!topics.length) return;
-            if (selectedFolderId !== null) return; // navigated away from this root view before the fetch resolved
-            const section = document.createElement('div');
-            section.className = 'custom-topics-section';
-            const heading = document.createElement('div');
-            heading.className = 'custom-topics-heading';
-            heading.textContent = "Maps you're building in chat";
-            section.appendChild(heading);
-            topics.forEach((t) => {
-                const row = document.createElement('button');
-                row.type = 'button';
-                row.className = 'custom-topic-row';
-                row.textContent = `${t.subject} (${t.nodeCount} concept${t.nodeCount === 1 ? '' : 's'})`;
-                row.addEventListener('click', () => openCustomTopicMap(t));
-                section.appendChild(row);
-            });
-            listEl.appendChild(section);
-        }).catch((err) => console.error('LastMind: could not load your custom topics.', err));
-    }
-
-    // GET /knowledge-map-v2/topic/mine -> this student's own Cortex-built
-    // custom topics (see topicKnowledgeMapService.ts's listMyCustomTopics),
-    // each one a private generation instance identified by its own
-    // examBoard token - resolves to [] (never throws) so a failure here
-    // just means the section above doesn't render, not a broken tab.
-    async function fetchMyCustomTopics() {
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) return [];
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/knowledge-map-v2/topic/mine`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) return [];
-            const data = await resp.json();
-            return Array.isArray(data.topics) ? data.topics : [];
-        } catch (err) {
-            console.error('LastMind: fetching custom topics failed.', err);
-            return [];
-        }
-    }
-
-    // Opens a Cortex-built custom topic's own graph exactly the way a real
-    // subject folder's would (same renderKnowledgeMapForFolder pipeline),
-    // via a synthetic folder-shaped object rather than a real row in the
-    // student's own `folders` list - this topic was never "added as a
-    // subject", it was built ad hoc in chat, so it deliberately doesn't
-    // show up in the Subjects tab's folder tree the way a real subject
-    // would. GET /knowledge-map-v2 (see knowledgeMapService.ts's
-    // getKnowledgeMapForSubject) already resolves any subject/qualification/
-    // examBoard triple generically, custom topics included.
-    function openCustomTopicMap(topic) {
-        const folder = { id: `custom-topic:${topic.examBoard}`, subject: topic.subject, qualification: 'Other', examBoard: topic.examBoard };
-        selectedFolderId = folder.id;
-        renderKnowledgeMapForFolder(folder);
     }
 
     // Inside a folder: its subfolders (with "+ Create new subfolder"), plus
@@ -10666,39 +10604,7 @@
         return MOTIVATIONAL_QUOTES[nextIndex];
     }
 
-    function renderWelcome(chatId, isNew = true) {
-        stopActiveDictation();
-        stopSpeaking();
-        // The single real choke point that paints the LastMind chat/
-        // dashboard itself (boot's default landing, the LastMind sidebar
-        // tab, opening a past chat) - hidden here rather than only inside
-        // setSidebarTab, since this is also reached directly (e.g. the
-        // default landing path) without necessarily going through that.
-        // Shown again by setSidebarTab('folders') or the delegated topbar
-        // click listener below, whichever actually navigates away first.
-        document.getElementById('dashboardTopbarBtn').style.display = 'none';
-        const contentInner = document.getElementById('contentInner');
-        contentInner.classList.add('content-inner-wide');
-
-        // Cortex (the AI study assistant) is Premium-only — the backend now
-        // enforces this on /cortex/message too, so a free account landing
-        // on the default dashboard view must never get the iframe at all,
-        // rather than a chat box that just 403s on the first message. Still
-        // shows the same LastMind logo + rotating motivational quote the
-        // paid dashboard's own empty state shows (just the chat itself
-        // swapped for an upgrade card), so the free landing page isn't bare.
-        contentInner.innerHTML = `
-            <div class="dashboard-view">
-                <iframe class="cortex-embed-frame" id="cortexEmbedFrame" allow="microphone" title="LastMind"></iframe>
-            </div>
-        `;
-        const params = isNew ? 'embed=1&new=1' : (chatId ? `embed=1&chatId=${encodeURIComponent(chatId)}` : 'embed=1');
-        document.getElementById('cortexEmbedFrame').src = `/cortex?${params}`;
-        document.getElementById('cortexEmbedFrame').addEventListener('load', (event) => {
-            if (!THEME_IMAGE_BACKGROUNDS[currentTheme.bgTexture]) return;
-            event.currentTarget.contentWindow.postMessage({ type: 'lm-theme-update', theme: currentTheme }, window.location.origin);
-        }, { once: true });
-    }
+    function renderWelcome() { renderCreatePage('projects'); }
 
     // ─── PRACTICE QUESTIONS ───
     // Its OWN standalone sidebar (same subjects the student already has,
@@ -19271,7 +19177,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         document.getElementById('folderList').style.display = tab === 'folders' ? 'block' : 'none';
         document.getElementById('cortexChatList').style.display = tab === 'cortex' ? 'flex' : 'none';
         document.getElementById('notesPanel').style.display = 'flex';
-        if (tab !== 'notes' && notesLoaded) { notesFlush(); notesMapSync(); }
+        if (tab !== 'notes' && notesLoaded) notesFlush();
         notesEnsureLoaded().then(renderMyNotesTree);
         if (tab === 'cortex') refreshCortexChatList();
         // Real, reported request: Home (goToMainFeed) just re-opens the
@@ -24447,46 +24353,6 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             if (b.type === 'table') return (b.cells || []).map((row) => (row || []).map((cell) => String(cell || '').replace(/\s+/g, ' ').trim()).join(' | ')).join('\n');
             return nbPlainText(live && live.block === b ? live.ed.getHtml() : b.html);
         }).filter(Boolean).join('\n\n');
-    }
-    // Your notes, onto the knowledge map. Each page that has changed since it was last sent is turned into concepts on the server, and those
-    // concepts then show in Your Mind like any other subject, with their own lessons and spaced reviews (first check a day later).
-    let notesMapBusy = null, notesMapPausedUntil = 0;
-    const notesMapHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return String(h) + ':' + t.length; };
-    function notesMapSync() {
-        if (notesMapBusy) return notesMapBusy;
-        if (Date.now() < notesMapPausedUntil) return Promise.resolve(null);
-        notesMapBusy = (async () => {
-            try {
-                await notesEnsureLoaded();
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session) return null;
-                const key = 'lastmind-notes-map-v1:' + session.user.id;
-                let seen = {}; try { seen = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { seen = {}; }
-                const topFolder = (n) => { let c = n; while (c && c.parentId) c = notesNode(c.parentId); return c && c !== n && c.type === 'folder' ? (c.name || '') : ''; };
-                const todo = [];
-                notes.nodes.filter((n) => n.type === 'page' && n.kind !== 'problemset').forEach((pg) => {
-                    const text = nbPageText(pg);
-                    if (text.length < 60) return;
-                    const h = notesMapHash((pg.name || '') + '\n' + text);
-                    if (seen[pg.id] !== h) todo.push({ id: pg.id, title: pg.name || '', folder: topFolder(pg), text, h });
-                });
-                if (!todo.length) return { created: 0 };
-                let created = 0;
-                for (let i = 0; i < todo.length; i += 5) {
-                    const batch = todo.slice(i, i + 5);
-                    const { resp, body } = await createAuthedFetch('/notes-map/sync', { method: 'POST', body: JSON.stringify({ pages: batch.map((b) => ({ id: b.id, title: b.title, folder: b.folder, text: b.text })) }) });
-                    if (!resp.ok) { if (resp.status === 402 || resp.status === 403) notesMapPausedUntil = Date.now() + 10 * 60 * 1000; break; }
-                    if (!(body.skipped > 0 && !body.pages)) batch.forEach((b) => { seen[b.id] = b.h; });
-                    created += body.created || 0;
-                    try { localStorage.setItem(key, JSON.stringify(seen)); } catch (_) { /* nothing to keep */ }
-                }
-                return { created };
-            } catch (err) {
-                console.warn('LastMind: notes could not be added to the map.', err);
-                return null;
-            } finally { notesMapBusy = null; }
-        })();
-        return notesMapBusy;
     }
     // One conversation with LastMind, shared by every page and problem set: it is the same chat wherever you open it. Only the review of a page
     // belongs to that page.
@@ -36693,8 +36559,6 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         }
     }
 
-    refreshTutoringBadge();
-    window.addEventListener('focus', refreshTutoringBadge);
 
     // ─── Admin overdue-request queue ───
     // Only ever visible to the owner's own account — /admin/overdue-requests
@@ -36800,8 +36664,6 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         }
     }
 
-    checkAdminAccess();
-    window.addEventListener('focus', checkAdminAccess);
 
     // A PWA that's merely switched away from and back to (not force-quit)
     // keeps this same page instance alive — enterApp, and with it the one
@@ -37706,31 +37568,11 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             .then(refreshFolderList)
             .catch((err) => console.error('LastMind: folder reconcile failed.', err));
 
-        // Same paint-then-sync shape as folders above: the sidebar's Cortex
-        // tab (its own default landing tab) already painted from local
-        // IndexedDB via setSidebarTab('cortex') further down; this brings
-        // in anything created/renamed/deleted on another device shortly
-        // after, without blocking first paint on a network round trip.
-        reconcileChatSessionsWithServer()
-            .then(refreshCortexChatList)
-            .catch((err) => console.error('LastMind: chat reconcile failed.', err));
-
-        // Deep link from Cortex ("continue this review") — ?openPage=...
-        // (plus ?openFolder=... and, for a subfolder page, ?openSubfolder=...)
-        // jumps straight to that page instead of the folder root. The link
-        // is only ever built from a page that already exists in this same
-        // device's IndexedDB (see cortex/index.html's
-        // findLessonLocationForConcept), so no extra fetch is needed here.
         const deepLinkParams = new URLSearchParams(window.location.search);
-        const deepLinkPageId = deepLinkParams.get('openPage');
         let openedViaDeepLink = false;
         if (deepLinkParams.get('embed') === 'wbnotes') {
             openedViaDeepLink = true;
             try { await wbEmbedNotes(); } catch (err) { console.error('LastMind: the Workbook notebook could not open.', err); }
-        } else if (deepLinkPageId) {
-            openPage(deepLinkParams.get('openFolder'), deepLinkPageId, deepLinkParams.get('openSubfolder'));
-            openedViaDeepLink = true;
-            history.replaceState(null, '', window.location.pathname);
         }
 
         // ?claimSlot=1 - set as the Stripe Payment Link's own "after

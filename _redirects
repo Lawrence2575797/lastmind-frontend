@@ -5,3 +5,5 @@
 /welcome /account/ 302
 /create/dry-gulch/* /learn/ 302
 /create/dry-gulch /learn/ 302
+/cortex /learn/ 302
+/cortex/ /learn/ 302
