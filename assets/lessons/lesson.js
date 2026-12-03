@@ -357,15 +357,14 @@
 
   // ---------- chat (used beside the notes and in practice)
   function makeChat(host, opts) {
-    var root = el('<div class="lx-chat"><div class="lx-chat-log" role="log" aria-live="polite"></div><form class="lx-chat-in"><div class="lx-chat-ed"></div><button type="submit" class="lx-send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6a4 4 0 0 1-4 4H5M9 10l-5 5 5 5"/></svg></button></form></div>');
+    var root = el('<div class="lx-chat"><div class="lx-chat-log" role="log" aria-live="polite"></div><form class="lx-chat-in"><div class="chat-box"><div class="lx-chat-ed"></div><button type="submit" class="chat-send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form></div>');
     host.appendChild(root);
     var log = root.querySelector('.lx-chat-log');
     var editor = deps.makeEditor('Message LastMind…', { hideShortcutHint: true });
     root.querySelector('.lx-chat-ed').appendChild(editor.container);
     editor.setWritingMode(true);
-    var badge = editor.container.querySelector('.math-shortcut-mode-badge'); if (badge) root.appendChild(badge);
     var busy = false, problem = '', messages = [];
-    function bubble(m) { return '<div class="lx-msg ' + (m.who === 'lm' ? 'lx-lm' : 'lx-me') + '">' + (m.who === 'lm' ? '<b class="lx-who">LastMind</b>' : '') + '<div>' + (m.who !== 'lm' && deps.mathInline ? deps.mathInline(m.text) : richText(m.text)) + '</div></div>'; }
+    function bubble(m) { return '<div class="lx-msg ' + (m.who === 'lm' ? 'lx-lm' : 'lx-me') + '">' + (m.who === 'lm' ? '<b class="lx-who">LastMind</b>' : '') + '<div>' + (m.who !== 'lm' && deps.mathInline ? deps.mathInline(m.text) : richText(m.text)) + '</div>' + (m.who === 'lm' && m.tokens > 0 ? '<small class="chat-tokens">' + Number(m.tokens).toLocaleString('en-GB') + ' LM token' + (m.tokens === 1 ? '' : 's') + '</small>' : '') + '</div>'; }
     function paint() {
       log.innerHTML = messages.map(bubble).join('') + (busy ? '<div class="lx-msg lx-lm lx-wait"><b class="lx-who">LastMind</b><span class="lx-typing"><i></i><i></i><i></i></span></div>' : '') + (problem ? '<p class="lx-problem">' + problem + '</p>' : '');
       log.scrollTop = log.scrollHeight;
@@ -617,7 +616,7 @@
       var r = await askTutor({ lessonId: lesson.id, view: 'notes', messages: log.slice(-14).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }) });
       chat.busy(false);
       if (r.problem) { chat.problem(r.problem); return; }
-      if (r.reply) log.push({ who: 'lm', text: r.reply });
+      if (r.reply) log.push({ who: 'lm', text: r.reply, tokens: r.tokens });
       if (log.length > 80) log.splice(0, log.length - 80);
       kv.set(key('notes-chat'), log); chat.set(log);
       var added = (r.notes || []).filter(function (n) { return n && n.block && n.text && lesson.blocks.some(function (b) { return b.id === n.block; }); });
@@ -876,7 +875,7 @@
         messages: log.slice(-12).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }) });
       chat.busy(false);
       if (r.problem) { chat.problem(r.problem); return; }
-      if (r.reply) log.push({ who: 'lm', text: r.reply });
+      if (r.reply) log.push({ who: 'lm', text: r.reply, tokens: r.tokens });
       if (log.length > 60) log.splice(0, log.length - 60);
       kv.set(key('pchat'), log); chat.set(log);
       if (r.board && Array.isArray(r.board.items) && r.board.items.length) { kv.set(key('pboard'), r.board); drawBoard(r.board, true); }

@@ -2053,6 +2053,20 @@
         width: fit-content;
     }
     .math-shortcut-mode-badge.writing { opacity: 0.7; }
+    .math-shortcut-mode-badge[hidden] { display: none; }
+    /* every chat: one outlined message box with the send button inside it, Times New Roman throughout, and the LM tokens under each reply */
+    .chat-box { display: flex; align-items: flex-end; gap: 6px; padding: 4px; border: 1.5px solid #2c664b; border-radius: 14px; background: #ffffff; --text: #2c664b; --accent: #2c664b; --panel: #ffffff; }
+    .chat-box:focus-within { box-shadow: 0 0 0 1px #2c664b; }
+    .chat-box > div { flex: 1; min-width: 0; }
+    .chat-box .math-shortcut-wrap { margin: 0; }
+    .chat-box .math-shortcut-editor, .chat-box .math-shortcut-editor * { color: #2c664b; }
+    .chat-box .math-shortcut-editor { min-height: 0; max-height: 150px; overflow-y: auto; padding: 5px 10px; resize: none; border: 0; border-radius: 10px; background: transparent; caret-color: #2c664b; font: 17px/1.4 'Times New Roman', Times, serif; }
+    .chat-box .math-shortcut-editor:empty::before { color: #2c664b; opacity: 0.6; }
+    .chat-send { flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: #2c664b; color: #ffffff; cursor: pointer; }
+    .chat-send svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .chat-send:disabled { opacity: 0.45; cursor: not-allowed; }
+    .chat-send:focus-visible { outline: 2px solid #2c664b; outline-offset: 2px; }
+    .chat-tokens { display: block; margin-top: 5px; font: 13px/1.3 'Times New Roman', Times, serif; opacity: 0.75; }
 
     .km-help-status {
         margin-top: 10px !important;
@@ -4219,7 +4233,7 @@
     .nb-sr-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0 28px; font-size: .82rem; font-weight: 800; }
     .nb-sr-status button { flex: none; padding: 5px 9px; border: 1px solid rgba(241,234,214,.5); border-radius: 7px; background: #ffffff; color: #2c664b; font: 800 .76rem Arial, sans-serif; cursor: pointer; }
     .nb-assist-body { flex: 1; overflow-y: auto; padding: 12px 16px; display: grid; align-content: start; gap: 10px; }
-    .nb-msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; } .nb-msg.me { justify-self: end; background: rgba(255,255,255,.2); } .nb-msg.ai { justify-self: start; background: rgba(255,255,255,.07); } .nb-msg p { margin: 0 0 8px; white-space: normal; } .nb-msg p:last-child { margin: 0; }
+    .nb-msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; font: 16px/1.45 'Times New Roman', Times, serif; } .nb-msg.me { justify-self: end; padding: 5px 12px; border: 1.5px solid #ffffff; --text: #ffffff; --accent: #ffffff; } .nb-msg.ai { justify-self: start; background: #ffffff; color: #2c664b; --text: #2c664b; --accent: #2c664b; } .nb-msg p { margin: 0 0 8px; white-space: normal; } .nb-msg p:last-child { margin: 0; }
     .nb-tool.on { box-shadow: inset 0 -3px 0 #ffffff; }
     #nbHistBtn, #nbSrBtn, #nbSrBtn:hover { margin-left: 0; }
     .nb-sr-btn, .nb-sr-btn:hover { flex: none; background: #2c664b; color: #ffffff; border: 1px solid #2c664b; font-weight: 800; }
@@ -4244,7 +4258,7 @@
     .nb-assist-hint { opacity: .7; font-size: .86rem; } .nb-assist-err { color: #ffb4a8; }
     .nb-review { padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); } .nb-review h4 { margin: 14px 0 6px; font: 800 .74rem Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #ffffff; } .nb-review h4:first-child { margin-top: 0; } .nb-review ul { margin: 0 0 4px 18px; padding: 0; } .nb-review li { margin-bottom: 4px; }
     .nb-issue { margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(0,0,0,.22); } .nb-issue q { display: block; margin-bottom: 4px; opacity: .8; font-style: italic; } .nb-issue .fix { margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: rgba(116,199,165,.16); } .nb-step { margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(0,0,0,.22); } .nb-step b { display: block; }
-    .nb-assist-form { display: flex; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid rgba(241,234,214,.18); } .nb-assist-form textarea { flex: 1; min-height: 42px; max-height: 120px; resize: vertical; padding: 9px 11px; border-radius: 10px; border: 1px solid rgba(241,234,214,.35); background: rgba(255,255,255,.06); color: inherit; font: inherit; } .nb-assist-form button { align-self: flex-end; padding: 10px 16px; border: 0; border-radius: 10px; background: #ffffff; color: #2c664b; font: 800 .86rem Arial, sans-serif; cursor: pointer; } .nb-assist-form button:disabled { opacity: .5; cursor: wait; }
+    .nb-assist-form { padding: 10px 16px 14px; border-top: 1px solid rgba(255,255,255,.18); }
     .nb-selection-size { display: none; position: fixed; z-index: 145; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 9px; background: #2c664b; color: #ffffff; border: 1px solid rgba(241,234,214,.35); box-shadow: 0 8px 24px rgba(0,0,0,.35); font: 700 11px Arial, sans-serif; }
     .nb-selection-size.open { display: flex; }
     .nb-selection-size .nb-text-size { padding: 4px 7px; }
@@ -4271,8 +4285,6 @@
         /* a phone screen is used for the writing itself: thin margins, headings that fit the width, arrow steps indented a little less */
         .content { padding-left: 10px !important; padding-right: 10px !important; }
         .content:has(.nb-canvas) { padding-left: 8px !important; padding-right: 8px !important; }
-        .tutor-chat { padding-left: 4px; padding-right: 4px; }
-        .tutor-msg { max-width: 94%; }
         .nb-canvas { --nb-margin: 6px !important; padding: 10px 8px 90px 14px; border-radius: 8px; }
         .nb-text .math-shortcut-editor { padding: 4px 2px; font-size: 16px; overflow-wrap: break-word; hyphens: auto; }
         .nb-text .math-shortcut-editor h1 { font-size: 1.75em; letter-spacing: 0; }
@@ -4387,8 +4399,6 @@
     .nb-msg .root, .nb-review .root, .nb-sr-card .root, .tutor-msg .root, .lx-msg .root { display: inline-flex; align-items: flex-start; white-space: nowrap; }
     .nb-msg .root-radicand, .nb-review .root-radicand, .nb-sr-card .root-radicand, .tutor-msg .root-radicand, .lx-msg .root-radicand { border-top: 1.5px solid currentColor; padding: 0 0.15em; }
     .nb-msg p, .nb-review p { margin: 0 0 .6em; } .nb-msg ul, .nb-msg ol { margin: .2em 0 .6em; padding-left: 1.4em; } .nb-msg code { padding: 0 .25em; border-radius: 4px; background: rgba(255,255,255,.1); }
-    .nb-assist-form { align-items: flex-end; } .nb-assist-form #nbAssistInputHost { flex: 1; min-width: 0; }
-    .nb-assist-editor .math-shortcut-editor { min-height: 44px; max-height: 150px; overflow: auto; padding: 8px 10px; font-family: inherit; font-size: .95rem; line-height: 1.5; border-radius: 8px; }
     .nb-dbar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.18); }
     .nb-dbar .nb-grip { position: static; display: flex; flex: 1; justify-content: flex-start; width: auto; height: 26px; padding: 0 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700; gap: 6px; }
     .nb-lines-btn { font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; cursor: pointer; background: transparent; color: var(--text); border: 1.5px solid rgba(255, 255, 255, 0.4); }
@@ -5375,27 +5385,24 @@
     .lib-switch button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
     #folderList { display: none !important; }
     #homeTopbarBtn[hidden] { display: none !important; } #dashboardTopbarBtn { display: none !important; }   /* the LastMind button replaces the old Home button */
-    .tutor-chat { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 760px; margin: 0 auto; padding: 2vh 16px 16px; color: var(--ink); min-height: calc(100vh - 220px); }
+    .tutor-chat { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; margin: 0 auto; padding: 0 16px 12px; color: var(--ink); box-sizing: border-box; }
+    .tutor-panel { display: flex; flex-direction: column; height: calc(100dvh - 250px); min-height: 400px; box-sizing: border-box; border-radius: 18px; background: #ffffff; color: #2c664b; box-shadow: 0 10px 30px rgba(0,0,0,0.18); overflow: hidden; --text: #2c664b; --accent: #2c664b; }
     .tutor-chat .lib-greeting { margin: 0; opacity: 1; }
     .tutor-links { display: flex; justify-content: center; gap: 8px; }
     .tutor-links:empty { display: none; }
-    .tutor-log { flex: 1; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; padding: 8px 0; }
-    .tutor-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 1.08rem/1.65 'Lora', Georgia, serif; }
-    .tutor-msg { max-width: 82%; padding: 12px 16px; border-radius: 12px; }
-    .tutor-msg b { display: block; margin-bottom: 3px; font: 700 0.72rem Arial, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #2c664b; }
-    .tutor-msg.from-lm { align-self: flex-start; background: #ffffff; color: #2c664b; border: 2px solid #2c664b; }
-    .tutor-msg.from-me { align-self: flex-end; background: #2c664b; color: #ffffff; border: 2px solid #ffffff; }
-    .tutor-input { display: flex; gap: 10px; align-items: stretch; }
+    .tutor-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; padding: 20px 22px; }
+    .tutor-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 17px/1.45 'Times New Roman', Times, serif; }
+    .tutor-msg { max-width: 88%; }
+    .tutor-msg b { display: block; margin-bottom: 2px; font: 700 14px/1.3 'Times New Roman', Times, serif; color: #2c664b; }
+    .tutor-msg.from-lm { align-self: flex-start; color: #2c664b; }
+    .tutor-msg.from-me { align-self: flex-end; max-width: 78%; padding: 6px 13px; border-radius: 14px; background: #2c664b; color: #ffffff; --text: #ffffff; --accent: #ffffff; }
+    .tutor-input { padding: 0 14px 14px; }
+    .tutor-log { scrollbar-width: thin; scrollbar-color: rgba(44,102,75,0.45) transparent; }
+    @media (max-height: 520px) and (min-width: 600px) { .tutor-chat .lib-greeting { display: none; } .tutor-panel { height: calc(100dvh - 165px); min-height: 210px; } }
+    @media (max-width: 768px) { .tutor-chat { padding: 0 4px 8px; } .tutor-msg { max-width: 96%; } .tutor-panel { height: calc(100dvh - 230px); min-height: 300px; } .tutor-log { padding: 14px; } .tutor-input { padding: 0 8px 8px; } }
     /* the sidebar writes in the same cream as the greeting */
     .sidebar { --accent: var(--text); }
-    .tutor-input .math-shortcut-wrap, .tutor-input .math-shortcut-editor { height: 100%; margin: 0; }
-    .tutor-send { flex: none; width: 60px; display: grid; place-items: center; border: 0; border-radius: 8px; background: var(--accent); color: var(--bg); cursor: pointer; }
-    .tutor-send svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .tutor-send:disabled { opacity: 0.4; cursor: not-allowed; }
-    .tutor-send:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-    .tutor-chat > .math-shortcut-mode-badge { align-self: flex-start; margin: -6px 0 0; }
-    .tutor-problem { margin: 0; font: 0.9rem/1.6 Arial, sans-serif; opacity: 0.85; } .tutor-problem a, .tutor-problem button { color: var(--accent); background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
-    .tutor-input #tutorEditor { flex: 1; min-width: 0; }
+    .tutor-problem { margin: 0; font: 15px/1.5 'Times New Roman', Times, serif; } .tutor-problem a, .tutor-problem button { color: var(--accent); background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
     .learn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; }
     .learn-card { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 190px; padding: 20px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: var(--panel); color: var(--text); text-align: left; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
     .learn-card:hover, .learn-card:focus-visible { border-color: var(--accent); transform: translateY(-3px); outline: none; }
@@ -7027,13 +7034,13 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
-<link rel="stylesheet" href="/assets/lessons/lesson.css?v=13">
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=14">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=3">
 <script src="/assets/lessons/maths/course.js?v=48bd4867"></script>
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=13"></script>
+<script src="/assets/lessons/lesson.js?v=14"></script>
 <script src="/assets/papers/papers.js?v=4"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
@@ -10998,21 +11005,21 @@
     }
     // the student's own date, so LastMind's "in three days" and exam countdowns are in their days
     const tutorToday = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+    const chatTokens = (n) => (Number(n) > 0 ? `<small class="chat-tokens">${Number(n).toLocaleString('en-GB')} LM token${Number(n) === 1 ? '' : 's'}</small>` : '');
     async function renderTutorChat(contentInner) {
         contentInner.innerHTML = `
             <section class="tutor-chat" aria-labelledby="simGreeting">
                 <h1 class="lib-greeting" id="simGreeting"></h1>
                 <div class="tutor-links" id="libGrid"></div>
+                <div class="tutor-panel">
                 <div class="tutor-log" id="tutorLog" role="log" aria-live="polite"></div>
-                <form class="tutor-input" id="tutorForm"><div id="tutorEditor"></div><button type="submit" class="tutor-send" aria-label="Send" title="Send (Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6a4 4 0 0 1-4 4H5M9 10l-5 5 5 5"/></svg></button></form>
+                <form class="tutor-input" id="tutorForm"><div class="chat-box"><div id="tutorEditor"></div><button type="submit" class="chat-send tutor-send" aria-label="Send" title="Send (Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
+                </div>
             </section>`;
         const view = contentInner.querySelector('.tutor-chat'), logEl = view.querySelector('#tutorLog'), links = view.querySelector('#libGrid');
         const editor = createSmartAnswerEditor('Message LastMind…', { hideShortcutHint: true });
         view.querySelector('#tutorEditor').appendChild(editor.container);
         editor.setWritingMode(true);
-        // the writing or maths label sits under the row, so the enter button lines up with the box itself
-        const badge = editor.container.querySelector('.math-shortcut-mode-badge');
-        if (badge) view.querySelector('#tutorForm').after(badge);
         // nothing can be sent until somebody has signed up
         const sendBtn = view.querySelector('.tutor-send');
         let signedIn = false;
@@ -11039,7 +11046,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         }
         let waiting = false, problem = '';
         const paint = () => {
-            const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${nbMathInline(m.text, { markdown: false })}</p></div>`;
+            const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${nbMathInline(m.text, { markdown: false })}</p>${m.who === 'lm' ? chatTokens(m.tokens) : ''}</div>`;
             logEl.innerHTML = store.chat.map(bubble).join('') + (waiting ? '<div class="tutor-msg from-lm"><b>LastMind</b><p>…</p></div>' : '') + (problem ? `<p class="tutor-problem">${problem}</p>` : '');
             logEl.scrollTop = logEl.scrollHeight; if (waiting || problem) view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' });
         };
@@ -11063,7 +11070,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                     const body = await resp.json().catch(() => ({}));
                     if (resp.ok && body.memory && window.LMLessons) window.LMLessons.memory(session.user.id, body.memory);
                     if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; tutorSave(); tutorKeepProfile(); }
-                    if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); tutorSave(); }
+                    if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply, tokens: body.tokens }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); tutorSave(); }
                     else if (resp.status === 401) problem = signUp;
                     else if (resp.status === 402) problem = 'You have used all your LM tokens for this month.';
                     else if (resp.status === 429) problem = 'Slow down a moment, then <button type="button" data-retry>try again</button>.';
@@ -24513,7 +24520,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const body = document.getElementById('nbAssistBody'); if (!body) return;
         const st = notesAssist.store;
         body.innerHTML = (st.review ? nbAssistReviewHtml(st.review) : '') +
-            (st.chat.length ? st.chat.map((m) => '<div class="nb-msg ' + (m.role === 'user' ? 'me' : 'ai') + '">' + nbMathRich(m.content) + '</div>').join('') : (st.review ? '' : '<p class="nb-assist-hint">Ask about the page, or choose <b>Review my notes</b>.</p>')) +
+            (st.chat.length ? st.chat.map((m) => '<div class="nb-msg ' + (m.role === 'user' ? 'me' : 'ai') + '">' + nbMathRich(m.content) + (m.role === 'user' ? '' : chatTokens(m.tokens)) + '</div>').join('') : (st.review ? '' : '<p class="nb-assist-hint">Ask about the page, or choose <b>Review my notes</b>.</p>')) +
             (notesAssist.busy ? '<div class="nb-msg ai nb-assist-hint">LastMind is thinking…</div>' : '') + (notesAssist.error ? '<p class="nb-assist-err">' + nbAssistE(notesAssist.error) + '</p>' : '');
         body.scrollTop = body.scrollHeight;
         const rv = document.querySelector('.nb-assist-review'), send = document.querySelector('.nb-assist-form button');
@@ -24541,7 +24548,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             document.getElementById('nbAssist')?.remove();
             notesAssist.store = nbAssistState(page); notesAssist.error = '';
             const el = document.createElement('aside'); el.id = 'nbAssist'; el.className = 'nb-assist'; el.setAttribute('aria-label', 'LastMind');
-            el.innerHTML = '<div class="nb-assist-head"><div><b>LastMind</b><small>Here beside your notes</small></div><button type="button" class="nb-assist-x" aria-label="Close LastMind">×</button></div><div class="nb-assist-actions"><div class="nb-assist-revision" id="nbSrPanel"></div><button type="button" class="nb-assist-review">Review my notes</button></div><div class="nb-assist-body" id="nbAssistBody"></div><form class="nb-assist-form"><div id="nbAssistInputHost"></div><button type="submit">Send</button></form>';
+            el.innerHTML = '<div class="nb-assist-head"><div><b>LastMind</b><small>Here beside your notes</small></div><button type="button" class="nb-assist-x" aria-label="Close LastMind">×</button></div><div class="nb-assist-actions"><div class="nb-assist-revision" id="nbSrPanel"></div><button type="button" class="nb-assist-review">Review my notes</button></div><div class="nb-assist-body" id="nbAssistBody"></div><form class="nb-assist-form"><div class="chat-box"><div id="nbAssistInputHost"></div><button type="submit" class="chat-send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>';
             document.body.appendChild(el); pad(true); nbSrPopPaint(page, el.querySelector('#nbSrPanel')); nbAssistPaint(page);
             el.querySelector('.nb-assist-x').addEventListener('click', () => setOpen(false));
             // the question is written in the same editor as the notes, so the maths shortcuts work here too; it is sent as plain text with the
@@ -24556,7 +24563,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 const st = notesAssist.store; st.chat.push({ role: 'user', content: text }); askEd.setHtml(''); notesAssist.busy = true; notesAssist.error = ''; nbAssistPaint(page);
                 try {
                     const out = await nbAssistCall('/notes-assistant/chat', { message: text, history: st.chat.slice(0, -1).slice(-4), notes: nbPageText(page), title: page.name || '' });
-                    st.chat.push({ role: 'assistant', content: out.reply });
+                    st.chat.push({ role: 'assistant', content: out.reply, tokens: out.tokens });
                 } catch (err) { notesAssist.error = err.message || 'LastMind could not answer just now. Try again.'; }
                 notesAssist.busy = false; nbAssistSave(page, st); nbAssistPaint(page);
             };

@@ -31,7 +31,7 @@
 .lx-fab { display: none; }
 .lx-notes.lx-narrow { grid-template-columns: minmax(0, 1fr); }
 .lx-notes.lx-narrow .lx-side { display: none; position: fixed; z-index: 60; top: auto; right: 16px; bottom: 88px; width: min(400px, calc(100vw - 32px)); height: min(68vh, 620px); min-height: 0; }
-.lx-notes.lx-narrow .lx-side .lx-chat { background: var(--bg, #2c664b); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+.lx-notes.lx-narrow .lx-side .lx-chat { border: 1.5px solid #2c664b; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
 .lx-notes.lx-narrow.lx-chat-open .lx-side { display: block; animation: lxIn .25s ease both; }
 .lx-notes.lx-narrow .lx-fab { display: grid; place-items: center; position: fixed; z-index: 61; right: 20px; bottom: 20px; width: 58px; height: 58px; border: 0; border-radius: 50%; background: #fff; color: var(--lx-deep); box-shadow: 0 10px 30px rgba(0,0,0,.35); cursor: pointer; }
 .lx-fab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
@@ -102,27 +102,20 @@ mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.1
 .lx-ask { position: absolute; z-index: 4; transform: translateX(-50%); padding: 7px 12px; border: 0; border-radius: 999px; background: var(--lx-deep); color: #fff; font: 700 0.8rem Arial, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; }
 
 /* ---- chat */
-.lx-chat { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px; box-sizing: border-box; border-radius: 14px; background: transparent; border: 1px solid rgba(255,255,255,.32); }
+.lx-chat-log { scrollbar-width: thin; scrollbar-color: rgba(44,102,75,.45) transparent; }
+.lx-chat { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px; box-sizing: border-box; border-radius: 16px; background: #fff; color: #2c664b; --text: #2c664b; --accent: #2c664b; }
 .lx-chat-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
-.lx-msg { max-width: 88%; padding: 10px 13px; border-radius: 12px; font: 0.98rem/1.55 'Lora', Georgia, serif; overflow-wrap: anywhere; }
+.lx-msg { max-width: 92%; font: 16px/1.45 'Times New Roman', Times, serif; overflow-wrap: anywhere; }
 .lx-msg strong { font-weight: 700; }
-.lx-msg .lx-who { display: block; margin-bottom: 2px; font: 700 0.68rem Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #2c664b; }
-.lx-lm { align-self: flex-start; background: #fff; color: #2c664b; border: 2px solid #2c664b; }
-.lx-me { align-self: flex-end; background: #2c664b; color: #fff; border: 2px solid #fff; }
+.lx-msg .lx-who { display: block; margin-bottom: 2px; font: 700 13.5px/1.3 'Times New Roman', Times, serif; color: #2c664b; }
+.lx-lm { align-self: flex-start; color: #2c664b; }
+.lx-me { align-self: flex-end; max-width: 82%; padding: 5px 12px; border-radius: 13px; background: #2c664b; color: #fff; --text: #fff; --accent: #fff; }
 .lx-msg .katex { font-size: 1.02em; }
 .lx-typing { display: inline-flex; gap: 4px; padding: 6px 2px; } .lx-typing i { width: 7px; height: 7px; border-radius: 50%; background: #2c664b; animation: lxType 1.1s infinite ease-in-out; } .lx-typing i:nth-child(2) { animation-delay: .15s; } .lx-typing i:nth-child(3) { animation-delay: .3s; }
-.lx-problem { margin: 0; font: 0.88rem/1.5 Arial, sans-serif; color: #fff; }
-.lx-problem button { background: none; border: 0; padding: 0; color: #fff; font: inherit; text-decoration: underline; cursor: pointer; }
-.lx-chat-in { display: flex; gap: 8px; align-items: stretch; }
-.lx-chat-ed { flex: 1; min-width: 0; }
-.lx-chat-ed .math-shortcut-wrap { margin: 0; height: 100%; }
-.lx-chat-ed .math-shortcut-editor { min-height: 52px; max-height: 160px; overflow-y: auto; height: 100%; box-sizing: border-box; }
-.lx-chat > .math-shortcut-mode-badge { align-self: flex-start; margin-top: -4px; }
+.lx-problem { margin: 0; font: 15px/1.5 'Times New Roman', Times, serif; color: inherit; }
+.lx-problem button { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 /* the message box sits at the top of the panel, where it can be seen without scrolling; the conversation runs below it */
-.lx-chat-in { order: -2; }
-.lx-chat > .math-shortcut-mode-badge { order: -1; }
-.lx-send { flex: none; width: 52px; display: grid; place-items: center; border: 0; border-radius: 8px; background: #fff; color: var(--lx-deep); cursor: pointer; }
-.lx-send svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lx-chat-in { order: -1; }
 
 /* ---- practice */
 .lx-sheet { min-width: 0; display: flex; flex-direction: column; padding: 22px 24px; box-sizing: border-box; border-radius: 6px; background: #fff; color: var(--lx-ink); box-shadow: 0 18px 50px rgba(0,0,0,.25); }
