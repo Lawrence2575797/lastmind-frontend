@@ -97,7 +97,7 @@
 .pp-ai-ink { z-index: 5; }
 .pp-boxes, .pp-ai { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .pp-ai { z-index: 5; }
-.pp-doc[data-tool="pen"] .pp-ink, .pp-doc[data-tool="arrow"] .pp-ink, .pp-doc[data-tool="erase"] .pp-ink { pointer-events: auto; cursor: crosshair; touch-action: none; z-index: 7; }
+.pp-doc[data-tool="pen"] .pp-ink, .pp-doc[data-tool="arrow"] .pp-ink, .pp-doc[data-tool="line"] .pp-ink, .pp-doc[data-tool="erase"] .pp-ink { pointer-events: auto; cursor: crosshair; touch-action: none; z-index: 7; }
 .pp-doc[data-tool="erase"] .pp-ink { cursor: cell; }
 .pp-doc[data-tool="type"] .sheet { cursor: text; }
 .pp-doc[data-tool="type"] .sheet .fig svg:not([data-part]), .pp-doc[data-tool="type"] .sheet .foot { cursor: text; }
@@ -128,3 +128,70 @@
 .pp-summary strong { display: block; font-size: 1.6rem; margin-bottom: 6px; }
 .pp-msg { font: .95rem/1.4 Arial, sans-serif; }
 .pp-msg button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
+
+/* the science papers: AQA's layout */
+.pp-aqa { font: 16px/1.4 Arial, Helvetica, sans-serif; }
+.pp-aqa .sheet.aq { min-height: 1160px; padding: 0; display: flex; flex-direction: column; }
+.pp-aqa .aqpn { text-align: center; font-size: 15px; padding: 26px 0 8px; }
+.pp-aqa .aqbody { flex: 1; display: flex; flex-direction: column; margin: 0 84px 0 40px; padding: 8px 20px 12px 0; border-right: 1.5px solid #111; min-height: 1056px; }
+.pp-aqa .aqside { position: absolute; right: 8px; top: 40px; width: 70px; font-size: 11.5px; line-height: 1.2; text-align: center; }
+.pp-aqa .aqfoot { display: flex; justify-content: space-between; align-items: center; margin: 0 110px 0 46px; padding: 6px 0 22px; min-height: 48px; font: 700 14px Arial, Helvetica, sans-serif; }
+.pp-aqa .aqfoot i { font-style: normal; }
+.pp-aqa svg text { font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+.pp-aqa .allq { text-align: center; margin: 4px 0 20px; }
+.pp-aqa .aq-q { grid-template-columns: 96px minmax(0, 1fr); column-gap: 10px; }
+.pp-aqa .aq-q p { margin: 0 0 11px; }
+.pp-aqa .nb { display: flex; align-items: center; height: 24px; }
+.pp-aqa .nb i { width: 23px; height: 24px; border: 1.4px solid #111; display: grid; place-items: center; font: 700 15px Arial, sans-serif; margin-right: -1.4px; }
+.pp-aqa .nb b { margin: 8px 5px 0 7px; font: 700 15px/1 Arial, sans-serif; }
+.pp-aqa .mk { color: #111; text-align: right; margin: 0 0 6px; white-space: nowrap; }
+.pp-aqa .after { height: var(--h, 44px); flex: none; }
+.pp-aqa .figt { text-align: center; font-weight: 700; margin: 4px 0 8px !important; }
+.pp-aqa .fig { margin: 0 0 14px; }
+.pp-aqa .fig svg { max-width: none; flex: none; }
+.pp-aqa .stemwide { margin-left: -60px; }
+.pp-aqa .eq { text-align: center; } .pp-aqa .fr > span:first-child { padding: 0 6px 2px; } .pp-aqa .fr > span:last-child { padding-top: 2px; }
+.pp-aqa .meth { margin: 0 0 12px; padding-left: 24px; } .pp-aqa .meth li { margin: 0 0 5px; padding-left: 4px; }
+.pp-aqa ul.meth { list-style: disc; } .pp-aqa ol.meth { list-style: decimal; }
+.pp-aqa table.aqt { margin: 0 auto 16px; width: auto; max-width: 100%; }
+.pp-aqa table.aqt td, .pp-aqa table.aqt th { border: 1.2px solid #111; padding: 6px 12px; font-size: 15px; text-align: center; vertical-align: middle; }
+.pp-aqa table.aqt th { font-weight: 700; } .pp-aqa table.aqt td.rowh { text-align: left; font-weight: 700; }
+.pp-aqa .ans { gap: 8px; } .pp-aqa .eqn { display: flex; align-items: center; gap: 12px; margin: 8px 0; position: relative; z-index: 2; } .pp-aqa .eqn .pp-ans { width: 150px; } .pp-aqa .eqn .pp-ans-wide { width: 260px; }
+.pp-aqa .over { text-align: center; font-weight: 700; margin: 26px 0 8px; }
+.pp-aqa .qendrow { position: relative; height: 44px; flex: none; }
+.pp-aqa .qbox { position: absolute; right: -78px; top: -14px; width: 54px; height: 62px; margin: 0; padding: 0; border: 1.4px solid #111; display: flex; flex-direction: column; text-align: center; }
+.pp-aqa .qgot { flex: 1; display: grid; place-items: center; color: var(--pp-red); font: 600 1.7rem/1 'Caveat', 'Segoe Print', cursive; }
+.pp-aqa .qof { border-top: 1.4px solid #111; font-size: 14px; padding: 1px 0; }
+.pp-aqa .pp-mark { font-size: 1.12rem; line-height: 1.1; } .pp-aqa .pp-mark b { font-size: 1.35rem; line-height: .8; }
+.pp-aqa .pp-score { margin-left: 14px; }
+
+/* written answers: typed straight onto the lines */
+.pp-lines { position: relative; z-index: 2; height: calc(var(--n) * 32px); cursor: text; }
+.pp-lines i { display: block; height: 32px; border-bottom: 1.5px solid #858585; }
+.pp-lines textarea { position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0; padding: 0 4px; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; overflow-y: auto; scrollbar-width: none; color: var(--pp-mine); caret-color: var(--pp-mine); font: 17px/32px 'Lora', Georgia, serif; -webkit-appearance: none; }
+.pp-lines textarea::-webkit-scrollbar { display: none; }
+.pp-lines:focus-within { box-shadow: -3px 0 0 var(--pp-mine); }
+.pp-doc.pp-marked .pp-lines, .pp-doc.pp-marked .pp-lines textarea { cursor: default; }
+.pp-aqa .ln { display: grid; grid-template-columns: 26px 1fr; align-items: end; margin-bottom: 4px; } .pp-aqa .ln > span { line-height: 30px; }
+.pp-aqa .tickhd { margin: 0 0 8px !important; }
+.pp-ticks { position: relative; z-index: 2; display: grid; gap: 9px; justify-content: start; margin: 4px 0 0 20px; }
+.pp-tick { display: grid; grid-template-columns: 170px 32px; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pp-tick i { width: 32px; height: 32px; border: 1.4px solid #111; background: #fff; display: grid; place-items: center; }
+.pp-tick[aria-pressed="true"] i::after { content: '✓'; color: var(--pp-mine); font: 700 24px/1 Arial, sans-serif; }
+.pp-tick:focus-visible i { outline: 2px solid var(--pp-mine); outline-offset: 2px; }
+.pp-doc.pp-marked .pp-tick { cursor: default; }
+.pp-plot { cursor: crosshair; position: relative; z-index: 2; }
+.pp-doc.pp-marked .pp-plot { cursor: default; }
+
+/* the cover */
+.pp-aqa .sheet.cover { padding: 46px 60px 0; }
+.pp-aqa .cover .aqfoot { margin: 0; }
+.pp-aqa .aqcv h1 { font: 700 27px Arial, sans-serif; color: #111; margin: 0 0 26px; padding-bottom: 18px; border-bottom: 3px solid #111; }
+.pp-aqa .cvsub { display: flex; justify-content: space-between; align-items: baseline; } .pp-aqa .cvsub h2 { font: 700 46px Arial, sans-serif; color: #111; margin: 0; } .pp-aqa .cvref { font: 700 30px Arial, sans-serif; }
+.pp-aqa .cvline { display: flex; justify-content: space-between; font-size: 22px; margin: 6px 0 26px; }
+.pp-aqa .cvtime { border-top: 1.4px solid #111; border-bottom: 1.4px solid #111; padding: 12px 0; font-size: 18px; }
+.pp-aqa .cvgrid { display: grid; grid-template-columns: 1fr 190px; gap: 34px; margin-top: 18px; align-items: start; }
+.pp-aqa .cvtext { margin: 0; font-size: 16px; } .pp-aqa .cvtext p { margin: 0 0 6px; } .pp-aqa .cvtext li { margin: 5px 0; } .pp-aqa .cvtext ul { list-style: disc; padding-left: 22px; }
+.pp-aqa .cvmarks { border-collapse: collapse; margin-top: 16px; width: 100%; }
+.pp-aqa .cvmarks td, .pp-aqa .cvmarks th { border: 1.2px solid #111; text-align: center; height: 38px; padding: 0 6px; font-size: 15px; color: #111; background: none; } .pp-aqa .cvmarks td { width: 50%; } .pp-aqa .cvmarks .tt td { font-weight: 700; height: 52px; }
+.pp-aqa .cvmarks td.pp-qm, .pp-aqa .cvmarks td.pp-total { display: table-cell; vertical-align: middle; color: var(--pp-red); font: 600 1.6rem/1 'Caveat', 'Segoe Print', cursive; }

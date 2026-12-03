@@ -7,6 +7,7 @@
   var W = 820, MINE = '#2c664b', RED = '#c0392b';
   var LIST = {
     maths: [{ id: 'maths-practice-1', title: 'Practice Paper 1', spec: 'Non-calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-1.js?v=1' }],
+    biology: [{ id: 'biology-practice-1', title: 'Practice Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/biology/practice-1.js?v=1' }],
   };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -68,7 +69,7 @@
     }
     var KEY = me + ':paper:' + id;
     var st = (await store().get(KEY)) || {};
-    st.answers = st.answers || {}; st.bars = st.bars || {}; st.boxes = st.boxes || []; st.strokes = st.strokes || []; st.marking = st.marking || null;
+    st.answers = st.answers || {}; st.bars = st.bars || {}; st.plots = st.plots || {}; st.boxes = st.boxes || []; st.strokes = st.strokes || []; st.marking = st.marking || null;
     // every change is kept on this device straight away (a moment after the last keystroke, and at once when the page is left)
     var saveT = null;
     var saveNow = function () { clearTimeout(saveT); saveT = null; return store().set(KEY, st); };
@@ -81,14 +82,15 @@
 
     var ICON = {
       type: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>', arrow: '<path d="M5 19L19 5"/><path d="M10 5h9v9"/>',
+      line: '<path d="M5 19L19 5"/>',
       erase: '<path d="M7 20h12M5 15l7-7 6 6-5 5H9z"/>', undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
     };
-    var NAME = { type: 'Type', pen: 'Pen', arrow: 'Arrow', erase: 'Eraser', undo: 'Undo' };
-    var HELP = { type: 'Click anywhere on the paper to write', pen: 'Draw on the paper', arrow: 'Drag to draw an arrow', erase: 'Click a drawing or a box to remove it', undo: 'Undo the last drawing or box' };
+    var NAME = { type: 'Type', pen: 'Pen', arrow: 'Arrow', line: 'Line', erase: 'Eraser', undo: 'Undo' };
+    var HELP = { type: 'Click anywhere on the paper to write', pen: 'Draw on the paper', arrow: 'Drag to draw an arrow', line: 'Drag to draw a straight line', erase: 'Click a drawing or a box to remove it', undo: 'Undo the last drawing or box' };
     function tool(t) { return '<button type="button" class="lx-tool pp-tool" data-tool="' + t + '" title="' + HELP[t] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg><span>' + NAME[t] + '</span></button>'; }
     host.innerHTML = '<section class="lx pp"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(paper.title) + '</h1><div class="pp-clear-wrap"><button type="button" class="create-back" data-clear>Clear paper</button></div></header>'
-      + '<div class="pp-bar-top"><div class="lx-tools pp-tools" role="toolbar" aria-label="Write on the paper">' + ['type', 'pen', 'arrow', 'erase', 'undo'].map(tool).join('')
-      + '</div><button type="button" class="pp-pill" aria-label="Show the tools"></button></div><div class="pp-scroll"><div class="pp-scale"><div class="pp-doc" data-tool="type">'
+      + '<div class="pp-bar-top"><div class="lx-tools pp-tools" role="toolbar" aria-label="Write on the paper">' + ['type', 'pen', 'line', 'arrow', 'erase', 'undo'].map(tool).join('')
+      + '</div><button type="button" class="pp-pill" aria-label="Show the tools"></button></div><div class="pp-scroll"><div class="pp-scale"><div class="pp-doc ' + esc(paper.look || '') + '" data-tool="type">'
       + paper.sheets.map(function (h, i) { return h.replace('<section class="sheet', '<section data-s="' + i + '" class="sheet'); }).join('')
       + '</div></div></div><div class="pp-end"></div></section>';
     host.querySelector('[data-back]').addEventListener('click', function () { saveNow(); o.onBack(); });
@@ -150,7 +152,72 @@
       ed.onChange(function () { st.answers[k] = ed.getHtml(); save(); });
       editors[k] = { ed: ed, node: box };
     });
-    function drawFigures() { paper.draw(doc, st.bars); }
+    // ---- ruled lines for written answers: plain typing, one text area over the printed lines
+    doc.querySelectorAll('.pp-lines').forEach(function (box) {
+      var k = box.dataset.part + (box.dataset.sub ? '|' + box.dataset.sub : '');
+      var ta = document.createElement('textarea');
+      ta.spellcheck = false; ta.maxLength = 2800; ta.setAttribute('autocomplete', 'off'); ta.setAttribute('autocapitalize', 'sentences');
+      ta.setAttribute('aria-label', 'Answer to question ' + k.replace('|', ' '));
+      ta.value = st.answers[k] || '';
+      ta.addEventListener('input', function () { st.answers[k] = ta.value; save(); });
+      box.appendChild(ta);
+      box.addEventListener('click', function () { if (toolNow === 'type' && !locked()) ta.focus(); });
+    });
+    // ---- tick boxes: one at a time, and a second press takes the tick off
+    function drawTicks() {
+      doc.querySelectorAll('.pp-ticks').forEach(function (g) {
+        g.querySelectorAll('.pp-tick').forEach(function (b) { b.setAttribute('aria-pressed', String(st.answers[g.dataset.part] === b.dataset.v)); });
+      });
+    }
+    doc.addEventListener('click', function (e) {
+      var b = e.target.closest('.pp-tick'); if (!b || toolNow !== 'type' || locked()) return;
+      var k = b.closest('.pp-ticks').dataset.part;
+      st.answers[k] = st.answers[k] === b.dataset.v ? '' : b.dataset.v; save(); drawTicks();
+    });
+    drawTicks();
+    // ---- graphs to plot on: a click puts a cross on the nearest point of the grid, and a click on a cross takes it off
+    var axes = function (svg) { return [svg.dataset.px, svg.dataset.py].map(function (a) { var n = a.split(',').map(Number); return { p0: n[0], p1: n[1], v0: n[2], v1: n[3], snap: n[4] }; }); };
+    var toV = function (a, p) { return a.v0 + (p - a.p0) / (a.p1 - a.p0) * (a.v1 - a.v0); };
+    var toP = function (a, v) { return a.p0 + (v - a.v0) / (a.v1 - a.v0) * (a.p1 - a.p0); };
+    var svgPt = function (svg, e) { var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+    var tidy = function (v) { return Math.round(v * 1000) / 1000; };
+    function drawPlots() {
+      doc.querySelectorAll('.pp-plot').forEach(function (svg) {
+        var a = axes(svg);
+        svg.querySelector('.pp-pts').innerHTML = (st.plots[svg.dataset.part] || []).map(function (p) {
+          var x = toP(a[0], p[0]), y = toP(a[1], p[1]);
+          return '<path d="M' + (x - 5) + ' ' + (y - 5) + 'l10 10m0 -10l-10 10" stroke="' + MINE + '" stroke-width="2" fill="none"/>';
+        }).join('');
+      });
+    }
+    doc.addEventListener('click', function (e) {
+      var svg = e.target.closest('.pp-plot'); if (!svg || toolNow !== 'type' || locked()) return;
+      var a = axes(svg), p = svgPt(svg, e), list = st.plots[svg.dataset.part] || (st.plots[svg.dataset.part] = []);
+      var hit = -1; list.forEach(function (q, i) { if (Math.hypot(toP(a[0], q[0]) - p.x, toP(a[1], q[1]) - p.y) < 8) hit = i; });
+      if (hit >= 0) list.splice(hit, 1);
+      else {
+        var lim = function (ax, v) { return tidy(Math.max(Math.min(ax.v0, ax.v1), Math.min(Math.max(ax.v0, ax.v1), Math.round(v / ax.snap) * ax.snap))); };
+        if (p.x < a[0].p0 - 10 || p.x > a[0].p1 + 10 || p.y > a[1].p0 + 10 || p.y < a[1].p1 - 10) return;
+        list.push([lim(a[0], toV(a[0], p.x)), lim(a[1], toV(a[1], p.y))]);
+      }
+      save(); drawPlots();
+    });
+    drawPlots();
+    // what is on a graph, in words, for the marker: the points, and any line drawn over the grid
+    function plotText(svg) {
+      var a = axes(svg), sh = svg.closest('.sheet'), si = Number(sh.dataset.s), r = rectIn(sh, svg), vb = svg.viewBox.baseVal, out = [];
+      var pts = (st.plots[svg.dataset.part] || []).slice().sort(function (p, q) { return p[0] - q[0]; });
+      out.push('points plotted: ' + (pts.map(function (p) { return '(' + p[0] + ', ' + p[1] + ')'; }).join(', ') || 'none'));
+      var drawn = st.strokes.filter(function (k) { return k.s === si; }).map(function (k) {
+        var q = k.pts.map(function (p) { return [toV(a[0], (p[0] - r.x) * vb.width / r.w), toV(a[1], (p[1] - r.y) * vb.height / r.h)]; });
+        var inside = q.filter(function (p) { return p[0] >= a[0].v0 - 0.02 * (a[0].v1 - a[0].v0) && p[0] <= a[0].v1 + 0.02 * (a[0].v1 - a[0].v0) && p[1] >= a[1].v0 && p[1] <= a[1].v1; });
+        if (inside.length < Math.max(2, q.length * 0.6) || Math.max.apply(null, inside.map(function (p) { return p[0]; })) - Math.min.apply(null, inside.map(function (p) { return p[0]; })) < 0.15 * (a[0].v1 - a[0].v0)) return '';
+        var n = Math.min(9, inside.length), pick = []; for (var i = 0; i < n; i++) pick.push(inside[Math.round(i * (inside.length - 1) / (n - 1))]);
+        return (inside.length === 2 ? 'straight line drawn from ' : 'line drawn by hand through ') + pick.map(function (p) { return '(' + p[0].toFixed(2) + ', ' + p[1].toFixed(1) + ')'; }).join(' ');
+      }).filter(Boolean);
+      return pts.length || drawn.length ? out.concat(drawn.length ? drawn : ['no line drawn']).join('; ') : '';
+    }
+    function drawFigures() { if (paper.draw) paper.draw(doc, st.bars); }
     drawFigures();
     doc.addEventListener('click', function (e) {
       var bar = e.target.closest('.pp-bar'); if (!bar || toolNow !== 'type' || locked()) return;
@@ -202,7 +269,7 @@
       var d = e.target.closest('.pp-nb-del'); if (d) { removeBox(d.closest('.pp-nb').dataset.id); return; }
       if (toolNow !== 'type' || locked()) return;
       var sh = e.target.closest('.sheet');
-      if (!sh || e.target.closest('.pp-ans, .pp-nb, .pp-bar, .pp-mark, button, a')) return;
+      if (!sh || e.target.closest('.pp-ans, .pp-lines, .pp-plot, .pp-nb, .pp-bar, .pp-mark, button, a')) return;
       var sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && sh.contains(sel.anchorNode)) return;
       var p = at(sh, e); addBox(Number(sh.dataset.s), p[0] - 6, p[1] - 18);
     });
@@ -228,7 +295,7 @@
       var ang = Math.atan2(b[1] - a[1], b[0] - a[0]), h = 13, sp = 0.45;
       return 'M' + a[0] + ',' + a[1] + 'L' + b[0] + ',' + b[1] + 'M' + (b[0] - h * Math.cos(ang - sp)).toFixed(1) + ',' + (b[1] - h * Math.sin(ang - sp)).toFixed(1) + 'L' + b[0] + ',' + b[1] + 'L' + (b[0] - h * Math.cos(ang + sp)).toFixed(1) + ',' + (b[1] - h * Math.sin(ang + sp)).toFixed(1);
     }
-    var strokeD = function (k) { return k.arrow ? arrowD(k.pts[0], k.pts[k.pts.length - 1]) : pathD(k.pts); };
+    var strokeD = function (k) { return k.line ? 'M' + k.pts[0] + 'L' + k.pts[1] : k.arrow ? arrowD(k.pts[0], k.pts[k.pts.length - 1]) : pathD(k.pts); };
     function drawInk() {
       sheets.forEach(function (sh, i) {
         var ink = sh.querySelector('.pp-ink');
@@ -248,9 +315,9 @@
       var ink = sh.querySelector('.pp-ink');
       ink.addEventListener('pointerdown', function (e) {
         var p = at(sh, e).map(function (v) { return Math.round(v * 10) / 10; });
-        if (toolNow === 'pen' || toolNow === 'arrow') {
+        if (toolNow === 'pen' || toolNow === 'arrow' || toolNow === 'line') {
           e.preventDefault(); ink.setPointerCapture(e.pointerId);
-          snap(); live = { s: i, pts: [p] }; if (toolNow === 'arrow') { live.arrow = true; live.pts.push(p.slice()); }
+          snap(); live = { s: i, pts: [p] }; if (toolNow !== 'pen') { live[toolNow] = true; live.pts.push(p.slice()); }
           st.strokes.push(live); drawInk(); return;
         }
         if (toolNow === 'erase') {
@@ -258,7 +325,7 @@
           var best = -1, bestD = 14 / s;
           st.strokes.forEach(function (k, j) {
             if (k.s !== i) return;
-            var pts = k.arrow ? [0, .25, .5, .75, 1].map(function (f) { return [k.pts[0][0] + (k.pts[1][0] - k.pts[0][0]) * f, k.pts[0][1] + (k.pts[1][1] - k.pts[0][1]) * f]; }) : k.pts;
+            var pts = k.arrow || k.line ? [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1].map(function (f) { return [k.pts[0][0] + (k.pts[1][0] - k.pts[0][0]) * f, k.pts[0][1] + (k.pts[1][1] - k.pts[0][1]) * f]; }) : k.pts;
             pts.forEach(function (q) { var dd = Math.hypot(q[0] - p[0], q[1] - p[1]); if (dd < bestD) { bestD = dd; best = j; } });
           });
           if (best >= 0) { snap(); st.strokes.splice(best, 1); save(); drawInk(); return; }
@@ -270,13 +337,13 @@
       ink.addEventListener('pointermove', function (e) {
         if (!live || live.s !== i) return;
         var p = at(sh, e), q = live.pts[live.pts.length - 1];
-        if (live.arrow) { live.pts[1] = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; }
+        if (live.arrow || live.line) { live.pts[1] = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; }
         else { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5) return; live.pts.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); }
         var path = ink.lastElementChild; if (path) path.setAttribute('d', strokeD(live));
       });
       var endStroke = function () {
         if (!live) return;
-        if (live.arrow && Math.hypot(live.pts[1][0] - live.pts[0][0], live.pts[1][1] - live.pts[0][1]) < 6) { st.strokes.pop(); undo.pop(); drawInk(); }
+        if ((live.arrow || live.line) && Math.hypot(live.pts[1][0] - live.pts[0][0], live.pts[1][1] - live.pts[0][1]) < 6) { st.strokes.pop(); undo.pop(); drawInk(); }
         live = null; save();
       };
       ink.addEventListener('pointerup', endStroke); ink.addEventListener('pointercancel', endStroke);
@@ -290,33 +357,46 @@
       }
       return q || 1;
     }
+    // the numbered part a box of working is beside, where the paper prints one
+    function partAt(si, y) {
+      var found = '';
+      for (var i = 0; i <= si; i++) sheets[i].querySelectorAll('.q[data-p]').forEach(function (n) { if (i < si || rectIn(sheets[i], n).y <= y + 12) found = n.dataset.p; });
+      return found;
+    }
     function collect() {
-      var answers = {}, cells = [];
+      var answers = {}, cells = {};
       Object.keys(editors).forEach(function (k) {
         var t = textOf(editors[k].node.querySelector('.math-shortcut-editor')), part = k.split('|')[0], sub = k.split('|')[1];
-        if (sub) cells.push(sub + ': ' + (t || '(blank)')); else answers[part] = t;
+        if (sub) (cells[part] = cells[part] || []).push([sub, t]); else answers[part] = t;
       });
-      if (cells.length) answers['9a'] = cells.join('; ');
+      doc.querySelectorAll('.pp-lines').forEach(function (b) {
+        var t = b.querySelector('textarea').value.trim(), part = b.dataset.part;
+        if (b.dataset.sub) (cells[part] = cells[part] || []).push([b.dataset.sub, t]); else answers[part] = t;
+      });
+      Object.keys(cells).forEach(function (p) { if (cells[p].some(function (c) { return c[1]; }) || !paper.look) answers[p] = cells[p].map(function (c) { return c[0] + ': ' + (c[1] || '(blank)'); }).join('; '); });
+      doc.querySelectorAll('.pp-ticks').forEach(function (g) { var v = st.answers[g.dataset.part]; answers[g.dataset.part] = v ? 'ticked: ' + v : ''; });
+      doc.querySelectorAll('.pp-plot').forEach(function (g) { answers[g.dataset.part] = plotText(g); });
       if (doc.querySelector('svg[data-part="9b"]')) {
         answers['9b'] = ['0-10', '30-50'].map(function (k) { var r = k.split('-'); return 'bar for ' + r[0] + ' < t ≤ ' + r[1] + ': ' + (st.bars[k] ? 'drawn at frequency density ' + st.bars[k] : 'not drawn'); }).join('; ');
       }
       var work = st.boxes.map(function (b) {
         var n = doc.querySelector('.pp-nb[data-id="' + CSS.escape(b.id) + '"] .math-shortcut-editor');
-        return { id: b.id, q: questionAt(b.s, b.y), text: textOf(n) };
+        return { id: b.id, q: questionAt(b.s, b.y), part: partAt(b.s, b.y), text: textOf(n) };
       }).filter(function (w) { return w.text; });
       return { answers: answers, work: work };
     }
 
     // ---- LastMind's marking, on the student's paper
-    function clearMarking() { doc.querySelectorAll('.pp-ai').forEach(function (a) { a.innerHTML = ''; }); doc.querySelectorAll('.pp-ai-ink').forEach(function (a) { a.innerHTML = ''; }); var t = doc.querySelector('.pp-total'); if (t) t.textContent = ''; }
+    function clearMarking() { doc.querySelectorAll('.pp-ai').forEach(function (a) { a.innerHTML = ''; }); doc.querySelectorAll('.pp-ai-ink').forEach(function (a) { a.innerHTML = ''; }); var t = doc.querySelector('.pp-total'); if (t) t.textContent = ''; doc.querySelectorAll('.qgot, .pp-qm').forEach(function (n) { n.textContent = ''; }); }
     function drawMarking() {
       clearMarking();
       var m = st.marking; if (!m) return;
       // notes on one spot stack: downwards from the top of working, upwards from the bottom of an answer box (into the working space, clear of the lines below)
       var stackAt = {};
-      var put = function (sh, x, y, html, right, up) {
+      var put = function (sh, x, y, html, right, up, wide) {
         var key = sh.dataset.s + ':' + Math.round(x / 40) + ':' + Math.round(y / 30) + (up ? 'u' : '');
         var node = el('<div class="pp-mark">' + html + '</div>');
+        if (wide) { node.style.maxWidth = 'none'; node.style.width = wide + 'px'; }
         sh.querySelector('.pp-ai').appendChild(node);
         if (right) node.style.right = (W - x) + 'px'; else node.style.left = x + 'px';
         var top;
@@ -336,10 +416,22 @@
           if (r.x + used + 250 < W - 20) put(sh, r.x + used + 14, r.y, html); else put(sh, Math.max(40, r.x + 20), r.y + r.h, html);
           return;
         }
+        // under what was written on the lines, at the full width of the answer
+        var lined = doc.querySelectorAll('.pp-lines[data-part="' + CSS.escape(id) + '"]'), line = lined[lined.length - 1];
+        if (line) {
+          var shL = line.closest('.sheet'), rl = rectIn(shL, line), ta = line.querySelector('textarea'), h0 = ta.style.height;
+          ta.style.height = '0px'; var written = ta.value.trim() ? Math.min(rl.h, ta.scrollHeight) : 0; ta.style.height = h0;
+          put(shL, rl.x + 4, rl.y + written + 5, html, false, false, rl.w - 8); return;
+        }
+        var tick = doc.querySelector('.pp-ticks[data-part="' + CSS.escape(id) + '"]');
+        if (tick) { var shT = tick.closest('.sheet'), rt = rectIn(shT, tick); put(shT, rt.x + 300, rt.y + 6, html); return; }
         var target = doc.querySelector('.pp-ans[data-part="' + CSS.escape(id) + '"], svg[data-part="' + CSS.escape(id) + '"]'); if (!target) return;
         var shA = target.closest('.sheet'), ra = rectIn(shA, target);
-        if (target.tagName.toLowerCase() === 'svg') put(shA, ra.x + 90, ra.y + 4, html);
+        if (target.classList.contains('pp-plot')) put(shA, ra.x + 60, ra.y + ra.h + 4, html, false, false, ra.w - 70);
+        else if (target.closest('.eqn')) put(shA, ra.x, ra.y + ra.h + 2, html, false, false, 380);
+        else if (target.tagName.toLowerCase() === 'svg') put(shA, ra.x + 90, ra.y + 4, html);
         else if (target.classList.contains('pp-ans-cell')) { var tb = rectIn(shA, target.closest('table')); put(shA, tb.x + tb.w + 18, tb.y + 8, html); }
+        else if (paper.look && target.closest('.aq-q')) { var rq = rectIn(shA, target.closest('.ans').parentNode); put(shA, rq.x + 4, ra.y + ra.h + 3, html, false, false, rq.w - 8); }
         else if (ra.w > 400) put(shA, ra.x + 10, ra.y + ra.h + 4, html);
         else put(shA, ra.x - 12, ra.y + ra.h, html, true, true);
       });
@@ -347,14 +439,16 @@
       var byPart = {}, byQ = {};
       (m.results || []).forEach(function (r) { byPart[r.part] = r; var q = byQ[r.q] || (byQ[r.q] = { a: 0, m: 0 }); q.a += r.awarded; q.m += r.max; });
       doc.querySelectorAll('.mk[data-part]').forEach(function (mk) { var r = byPart[mk.dataset.part]; if (!r) return; var sh = mk.closest('.sheet'), rr = rectIn(sh, mk); score(sh, rr.x + rr.w + 10, rr.y - 2, r.awarded, ''); });
-      doc.querySelectorAll('.total[data-q]').forEach(function (t) { var q = byQ[t.dataset.q]; if (!q) return; var sh = t.closest('.sheet'), rr = rectIn(sh, t); score(sh, rr.x + rr.w + 10, rr.y - 4, q.a + '/' + q.m, ' pp-qscore'); });
-      var tot = doc.querySelector('.pp-total'); if (tot) tot.textContent = m.total + ' / ' + m.max;
+      doc.querySelectorAll('.total[data-q]').forEach(function (t) { var q = byQ[t.dataset.q]; if (!q) return; var sh = t.closest('.sheet'), rr = rectIn(sh, t); if (t.classList.contains('qbox')) t.querySelector('.qgot').textContent = q.a; else score(sh, rr.x + rr.w + 10, rr.y - 4, q.a + '/' + q.m, ' pp-qscore'); });
+      doc.querySelectorAll('.pp-qm').forEach(function (c) { var q = byQ[c.dataset.q]; c.textContent = q ? q.a : ''; });
+      var tot = doc.querySelector('.pp-total'); if (tot) tot.textContent = paper.look ? m.total : m.total + ' / ' + m.max;
       function score(sh, x, y, text, cls) { var n = el('<div class="pp-score' + cls + '">' + esc(text) + '</div>'); n.style.left = x + 'px'; n.style.top = y + 'px'; sh.querySelector('.pp-ai').appendChild(n); }
     }
     function setLocked() {
       var lock = locked();
       doc.classList.toggle('pp-marked', lock);
       doc.querySelectorAll('.math-shortcut-editor').forEach(function (n) { n.contentEditable = lock ? 'false' : 'true'; });
+      doc.querySelectorAll('.pp-lines textarea').forEach(function (n) { n.readOnly = lock; });
     }
 
     // ---- finishing
