@@ -10780,7 +10780,7 @@
         if (view === 'calendar') { renderCalendarPage(contentInner); return; }
         if (view === 'typing-guide') { renderTypingGuidePage(contentInner); return; }
         if (view === 'criminal-trial') { if (lawDemoOpening) renderCreateTrialBuilder(contentInner); else renderCreatePage('law'); return; }
-        if (view === 'chancellor') { renderChancellorBuilder(contentInner); return; }
+        if (view === 'chancellor') { libraryOwns('chancellor').then((ok) => { if (ok) renderChancellorBuilder(contentInner); else renderCreatePage('projects'); }); return; }
         if (view === 'criminal-lawyer-career') {
             // however this is reached, the server is asked whether this account owns the law project
             libraryOwns('law').then((ok) => { if (ok) renderCareerHome(contentInner); else renderCreatePage('projects'); });

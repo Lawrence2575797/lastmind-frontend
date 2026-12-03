@@ -99,6 +99,11 @@
     let session = null;
     try { ({ data: { session } } = await Promise.race([supabaseClient.auth.getSession(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))])); } catch (err) { /* handled below */ }
     if (!session) { gate('Sign in to continue', 'Be the Chancellor is part of LastMind Simulate. Sign in to LastMind first, then come back to this page.', ['/learn/', 'Go to LastMind']); return; }
+    // the server decides who may open it; every AI route behind it makes the same check
+    let allowed = null;
+    try { const r = await fetch(COMPILE_BACKEND_URL + '/projects/access', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ project: 'chancellor' }) }); if (r.ok) allowed = (await r.json()).allowed === true; } catch (err) { /* handled below */ }
+    if (allowed === null) { gate('LastMind couldn’t be reached', 'Check your connection and reload the page.'); return; }
+    if (!allowed) { window.location.replace('/learn/'); return; }
     // Not awaited: the server can take a minute to wake up, and the game must not wait for a counter.
     createAuthedFetch('/create/spend').then((r) => { if (r.resp.ok) createNoteSpend(r.body); }).catch(() => { /* the counter just starts from what this browser remembers */ });
     const params = new URLSearchParams(location.search);
