@@ -7040,7 +7040,7 @@
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=16"></script>
+<script src="/assets/lessons/lesson.js?v=17"></script>
 <script src="/assets/papers/papers.js?v=5"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
@@ -10976,6 +10976,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                     const body = await resp.json().catch(() => ({}));
                     if (resp.ok && body.memory && window.LMLessons) window.LMLessons.memory(session.user.id, body.memory);
                     if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; tutorSave(); tutorKeepProfile(); }
+                    // personal details in what they sent are taken out of what is kept
+                    if (resp.ok && typeof body.message === 'string') { const mine = store.chat[store.chat.length - 1]; if (mine && mine.who === 'me') mine.text = body.message; }
                     if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply, tokens: body.tokens }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); tutorSave(); }
                     else if (resp.status === 401) problem = signUp;
                     else if (resp.status === 402) problem = 'You have used all your LM tokens for this month.';
@@ -24429,6 +24431,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 const st = notesAssist.store; st.chat.push({ role: 'user', content: text }); askEd.setHtml(''); notesAssist.busy = true; notesAssist.error = ''; nbAssistPaint(page);
                 try {
                     const out = await nbAssistCall('/notes-assistant/chat', { message: text, history: st.chat.slice(0, -1).slice(-4), notes: nbPageText(page), title: page.name || '' });
+                    if (typeof out.message === 'string') st.chat[st.chat.length - 1].content = out.message;   // without the personal details
                     st.chat.push({ role: 'assistant', content: out.reply, tokens: out.tokens });
                 } catch (err) { notesAssist.error = err.message || 'LastMind could not answer just now. Try again.'; }
                 notesAssist.busy = false; nbAssistSave(page, st); nbAssistPaint(page);

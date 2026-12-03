@@ -504,6 +504,9 @@
 
   // one reply, kept in the conversation with any picture that came with it
   function said(log, r) {
+    // personal details in what they sent are taken out of what is kept
+    var mine = typeof r.message === 'string' && log[log.length - 1];
+    if (mine && mine.who === 'me') mine.text = r.message;
     if (r.reply || r.figure || r.diagram) log.push({ who: 'lm', text: r.reply || '', tokens: r.tokens, figure: r.figure || undefined, diagram: r.diagram || undefined });
     if (log.length > 500) log.splice(0, log.length - 500);
   }
@@ -1058,7 +1061,7 @@
     // ----- LastMind: the chat (one for the whole page) and its own page
     var log = (await kv.get(key('pchat'))) || [];
     var settled = (await kv.get(key('psettled'))) || {};
-    var lastCheck = false;
+    var lastCheck = false, told = [];
     var chat = makeChat(host.querySelector('.lx-side'), { onSend: function (text) { log.push({ who: 'me', text: text }); go(false); }, onRetry: function () { go(lastCheck); }, lesson: lesson });
     chat.set(log);
     async function go(check) {
@@ -1071,19 +1074,20 @@
       var asked = check ? 'Check my notes' : ((log[log.length - 1] || {}).text || '');
       var q = qs[qi];
       chat.set(log); chat.busy(true); kv.set(key('pchat'), log);
-      var r = await askTutor({ lessonId: lesson.id, view: 'practice', questionId: q.id, work: work.slice(0, 8000), check: !!check,
+      var r = await askTutor({ lessonId: lesson.id, view: 'practice', questionId: q.id, work: work.slice(0, 8000), check: !!check, told: told,
         messages: log.slice(-12).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }) });
       chat.busy(false);
       if (r.problem) { chat.problem(r.problem); return; }
       said(log, r);
       kv.set(key('pchat'), log); chat.set(log);
       if (r.board && Array.isArray(r.board.items) && r.board.items.length) {
-        r.board.at = Date.now(); r.board.asked = asked.slice(0, 90);
+        r.board.at = Date.now(); r.board.asked = (!check && typeof r.message === 'string' ? r.message : asked).slice(0, 90);
         boards.push(r.board); if (boards.length > 200) boards.shift();
         kv.set(key('pboards'), boards);
         var sec = drawBoard(r.board, true);
         boardSheet.scrollTo({ top: boardSheet.scrollTop + sec.getBoundingClientRect().top - boardSheet.getBoundingClientRect().top - 16, behavior: 'smooth' });
       }
+      told = r.pageKinds || [];
       if (check && Array.isArray(r.right)) { r.right.forEach(function (id) { if (had[id]) settled[id] = had[id]; }); kv.set(key('psettled'), settled); }
     }
     var check = function () { go(true); };
