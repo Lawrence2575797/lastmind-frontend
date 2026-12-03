@@ -6546,6 +6546,34 @@
         opacity: 1;
     }
 
+    /* ─── My Account: a white sheet with green text, one row for each setting ─── */
+    .modal.acct { max-width: 480px; max-height: calc(100dvh - 32px); overflow-y: auto; padding: 0; border: 0; border-radius: 16px; background: #ffffff; color: #2c664b; font-family: Arial, sans-serif; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3); }
+    .acct-head { display: flex; align-items: center; gap: 14px; padding: 24px 24px 20px; }
+    .acct-avatar { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #2c664b; color: #ffffff; font-size: 1.2rem; font-weight: 700; text-transform: uppercase; }
+    .acct-id { flex: 1; min-width: 0; }
+    .modal.acct .acct-id h3 { margin: 0 0 3px; color: #2c664b; font-size: 1.25rem; line-height: 1.2; }
+    .acct-email { font-size: 0.86rem; overflow-wrap: anywhere; }
+    .acct-close { flex: none; align-self: flex-start; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #2c664b; cursor: pointer; }
+    .acct-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .acct-row { border-top: 1px solid rgba(44, 102, 75, 0.18); padding: 14px 24px; }
+    .acct-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .acct-line > span { font-size: 0.95rem; font-weight: 700; }
+    .acct-btn { flex: none; min-width: 104px; min-height: 40px; padding: 8px 16px; border: 1.5px solid #2c664b; border-radius: 8px; background: #ffffff; color: #2c664b; font: 700 0.86rem Arial, sans-serif; cursor: pointer; }
+    .acct-btn.solid { background: #2c664b; color: #ffffff; }
+    .acct-btn:hover { box-shadow: inset 0 0 0 1px #2c664b; }
+    .acct-btn:disabled { opacity: 0.55; cursor: default; }
+    .acct-btn:focus-visible, .acct-close:focus-visible, .acct-links a:focus-visible { outline: 2px solid #2c664b; outline-offset: 2px; }
+    .acct-more { margin-top: 14px; display: grid; gap: 10px; }
+    .acct-more[hidden] { display: none; }
+    .acct-more label { font-size: 0.86rem; line-height: 1.45; }
+    .acct-more input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid #2c664b; border-radius: 8px; background: #ffffff; color: #2c664b; font: 1rem Arial, sans-serif; }
+    .acct-more input:focus { outline: 2px solid #2c664b; outline-offset: 1px; }
+    .acct-more input::placeholder { color: #2c664b; opacity: 0.6; }
+    .acct-status { margin: 10px 0 0; font-size: 0.86rem; line-height: 1.45; color: #2c664b; }
+    .acct-status:empty { display: none; }
+    .acct-status.error { font-weight: 700; }
+    .acct-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; padding: 18px 24px 22px; border-top: 1px solid rgba(44, 102, 75, 0.18); }
+    .acct-links a { color: #2c664b; font-size: 0.84rem; text-decoration: underline; text-underline-offset: 3px; }
     .my-account-divider {
         height: 1px;
         background: rgba(255, 255, 255, 0.15);
@@ -7696,16 +7724,24 @@
 </div>
 
 <div class="modal-overlay" id="myAccountOverlay">
-    <div class="modal">
-        <h3>My Account</h3>
-        <p class="account-status" id="myAccountEmail" style="opacity:0.85; margin-bottom:20px;"></p>
-
-        <div class="field">
-            <label for="newAccountPasswordInput">New Password</label>
-            <input type="password" id="newAccountPasswordInput" placeholder="At least 6 characters" autocomplete="new-password">
+    <div class="modal acct" role="dialog" aria-modal="true" aria-labelledby="myAccountTitle">
+        <div class="acct-head">
+            <span class="acct-avatar" id="myAccountAvatar" aria-hidden="true"></span>
+            <div class="acct-id">
+                <h3 id="myAccountTitle">My Account</h3>
+                <div class="acct-email" id="myAccountEmail"></div>
+            </div>
+            <button class="acct-close" id="cancelAccountSettingsBtn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
         </div>
-        <button class="btn primary" id="saveAccountSettingsBtn" style="width:100%;">Save Password</button>
-        <div class="account-status" id="accountSettingsStatus"></div>
+
+        <div class="acct-row">
+            <div class="acct-line"><span>Password</span><button class="acct-btn" id="changePasswordBtn" type="button" aria-expanded="false" aria-controls="changePasswordFields">Change</button></div>
+            <div class="acct-more" id="changePasswordFields" hidden>
+                <input type="password" id="newAccountPasswordInput" aria-label="New password" placeholder="New password" autocomplete="new-password">
+                <button class="acct-btn solid" id="saveAccountSettingsBtn" type="button">Save password</button>
+            </div>
+            <p class="acct-status" id="accountSettingsStatus" role="status"></p>
+        </div>
 
         <!-- Peer tutoring opt-in hidden from My Account by explicit product
              decision - tutoring is no longer an option offered to users.
@@ -7726,37 +7762,31 @@
             <p class="account-status" id="ptOptInStatus"></p>
         </div>
 
-        <div class="my-account-divider"></div>
-
-        <button class="btn primary" id="manageSubscriptionBtn" style="width:100%;">Manage Subscription</button>
-        <p style="font-size:11px; opacity:0.55; margin-top:6px;">This lets you cancel, but not request a refund. If it's within 14 days of your first payment and you'd like a refund, email <a href="mailto:lastmindadmin@gmail.com" style="color:var(--accent);">lastmindadmin@gmail.com</a> instead of (or as well as) cancelling here.</p>
-
-        <div class="my-account-divider"></div>
-
-        <button class="btn" id="signOutBtn" type="button" style="width:100%;">Sign Out</button>
-        <p class="account-status" id="signOutStatus"></p>
-
-        <div class="my-account-divider"></div>
-
-        <button class="btn" id="deleteAccountBtn" type="button" style="width:100%; color:#eb9694;">Delete Account</button>
-        <div id="deleteAccountConfirmFields" style="display:none; margin-top:10px;">
-            <p class="account-status" style="margin-bottom:8px;">This permanently deletes your account and everything in it - there's no undo. If you have an active subscription, cancel it first via "Manage Subscription" above (deleting your account does not cancel billing). Type your email to confirm:</p>
-            <input type="email" id="deleteAccountConfirmInput" placeholder="your@email.com" autocomplete="off">
-            <button class="btn" id="deleteAccountConfirmBtn" type="button" style="width:100%; margin-top:8px; color:#eb9694;">Permanently Delete My Account</button>
+        <div class="acct-row">
+            <div class="acct-line"><span>Subscription</span><button class="acct-btn" id="manageSubscriptionBtn" type="button">Manage</button></div>
+            <p class="acct-status" id="manageSubscriptionStatus" role="status"></p>
         </div>
-        <p class="account-status" id="deleteAccountStatus"></p>
 
-        <div class="my-account-divider"></div>
-
-        <p style="font-size:11.5px; opacity:0.7; text-align:center;">
-            <a href="/privacy/" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">Privacy Policy</a> &nbsp;·&nbsp;
-            <a href="/privacy/for-students/" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">Your Privacy at LastMind</a> &nbsp;·&nbsp;
-            <a href="/terms/" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">Terms and Conditions</a>
-        </p>
-
-        <div class="modal-actions">
-            <button class="btn" id="cancelAccountSettingsBtn">Close</button>
+        <div class="acct-row">
+            <div class="acct-line"><span>Signed in</span><button class="acct-btn" id="signOutBtn" type="button">Sign out</button></div>
+            <p class="acct-status" id="signOutStatus" role="status"></p>
         </div>
+
+        <div class="acct-row">
+            <div class="acct-line"><span>Delete account</span><button class="acct-btn" id="deleteAccountBtn" type="button" aria-expanded="false" aria-controls="deleteAccountConfirmFields">Delete</button></div>
+            <div class="acct-more" id="deleteAccountConfirmFields" hidden>
+                <label for="deleteAccountConfirmInput">This is permanent. Cancel any subscription first, then type your email to confirm.</label>
+                <input type="email" id="deleteAccountConfirmInput" placeholder="Your email" autocomplete="off">
+                <button class="acct-btn solid" id="deleteAccountConfirmBtn" type="button">Permanently delete account</button>
+            </div>
+            <p class="acct-status" id="deleteAccountStatus" role="status"></p>
+        </div>
+
+        <nav class="acct-links" aria-label="Policies">
+            <a href="/privacy/" target="_blank" rel="noopener">Privacy</a>
+            <a href="/privacy/for-students/" target="_blank" rel="noopener">Student privacy</a>
+            <a href="/terms/" target="_blank" rel="noopener">Terms</a>
+        </nav>
     </div>
 </div>
 
@@ -11222,6 +11252,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     }
     // "Get more usage": paste the Stripe payment link between the quotes. The account's id goes with it, so the payment can be matched to the account.
     const MORE_USAGE_URL = '';
+    // Specialist Tools (Maths Tool, graph drawer, economics drawer) is hidden for now: set this to true to bring the menu back.
+    const SHOW_SPECIALIST_TOOLS = false;
     {
         const btn = document.getElementById('getMoreUsageBtn');
         if (btn) btn.addEventListener('click', async () => {
@@ -20221,9 +20253,16 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     document.getElementById('myAccountBtn').addEventListener('click', async () => {
         const { data: { session } } = await supabaseClient.auth.getSession();
         document.getElementById('myAccountEmail').textContent = session?.user ? session.user.email : '';
+        document.getElementById('myAccountAvatar').textContent = (session?.user?.email || 'L').charAt(0);
         document.getElementById('newAccountPasswordInput').value = '';
-        document.getElementById('accountSettingsStatus').textContent = '';
-        document.getElementById('accountSettingsStatus').classList.remove('error');
+        document.getElementById('deleteAccountConfirmInput').value = '';
+        accountShow('changePassword', false);
+        accountShow('deleteAccount', false);
+        ['accountSettingsStatus', 'manageSubscriptionStatus', 'signOutStatus', 'deleteAccountStatus'].forEach((id) => {
+            const el = document.getElementById(id);
+            el.textContent = '';
+            el.classList.remove('error');
+        });
         document.getElementById('ptOptInStatus').textContent = '';
         // Tutoring opt-in hidden by explicit product decision - tutoring is
         // no longer an option offered to users (see the section's own HTML
@@ -20231,6 +20270,23 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         // these two lines (and loadTutoringOptInStatus below) is the whole
         // revert, same pattern as every other hidden feature in this app.
         document.getElementById('myAccountOverlay').classList.add('open');
+    });
+
+    // the rows of My Account that open: changing the password, and deleting the account (which must never take a single click)
+    function accountShow(name, open) {
+        const fields = document.getElementById(name === 'deleteAccount' ? 'deleteAccountConfirmFields' : 'changePasswordFields');
+        const btn = document.getElementById(name + 'Btn');
+        fields.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        btn.textContent = open ? 'Cancel' : name === 'deleteAccount' ? 'Delete' : 'Change';
+        if (open) fields.querySelector('input').focus();
+    }
+    ['changePassword', 'deleteAccount'].forEach((name) => {
+        const btn = document.getElementById(name + 'Btn');
+        btn.addEventListener('click', () => accountShow(name, btn.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') document.getElementById('myAccountOverlay').classList.remove('open');
     });
 
     document.getElementById('cancelAccountSettingsBtn').addEventListener('click', () => {
@@ -20274,6 +20330,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             statusEl.classList.add('error');
         } else {
             statusEl.textContent = 'Password updated.';
+            accountShow('changePassword', false);
             document.getElementById('newAccountPasswordInput').value = '';
         }
     });
@@ -20283,6 +20340,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // whether this device was the one that originally checked out.
     document.getElementById('manageSubscriptionBtn').addEventListener('click', async () => {
         const btn = document.getElementById('manageSubscriptionBtn');
+        const statusEl = document.getElementById('manageSubscriptionStatus');
+        statusEl.textContent = '';
+        statusEl.classList.remove('error');
         btn.disabled = true;
         btn.textContent = 'Loading…';
 
@@ -20295,9 +20355,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 headers: { Authorization: `Bearer ${session.access_token}` }
             });
             if (resp.status === 404) {
-                alert('There is no subscription on this account to manage. Subscriptions are for individual projects, such as Be the manager.');
+                statusEl.textContent = 'You don’t have a subscription.';
                 btn.disabled = false;
-                btn.textContent = 'Manage Subscription';
+                btn.textContent = 'Manage';
                 return;
             }
             if (!resp.ok) throw new Error(`Portal endpoint returned ${resp.status}`);
@@ -20305,9 +20365,10 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             window.location.href = url;
         } catch (err) {
             console.error('LastMind: could not open the subscription management portal.', err);
-            alert('Could not open subscription management right now. Please try again.');
+            statusEl.textContent = 'That didn’t open. Please try again.';
+            statusEl.classList.add('error');
             btn.disabled = false;
-            btn.textContent = 'Manage Subscription';
+            btn.textContent = 'Manage';
         }
     });
 
@@ -20346,17 +20407,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             statusEl.textContent = "Couldn't sign out — try again.";
             statusEl.classList.add('error');
             btn.disabled = false;
-            btn.textContent = 'Sign Out';
+            btn.textContent = 'Sign out';
         }
-    });
-
-    // Shows the real confirmation fields (email re-type + a second,
-    // unmistakably-labelled button) rather than deleting on the first
-    // click - this is irreversible, so a single misclick must never be
-    // enough to trigger it.
-    document.getElementById('deleteAccountBtn').addEventListener('click', () => {
-        document.getElementById('deleteAccountConfirmFields').style.display = 'block';
-        document.getElementById('deleteAccountBtn').style.display = 'none';
     });
 
     document.getElementById('deleteAccountConfirmBtn').addEventListener('click', async () => {
@@ -20391,7 +20443,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             statusEl.textContent = err.message || "Couldn't delete your account — try again.";
             statusEl.classList.add('error');
             btn.disabled = false;
-            btn.textContent = 'Permanently Delete My Account';
+            btn.textContent = 'Permanently delete account';
         }
     });
 
@@ -37732,7 +37784,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         // used to also unhide it here, which silently undid that hide on
         // every login/plan check, a real reported bug (the button kept
         // coming back after being explicitly hidden).
-        document.getElementById('specialistToolsWrap').style.display = '';
+        document.getElementById('specialistToolsWrap').style.display = SHOW_SPECIALIST_TOOLS ? '' : 'none';
         document.getElementById('loginTopbarBtn').style.display = isGuestUser ? '' : 'none';   // only visitors who are not signed in are offered it
         [document.getElementById('createTopbarBtn'), document.getElementById('mathsToolTopbarBtn')].forEach((el) => {
             if (!el) return;
