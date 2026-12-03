@@ -7794,7 +7794,7 @@
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
 <script src="/assets/auth-storage.js?v=2"></script><script src="/assets/device-data.js?v=1"></script>
 <script>
-    const BACKEND_URL = 'https://lastmind-stripe-backend.onrender.com'; // Stripe webhook / JWT / portal backend — confirm this matches your real Render URL
+    const BACKEND_URL = 'https://lastmind-stripe-backend.onrender.com'; // Stripe backend
     const COMPILE_BACKEND_URL = 'https://lastmind-compile-backend.onrender.com'; // Claude compile backend — live
 
     // Dev-only: shows which internal diagnostic-engine stage/branch is
@@ -7804,18 +7804,6 @@
     // askNextDiagnostic) before launching to real students.
     const SHOW_DIAGNOSTIC_DEBUG_STAGE = true;
 
-    // TEMPORARY: every account gets the full paid UI (Practice Questions,
-    // Maths Tool, mini-Cortex, tours, etc.) while testers are active, per
-    // explicit instruction - no manual per-tester premium grant needed.
-    // Only affects gate()'s own isPaidUser decision below - the LM tokens
-    // balance/allotment shown in the sidebar is a completely separate
-    // fetch from the backend (fetchLockBalance -> /locks/balance ->
-    // lockService.ts's own isUserPaid check, untouched by this flag), so
-    // a free account still gets the free tier's own LM tokens amount exactly
-    // as asked. Flip back to false (or delete this + its one gate() call
-    // site) once premium gating should resume.
-    const TEMP_ALL_FEATURES_FREE = false;
-
     // Used ONLY to obtain the current session's access token, which the
     // backend verifies cryptographically before trusting anything — the
     // frontend never decides access on its own based on "a session exists."
@@ -7823,16 +7811,6 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_Bb-f61P1zqy_xW63D26nUw_VTOVXaub';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     window.supabaseClient = supabaseClient;
-    const PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsBbtuhv0MJecwgiEjwEr
-nKJovgVM7yh4QLvBJ5LUVuA4YaTy5VKNONWs+DVjfkqIEhVHHKmF9ZINJyyOGgiy
-W9AalGoH0J1hvcezq0eW/Ri8g8JyWEXyN9kaIK201Jl9LmjguBAUKq5OHnhaLSGe
-ifYv1Y6bpL4Y+vbTD8YDV0Mx/fJbobhAkru6cXmNHheIr7neru41B7s1nS0xSJsf
-vw0E+SVdYHt5pSt2ifjQQkPUiYdZU1Ii99tBKG9G9pj8dF03aJlD0oWGQoQCIIky
-8o1vawhX4Cqcrt2yDfWj9bRkwCJpbuM+v9QcvnbTYWRq/LAdfKUWiMEs1g1wAS7l
-SQIDAQAB
------END PUBLIC KEY-----`;
-
     /* ───────────────────────── Colour palette ─────────────────────────
        Free for every user, live-applied, synced to the account (not just
        this browser) via /theme-settings - see the colour-picker artifact
@@ -8259,31 +8237,6 @@ SQIDAQAB
         });
     }
 
-    // Both defined in terms of the generic pair above now, so the shape
-    // written here always matches what subscribe/index.html writes after
-    // checkout (see that file's own scopedAuthKey — MUST stay identical).
-    //
-    // SECURITY: scoped by the currently-authenticated Supabase user id —
-    // this used to be a single bare 'jwt' key shared by the whole device,
-    // which meant a NEW, unpaid account signing in on a browser that had
-    // ever held a PAID account's session would find and reuse that other
-    // account's cached token, silently granting full paid access with no
-    // payment ever made. IndexedDB has no concept of "current user" on its
-    // own, so the caller must always pass the live Supabase user id — never
-    // read/write these without one.
-    function scopedAuthKey(base, userId) {
-        return `${base}:${userId}`;
-    }
-
-    async function getStoredToken(userId) {
-        return getAuthRecord(scopedAuthKey('jwt', userId));
-    }
-
-    async function saveToken(userId, token) {
-        return putAuthRecord(scopedAuthKey('jwt', userId), token);
-    }
-
-
     // FOLDER_STORE is IndexedDB - per BROWSER/origin, not per account (no
     // user scoping in its own schema at all - see FOLDER_STORE's own
     // keyPath). A real reported bug: a folder left behind by a DIFFERENT
@@ -8636,56 +8589,8 @@ SQIDAQAB
         }
     }
 
-    /* ───────────────────────── JWT verification ───────────────────────── */
 
-    function base64UrlToBytes(b64url) {
-        const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
-        const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
-        const binary = atob(b64 + pad);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        return bytes;
-    }
 
-    async function importPublicKey(pem) {
-        const b64 = pem.replace(/-----BEGIN PUBLIC KEY-----/, '')
-                        .replace(/-----END PUBLIC KEY-----/, '')
-                        .replace(/\s+/g, '');
-        const bytes = base64UrlToBytes(b64.replace(/-/g, '+').replace(/_/g, '/')); // pem is standard base64, reuse decode path
-        return crypto.subtle.importKey(
-            'spki',
-            bytes.buffer,
-            { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-            false,
-            ['verify']
-        );
-    }
-
-    async function verifyJWT(token, publicKey) {
-        try {
-            const parts = token.split('.');
-            if (parts.length !== 3) return null;
-            const [headerB64, payloadB64, sigB64] = parts;
-
-            const data = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
-            const signature = base64UrlToBytes(sigB64);
-
-            const valid = await crypto.subtle.verify(
-                'RSASSA-PKCS1-v1_5', publicKey, signature, data
-            );
-            if (!valid) return null;
-
-            const payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payloadB64)));
-
-            if (payload.exp && Math.floor(Date.now() / 1000) >= payload.exp) return null;
-            if (payload.status !== 'active') return null;
-
-            return payload;
-        } catch (err) {
-            console.error('LastMind: JWT verification failed.', err);
-            return null;
-        }
-    }
 
     /* ───────────────────────── Fuzzy matching ───────────────────────── */
 
@@ -8850,7 +8755,7 @@ SQIDAQAB
     /* ───────────────────────── App state ───────────────────────── */
 
     let folders = [];
-    let isPaidUser = false; // set by gate() — controls whether Compile shows in the editor
+    let isOwnerAccount = false; // set by gate(): the owner's own accounts, which keep the older features
     let isGuestUser = false;
 
     // Per-subject knowledge-map completion, for the sidebar's %-complete bar
@@ -9446,15 +9351,15 @@ SQIDAQAB
         const savedVerification = (activeLesson && activeLesson.verificationProgress) || null;
         return `
         <div class="lesson-panel">
-            <h3 class="lesson-panel-heading" id="lessonPanelHeading">${isPaidUser ? 'Your First Encoding Lessons' : 'Undergo Learning Verification'}</h3>
-            <p class="lesson-intro-message">${isPaidUser
+            <h3 class="lesson-panel-heading" id="lessonPanelHeading">${isOwnerAccount ? 'Your First Encoding Lessons' : 'Undergo Learning Verification'}</h3>
+            <p class="lesson-intro-message">${isOwnerAccount
                 ? `This page covers ${page.lessons.length} lessons, taught in order (${doneCount} of ${page.lessons.length} done so far).`
                 : (savedVerification ? "You left this one partway through — pick up right where you stopped." : 'Prove you already know this — wherever you actually learned it — and it counts the same as learning it here.')}</p>
             <ul class="multi-lesson-list">${items}</ul>
             <div class="bottom-action-row">
-                <button class="generate-questions-btn" id="generateQuestionsBtn">${isPaidUser ? 'Start Lesson' : (savedVerification ? 'Resume Verification' : 'Start Verification')}</button>
+                <button class="generate-questions-btn" id="generateQuestionsBtn">${isOwnerAccount ? 'Start Lesson' : (savedVerification ? 'Resume Verification' : 'Start Verification')}</button>
             </div>
-            ${isPaidUser ? `
+            ${isOwnerAccount ? `
             <div class="verify-elsewhere-row">
                 <p class="verify-elsewhere-hint">Already know this from elsewhere?</p>
                 <button class="btn" id="verifyInsteadBtn" type="button">${savedVerification ? 'Resume verification' : 'Verify instead'}</button>
@@ -9471,11 +9376,11 @@ SQIDAQAB
             <li class="multi-lesson-item done" style="flex-wrap: wrap;">
                 <span><span class="multi-lesson-marker">✓</span> ${escapeHtml(l.concept)}</span>
                 <span style="display:flex; align-items:center; gap:8px;">
-                    ${isPaidUser ? `<button type="button" class="due-in-badge multi-due-badge" data-concept="${escapeHtml(l.concept)}" title="Jump to this in the calendar">Checking schedule…</button>` : ''}
-                    ${isPaidUser ? `<button type="button" class="fsrs-info-toggle multi-due-info-toggle" data-concept="${escapeHtml(l.concept)}" title="How does this work?">ⓘ</button>` : ''}
-                    <button class="review-concept-btn" data-concept="${escapeHtml(l.concept)}" ${isPaidUser ? '' : 'disabled title="Upgrade to unlock diagnostics"'}>Review</button>
+                    ${isOwnerAccount ? `<button type="button" class="due-in-badge multi-due-badge" data-concept="${escapeHtml(l.concept)}" title="Jump to this in the calendar">Checking schedule…</button>` : ''}
+                    ${isOwnerAccount ? `<button type="button" class="fsrs-info-toggle multi-due-info-toggle" data-concept="${escapeHtml(l.concept)}" title="How does this work?">ⓘ</button>` : ''}
+                    <button class="review-concept-btn" data-concept="${escapeHtml(l.concept)}" ${isOwnerAccount ? '' : 'disabled title="Not available"'}>Review</button>
                 </span>
-                ${isPaidUser ? `<div class="fsrs-info-panel multi-due-info-panel" data-concept-panel="${escapeHtml(l.concept)}" style="display:none;"></div>` : ''}
+                ${isOwnerAccount ? `<div class="fsrs-info-panel multi-due-info-panel" data-concept-panel="${escapeHtml(l.concept)}" style="display:none;"></div>` : ''}
             </li>
         `).join('');
         return `
@@ -15253,9 +15158,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 <h3 class="lesson-panel-heading">Take Your Retrieval Lesson</h3>
                 <p class="lesson-intro-message">This lesson is designed to allow you to construct the lesson with the right amount of scaffolding for you. Here is the first step:</p>
                 <div class="bottom-action-row">
-                    <button class="generate-questions-btn" id="generateQuestionsBtn" ${isPaidUser ? '' : 'disabled title="Upgrade to unlock diagnostics"'}>Start Lesson</button>
-                    ${isPaidUser ? '<button type="button" class="due-in-badge" id="dueInBadge" title="Jump to this in the calendar">Checking schedule…</button>' : ''}
-                    ${isPaidUser ? '<button type="button" class="fsrs-info-toggle" id="dueInInfoToggle" title="How does this work?">ⓘ</button>' : ''}
+                    <button class="generate-questions-btn" id="generateQuestionsBtn" ${isOwnerAccount ? '' : 'disabled title="Not available"'}>Start Lesson</button>
+                    ${isOwnerAccount ? '<button type="button" class="due-in-badge" id="dueInBadge" title="Jump to this in the calendar">Checking schedule…</button>' : ''}
+                    ${isOwnerAccount ? '<button type="button" class="fsrs-info-toggle" id="dueInInfoToggle" title="How does this work?">ⓘ</button>' : ''}
                 </div>
                 <div class="fsrs-info-panel" id="dueInInfoPanel" style="display:none;"></div>
                 <div class="lesson-with-ask-layout">
@@ -15266,15 +15171,15 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         `
                 : `
             <div class="lesson-panel">
-                <h3 class="lesson-panel-heading" id="lessonPanelHeading">${isPaidUser ? 'Your First Encoding Lesson' : 'Undergo Learning Verification'}</h3>
-                <p class="lesson-intro-message">${isPaidUser
+                <h3 class="lesson-panel-heading" id="lessonPanelHeading">${isOwnerAccount ? 'Your First Encoding Lesson' : 'Undergo Learning Verification'}</h3>
+                <p class="lesson-intro-message">${isOwnerAccount
                     ? (savedEncodingProgress ? 'You left this one partway through — pick up right where you stopped.' : 'This lesson is designed to allow you to construct the lesson with the right amount of scaffolding for you. Here is the first step:')
                     : (savedVerificationProgress ? 'You left this one partway through — pick up right where you stopped.' : 'Prove you already know this — wherever you actually learned it — and it counts the same as learning it here.')}</p>
-                ${(!isPaidUser || savedEncodingProgress) ? '' : '<button type="button" class="multi-lesson-trigger-btn" id="multiLessonTriggerBtn">+ Cover multiple lessons on this page</button>'}
+                ${(!isOwnerAccount || savedEncodingProgress) ? '' : '<button type="button" class="multi-lesson-trigger-btn" id="multiLessonTriggerBtn">+ Cover multiple lessons on this page</button>'}
                 <div class="bottom-action-row">
-                    <button class="generate-questions-btn" id="generateQuestionsBtn">${isPaidUser ? (savedEncodingProgress ? 'Resume Lesson' : 'Start Lesson') : (savedVerificationProgress ? 'Resume Verification' : 'Start Verification')}</button>
+                    <button class="generate-questions-btn" id="generateQuestionsBtn">${isOwnerAccount ? (savedEncodingProgress ? 'Resume Lesson' : 'Start Lesson') : (savedVerificationProgress ? 'Resume Verification' : 'Start Verification')}</button>
                 </div>
-                ${isPaidUser ? `
+                ${isOwnerAccount ? `
                 <div class="verify-elsewhere-row">
                     <p class="verify-elsewhere-hint">Already know this from elsewhere?</p>
                     <button class="btn" id="verifyInsteadBtn" type="button">${savedVerificationProgress ? 'Resume verification' : 'Verify instead'}</button>
@@ -15319,7 +15224,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                     ${notesLocked ? '' : '<div class="dictation-status" id="dictationStatus"></div>'}
                     <button class="play-btn" id="playBtn" title="Read notes aloud">▶ Play</button>
 
-                    ${(!notesLocked && isPaidUser) ? `
+                    ${(!notesLocked && isOwnerAccount) ? `
                         <div class="bottom-action-row">
                             <button class="compile-btn" id="compileBtn">Compile</button>
                         </div>
@@ -15374,7 +15279,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         // design: the very first attempt keeps "Undergo Learning
         // Verification" (no history shown), and only once spaced_success_count
         // is at least 1 does it become "Successive Relearning — Lesson N of 3".
-        if (!isPaidUser && !encodingDone) {
+        if (!isOwnerAccount && !encodingDone) {
             patchVerificationLessonHeading(folder.subject || '', (loc.subfolder && loc.subfolder.name) || '', page.title || 'Untitled page');
         }
 
@@ -15672,7 +15577,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 saveNoteContent();
             });
 
-            if (!notesLocked && isPaidUser) {
+            if (!notesLocked && isOwnerAccount) {
                 const compileBtn = document.getElementById('compileBtn');
                 const compileStatus = document.getElementById('compileStatus');
                 const compiledOutput = document.getElementById('compiledOutput');
@@ -18125,7 +18030,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 try {
                     const { data: { session: diagSession } } = await supabaseClient.auth.getSession();
                     if (!diagSession) throw new Error('Not logged in.');
-                    if (!isPaidUser) {
+                    if (!isOwnerAccount) {
                         // Free tier's one real capability — a rubric-graded
                         // verification of knowledge learned elsewhere, not the
                         // paid teaching flow. See startVerificationFlow. A
@@ -18163,9 +18068,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         }
 
         // Premium-only entry point into the SAME free-tier verification
-        // flow (see the !isPaidUser branch above) — reuses
+        // flow (see the !isOwnerAccount branch above) — reuses
         // startVerificationFlow/resumeVerificationFlow directly rather
-        // than reimplementing anything; only rendered when isPaidUser
+        // than reimplementing anything; only rendered when isOwnerAccount
         // (see multiLessonEncodingPanelHtml / the single-lesson template
         // above), so this button only ever exists in the DOM for a paid
         // account.
@@ -18608,7 +18513,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         { selector: null, title: 'Remember it', body: 'Reviews return when they will help most.' },
         // The "Exam preparation" step that used to point at
         // #practiceQuestionsTopbarBtn was removed along with keeping that
-        // button genuinely hidden (see applyPlanChrome's own comment) -
+        // button genuinely hidden (see applyOwnerChrome's own comment) -
         // showTourStep's querySelector still finds a display:none element
         // and reads a zero-size rect off it, which would have spotlighted
         // a broken empty box in the corner of the screen instead of
@@ -20207,49 +20112,6 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
 
     /* ───────────────────────── Gate + boot ───────────────────────── */
 
-    async function getStoredSubscriptionId(userId) {
-        return getAuthRecord(scopedAuthKey('subscriptionId', userId));
-    }
-
-    // The Stripe backend is a separate Render service that goes cold
-    // independently (a cold start took 23s when measured). A bare fetch to
-    // it has no timeout, so a stalled request left the page on "Checking
-    // your subscription…" forever - bound it, and let the callers' existing
-    // error paths (no token / free tier) take over instead of hanging.
-    function fetchWithTimeout(url, options = {}, ms = 45000) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), ms);
-        return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
-    }
-
-    async function refreshTokenFromBackend(userId) {
-        // Called when there's no usable token yet — re-fetches using whatever
-        // subscription ID was stored at signup time, if any. Scoped to the
-        // SAME userId gate() is currently checking for — see getStoredToken's
-        // own comment on why this can never be the bare/unscoped key.
-        try {
-            const subId = await getStoredSubscriptionId(userId);
-            if (!subId) return null;
-
-            // /api/token now requires proof this subscription actually
-            // belongs to the caller — see server.js's own comment on the
-            // token-replay hole this closes.
-            const { data } = await supabaseClient.auth.getSession();
-            if (!data.session) return null;
-
-            const resp = await fetchWithTimeout(`${BACKEND_URL}/api/token?subscriptionId=${encodeURIComponent(subId)}`, {
-                headers: { Authorization: `Bearer ${data.session.access_token}` }
-            });
-            if (!resp.ok) return null;
-            const { token } = await resp.json();
-            await saveToken(userId, token);
-            return token;
-        } catch (err) {
-            console.error('LastMind: could not refresh token from backend.', err);
-            return null;
-        }
-    }
-
     document.getElementById('myAccountBtn').addEventListener('click', async () => {
         const { data: { session } } = await supabaseClient.auth.getSession();
         document.getElementById('myAccountEmail').textContent = session?.user ? session.user.email : '';
@@ -20298,7 +20160,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // touching the seen_free_tour/seen_premium_tour flags (it's already
     // been marked seen; replaying it again shouldn't need those to change).
     document.getElementById('seeTutorialBtn').addEventListener('click', () => {
-        startTour(isPaidUser ? 'premium' : 'free', true);
+        startTour(isOwnerAccount ? 'premium' : 'free', true);
     });
 
     document.getElementById('myAccountOverlay').addEventListener('click', (e) => {
@@ -20557,7 +20419,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // race against setting it to the target month here.
     async function jumpCalendarToDate(dueDateStr) {
         setCalendarFullscreen(true);
-        if (!isPaidUser) return;
+        if (!isOwnerAccount) return;
 
         const dueDate = new Date(dueDateStr);
         calendarViewDate = new Date(dueDate.getFullYear(), dueDate.getMonth(), 1);
@@ -24711,16 +24573,16 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 const b = document.getElementById('nbAssistBody'); if (b && st.review) b.scrollTop = 0;
             });
         };
-        if (!isPaidUser) {
+        if (!isOwnerAccount) {
             btn.classList.add('lm-plus-locked');
             btn.title = 'AI help with notes is not available on this plan';
         }
         btn.addEventListener('click', () => {
-            if (!isPaidUser) return;
+            if (!isOwnerAccount) return;
             setOpen(!notesAssist.open);
         });
         notesAssist.openRevision = () => {
-            if (!isPaidUser) return;
+            if (!isOwnerAccount) return;
             if (!notesAssist.open) setOpen(true);
             requestAnimationFrame(() => document.getElementById('nbSrOn')?.focus());
         };
@@ -26291,11 +26153,11 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     async function openFullPageCalendar() {
         setCalendarFullscreen(true);
         calendarViewDate = new Date();
-        if (!isPaidUser) {
+        if (!isOwnerAccount) {
             document.getElementById('calendarMonthLabel').textContent =
                 calendarViewDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
             document.getElementById('calendarGrid').innerHTML =
-                '<div class="empty-hint" style="grid-column: 1 / -1;">Upgrade to unlock spaced review scheduling.</div>';
+                '<div class="empty-hint" style="grid-column: 1 / -1;">Spaced review scheduling is not available.</div>';
             return;
         }
         [cachedScheduleData, cachedCalendarEvents, cachedStudySettings] = await Promise.all([fetchScheduleData(), fetchCalendarEvents(), fetchStudySettings()]);
@@ -26306,13 +26168,13 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     }
 
     document.getElementById('calendarPrevBtn').addEventListener('click', () => {
-        if (!isPaidUser) return;
+        if (!isOwnerAccount) return;
         calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() - 1, 1);
         renderCalendar();
     });
 
     document.getElementById('calendarNextBtn').addEventListener('click', () => {
-        if (!isPaidUser) return;
+        if (!isOwnerAccount) return;
         calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + 1, 1);
         renderCalendar();
     });
@@ -30548,8 +30410,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         // have already seen its tour, and must not get it replayed.
         const tourStatus = await fetchOnboardingStatus();
         if (tourStatus) {
-            if (isPaidUser && !tourStatus.seenPremiumTour) startTour('premium');
-            else if (!isPaidUser && !tourStatus.seenFreeTour) startTour('free');
+            if (isOwnerAccount && !tourStatus.seenPremiumTour) startTour('premium');
+            else if (!isOwnerAccount && !tourStatus.seenFreeTour) startTour('free');
         }
     }
 
@@ -37773,29 +37635,20 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         contentInner.innerHTML = `<div class="dashboard-view dashboard-locked" style="display:flex;justify-content:center;padding-top:80px"><span id="sfLoadingMessage" class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>`;
     }
 
-    // The paid-only parts of the chrome. Split out so a student who was let
-    // in on the free plan while their subscription was still being checked
-    // can be flipped to paid in place, without re-running enterApp.
-    function applyPlanChrome(paid) {
-        // The specialist tools are on every plan - the plans differ only in
-        // usage limits. Exam Preparation itself stays hidden regardless of
-        // plan (see practiceQuestionsTopbarBtn's own inline display:none
-        // and renderFoldersRootLevel's comment on the same decision) - this
-        // used to also unhide it here, which silently undid that hide on
-        // every login/plan check, a real reported bug (the button kept
-        // coming back after being explicitly hidden).
+    // The parts of the page that only the owner's accounts see.
+    function applyOwnerChrome(owner) {
         document.getElementById('specialistToolsWrap').style.display = SHOW_SPECIALIST_TOOLS ? '' : 'none';
         document.getElementById('loginTopbarBtn').style.display = isGuestUser ? '' : 'none';   // only visitors who are not signed in are offered it
         [document.getElementById('createTopbarBtn'), document.getElementById('mathsToolTopbarBtn')].forEach((el) => {
             if (!el) return;
-            el.classList.toggle('lm-plus-locked', !paid);
-            el.setAttribute('aria-disabled', String(!paid));
-            el.title = paid ? '' : 'Not available on this plan';
+            el.classList.toggle('lm-plus-locked', !owner);
+            el.setAttribute('aria-disabled', String(!owner));
+            el.title = owner ? '' : 'Not available';
         });
         updateTopbarScrollHint();
         const locks = document.getElementById('minLocks');
-        if (locks) locks.style.display = paid ? '' : 'none';
-        if (paid) refreshLocksChip();
+        if (locks) locks.style.display = owner ? '' : 'none';
+        if (!isGuestUser) refreshLocksChip();
     }
     function showGuestSavePrompt() {
         if (!isGuestUser || sessionStorage.getItem('lm-guest-save-prompted')) return;
@@ -37811,22 +37664,21 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         if (event.data && event.data.type === 'lm-first-meaningful-action') showGuestSavePrompt();
     });
     document.addEventListener('click', (event) => {
-        if (isPaidUser) return;
+        if (isOwnerAccount) return;
         const locked = event.target.closest('#createTopbarBtn, #mathsToolTopbarBtn');
         if (!locked) return;
         event.preventDefault();
         event.stopImmediatePropagation();
     }, true);
-    function upgradeToPaid() {
-        if (isPaidUser) return;
-        isPaidUser = true;
-        applyPlanChrome(true);
+    function openOwnerFeatures() {
+        if (isOwnerAccount) return;
+        isOwnerAccount = true;
+        applyOwnerChrome(true);
         // If the (free) locked Cortex landing is what's on screen, swap in the real chat.
         if (document.querySelector('.dashboard-locked-logo')) renderWelcome();
     }
 
-    async function enterApp(paid) {
-        isPaidUser = paid;
+    async function enterApp() {
         renderFeedLoadingScreen();
 
         document.getElementById('gate-message').style.display = 'none';
@@ -37834,7 +37686,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
 
         initOwnedRewardTheme();
 
-        applyPlanChrome(paid);
+        applyOwnerChrome(isOwnerAccount);
 
         // Paint the local subject cache immediately, then sync the account's
         // server-side subjects. A populated local cache can continue without
@@ -37904,9 +37756,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             const tourStatus = await fetchOnboardingStatus();
             {
                 if (tourStatus) {
-                    if (paid && !tourStatus.seenPremiumTour) {
+                    if (isOwnerAccount && !tourStatus.seenPremiumTour) {
                         startTour('premium');
-                    } else if (!paid && !tourStatus.seenFreeTour) {
+                    } else if (!isOwnerAccount && !tourStatus.seenFreeTour) {
                         startTour('free');
                     }
                 }
@@ -38002,84 +37854,17 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 if (user && user.email) { try { localStorage.setItem('lm-has-account', user.email); } catch (_) { /* private window */ } }
             } catch (err) { console.error('LastMind: could not check the sign-up.', err); }
         }
-        // ── TEMPORARY: lets you view /learn before hosting/backend exist. ──
-        // Visiting the page with ?preview=1 skips the JWT check entirely.
-        // Delete this whole block once your backend is live and you don't
-        // want the bypass reachable anymore.
-        if (new URLSearchParams(window.location.search).has('preview')) {
-            console.warn('LastMind: running in PREVIEW MODE — the subscription gate is bypassed. Remove the ?preview=1 block in learn.html before going live.');
-            await enterApp(true); // preview mode shows the full paid experience
-            return;
-        }
-
-        // This whole gate can make up to two real network calls to the
-        // Stripe backend (refreshTokenFromBackend, /api/token-for-user)
-        // before enterApp ever runs, and that's a SEPARATE Render service
-        // from the compile backend - it can go cold independently, and a
-        // static "Checking your subscription…" with no escalation looked
-        // completely frozen for a real reported minute-plus wait, the
-        // same failure mode already fixed for enterApp's own loading
-        // screen. Purely cosmetic - stops itself the moment #gate-message
-        // is hidden (enterApp's own first real action), touches nothing
-        // about the actual auth/verification logic below.
         const gateMessageEl = document.getElementById('gate-message');
         setTimeout(() => {
             if (!gateMessageEl || gateMessageEl.style.display === 'none') return;
             gateMessageEl.innerHTML += '<button type="button" style="margin-left:10px;padding:6px 14px;cursor:pointer;" onclick="location.reload()">Reload</button>';
         }, 60000);
 
-        // The free plan must always load. However the checks below go (slow
-        // or offline network, a stalled session refresh, a cold backend),
-        // if the app hasn't opened after a few seconds, open it on the free
-        // plan; it flips to paid in place if/when verification completes.
         let entered = null;
-        const enterOnce = (paid) => {
-            if (!entered) {
-                entered = enterApp(paid).catch((err) => console.error('LastMind: app entry failed.', err));
-                return entered;
-            }
-            if (paid) entered.then(() => upgradeToPaid());
-            return entered;
-        };
-        setTimeout(() => {
-            if (entered) return;
-            console.warn('LastMind: subscription check is slow - opening on the free plan meanwhile.');
-            enterOnce(false);
-        }, 5000);
+        const enterOnce = () => entered || (entered = enterApp().catch((err) => console.error('LastMind: app entry failed.', err)));
+        // However slow the session check is, the app opens after a few seconds.
+        setTimeout(() => { if (!entered) enterOnce(); }, 5000);
 
-        // Wake the Stripe backend NOW, in parallel with the local checks
-        // below, so its cold start overlaps them instead of adding to them.
-        try { fetch(`${BACKEND_URL}/`, { mode: 'no-cors' }).catch(() => {}); } catch (_) {}
-
-        // TEMPORARY - see TEMP_ALL_FEATURES_FREE's own comment. Skip ALL
-        // async checks if bypassing subscription verification entirely.
-        // Routed through enterOnce (not a bare enterApp(true) call) so the
-        // 5-second slow-network fallback above sees `entered` already set
-        // and doesn't race a second, concurrent enterApp(false) on top of
-        // this one - that race is exactly what could leave isPaidUser stuck
-        // on false (enterApp's very first line) for any account whose own
-        // enterApp(true) takes longer than 5s to finish its subject sync,
-        // e.g. an account with a large folder/history set.
-        if (TEMP_ALL_FEATURES_FREE) {
-            console.log('Gate: TEMP_ALL_FEATURES_FREE is true, calling enterApp...');
-            await enterOnce(true);
-            console.log('Gate: enterApp returned');
-            return;
-        }
-
-        const publicKey = await importPublicKey(PUBLIC_KEY_PEM);
-
-        // SECURITY: the Supabase session is established FIRST, before any
-        // device-local token is ever looked up — every getStoredToken/
-        // saveToken/getStoredSubscriptionId call below is scoped to THIS
-        // user's id specifically. Checking local storage before knowing who's
-        // asking was the actual bug: IndexedDB is shared by the whole
-        // device/browser, not per-account, so a brand-new, unpaid account
-        // signing in on a browser that had ever held a DIFFERENT, paid
-        // account's session would find and reuse that other account's
-        // cached token — silently granting full paid access with no payment
-        // ever made by the new account. There is no fast path that skips
-        // knowing the current user first any more.
         let supabaseSession = null;
         let sessionReadFailed = false;
         try {
@@ -38093,7 +37878,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         // A failed READ (offline, storage blocked) is not "logged out" - don't
         // bounce a signed-in student to the homepage; just open the free plan.
         if (!supabaseSession && sessionReadFailed) {
-            await enterOnce(false);
+            await enterOnce();
             return;
         }
 
@@ -38110,7 +37895,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 isGuestUser = true;
             } catch (err) {
                 console.error('LastMind: guest session could not be created.', err);
-                await enterOnce(false);
+                await enterOnce();
                 return;
             }
         } else {
@@ -38118,55 +37903,11 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         }
         if (isGuestUser) document.getElementById('loginTopbarBtn').style.display = '';
 
-        const userId = supabaseSession.user.id;
-        let token = await getStoredToken(userId).catch(() => null);
-        let payload = token ? await verifyJWT(token, publicKey) : null;
-
-        // Fast path: a valid token already on this device - straight in as paid.
-        if (payload) {
-            await enterOnce(true);
-            return;
-        }
-
-        // Slow path (no usable local token): the checks below go over the
-        // network to the Stripe backend, which can take a long time when it
-        // is cold. Don't make the student stare at "Checking your
-        // subscription…" - let them in on the free plan straight away and
-        // switch them to paid in place (upgradeToPaid) if the check confirms
-        // a subscription. Free is the safe default, so nothing is unlocked
-        // before it is verified.
-        const enteredFree = enterOnce(false);
-
-        token = await refreshTokenFromBackend(userId);
-        payload = token ? await verifyJWT(token, publicKey) : null;
-
-        // No usable device-local JWT for THIS user — try the login-anywhere
-        // path instead. This is NOT "a Supabase session exists, so let them
-        // in" (that was an earlier security hole already removed) — the
-        // backend independently verifies this session's access token
-        // against Supabase itself before it will ever look up or return
-        // anything.
-        if (!payload) {
-            try {
-                const resp = await fetchWithTimeout(`${BACKEND_URL}/api/token-for-user`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${supabaseSession.access_token}` }
-                });
-                if (resp.ok) {
-                    const { token: linkedToken, subscriptionId: linkedSubId } = await resp.json();
-                    payload = await verifyJWT(linkedToken, publicKey);
-                    if (payload) {
-                        await saveToken(userId, linkedToken);
-                        if (linkedSubId) await putAuthRecord(scopedAuthKey('subscriptionId', userId), linkedSubId);
-                    }
-                }
-            } catch (err) {
-                console.error('LastMind: login-anywhere check failed.', err);
-            }
-        }
-
-        await enteredFree;
-        if (payload) upgradeToPaid();
+        // Everyone has the same account. The older features are kept to the owner's accounts, which the backend (never the browser) decides.
+        const enteredNow = enterOnce();
+        const account = isGuestUser ? null : await fetchLockBalance();
+        await enteredNow;
+        if (account && account.owner) openOwnerFeatures();
     })();
 </script>
 

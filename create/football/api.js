@@ -3,7 +3,6 @@
 (function () {
   const FM = (window.FM = window.FM || {});
   const BACKEND = 'https://lastmind-compile-backend.onrender.com';
-  const BILLING_BACKEND = 'https://lastmind-stripe-backend.onrender.com';
   const SUPABASE_URL = 'https://evgdecewwmkupiadgfop.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_Bb-f61P1zqy_xW63D26nUw_VTOVXaub';   // the public (publishable) key, the same one every LastMind page carries
   let client = null;
@@ -38,20 +37,5 @@
       if (resp.status === 402 && json && json.code === 'LOCK_LIMIT_REACHED') FM.locksOutAt = Date.now();
       return { ok: resp.ok, status: resp.status, json, uid };
     } catch (e) { return null; }
-  };
-  // The full season is £8.99 a month (the backend's FOOTBALL_FREE switch is off): the purchase button opens the Stripe checkout. The demo, with everything in it and the
-  // 1,000 LM tokens every account has, stays open. Set this to true, with FOOTBALL_FREE=true on the backend, to make the game free again.
-  FM.FREE_FOR_NOW = false;
-  FM.purchaseFootball = async function () {
-    if (!window.supabase || !window.supabase.createClient) throw new Error('The sign-in could not load. Check your connection and try again.');
-    if (!client) client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const { data } = await client.auth.getSession();
-    if (!data || !data.session || data.session.user && data.session.user.is_anonymous) { location.href = '/account/?mode=signup&returnTo=' + encodeURIComponent('/learn/?needs=football'); return; }
-    if (FM.FREE_FOR_NOW) { location.href = '/create/football/?new=1'; return; }
-    const resp = await fetch(BILLING_BACKEND + '/checkout/project', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ project: 'football' }) });
-    const json = await resp.json().catch(() => ({}));
-    if (resp.ok && json.url) { location.href = json.url; return; }
-    if (resp.ok && json.alreadySubscribed) { location.href = '/create/football/?new=1'; return; }
-    throw new Error(json.error || 'Could not open the secure checkout. Try again in a moment.');
   };
 })();

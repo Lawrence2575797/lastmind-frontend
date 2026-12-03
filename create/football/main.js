@@ -1133,17 +1133,10 @@
       <a class="demo-return" href="/learn/">← Return to LastMind</a>
       <article class="demo-football-card">
         <img src="/assets/create/football-manager.jpg" alt="A football manager on the touchline under stadium floodlights">
-        <div><span class="eyebrow">Your season starts here</span><h2 id="demoCompleteTitle">LastMind Football</h2><p>You have played the free match. Take Ashford Rovers through the full season, with every opponent, report and tactical test.</p></div>
+        <div><span class="eyebrow">Your season starts here</span><h2 id="demoCompleteTitle">LastMind Football</h2><p>You have played the free match.</p></div>
       </article>
-      <button class="demo-purchase" type="button">${FM.FREE_FOR_NOW ? 'Play the full season · free for a limited time' : 'Purchase LastMind Football · £8.99/month'}</button>
     </div>`;
     document.body.appendChild(modal);
-    modal.querySelector('.demo-purchase').addEventListener('click', async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true; button.textContent = FM.FREE_FOR_NOW ? 'Opening the game…' : 'Opening secure checkout…';
-      try { await FM.purchaseFootball(); }
-      catch (err) { button.disabled = false; button.textContent = FM.FREE_FOR_NOW ? 'Play the full season · free for a limited time' : 'Purchase LastMind Football · £8.99/month'; alert(err.message || 'Could not open the secure checkout.'); }
-    });
     modal.querySelector('.demo-return').focus();
   }
   // Lets another page (the Analysis Centre) open one of the tactics pages.

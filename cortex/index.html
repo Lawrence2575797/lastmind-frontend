@@ -626,21 +626,11 @@
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
 <script src="/assets/auth-storage.js?v=2"></script>
 <script>
-    const BACKEND_URL = 'https://lastmind-stripe-backend.onrender.com';
     const COMPILE_BACKEND_URL = 'https://lastmind-compile-backend.onrender.com';
 
     const SUPABASE_URL = 'https://evgdecewwmkupiadgfop.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Bb-f61P1zqy_xW63D26nUw_VTOVXaub';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsBbtuhv0MJecwgiEjwEr
-nKJovgVM7yh4QLvBJ5LUVuA4YaTy5VKNONWs+DVjfkqIEhVHHKmF9ZINJyyOGgiy
-W9AalGoH0J1hvcezq0eW/Ri8g8JyWEXyN9kaIK201Jl9LmjguBAUKq5OHnhaLSGe
-ifYv1Y6bpL4Y+vbTD8YDV0Mx/fJbobhAkru6cXmNHheIr7neru41B7s1nS0xSJsf
-vw0E+SVdYHt5pSt2ifjQQkPUiYdZU1Ii99tBKG9G9pj8dF03aJlD0oWGQoQCIIky
-8o1vawhX4Cqcrt2yDfWj9bRkwCJpbuM+v9QcvnbTYWRq/LAdfKUWiMEs1g1wAS7l
-SQIDAQAB
------END PUBLIC KEY-----`;
 
     /* ───────────────────────── Colour palette ─────────────────────────
        Cortex used to mirror whatever background/text theme the account had
@@ -708,12 +698,6 @@ SQIDAQAB
     // account's session would find and reuse that other account's cached
     // token, silently granting full paid access with no payment ever made.
     // MUST stay identical to learn/index.html's own copy.
-    function scopedAuthKey(base, userId) {
-        return `${base}:${userId}`;
-    }
-    async function getStoredToken(userId) { return getAuthRecord(scopedAuthKey('jwt', userId)); }
-    async function saveToken(userId, token) { return putAuthRecord(scopedAuthKey('jwt', userId), token); }
-    async function getStoredSubscriptionId(userId) { return getAuthRecord(scopedAuthKey('subscriptionId', userId)); }
 
     async function getAllFolders() {
         const db = await openDB();
@@ -984,76 +968,6 @@ SQIDAQAB
         const div = document.createElement('div');
         div.textContent = str;
         return div.innerHTML;
-    }
-
-    /* ───────────────────────── JWT verification (same as /learn) ───────────────────────── */
-
-    function base64UrlToBytes(b64url) {
-        const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
-        const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
-        const binary = atob(b64 + pad);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        return bytes;
-    }
-
-    async function importPublicKey(pem) {
-        const b64 = pem.replace(/-----BEGIN PUBLIC KEY-----/, '')
-                        .replace(/-----END PUBLIC KEY-----/, '')
-                        .replace(/\s+/g, '');
-        const bytes = base64UrlToBytes(b64.replace(/-/g, '+').replace(/_/g, '/'));
-        return crypto.subtle.importKey(
-            'spki',
-            bytes.buffer,
-            { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-            false,
-            ['verify']
-        );
-    }
-
-    async function verifyJWT(token, publicKey) {
-        try {
-            const parts = token.split('.');
-            if (parts.length !== 3) return null;
-            const [headerB64, payloadB64, sigB64] = parts;
-
-            const data = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
-            const signature = base64UrlToBytes(sigB64);
-
-            const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', publicKey, signature, data);
-            if (!valid) return null;
-
-            const payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payloadB64)));
-            if (payload.exp && Math.floor(Date.now() / 1000) >= payload.exp) return null;
-            if (payload.status !== 'active') return null;
-
-            return payload;
-        } catch (err) {
-            console.error('LastMind Cortex: JWT verification failed.', err);
-            return null;
-        }
-    }
-
-    async function refreshTokenFromBackend(userId) {
-        try {
-            const subId = await getStoredSubscriptionId(userId);
-            if (!subId) return null;
-            // /api/token now requires proof this subscription actually
-            // belongs to the caller — see server.js's own comment on the
-            // token-replay hole this closes.
-            const { data } = await supabaseClient.auth.getSession();
-            if (!data.session) return null;
-            const resp = await fetch(`${BACKEND_URL}/api/token?subscriptionId=${encodeURIComponent(subId)}`, {
-                headers: { Authorization: `Bearer ${data.session.access_token}` }
-            });
-            if (!resp.ok) return null;
-            const { token } = await resp.json();
-            await saveToken(userId, token);
-            return token;
-        } catch (err) {
-            console.error('LastMind Cortex: could not refresh token from backend.', err);
-            return null;
-        }
     }
 
     function conceptKeyToLabel(conceptKey) {
@@ -3078,20 +2992,6 @@ SQIDAQAB
     }
 
     (async function gate() {
-        if (new URLSearchParams(window.location.search).has('preview')) {
-            console.warn('LastMind Cortex: running in PREVIEW MODE — the subscription gate is bypassed.');
-            await enterApp();
-            return;
-        }
-
-        const publicKey = await importPublicKey(PUBLIC_KEY_PEM);
-
-        // SECURITY: the Supabase session is established FIRST, before any
-        // device-local token is looked up — see learn/index.html's own gate()
-        // for the full incident (checking IndexedDB, which is shared by the
-        // whole device/browser, before knowing which account is asking let a
-        // brand-new unpaid account reuse a different, paid account's cached
-        // token on the same device).
         let supabaseSession = null;
         try {
             const { data } = await Promise.race([supabaseClient.auth.getSession(), new Promise((_, rej) => setTimeout(() => rej(new Error('session read timed out')), 8000))]);
@@ -3105,36 +3005,7 @@ SQIDAQAB
             return;
         }
 
-        // Everyone signed in is let straight in: Cortex has no paid-only mode, so waiting on the subscription check (two calls to a
-        // separate backend that can be cold for a minute or more) only left the page on "Checking your subscription" for nothing.
-        // The check still runs afterwards, just to refresh this device's saved token for the other pages.
-        const userId = supabaseSession.user.id;
-        const entered = enterApp();
-        try {
-            let token = await getStoredToken(userId).catch(() => null);
-            let payload = token ? await verifyJWT(token, publicKey) : null;
-            if (!payload) {
-                token = await refreshTokenFromBackend(userId);
-                payload = token ? await verifyJWT(token, publicKey) : null;
-            }
-            if (!payload) {
-                const resp = await fetch(`${BACKEND_URL}/api/token-for-user`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${supabaseSession.access_token}` }
-                });
-                if (resp.ok) {
-                    const { token: linkedToken, subscriptionId: linkedSubId } = await resp.json();
-                    payload = await verifyJWT(linkedToken, publicKey);
-                    if (payload) {
-                        await saveToken(userId, linkedToken);
-                        if (linkedSubId) await putAuthRecord(scopedAuthKey('subscriptionId', userId), linkedSubId);
-                    }
-                }
-            }
-        } catch (err) {
-            console.error('LastMind Cortex: subscription refresh failed.', err);
-        }
-        await entered;
+        await enterApp();
     })();
 </script>
 </body>
