@@ -5403,7 +5403,7 @@
     /* the sidebar writes in the same cream as the greeting */
     .sidebar { --accent: var(--text); }
     .tutor-problem { margin: 0; font: 15px/1.5 'Times New Roman', Times, serif; } .tutor-problem a, .tutor-problem button { color: var(--accent); background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
-    .learn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; }
+    .learn-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .learn-card { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 190px; padding: 20px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: var(--panel); color: var(--text); text-align: left; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
     .learn-card:hover, .learn-card:focus-visible { border-color: var(--accent); transform: translateY(-3px); outline: none; }
     .learn-card span { font: 700 0.7rem Arial, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
