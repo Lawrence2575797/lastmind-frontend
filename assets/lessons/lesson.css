@@ -128,12 +128,19 @@ mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.1
 .lx-check { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--lx-deep); color: #fff; font: 700 0.9rem Arial, sans-serif; cursor: pointer; }
 .lx-check kbd { padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,.18); font: 0.72rem Arial, sans-serif; }
 .lx-board { flex: 1; position: relative; }
+.lx-board-sec + .lx-board-sec { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--lx-line); }
+.lx-board-when { margin-bottom: 8px; font: 12px/1.4 Arial, sans-serif; color: #8a9a91; overflow-wrap: anywhere; }
+.lx-board-when span { margin-left: 6px; color: #6d7d74; }
+.lx-msg .lx-tree { margin: 4px 0; }
+.lx-msg .lx-sub > li { padding-left: 32px; }
+.lx-said-fig { margin: 8px 0 4px; max-width: 100%; color: var(--lx-ink); }
+.lx-said-fig .lx-figrow { flex-wrap: wrap; }
 .lx-board-in { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 4px 0 24px; }
 .lx-board-ink { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .lx-bi { max-width: 68%; }
 .lx-bi > span { display: inline-block; }
 .lx-bi-note > span { color: var(--lx-navy); font: 600 1.32rem/1.25 'Caveat', 'Segoe Print', cursive; }
-.lx-bi-quote > span { padding: 4px 10px; border-left: 3px solid var(--lx-mine); background: rgba(21,128,61,.06); color: var(--lx-mine); font: 1.02rem/1.6 'Lora', Georgia, serif; }
+.lx-bi-quote > span { padding: 4px 10px; border-left: 3px solid var(--lx-mine); background: rgba(21,128,61,.06); color: var(--lx-mine); font: 17px/1.5 'Times New Roman', Times, serif; }
 .lx-bi-working > span { color: var(--lx-navy); font: 1.02rem/1.6 'Lora', Georgia, serif; }
 .lx-bi-note .katex { font-size: .8em; }
 .lx-board-lab { font: 600 15px 'Caveat', 'Segoe Print', cursive; fill: var(--lx-navy); }
@@ -280,7 +287,7 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
   .lx-practice { grid-template-columns: minmax(0, 1fr); height: auto; }
   .lx-qbox { max-height: none; }
   .lx-sheet-me { flex: none; height: 72vh; min-height: 420px; }
-  .lx-pcol-r .lx-sheet-lm { height: auto; min-height: 180px; }
+  .lx-pcol-r .lx-sheet-lm { height: auto; min-height: 180px; max-height: 60vh; }
   .lx-practice .lx-side { flex: none; height: 60vh; }
 }
 @media (max-width: 640px) { .lx-qdrag { margin-left: 0; } .lx-qbox-h { flex-wrap: wrap; } }

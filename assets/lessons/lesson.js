@@ -395,7 +395,8 @@
     return '<figure class="lx-fig" aria-label="' + esc(b.alt || '') + '">' + inner + '</figure>';
   }
   // lines: one point per line; a leading > per level makes a sub-point, drawn hanging off the line above with an arrow; a $$...$$ line is working
-  function linesHtml(lines, ordered) {
+  function linesHtml(lines, ordered, html) {
+    html = html || mathHtml;
     var root = [], stack = [{ depth: -1, kids: root }];
     lines.forEach(function (raw) {
       var d = (/^>*/.exec(raw) || [''])[0].length, text = raw.slice(d).trim();
@@ -408,7 +409,7 @@
       var tag = !sub && ordered ? 'ol' : 'ul';
       return '<' + tag + ' class="lx-tree' + (sub ? ' lx-sub' : '') + '">' + list.map(function (n) {
         var work = /^\$\$[\s\S]*\$\$$/.test(n.text);
-        return '<li' + (work ? ' class="lx-work-line"' : '') + '><div class="lx-line">' + mathHtml(n.text) + '</div>' + (n.kids.length ? draw(n.kids, true) : '') + '</li>';
+        return '<li' + (work ? ' class="lx-work-line"' : '') + '><div class="lx-line">' + html(n.text) + '</div>' + (n.kids.length ? draw(n.kids, true) : '') + '</li>';
       }).join('') + '</' + tag + '>';
     };
     return draw(root, false);
@@ -444,6 +445,29 @@
     return '';
   }
 
+  // what LastMind says in the chat: plain lines as they are, and "- ", ">" and ">>" lines laid out as the notes are
+  function sayHtml(text) {
+    var out = [], plain = [], tree = [];
+    var flush = function () {
+      if (plain.length) { out.push('<div>' + richText(plain.join('\n').trim()) + '</div>'); plain = []; }
+      if (tree.length) { out.push(linesHtml(tree, false, richText)); tree = []; }
+    };
+    String(text || '').split('\n').forEach(function (l) {
+      var m = /^\s*(?:[-•]\s+|(>+)\s*)(.*\S)\s*$/.exec(l);
+      if (m) { if (plain.length) flush(); tree.push((m[1] || '') + m[2].replace(/^>+/, '')); }
+      else if (l.trim() || !tree.length) { if (tree.length) flush(); plain.push(l); }
+    });
+    flush();
+    return out.join('');
+  }
+  // a lesson diagram, or one LastMind drew, shown in the chat
+  function pictureHtml(m, lesson) {
+    var b = m.figure && lesson && lesson.blocks.filter(function (x) { return x.id === m.figure && x.type === 'fig'; })[0];
+    if (b) return '<div class="lx-flow lx-said-fig">' + figureHtml(b) + '</div>';
+    if (m.diagram && Array.isArray(m.diagram.items)) return '<div class="lx-said-fig"><figure class="lx-fig">' + geoSvg(m.diagram) + '</figure></div>';
+    return '';
+  }
+
   // ---------- chat (used beside the notes and in practice)
   function makeChat(host, opts) {
     var root = el('<div class="lx-chat"><div class="lx-chat-log" role="log" aria-live="polite"></div><form class="lx-chat-in"><div class="chat-box"><div class="lx-chat-ed"></div><button type="submit" class="chat-send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form></div>');
@@ -453,10 +477,13 @@
     root.querySelector('.lx-chat-ed').appendChild(editor.container);
     editor.setWritingMode(true);
     var busy = false, problem = '', messages = [];
-    function bubble(m) { return '<div class="lx-msg ' + (m.who === 'lm' ? 'lx-lm' : 'lx-me') + '">' + (m.who === 'lm' ? '<b class="lx-who">LastMind</b>' : '') + '<div>' + (m.who !== 'lm' && deps.mathInline ? deps.mathInline(m.text) : richText(m.text)) + '</div>' + (m.who === 'lm' && m.tokens > 0 ? '<small class="chat-tokens">' + Number(m.tokens).toLocaleString('en-GB') + ' LM token' + (m.tokens === 1 ? '' : 's') + '</small>' : '') + '</div>'; }
+    function bubble(m) { return '<div class="lx-msg ' + (m.who === 'lm' ? 'lx-lm' : 'lx-me') + '">' + (m.who === 'lm' ? '<b class="lx-who">LastMind</b>' : '') + '<div>' + (m.who !== 'lm' ? (deps.mathInline ? deps.mathInline(m.text) : richText(m.text)) : sayHtml(m.text) + pictureHtml(m, opts.lesson)) + '</div>' + (m.who === 'lm' && m.tokens > 0 ? '<small class="chat-tokens">' + Number(m.tokens).toLocaleString('en-GB') + ' LM token' + (m.tokens === 1 ? '' : 's') + '</small>' : '') + '</div>'; }
     function paint() {
       log.innerHTML = messages.map(bubble).join('') + (busy ? '<div class="lx-msg lx-lm lx-wait"><b class="lx-who">LastMind</b><span class="lx-typing"><i></i><i></i><i></i></span></div>' : '') + (problem ? '<p class="lx-problem">' + problem + '</p>' : '');
       log.scrollTop = log.scrollHeight;
+      // a long reply is shown from its start
+      var lastMsg = log.lastElementChild;
+      if (!busy && !problem && lastMsg && lastMsg.classList.contains('lx-lm') && lastMsg.offsetHeight > log.clientHeight) log.scrollTop += lastMsg.getBoundingClientRect().top - log.getBoundingClientRect().top;
     }
     log.addEventListener('click', function (e) { if (e.target.closest('[data-retry]') && !busy && opts.onRetry) opts.onRetry(); });
     function send() {
@@ -473,6 +500,12 @@
       problem: function (key) { problem = PROBLEM[key] || PROBLEM.failed; paint(); },
       prefill: function (html) { editor.setHtml(html); editor.focus(); },
     };
+  }
+
+  // one reply, kept in the conversation with any picture that came with it
+  function said(log, r) {
+    if (r.reply || r.figure || r.diagram) log.push({ who: 'lm', text: r.reply || '', tokens: r.tokens, figure: r.figure || undefined, diagram: r.diagram || undefined });
+    if (log.length > 500) log.splice(0, log.length - 500);
   }
 
   // ---------- the lesson list
@@ -707,15 +740,14 @@
 
     // the chat beside the notes
     var log = (await kv.get(key('notes-chat'))) || [];
-    var chat = makeChat(host.querySelector('.lx-side'), { onSend: function (text) { log.push({ who: 'me', text: text }); go(); }, onRetry: function () { go(); } });
+    var chat = makeChat(host.querySelector('.lx-side'), { onSend: function (text) { log.push({ who: 'me', text: text }); go(); }, onRetry: function () { go(); }, lesson: lesson });
     chat.set(log);
     async function go() {
       chat.set(log); chat.busy(true); kv.set(key('notes-chat'), log);
       var r = await askTutor({ lessonId: lesson.id, view: 'notes', messages: log.slice(-14).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }) });
       chat.busy(false);
       if (r.problem) { chat.problem(r.problem); return; }
-      if (r.reply) log.push({ who: 'lm', text: r.reply, tokens: r.tokens });
-      if (log.length > 80) log.splice(0, log.length - 80);
+      said(log, r);
       kv.set(key('notes-chat'), log); chat.set(log);
       var added = (r.notes || []).filter(function (n) { return n && n.block && n.text && lesson.blocks.some(function (b) { return b.id === n.block; }); });
       if (added.length) {
@@ -985,11 +1017,24 @@
     });
 
     // the page as text for LastMind, top to bottom and then left to right
-    function pageText() {
-      return page.blocks.slice().sort(function (a, b) { return Math.abs(a.y - b.y) < 12 ? a.x - b.x : a.y - b.y; }).map(function (b) {
-        if (b.type === 'question') { var q = qOf(b.qid); return q ? '[' + qLabel(q) + ' (' + q.id + '): ' + q.tex + ']' : ''; }
-        var ed = editors[b.id]; return ed ? workText(ed.container.querySelector('.math-shortcut-editor')) : '';
-      }).filter(Boolean).join('\n\n');
+    function ordered() { return page.blocks.slice().sort(function (a, b) { return Math.abs(a.y - b.y) < 12 ? a.x - b.x : a.y - b.y; }); }
+    var boxText = function (b) { var ed = editors[b.id]; return ed ? workText(ed.container.querySelector('.math-shortcut-editor')) : ''; };
+    // what is written under each question ("notes" is what comes before any question)
+    function answers() {
+      var out = {}, at = 'notes';
+      ordered().forEach(function (b) { if (b.type === 'question') { if (qOf(b.qid)) at = b.qid; } else { var t = boxText(b); if (t) out[at] = out[at] ? out[at] + '\n\n' + t : t; } });
+      return out;
+    }
+    // an answer LastMind has already found right is not marked again until it is changed
+    function pageText(check) {
+      var at = 'notes', now = answers(), done = function (id) { return !!now[id] && settled[id] === now[id]; }, parts = [];
+      ordered().forEach(function (b) {
+        if (b.type === 'question') {
+          var q = qOf(b.qid); if (!q) return; at = q.id;
+          parts.push('[' + qLabel(q) + ' (' + q.id + ')' + (done(q.id) ? ', already checked: full marks, not changed since' + (check ? '. Settled, so not shown' : '') : '') + (check && done(q.id) ? '' : ': ' + q.tex) + ']');
+        } else { var t = boxText(b); if (t && !(check && done(at))) parts.push(t); }
+      });
+      return parts.join('\n\n');
     }
 
     // ----- export: the page goes into the Notes in the sidebar (the same page again if it was exported before)
@@ -1012,33 +1057,47 @@
 
     // ----- LastMind: the chat (one for the whole page) and its own page
     var log = (await kv.get(key('pchat'))) || [];
+    var settled = (await kv.get(key('psettled'))) || {};
     var lastCheck = false;
-    var chat = makeChat(host.querySelector('.lx-side'), { onSend: function (text) { log.push({ who: 'me', text: text }); go(false); }, onRetry: function () { go(lastCheck); } });
+    var chat = makeChat(host.querySelector('.lx-side'), { onSend: function (text) { log.push({ who: 'me', text: text }); go(false); }, onRetry: function () { go(lastCheck); }, lesson: lesson });
     chat.set(log);
     async function go(check) {
       lastCheck = check;
-      var work = pageText();
-      if (check && !work) { savedEl.textContent = 'Write something first'; return; }
+      var had = answers();
+      if (check && !Object.keys(had).length) { savedEl.textContent = 'Write something first'; return; }
+      if (check && Object.keys(had).every(function (id) { return settled[id] === had[id]; })) { savedEl.textContent = 'All checked already'; return; }
+      var work = pageText(check);
+      if (check) savedEl.textContent = '';
+      var asked = check ? 'Check my notes' : ((log[log.length - 1] || {}).text || '');
       var q = qs[qi];
-      chat.set(log); chat.busy(true);
+      chat.set(log); chat.busy(true); kv.set(key('pchat'), log);
       var r = await askTutor({ lessonId: lesson.id, view: 'practice', questionId: q.id, work: work.slice(0, 8000), check: !!check,
         messages: log.slice(-12).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }) });
       chat.busy(false);
       if (r.problem) { chat.problem(r.problem); return; }
-      if (r.reply) log.push({ who: 'lm', text: r.reply, tokens: r.tokens });
-      if (log.length > 60) log.splice(0, log.length - 60);
+      said(log, r);
       kv.set(key('pchat'), log); chat.set(log);
-      if (r.board && Array.isArray(r.board.items) && r.board.items.length) { kv.set(key('pboard'), r.board); drawBoard(r.board, true); }
+      if (r.board && Array.isArray(r.board.items) && r.board.items.length) {
+        r.board.at = Date.now(); r.board.asked = asked.slice(0, 90);
+        boards.push(r.board); if (boards.length > 200) boards.shift();
+        kv.set(key('pboards'), boards);
+        var sec = drawBoard(r.board, true);
+        boardSheet.scrollTo({ top: boardSheet.scrollTop + sec.getBoundingClientRect().top - boardSheet.getBoundingClientRect().top - 16, behavior: 'smooth' });
+      }
+      if (check && Array.isArray(r.right)) { r.right.forEach(function (id) { if (had[id]) settled[id] = had[id]; }); kv.set(key('psettled'), settled); }
     }
     var check = function () { go(true); };
     host.querySelector('.lx-check').addEventListener('click', check);
     host.querySelector('.lx-sheet-me').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); check(); } }, true);
 
-    // LastMind's page: what it wrote, stacked, with arrows from a note to what it is about
+    // LastMind's page: everything it has written, oldest first, with arrows from a note to what it is about
     function drawBoard(board, animate) {
-      boardEl.innerHTML = '';
-      if (!board) return;
-      var items = board.items.slice(0, 14);
+      var sec = el('<div class="lx-board-sec"></div>');
+      if (board.at) {
+        var when = new Date(board.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        sec.appendChild(el('<div class="lx-board-when">' + esc(when) + (board.asked ? ' <span>' + esc(board.asked) + '</span>' : '') + '</div>'));
+      }
+      var items = board.items.slice(0, 14), mid = 'lxbd' + Math.random().toString(36).slice(2, 8);
       var wrap = el('<div class="lx-board-in"><svg class="lx-board-ink"></svg></div>');
       items.forEach(function (it, i) {
         var kind = it.kind === 'quote' ? 'quote' : it.kind === 'working' ? 'working' : 'note';
@@ -1046,7 +1105,7 @@
         if (animate) node.style.animationDelay = (i * 0.35) + 's';
         wrap.appendChild(node);
       });
-      boardEl.appendChild(wrap);
+      sec.appendChild(wrap); boardEl.appendChild(sec);
       requestAnimationFrame(function () {
         var svg = wrap.querySelector('.lx-board-ink'), wr = wrap.getBoundingClientRect(), paths = [];
         var find = function (id) { return wrap.querySelector('.lx-bi[data-id="' + CSS.escape(String(id)) + '"] > span'); };
@@ -1058,18 +1117,23 @@
           var x2 = t.right - wr.left + 8, y2 = t.top - wr.top + t.height / 2;
           var cx = Math.max(x1, x2) + 46 + i * 8, my = (y1 + y2) / 2;
           var d = 'M' + x1 + ',' + y1 + ' C' + cx + ',' + y1 + ' ' + cx + ',' + y2 + ' ' + x2 + ',' + y2;
-          paths.push('<path class="' + (animate ? 'lx-draw' : '') + '" style="animation-delay:' + (items.length * 0.35 + i * 0.3) + 's" d="' + d + '" fill="none" stroke="' + INK.navy + '" stroke-width="2" marker-end="url(#lxbd)"/>');
+          paths.push('<path class="' + (animate ? 'lx-draw' : '') + '" style="animation-delay:' + (items.length * 0.35 + i * 0.3) + 's" d="' + d + '" fill="none" stroke="' + INK.navy + '" stroke-width="2" marker-end="url(#' + mid + ')"/>');
           if (a.label) paths.push('<text x="' + (cx - 4) + '" y="' + (my + 5) + '" class="lx-board-lab' + (animate ? ' lx-in' : '') + '" style="animation-delay:' + (items.length * 0.35 + i * 0.3 + 0.3) + 's" text-anchor="start">' + esc(String(a.label).slice(0, 60)) + '</text>');
         });
         svg.setAttribute('width', wr.width); svg.setAttribute('height', wr.height);
-        svg.innerHTML = '<defs><marker id="lxbd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9" fill="none" stroke="' + INK.navy + '" stroke-width="1.8"/></marker></defs>' + paths.join('');
+        svg.innerHTML = '<defs><marker id="' + mid + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9" fill="none" stroke="' + INK.navy + '" stroke-width="1.8"/></marker></defs>' + paths.join('');
       });
+      return sec;
     }
-    drawBoard((await kv.get(key('pboard'))) || null, false);
+    var boardSheet = host.querySelector('.lx-sheet-lm'), boards = await kv.get(key('pboards'));
+    if (!Array.isArray(boards)) { var older = await kv.get(key('pboard')); boards = older && Array.isArray(older.items) ? [older] : []; }
+    var boardW = 0;
+    function drawBoards() { boardW = boardEl.clientWidth; boardEl.innerHTML = ''; boards.forEach(function (b) { drawBoard(b, false); }); }
+    drawBoards(); boardSheet.scrollTop = boardSheet.scrollHeight;
 
     var firstQ = (await kv.get(key('q'))) || qs[0].id;
     showQ(Math.max(0, qs.findIndex(function (x) { return x.id === firstQ; })));
-    var ro = new ResizeObserver(function () { if (!scroller.isConnected) { ro.disconnect(); return; } placeAll(); grow(); }); ro.observe(scroller);
+    var ro = new ResizeObserver(function () { if (!scroller.isConnected) { ro.disconnect(); return; } placeAll(); grow(); if (boardEl.clientWidth && Math.abs(boardEl.clientWidth - boardW) > 20) drawBoards(); }); ro.observe(scroller);
   }
 
   // ---------- loading the handwriting face once
