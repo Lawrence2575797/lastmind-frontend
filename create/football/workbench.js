@@ -674,7 +674,7 @@
     const log = el('wbLog'); if (!log) return; const wb = state.wb, L = FM.learn, prev = log.scrollTop, wasThinking = !!log.querySelector('.think');
     const items = wb.chat.filter((m) => m.role !== 'results');
     let total = 0; wb.chat.forEach((m) => { total += m.locks || 0; });
-    const lk = el('wbLkTotal'); if (lk) lk.textContent = total + ' lock' + (total === 1 ? '' : 's') + ' used in this chat';
+    const lk = el('wbLkTotal'); if (lk) lk.textContent = total + ' LM token' + (total === 1 ? '' : 's') + ' used in this chat';
     const welcome = !items.length && !state.busy ? `<div class="wb-welcome"><p>Ask me anything, or say what you want to learn. I teach through your own league, and I mark the ideas you need first so you can go to them before the lesson.</p><div class="wb-sugg">${SUGG.map((x) => `<button type="button" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>` : '';
     log.innerHTML = welcome + items.map((m) => {
       if (m.role === 'card') return cardHtml(m);
@@ -696,11 +696,11 @@
     const send = el('wbSend'); if (send) send.disabled = !!state.busy;
   }
   function chatMessages() { return state.wb.chat.filter((m) => m.role !== 'card').slice(-14).map((m) => ({ role: m.role === 'manager' ? 'manager' : m.role === 'results' ? 'results' : 'agent', text: m.text })); }
-  // Some questions are answered by the Workbook itself, in the browser, with no AI and so no Locks: where the club will finish, where the bank balance is heading, who is injured.
+  // Some questions are answered by the Workbook itself, in the browser, with no AI and so no LM tokens: where the club will finish, where the bank balance is heading, who is injured.
   const INTENTS = [
-    { title: 'Where are we likely to finish this season?', re: /\b(where|what position|which place)\b.*\b(finish|end up|come|place)\b|\bchance\b.*\b(title|top (three|3)|relegat)|\bfinish(ing)?\b.*\b(league|season|position|table)\b/i, no: /\b(if|what if|would|should|stop|cut|change)\b/i, spec: { method: 'forecast', kind: 'season' }, say: 'Here is the forecast for where the club will finish. It was worked out in your browser, so it used no Locks. Press Explain on it if you want it talked through.' },
-    { title: 'Where is the bank balance heading?', re: /\b(bank|cash|money|balance)\b.*\b(end of the season|forecast|project|heading|going to be|will be|by the end)\b|\bforecast\b.*\b(bank|cash|money)\b/i, no: /\b(if|what if|would|should|stop|cut|raise|increase|change|set)\b/i, spec: { method: 'forecast', kind: 'cash' }, say: 'Here is where the bank balance is heading as things are, worked out in your browser (no Locks used). To see what a change would do to it, tell me the change.' },
-    { title: 'Who is injured, and for how long?', re: /^\s*(show|list|who|which)\b.*\binjur/i, no: /\b(treat|worth|should|pay)\b/i, spec: { method: 'query', table: 'injuries', limit: 30 }, say: 'These are your injured players, from the recorded data (no Locks used). Ask me whether treatment is worth paying for and I will look at the costs with you.' },
+    { title: 'Where are we likely to finish this season?', re: /\b(where|what position|which place)\b.*\b(finish|end up|come|place)\b|\bchance\b.*\b(title|top (three|3)|relegat)|\bfinish(ing)?\b.*\b(league|season|position|table)\b/i, no: /\b(if|what if|would|should|stop|cut|change)\b/i, spec: { method: 'forecast', kind: 'season' }, say: 'Here is the forecast for where the club will finish. It was worked out in your browser, so it used no LM tokens. Press Explain on it if you want it talked through.' },
+    { title: 'Where is the bank balance heading?', re: /\b(bank|cash|money|balance)\b.*\b(end of the season|forecast|project|heading|going to be|will be|by the end)\b|\bforecast\b.*\b(bank|cash|money)\b/i, no: /\b(if|what if|would|should|stop|cut|raise|increase|change|set)\b/i, spec: { method: 'forecast', kind: 'cash' }, say: 'Here is where the bank balance is heading as things are, worked out in your browser (no LM tokens used). To see what a change would do to it, tell me the change.' },
+    { title: 'Who is injured, and for how long?', re: /^\s*(show|list|who|which)\b.*\binjur/i, no: /\b(treat|worth|should|pay)\b/i, spec: { method: 'query', table: 'injuries', limit: 30 }, say: 'These are your injured players, from the recorded data (no LM tokens used). Ask me whether treatment is worth paying for and I will look at the costs with you.' },
   ];
   function localIntent(text) { return INTENTS.find((x) => x.re.test(text) && !(x.no && x.no.test(text))) || null; }
   async function runLocal(li) {
@@ -736,7 +736,7 @@
     if (FM.inferShapeTactics) FM.inferShapeTactics(team);
     save(); flash(out && out.count ? (out.plan ? 'Applied: ' + out.count + ' change' + (out.count === 1 ? '' : 's') + ' to your plan' : 'Applied: ' + out.count + ' player' + (out.count === 1 ? '' : 's') + ' moved on the boards') : 'Nothing to change');
   }
-  // The hypothesis test, on this computer and with no Locks: the phase is played TEST_N times with the tactics as they are, the change is applied, it is played TEST_N times
+  // The hypothesis test, on this computer and with no LM tokens: the phase is played TEST_N times with the tactics as they are, the change is applied, it is played TEST_N times
   // again, and the two success rates are compared. The tactics are put back afterwards; Keep the change applies it for good.
   // The manager's latest test of a phase, when their tactics are still exactly as they were for it: its result is the "before", so the current tactics are never tested twice.
   function lastRunOf(phase) {
@@ -796,7 +796,7 @@
   const bl = (txt) => txt + ' · ' + (state.locks || 0) + ' lock' + ((state.locks || 0) === 1 ? '' : 's') + ' used';
   async function explainCell(cell) {
     if (state.busy || !cell.res || !cell.res.ok) return;
-    if (FM.locksOut && FM.locksOut()) { chatPush({ role: 'agent', text: 'You have used all your Locks for now, so I cannot explain it. Everything else in the Workbook still works.' }); chatDraw(); return; }
+    if (FM.locksOut && FM.locksOut()) { chatPush({ role: 'agent', text: 'You have used all your LM tokens for now, so I cannot explain it. Everything else in the Workbook still works.' }); chatDraw(); return; }
     chatPush({ role: 'manager', text: 'Explain this result: ' + cell.res.title }); chatPush({ role: 'results', text: resultText(cell.res, 2200) });
     state.locks = 0; state.busy = bl('Writing it up…'); chatDraw();
     try { await explainStep(cell); } catch (e) { dropRefused(e); chatPush({ role: 'agent', text: aiError(e) }); }
@@ -806,7 +806,7 @@
   function dropRefused(e) { if (e && e.code === 'PII_DETECTED') { const wb = state.wb, i = wb.chat.map((m) => m.role).lastIndexOf('manager'); if (i >= 0) wb.chat.splice(i, 1); } }
   // a lesson built on the club's own figures keeps them with it, so its graphs can be drawn again when the page is opened later
   function withFit(les) { if (les && FM.lessonFit && FM.lessonFit.current && JSON.stringify(les).indexOf('"fit"') >= 0) les.fit = FM.lessonFit.snapshot(FM.lessonFit.current); return les || null; }
-  const aiError = (e) => (e && e.code === 'PII_DETECTED' ? e.message : e && e.code === 'NO_SESSION' ? 'Sign in to LastMind and I can plan analyses for you. The Workbook works without me: use the toolbar to build one yourself.' : e && (e.code === 'LOCK_LIMIT_REACHED' || e.code === '402') ? 'You have used all your Locks for now, so I cannot answer any more questions. Everything else in the Workbook still works.' : (e && e.message) || 'I could not answer just now. Try again in a moment.');
+  const aiError = (e) => (e && e.code === 'PII_DETECTED' ? e.message : e && e.code === 'NO_SESSION' ? 'Sign in to LastMind and I can plan analyses for you. The Workbook works without me: use the toolbar to build one yourself.' : e && (e.code === 'LOCK_LIMIT_REACHED' || e.code === '402') ? 'You have used all your LM tokens for now, so I cannot answer any more questions. Everything else in the Workbook still works.' : (e && e.message) || 'I could not answer just now. Try again in a moment.');
   // Questions about how the team plays, which should always come with a picture of the pitch.
   const IMPROVE_RE = /\b(improv\w*|better|fix|how (can|do|should|could) (i|we)|what should (i|we)|help (me|us)|more (successful|effective))\b/i;   // asking for a plan, not asking what happened
   const MATCH_RE = /\b(game|match|fixture|went wrong|defeat|lost to|beat us|against [a-z]+)\b/i;
@@ -816,7 +816,7 @@
     const wb = state.wb, from = state.from || null; state.from = null; chatPush({ role: 'manager', text });
     if (!wb.ui.agent) { wb.ui.agent = true; layout(); }
     const li = localIntent(text); if (li) { await runLocal(li); return; }
-    if (FM.locksOut && FM.locksOut()) { chatPush({ role: 'agent', text: 'You have used all your Locks for now, so I cannot answer. The Workbook still works by hand: build any analysis from the toolbar, or use the calculator, and your Locks come back when they reset.' }); chatDraw(); return; }
+    if (FM.locksOut && FM.locksOut()) { chatPush({ role: 'agent', text: 'You have used all your LM tokens for now, so I cannot answer. The Workbook still works by hand: build any analysis from the toolbar, or use the calculator, and your LM tokens come back when they reset.' }); chatDraw(); return; }
     state.locks = 0; state.busy = bl('Thinking…'); chatDraw();
     try {
       const C = CTL();
@@ -917,7 +917,7 @@
         <span class="wb2-hint">Open as many as you like side by side.</span></div>
       <div class="wb2-body">
         <section class="wb2-notes wb2-panel" data-panel="notes" aria-label="Your notebook"><div class="wb2-ph"><b>Notes</b><button type="button" class="wb-clear" data-close="notes" aria-label="Close the notes" title="Close the notes">×</button></div><iframe id="wbNotes" title="Your notebook" src="/learn/?embed=wbnotes"></iframe></section>
-        <aside class="wb-agent wb2-chat wb2-panel" id="wbAgent" data-panel="agent" aria-label="LastMind Francesco"><div class="wb-pane-h"><b>Francesco</b><span class="wb-agent-btns"><span class="wb-lk" id="wbLkTotal"></span><select id="wbDepth" class="wb-depth" aria-label="How deeply the agent teaches" title="Standard: the key ideas, quickly and cheaply. High: a fuller lesson with the reasoning behind each step, from a stronger model; it uses more Locks."><option value="standard">Standard</option><option value="high">High</option></select><button type="button" class="wb-clear" data-tool="exportdata" title="Save your club's match statistics, finances, squad and tactics as one file you can give to any AI assistant to talk through examples. It costs no Locks.">Export</button><button type="button" class="wb-clear" data-tool="clearchat">Clear</button><button type="button" class="wb-clear" data-close="agent" aria-label="Close the agent" title="Close the agent">×</button></span></div><div class="wb-log" id="wbLog" role="log" aria-live="polite"></div>
+        <aside class="wb-agent wb2-chat wb2-panel" id="wbAgent" data-panel="agent" aria-label="LastMind Francesco"><div class="wb-pane-h"><b>Francesco</b><span class="wb-agent-btns"><span class="wb-lk" id="wbLkTotal"></span><select id="wbDepth" class="wb-depth" aria-label="How deeply the agent teaches" title="Standard: the key ideas, quickly and cheaply. High: a fuller lesson with the reasoning behind each step, from a stronger model; it uses more LM tokens."><option value="standard">Standard</option><option value="high">High</option></select><button type="button" class="wb-clear" data-tool="exportdata" title="Save your club's match statistics, finances, squad and tactics as one file you can give to any AI assistant to talk through examples. It costs no LM tokens.">Export</button><button type="button" class="wb-clear" data-tool="clearchat">Clear</button><button type="button" class="wb-clear" data-close="agent" aria-label="Close the agent" title="Close the agent">×</button></span></div><div class="wb-log" id="wbLog" role="log" aria-live="polite"></div>
           <form class="wb-form" id="wbForm"><div id="wbAsk" class="wb-ask" aria-label="Message to the agent"></div><button class="wb-send" id="wbSend" type="submit">Send</button></form></aside>
         <section class="wb2-panel kn-panel" data-panel="map" aria-label="Knowledge map" hidden><div class="wb2-ph"><b>Knowledge map</b><button type="button" class="wb-clear" data-close="map" aria-label="Close the knowledge map" title="Close the knowledge map">×</button></div><div class="wb2-pb" id="knMap"></div></section>
         <section class="wb2-panel kn-panel" data-panel="sug" aria-label="Lesson schedule" hidden><div class="wb2-ph"><b>Lesson schedule</b><button type="button" class="wb-clear" data-close="sug" aria-label="Close the schedule" title="Close the schedule">×</button></div><div class="wb2-pb" id="knSug"></div></section>

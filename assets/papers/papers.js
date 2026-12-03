@@ -48,7 +48,7 @@
   }
   var PROBLEM = {
     signin: 'Log in to have your paper marked.',
-    locks: 'You have used all your Locks for this month.',
+    locks: 'You have used all your LM tokens for this month.',
     slow: 'One moment, then <button type="button" data-retry>try again</button>.',
     network: 'LastMind couldn’t be reached. Check your internet connection, then <button type="button" data-retry>try again</button>.',
     offline: 'You’re offline. Reconnect to the internet, then <button type="button" data-retry>try again</button>.',

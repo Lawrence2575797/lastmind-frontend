@@ -101,7 +101,7 @@
   };
 
   // ---------- the wording ----------
-  // The code's own lines, used when the wording cannot be asked for (a guest, no Locks, no connection) and until it arrives.
+  // The code's own lines, used when the wording cannot be asked for (a guest, no LM tokens, no connection) and until it arrives.
   FM.reviewIntroLines = function (c, facts, greet) {
     const gd = c.gf - c.ga, verdict = gd >= 3 ? 'a brilliant win' : gd >= 1 ? 'a good win' : gd === 0 ? 'a draw' : gd <= -3 ? 'a heavy defeat' : 'a defeat';
     const lines = [`${greet}. I have been through the game against ${c.opp.name}: ${c.team.name} ${c.gf}-${c.ga}, ${verdict}.`];

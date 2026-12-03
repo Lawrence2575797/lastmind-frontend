@@ -156,7 +156,7 @@
     const a = les.ask, r = S.result;
     h += '<section class="kn-ask"><div class="kn-kicker">Your turn</div><div class="kn-q">' + rich(a.q) + '</div>' +
       '<div class="kn-answer"><textarea id="knAns" rows="2" placeholder="' + (a.kind === 'number' ? 'Your answer' + (a.unit ? ' (' + a.unit + ')' : '') + ', and a line of working if you like' : 'Your answer') + '"' + (r && r.busy ? ' disabled' : '') + '>' + esc(S.ans || '') + '</textarea><button type="button" class="primary" data-act="mark"' + (r && r.busy ? ' disabled' : '') + '>' + (r && r.busy ? 'Marking...' : 'Mark my answer') + '</button></div>' +
-      '<p class="kn-note">Marking is done by LastMind AI and uses a few Locks.</p>';
+      '<p class="kn-note">Marking is done by LastMind AI and uses a few LM tokens.</p>';
     if (r && !r.busy) {
       h += '<div class="kn-result ' + (r.verdict || 'err') + '"><b>' + (r.verdict === 'correct' ? 'Correct' : r.verdict === 'partly' ? 'Nearly' : r.verdict === 'incorrect' ? 'Not quite' : 'Could not mark') + '</b><div class="kn-p">' + rich(r.feedback || '') + '</div></div>';
     }
@@ -233,7 +233,7 @@
       const out = await FM.api('/football/lesson-mark', { id: nd.id, title: nd.t, spec: nd.spec, level: S.lg.tier, question: String(a.q).replace(/\$/g, ''), expected: String(a.kind === 'number' ? (Math.round(a.answer * 1000) / 1000) + (a.unit ? ' ' + a.unit : '') : a.answer), rubric: a.rubric || '', answer: ans });
       S.result = { verdict: out.verdict, feedback: out.feedback };
       if (out.verdict === 'correct') { know(S.lg).done[nd.id] = { at: Date.now(), mark: 1 }; if (S.opts.save) S.opts.save(); }
-    } catch (e) { S.result = { verdict: 'err', feedback: e && e.code === 'LOCK_LIMIT_REACHED' ? 'You have used your Locks for now, so I cannot mark this. You can still see the worked answer.' : (e && e.message) || 'I could not mark that just now.' }; }
+    } catch (e) { S.result = { verdict: 'err', feedback: e && e.code === 'LOCK_LIMIT_REACHED' ? 'You have used your LM tokens for now, so I cannot mark this. You can still see the worked answer.' : (e && e.message) || 'I could not mark that just now.' }; }
     draw();
   }
   function act(a) {

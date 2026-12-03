@@ -265,7 +265,7 @@
     const sel = host.querySelector('#' + id + 'Sel'), note = host.querySelector('#' + id + 'Note'), cust = host.querySelector('#' + id + 'Cust'), msg = host.querySelector('#' + id + 'Msg');
     const refresh = () => {
       const v = sel.value; cust.hidden = v !== '__custom';
-      if (v === '__custom') note.textContent = built.skin ? built.skin.title + ' is ready. ' + (built.skin.level ? '' : '') : 'The clubs and rivalries are built from real events of the topic you name, then checked. Building uses Locks, and you should check the dates against your own notes.';
+      if (v === '__custom') note.textContent = built.skin ? built.skin.title + ' is ready. ' + (built.skin.level ? '' : '') : 'The clubs and rivalries are built from real events of the topic you name, then checked. Building uses LM tokens, and you should check the dates against your own notes.';
       else if (v) note.textContent = '';
       else note.textContent = '';
       if (opts.onChange) opts.onChange(host.querySelector('#' + id + 'Sel').value);
@@ -274,7 +274,7 @@
     host.querySelector('#' + id + 'Build').addEventListener('click', async () => {
       const topic = host.querySelector('#' + id + 'Topic').value.trim(), b = host.querySelector('#' + id + 'Build');
       if (topic.length < 4) { msg.textContent = 'Say what you are studying first.'; return; }
-      if (FM.locksOut && FM.locksOut()) { msg.textContent = 'Your Locks are used up for now, so I cannot build one. Choose a written setting, or come back when they reset.'; return; }
+      if (FM.locksOut && FM.locksOut()) { msg.textContent = 'Your LM tokens are used up for now, so I cannot build one. Choose a written setting, or come back when they reset.'; return; }
       b.disabled = true; msg.textContent = 'Building the league and checking the history… this takes a minute or so.';
       try {
         const out = await FM.api('/football/league-skin', { topic, level: opts.level ? opts.level() : 'gcse' });

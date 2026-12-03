@@ -2293,7 +2293,7 @@ SQIDAQAB
                 body: JSON.stringify({ topic }),
             });
             stopRotator();
-            if (resp.status === 402) { card.innerHTML = "<div class=\"topic-map-error\">You're out of Locks for now - come back once they refresh.</div>"; return; }
+            if (resp.status === 402) { card.innerHTML = "<div class=\"topic-map-error\">You're out of LM tokens for now - come back once they refresh.</div>"; return; }
             if (resp.status === 429) { card.innerHTML = '<div class="topic-map-error">Too many lessons requested at once - try again shortly.</div>'; return; }
             if (!resp.ok) {
                 const body = await resp.json().catch(() => ({}));
@@ -2365,7 +2365,7 @@ SQIDAQAB
                 body: JSON.stringify({ topic: subject, examBoard: priorState.examBoard }),
             });
             stopRotator();
-            if (resp.status === 402) { card.innerHTML = "<div class=\"topic-map-error\">You're out of Locks for now - come back once they refresh.</div>"; return; }
+            if (resp.status === 402) { card.innerHTML = "<div class=\"topic-map-error\">You're out of LM tokens for now - come back once they refresh.</div>"; return; }
             if (resp.status === 429) { card.innerHTML = '<div class="topic-map-error">Too many lessons requested at once - try again shortly.</div>'; return; }
             if (!resp.ok) { card.innerHTML = `<div class="topic-map-error">Could not extend that map ${verb}. Try again shortly.</div>`; return; }
             const data = await resp.json();
@@ -2612,9 +2612,9 @@ SQIDAQAB
         });
         if (!resp.ok) {
             // Same wording as startTopicLearnFlow's own 402 handling -
-            // the route now refuses upfront once Locks are at zero
+            // the route now refuses upfront once LM tokens are at zero
             // (previously the only metered feature that didn't).
-            if (resp.status === 402) throw new Error("You're out of Locks for now - come back once they refresh.");
+            if (resp.status === 402) throw new Error("You're out of LM tokens for now - come back once they refresh.");
             const body = await resp.json().catch(() => ({}));
             throw new Error(body.error || `Server returned ${resp.status}`);
         }
@@ -2687,7 +2687,7 @@ SQIDAQAB
                 body: JSON.stringify({ language: mode.language, history: message ? mode.turns.slice(0, -1) : mode.turns, message }),
             });
             if (!resp.ok) {
-                if (resp.status === 402) throw new Error("You're out of Locks for now - come back once they refresh.");
+                if (resp.status === 402) throw new Error("You're out of LM tokens for now - come back once they refresh.");
                 const body = await resp.json().catch(() => ({}));
                 throw new Error(body.error || `Server returned ${resp.status}`);
             }

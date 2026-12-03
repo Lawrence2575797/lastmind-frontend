@@ -674,14 +674,14 @@
     reviewAreas = cands.length;
     return { c, picked, all: cands };
   };
-  // The review is a LastMind analysis, so opening it costs Locks (a fixed amount for each match, charged once; see /football/review-charge). Guests with no
+  // The review is a LastMind analysis, so opening it costs LM tokens (a fixed amount for each match, charged once; see /football/review-charge). Guests with no
   // account cannot be charged and see it free; if the server cannot be reached the review still opens.
   FM.renderMatchReview = function (host, league) {
     const r = FM.matchReview(league);
     if (!r) { host.innerHTML = '<div class="card rv-intro"><h2>Last match</h2><p class="desc">Hi boss. Once we have played a match I will go through it with you here: what went wrong, whether it was down to bad luck, and what to look at.</p></div>'; return; }
     const real = league.fixtures.find((f) => f.id === r.c.fx.id);
     const draw = () => paint(host, r);
-    const outOfLocks = () => { host.innerHTML = '<div class="card rv-intro"><h2>The analysis is paused: your Locks are used up</h2><p class="desc">Every analysis after a game costs Locks, because it uses the LastMind servers and AI, and that costs real money. Locks are the limit on how much each account can use, so when they run out I stop producing new analyses rather than carry on regardless. Nothing is lost: the games you have already analysed stay open, the match, the table and everything saved in your game carry on as normal, and the analysis of this match will be here as soon as your Locks are topped up.</p><div class="row"><button type="button" id="rvRetry">Check again</button></div></div>'; const rb = host.querySelector('#rvRetry'); if (rb) rb.addEventListener('click', () => { if (FM.locksReset) FM.locksReset(); FM.renderMatchReview(host, league); }); };
+    const outOfLocks = () => { host.innerHTML = '<div class="card rv-intro"><h2>The analysis is paused: your LM tokens are used up</h2><p class="desc">Every analysis after a game costs LM tokens, because it uses the LastMind servers and AI, and that costs real money. LM tokens are the limit on how much each account can use, so when they run out I stop producing new analyses rather than carry on regardless. Nothing is lost: the games you have already analysed stay open, the match, the table and everything saved in your game carry on as normal, and the analysis of this match will be here as soon as your LM tokens are topped up.</p><div class="row"><button type="button" id="rvRetry">Check again</button></div></div>'; const rb = host.querySelector('#rvRetry'); if (rb) rb.addEventListener('click', () => { if (FM.locksReset) FM.locksReset(); FM.renderMatchReview(host, league); }); };
     draw();
   };
   function paint(host, r) {
@@ -697,7 +697,7 @@
       <div class="card rv-outro"><p class="desc">If you want to go further on anything from the last game, just ask the agent in the Workbook, and I can provide the data and take you through it. I looked at ${r.all.length} different areas of the game${main ? ' to choose what to show you' : ''}.</p><div class="row"><button class="primary" id="rvAsk">Ask the agent about this match</button></div></div>`;
     if (FM.reviewMount) FM.reviewMount(host, c.league, real, facts);
     const b = host.querySelector('#rvAsk'); if (b) b.addEventListener('click', () => { if (FM.goWorkbench) FM.goWorkbench(); else if (FM.agentOpen) FM.agentOpen(); });
-    // the wording around the facts comes from a model (a few Locks, once per match); until it arrives, and if it cannot, the lines above are the code's own
+    // the wording around the facts comes from a model (a few LM tokens, once per match); until it arrives, and if it cannot, the lines above are the code's own
     if (FM.reviewWrite && !narr) FM.reviewWrite(c, real, facts, greet, (n) => {
       const il = host.querySelector('#rvIntroLines'); if (il) il.innerHTML = lines(n.intro);
       host.querySelectorAll('[data-note]').forEach((el) => { const t = n.notes && n.notes[el.dataset.note]; if (t) { el.textContent = t; el.hidden = false; } });

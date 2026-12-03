@@ -467,7 +467,7 @@
         gap: 8px;
     }
 
-    /* Monthly Locks usage, shown right above Manage Subscription/Tutorial
+    /* Monthly LM tokens usage, shown right above Manage Subscription/Tutorial
        - same sidebar-footer column, own small block above the buttons. */
     .sidebar-usage-bar {
         display: flex;
@@ -2226,7 +2226,7 @@
     /* ─── MINIMALIST THEME ───
        Flat ground, serif reading text and borderless feed - the same look as
        the derivation artifacts. The topbar's buttons fold away behind one
-       toggle (body.topbar-folded) and a fixed Locks counter always stays. */
+       toggle (body.topbar-folded) and a fixed LM tokens counter always stays. */
     body.theme-minimal { font-family: 'Newsreader', Georgia, 'Times New Roman', serif; }
     body.theme-minimal .sidebar { background: #161e27; border-right: 1px solid rgba(241,234,214,0.12); }
     body.theme-minimal .topbar { border-bottom: 0; padding: 12px 20px; }
@@ -4354,7 +4354,7 @@
     .nb-toolrow.closed { display: none; }
     .nb-topbtns { display: none; } body:has(#nbCanvas) .nb-topbtns { display: contents; }
     /* the Football Workbook shows the user's notebook (this page) beside its chat: only the page and its own buttons are left */
-    html.embed-notes .site-strip, html.embed-notes .nb-home-btn, html.embed-notes .topbar > *:not(.topbar-actions):not(#sidebarToggle), html.embed-notes .topbar-actions > *:not(.nb-topbtns), html.embed-notes .topbar-scroll-hint, html.embed-notes .km-quick-notes-widget, html.embed-notes #minLocks { display: none !important; }
+    html.embed-notes .site-strip, html.embed-notes .nb-home-btn, html.embed-notes .topbar > *:not(.topbar-actions):not(#sidebarToggle), html.embed-notes .topbar-actions > *:not(.nb-topbtns), html.embed-notes .topbar-scroll-hint, html.embed-notes .km-quick-notes-widget, html.embed-notes #typingGuideTopbarBtn, html.embed-notes #getMoreUsageBtn, html.embed-notes #minLocks { display: none !important; }
     /* the notebook's own page list stays, so pages and folders can be added from the Workbook; the rest of the sidebar goes */
     html.embed-notes .sidebar { width: 200px; }
     html.embed-notes .sidebar.collapsed { width: 0; }
@@ -7005,8 +7005,8 @@
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=12"></script>
-<script src="/assets/papers/papers.js?v=3"></script>
+<script src="/assets/lessons/lesson.js?v=13"></script>
+<script src="/assets/papers/papers.js?v=4"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
@@ -7102,6 +7102,8 @@
                 <!-- See Tutorial hidden along with the guided tour itself (see startTour's own TOUR_ENABLED flag) -
                      code/handler left fully intact, same one-line-revert pattern (drop the inline style). -->
                 <button class="manage-subscription-btn" id="seeTutorialBtn" type="button" style="display:none;">See Tutorial</button>
+                <button type="button" class="sidebar-nav-btn" id="typingGuideTopbarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14.5h8"/></svg><span>Typing maths</span></button>
+                <button type="button" class="sidebar-nav-btn" id="getMoreUsageBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg><span>Get more usage</span></button>
                 <button class="manage-subscription-btn" id="myAccountBtn">My Account</button>
             </div>
         </aside>
@@ -7338,7 +7340,7 @@
                 <button class="cortex-btn-topbar" id="learnTopbarBtn" type="button">Learn</button>
                 <a class="cortex-btn-topbar" id="loginTopbarBtn" href="/account/" title="Log in or create an account to see your notes on this device" style="display:none;text-decoration:none;">Log in / Sign up</a>
                 <span class="topbar-title" id="topbarTitle"></span>
-                <!-- Locks used to sit outside this scrollable row, in
+                <!-- LM tokens used to sit outside this scrollable row, in
                      the outer (non-scrolling) topbar flex line — on a
                      narrow phone that row has no overflow handling of its
                      own, so once its content exceeded the viewport width
@@ -7386,7 +7388,6 @@
                             <button class="cortex-btn-topbar" id="econDiagramToolTopbarBtn" type="button">Economics Drawing Tool</button>
                         </div>
                     </div>
-                    <button class="cortex-btn-topbar" id="typingGuideTopbarBtn" type="button">Typing maths</button>
                     <button class="cortex-btn-topbar" id="adminQueueTopbarBtn" type="button" style="display:none;">Overdue Requests<span class="mt-badge" id="aqBadge" style="display:none;"></span></button>
                 </div>
                 <!-- Mobile-only "there's more here" hint — a fade plus a
@@ -7412,7 +7413,7 @@
         </main>
 
     </div>
-    <button class="min-locks" id="minLocks" type="button" title="Locks remaining"><span aria-hidden="true">🔒</span><span id="minLocksAmount">—</span></button>
+    <button class="min-locks" id="minLocks" type="button" title="LM tokens remaining"><span aria-hidden="true">LM</span><span id="minLocksAmount">—</span></button>
 </div>
 
 <!-- ─── NEW FOLDER MODAL ─── -->
@@ -7564,7 +7565,7 @@
             <label for="eventFolderSelect">Subject</label>
             <select id="eventFolderSelect"></select>
         </div>
-        <!-- Not wired up yet — Locks (the deposit currency) has no
+        <!-- Not wired up yet — LM tokens (the deposit currency) has no
              backend, no balance, and no forfeit logic to check against
              yet. Shown so the booking flow is visible end to end while
              that gets built, rather than appearing nowhere until it's
@@ -7572,7 +7573,7 @@
         <div class="field" id="eventLessonField" style="display:none;">
             <label for="eventLessonTimeInput">At</label>
             <input type="time" id="eventLessonTimeInput">
-            <div class="field-hint">Deposits 10 Locks — refunded the moment you start a lesson that day, lost if the day passes and you don't.</div>
+            <div class="field-hint">Deposits 10 LM tokens — refunded the moment you start a lesson that day, lost if the day passes and you don't.</div>
         </div>
 
         <div class="modal-actions">
@@ -7583,15 +7584,15 @@
 </div>
 
 <!-- ─── LOCK A LESSON (deposit + schedule) ───
-     Entry point for the Locks flow — pick a day here, then hand off to
+     Entry point for the LM tokens flow — pick a day here, then hand off to
      the calendar's own day modal (already opened to the "Book a lesson"
      option) to actually pick a time. Deliberately just a day-picker, not
      a duplicate of the calendar's own UI — the calendar is still the one
      place a lesson actually gets booked. -->
 <div class="modal-overlay" id="lockDepositModalOverlay">
     <div class="modal">
-        <h3>Book a lesson with a Lock</h3>
-        <div class="field-hint" style="margin-bottom: 16px;">Deposit 10 Locks against a day, then pick the time on your calendar. Start a lesson that day and it's refunded — let the day pass and it's gone.</div>
+        <h3>Book a lesson with LM tokens</h3>
+        <div class="field-hint" style="margin-bottom: 16px;">Deposit 10 LM tokens against a day, then pick the time on your calendar. Start a lesson that day and it's refunded — let the day pass and it's gone.</div>
         <div class="field">
             <label for="lockDepositDateInput">Day</label>
             <input type="date" id="lockDepositDateInput">
@@ -7776,11 +7777,11 @@
     // TEMPORARY: every account gets the full paid UI (Practice Questions,
     // Maths Tool, mini-Cortex, tours, etc.) while testers are active, per
     // explicit instruction - no manual per-tester premium grant needed.
-    // Only affects gate()'s own isPaidUser decision below - the Locks
+    // Only affects gate()'s own isPaidUser decision below - the LM tokens
     // balance/allotment shown in the sidebar is a completely separate
     // fetch from the backend (fetchLockBalance -> /locks/balance ->
     // lockService.ts's own isUserPaid check, untouched by this flag), so
-    // a free account still gets the free tier's own Locks amount exactly
+    // a free account still gets the free tier's own LM tokens amount exactly
     // as asked. Flip back to false (or delete this + its one gate() call
     // site) once premium gating should resume.
     const TEMP_ALL_FEATURES_FREE = false;
@@ -11129,7 +11130,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                     if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; tutorSave(); tutorKeepProfile(); }
                     if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); tutorSave(); }
                     else if (resp.status === 401) problem = signUp;
-                    else if (resp.status === 402) problem = 'You have used all your Locks for this month.';
+                    else if (resp.status === 402) problem = 'You have used all your LM tokens for this month.';
                     else if (resp.status === 429) problem = 'Slow down a moment, then <button type="button" data-retry>try again</button>.';
                     else problem = 'That didn’t go through. <button type="button" data-retry>Try again</button>';
                 }
@@ -11218,6 +11219,19 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     {
         const btn = document.getElementById('typingGuideTopbarBtn');
         if (btn) btn.addEventListener('click', () => { goToSimulateHome(); renderCreatePage('typing-guide'); });
+    }
+    // "Get more usage": paste the Stripe payment link between the quotes. The account's id goes with it, so the payment can be matched to the account.
+    const MORE_USAGE_URL = '';
+    {
+        const btn = document.getElementById('getMoreUsageBtn');
+        if (btn) btn.addEventListener('click', async () => {
+            const label = btn.querySelector('span');
+            if (!MORE_USAGE_URL) { label.textContent = 'Coming soon'; setTimeout(() => { label.textContent = 'Get more usage'; }, 2500); return; }
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const url = new URL(MORE_USAGE_URL);
+            if (session) url.searchParams.set('client_reference_id', session.user.id);
+            window.location.href = url.href;
+        });
     }
     // A lesson's practice notes go into the Notes in the sidebar as an ordinary page at the top level, from where the student drags it into any folder.
     // Exporting again updates that same page (wherever it has been moved to) rather than making another. A question becomes a text box with its maths
@@ -11604,7 +11618,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const startBody = await start.json().catch(() => ({}));
         if (startBody.spend) createNoteSpend(startBody.spend);
         if (!start.ok) {
-            const e = new Error(startBody.code === 'LOCK_LIMIT_REACHED' ? "You're out of Locks for now." : (startBody.error || 'Cortex could not start this.'));
+            const e = new Error(startBody.code === 'LOCK_LIMIT_REACHED' ? "You're out of LM tokens for now." : (startBody.error || 'Cortex could not start this.'));
             e.code = startBody.code;
             throw e;
         }
@@ -13719,7 +13733,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const lesson = await fetchNodeLesson(concept.id);
         let result;
         if (lesson && lesson.explanation) result = { html: splitIntoParagraphs(lesson.explanation), subtopic: concept.subtopic };
-        else if (lesson && lesson.lockLimitReached) result = { message: "You're out of Locks for now, so this lesson cannot be opened." };
+        else if (lesson && lesson.lockLimitReached) result = { message: "You're out of LM tokens for now, so this lesson cannot be opened." };
         else if (lesson && lesson.generationRateLimited) result = { message: 'This lesson cannot be prepared right now. Try again in a little while.' };
         else result = { message: "The lesson couldn't be loaded just now.", retry: true };
         if (result.html) pt.lessons[label] = result;
@@ -14499,7 +14513,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             });
             const body = await resp.json().catch(() => ({}));
             if (!resp.ok) throw new Error(body.error || 'Could not generate this question.');
-            refreshLocksChip(); // this call just charged real Locks - the topbar chip otherwise only refreshes on page load
+            refreshLocksChip(); // this call just charged real LM tokens - the topbar chip otherwise only refreshes on page load
             await renderSpecPracticePickList(folder, conceptId, concept);
         } catch (err) {
             console.error('LastMind: failed to generate a spec practice question.', err);
@@ -18483,14 +18497,14 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
             return await resp.json();
         } catch (err) {
-            console.error('LastMind: failed to load Locks balance.', err);
+            console.error('LastMind: failed to load LM token balance.', err);
             return null;
         }
     }
 
     // The chip/bar used to update only on a few explicit refreshes, so usage
     // looked stale until a reload. Any call to the LastMind backend may have
-    // charged Locks, so refresh shortly after each one (debounced) and also on
+    // charged LM tokens, so refresh shortly after each one (debounced) and also on
     // a slow timer and whenever the tab comes back into view.
     (function keepLocksFresh() {
         const nativeFetch = window.fetch.bind(window);
@@ -18503,7 +18517,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             const promise = nativeFetch(input, init);
             try {
                 const url = typeof input === 'string' ? input : ((input && input.url) || '');
-                // Only calls that can charge Locks (anything that writes, or generates a lesson)
+                // Only calls that can charge LM tokens (anything that writes, or generates a lesson)
                 // trigger a refresh - refreshing after every read made a lot of extra requests.
                 const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
                 const mayCharge = method !== 'GET' || /\/(lesson|notes)/.test(url);
@@ -18538,9 +18552,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const used = Math.max(0, data.allotment - data.balance);
         const pct = Math.min(100, Math.round((used / data.allotment) * 100));
         const overBudget = data.balance < 0;
-        document.getElementById('sidebarUsageBarText').textContent = overBudget
-            ? `Remaining: ${remaining} locks (over ${pct}%)`
-            : `Remaining: ${remaining} locks (${pct}%)`;
+        document.getElementById('sidebarUsageBarText').textContent = `${remaining.toLocaleString('en-GB')} LM tokens left`;
         const fill = document.getElementById('sidebarUsageBarFill');
         fill.style.width = `${pct}%`;
         fill.classList.toggle('over-budget', overBudget);
@@ -18575,7 +18587,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
 
     const FREE_TOUR_STEPS = [
         ...TOUR_INTRO_STEPS,
-        { selector: '#locksChip', title: 'Locks', body: 'Your monthly allowance for LastMind’s AI tools.' },
+        { selector: '#locksChip', title: 'LM tokens', body: 'Your monthly allowance for LastMind’s AI tools.' },
     ];
 
     const PREMIUM_TOUR_STEPS = [
@@ -26891,7 +26903,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // A separate, parallel lesson surface living entirely inside
     // #contentInner (same choke point renderKnowledgeMapForFolder/
     // renderSpecPracticeEntry already replace) - it never touches the
-    // knowledge-map graph view, review engine, or credits/Locks system;
+    // knowledge-map graph view, review engine, or credits/LM tokens system;
     // it only calls the same already-existing, already-metered
     // text-question/submit endpoint every other practice question in this
     // app uses. One vertical "slide" per screen (explanation, then its
@@ -28338,7 +28350,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             // file) - a real reported bug: this particular lesson-loading
             // path fell straight through to the generic "couldn't load"
             // message for both, which reads as a bug/outage rather than
-            // what actually happened (out of Locks, or today's brand-new-
+            // what actually happened (out of LM tokens, or today's brand-new-
             // content generation cap). Checked and messaged explicitly
             // here too rather than left to the generic fallback below.
             let bodyText = lesson && lesson.notFound
@@ -28347,7 +28359,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             const problem = lesson && lesson.loadError ? [lesson.status ? `server said ${lesson.status}` : 'no reply from the server', lesson.detail].filter(Boolean).join(': ') : '';
             let limitCase = false;
             if (lesson && lesson.lockLimitReached) {
-                bodyText = "You've used up your Locks for now. They refresh next month.";
+                bodyText = "You've used up your LM tokens for now. They refresh next month.";
                 limitCase = true;
             } else if (lesson && lesson.generationRateLimited) {
                 bodyText = generationRateLimitMessage(lesson.window, lesson.limit);
@@ -37548,7 +37560,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         if (e.target.id === 'calendarEventModalOverlay') closeCalendarEventModal();
     });
 
-    // Locks entry point — pick a day here, then hand off to the calendar's
+    // LM tokens entry point — pick a day here, then hand off to the calendar's
     // own day modal (opened straight to "Book a lesson") to pick a time.
     function openLockDepositModal() {
         const today = new Date();
@@ -37563,7 +37575,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         document.getElementById('lockDepositModalOverlay').classList.remove('open');
     }
 
-    // Lock deposit modal removed - Locks button no longer exists
+    // Lock deposit modal removed - LM tokens button no longer exists
 
     // Placeholder - no purchase flow exists yet, what this button actually
     // does hasn't been designed. Just confirms the button itself works
@@ -37576,10 +37588,10 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // with { code: 'LOCK_LIMIT_REACHED' } (see generationCapService.ts/
     // lockService.ts's own InsufficientLocksError) renders this instead of
     // its own generic error, so the message and the way out (Buy more
-    // Locks) are consistent everywhere it can happen.
+    // LM tokens) are consistent everywhere it can happen.
     function renderLockLimitReachedCard(container) {
         container.innerHTML = `
-            <div class="km-inline-detail-item km-inline-detail-none">Lock limit reached — you've used up your Locks for now.</div>
+            <div class="km-inline-detail-item km-inline-detail-none">LM token limit reached — you've used up your LM tokens for now.</div>
         `;
     }
 
@@ -37604,15 +37616,15 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const detail = (windowText && typeof limit === 'number')
             ? ` You've generated ${limit} new lesson${limit === 1 ? '' : 's'} ${window === 'month' ? windowText : `in ${windowText}`}, which is the cap for that window.`
             : '';
-        return `You've reached the limit on generating brand-new lesson content for now.${detail} This isn't about your Locks balance, and it resets automatically as time passes. Already-generated lessons still work normally.`;
+        return `You've reached the limit on generating brand-new lesson content for now.${detail} This isn't about your LM token balance, and it resets automatically as time passes. Already-generated lessons still work normally.`;
     }
 
     // Distinct from renderLockLimitReachedCard above - a real, reported
     // bug: generating brand-new lesson content is throttled by its OWN
     // separate rate limit (generationCapService.ts's
-    // GENERATION_RATE_LIMIT), completely unrelated to the Locks balance
-    // shown in the topbar. Showing the Locks card ("Buy more tokens") for
-    // this left a student with a huge, untouched Locks balance confused
+    // GENERATION_RATE_LIMIT), completely unrelated to the LM token balance
+    // shown in the topbar. Showing the LM tokens card ("Buy more tokens") for
+    // this left a student with a huge, untouched LM token balance confused
     // about why they were blocked at all, and offered an action that
     // genuinely cannot help - there's nothing to buy, this resets on its
     // own on a rolling window (see the backend's own window/limit fields).

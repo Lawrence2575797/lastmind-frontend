@@ -1,6 +1,6 @@
 // The Export button on the LastMind AI Agent chat. It writes the manager's season to one plain-text file (Markdown: headings, tables and a short key to every column, then the
 // same figures again as JSON) so it can be handed to any AI assistant, which can then talk through worked examples using the club's own numbers. Nothing here calls LastMind AI or
-// spends Locks: the file is built in the browser from what the game has recorded, and saved to the manager's device.
+// spends LM tokens: the file is built in the browser from what the game has recorded, and saved to the manager's device.
 (function () {
   const FM = (window.FM = window.FM || {});
   const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;

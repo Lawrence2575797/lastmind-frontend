@@ -280,7 +280,7 @@
     if (w.kind === 'bigBudget') return '<span class="chn-pill open">The Budget is open</span>';
     return '<span class="chn-pill">Policy changes closed</span>';
   }
-  function budgetLabel() { var used = (ui.g && ui.g.locksUsed) || 0, bal = ui.locks && ui.locks.balance; return 'Locks used: ' + used.toLocaleString() + (bal != null ? ' · ' + bal.toLocaleString() + ' left' : ''); }
+  function budgetLabel() { var used = (ui.g && ui.g.locksUsed) || 0, bal = ui.locks && ui.locks.balance; return 'LM tokens used: ' + used.toLocaleString() + (bal != null ? ' · ' + bal.toLocaleString() + ' left' : ''); }
   function noteLocks(n) { if (!n || !ui.g) return; ui.g.locksUsed = (ui.g.locksUsed || 0) + n; if (window.chnPaintBudget) window.chnPaintBudget(); clearTimeout(ui.balTimer); ui.balTimer = setTimeout(refreshBalance, 1500); }
   function refreshBalance() { createAuthedFetch('/locks/balance').then(function (r) { if (r.resp.ok && typeof r.body.balance === 'number') { ui.locks = { balance: r.body.balance }; if (window.chnPaintBudget) window.chnPaintBudget(); } }).catch(function () { /* the chip just shows what was used */ }); }
   function headerActions() {
@@ -291,7 +291,7 @@
       (ui.lessonCtx && !document.getElementById('chnGuid') ? '<button class="chn-btn" data-act="lessons" title="Reopen the lesson panel">Lessons</button>' : '') +
       '<button class="chn-btn" data-act="restart" title="Start this scenario again from the beginning">Restart</button>' +
       '<button class="chn-btn" data-act="exit">' + esc(ui.exitLabel) + '</button>' +
-      '<span class="chn-pill chn-budget" title="Everything Cortex does here (interview questions, marking, newspapers and portraits) is charged to your Locks">' + esc(budgetLabel()) + '</span>';
+      '<span class="chn-pill chn-budget" title="Everything Cortex does here (interview questions, marking, newspapers and portraits) is charged to your LM tokens">' + esc(budgetLabel()) + '</span>';
   }
   function levelPill() { return '<span class="chn-pill" title="Set when you took office">' + (levelIs() === 'alevel' ? 'A-level' : 'University') + '</span>'; }
   function renderHeaderOnly() { var el = ui.host.querySelector('#chnHeadActions'); if (el) el.innerHTML = headerActions(); }
@@ -774,7 +774,7 @@
       var r = await createAuthedFetch('/knowledge-map-v2/node/' + encodeURIComponent(cur) + '/lesson').catch(function () { return { resp: { ok: false }, body: {} }; });
       if (!panel.isConnected || shown !== cur) return;
       if (r.resp.ok && r.body && r.body.explanation) { lessonCache[cur] = paragraphs(r.body.explanation); body.innerHTML = '<h3 style="font:700 1rem Arial">' + esc(node.label) + '</h3>' + lessonCache[cur]; }
-      else body.innerHTML = '<p>' + esc(r.body && r.body.code === 'LOCK_LIMIT_REACHED' ? "You're out of Locks for now, so this lesson cannot be opened." : "The lesson couldn't be loaded just now.") + '</p><button class="chn-btn small" id="chnGuidRetry">Try again</button>';
+      else body.innerHTML = '<p>' + esc(r.body && r.body.code === 'LOCK_LIMIT_REACHED' ? "You're out of LM tokens for now, so this lesson cannot be opened." : "The lesson couldn't be loaded just now.") + '</p><button class="chn-btn small" id="chnGuidRetry">Try again</button>';
       var rt = body.querySelector('#chnGuidRetry'); if (rt) rt.onclick = draw;
     };
     draw();
@@ -797,7 +797,7 @@
       var r = await createAuthedFetch('/knowledge-map-v2/node/' + encodeURIComponent(cur) + '/lesson').catch(function () { return { resp: { ok: false }, body: {} }; });
       if (cur !== node.id) return;
       if (r.resp.ok && r.body && r.body.explanation) { lessonCache[cur] = paragraphs(r.body.explanation); }
-      else { box.innerHTML = tabs + '<p style="font-size:.85rem">' + esc(r.body && r.body.code === 'LOCK_LIMIT_REACHED' ? "You're out of Locks for now, so this lesson cannot be opened." : "The lesson couldn't be loaded just now.") + '</p><button class="chn-btn small" id="chnLessonRetry">Try again</button>'; wire(); var rt = box.querySelector('#chnLessonRetry'); if (rt) rt.onclick = draw; return; }
+      else { box.innerHTML = tabs + '<p style="font-size:.85rem">' + esc(r.body && r.body.code === 'LOCK_LIMIT_REACHED' ? "You're out of LM tokens for now, so this lesson cannot be opened." : "The lesson couldn't be loaded just now.") + '</p><button class="chn-btn small" id="chnLessonRetry">Try again</button>'; wire(); var rt = box.querySelector('#chnLessonRetry'); if (rt) rt.onclick = draw; return; }
       draw();
     };
     draw();
