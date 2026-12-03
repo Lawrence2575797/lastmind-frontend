@@ -89,9 +89,11 @@ mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.1
 .lx-paper[data-tool="pen"] .lx-ink, .lx-paper[data-tool="text"] .lx-ink, .lx-paper[data-tool="erase"] .lx-ink { pointer-events: all; touch-action: none; }
 .lx-paper[data-tool="pen"] .lx-ink { cursor: crosshair; } .lx-paper[data-tool="text"] .lx-ink { cursor: text; } .lx-paper[data-tool="erase"] .lx-ink { cursor: cell; }
 .lx-texts { position: absolute; inset: 0; pointer-events: none; }
-.lx-note-mine { position: absolute; min-width: 40px; max-width: 300px; padding: 0 4px; color: var(--lx-mine); font: 600 1.3rem/1.2 'Caveat', 'Segoe Print', cursive; pointer-events: auto; outline: none; border-radius: 4px; }
-.lx-note-mine:focus { background: rgba(21,128,61,.07); box-shadow: 0 0 0 1px rgba(21,128,61,.35); }
-.lx-paper[data-tool="erase"] .lx-note-mine { cursor: cell; }
+.lx-mine { position: absolute; box-sizing: border-box; border: 1px solid transparent; border-radius: 6px; pointer-events: auto; }
+.lx-mine:hover, .lx-mine:focus-within { border-color: #9fb8ab; }
+.lx-mine:focus-within { background: #fff; z-index: 2; }
+.lx-note-mine { padding: 0 6px; min-height: 1.2em; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--lx-mine); font: 600 1.3rem/1.2 'Caveat', 'Segoe Print', cursive; pointer-events: auto; outline: none; border-radius: 4px; }
+.lx-paper[data-tool="erase"] .lx-mine, .lx-paper[data-tool="erase"] .lx-mine *, .lx-paper[data-tool="pen"] .lx-mine, .lx-paper[data-tool="pen"] .lx-mine * { pointer-events: none; }
 
 .lx-tools { position: sticky; top: 8px; z-index: 3; align-self: center; display: flex; gap: 4px; padding: 5px; margin-bottom: 12px; border-radius: 12px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
 .lx-tool { width: 40px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--lx-deep); cursor: pointer; }
@@ -228,7 +230,7 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .lx-qnav:hover, .lx-qnav:focus-visible { background: var(--lx-soft); outline: none; }
 .lx-qcount { min-width: 120px; text-align: center; font: 700 0.72rem Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #6d7d74; }
 .lx-qdrag { margin-left: auto; padding: 7px 12px; border-radius: 999px; border: 1px dashed var(--lx-green); background: var(--lx-soft); color: var(--lx-deep); font: 700 0.8rem Arial, sans-serif; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
-.lx-qbox .lx-q { margin: 0; padding: 0; border-bottom: 0; }
+.lx-qbox .lx-q { font: 17px/1.45 'Times New Roman', Times, serif; margin: 0; padding: 0; border-bottom: 0; }
 .lx-qghost { position: fixed; left: 0; top: 0; z-index: 9999; max-width: 340px; padding: 10px 12px; border-radius: 6px; border-left: 3px solid var(--lx-green); background: #fff; color: var(--lx-ink); box-shadow: 0 14px 34px rgba(0,0,0,.3); pointer-events: none; font: 0.95rem/1.5 'Lora', Georgia, serif; }
 .lx-qghost b { display: block; font: 700 0.7rem Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--lx-green); }
 
@@ -243,21 +245,34 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .lx-canvas-scroll.lx-drop { box-shadow: inset 0 0 0 3px var(--lx-green); background: #f4faf6; }
 /* a blank sheet: the editor draws fraction lines, root bars and brackets in --text, which is white elsewhere */
 .lx-canvas { position: relative; min-height: 100%; cursor: text; --text: var(--lx-mine); }
-.lx-canvas-hint { position: absolute; left: 28px; top: 22px; margin: 0; pointer-events: none; font: italic 1rem 'Lora', Georgia, serif; color: #9aaba2; }
+.lx-canvas-hint { position: absolute; left: 28px; top: 22px; margin: 0; pointer-events: none; font: italic 16px 'Times New Roman', Times, serif; color: #9aaba2; }
 .lx-nb { position: absolute; box-sizing: border-box; padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; cursor: auto; }
 .lx-nb:hover, .lx-nb:focus-within { border-color: #dfe8e3; }
 .lx-nb-grip { position: absolute; left: -20px; top: 6px; width: 18px; text-align: center; color: #8fa69a; font-size: 14px; line-height: 1; cursor: grab; touch-action: none; opacity: 0; -webkit-user-select: none; user-select: none; }
-.lx-nb-del { position: absolute; right: -10px; top: -10px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid #dfe8e3; background: #fff; color: #6d7d74; font: 14px/1 Arial, sans-serif; cursor: pointer; opacity: 0; }
+.lx-nb-del { position: absolute; right: 14px; top: -12px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid #dfe8e3; background: #fff; color: #6d7d74; font: 14px/1 Arial, sans-serif; cursor: pointer; opacity: 0; }
+.lx-rs { position: absolute; width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid #2c664b; border-radius: 50%; background: #fff; touch-action: none; opacity: 0; }
+.lx-rs::after { content: ''; position: absolute; inset: -8px; }
+.lx-rs-nw { left: -5px; top: -5px; } .lx-rs-ne { right: -5px; top: -5px; } .lx-rs-sw { left: -5px; bottom: -5px; } .lx-rs-se { right: -5px; bottom: -5px; }
+.lx-rs-nw, .lx-rs-sw, .lx-rs-ne, .lx-rs-se { cursor: ew-resize; }
+.lx-nb:hover .lx-rs, .lx-nb:focus-within .lx-rs, .lx-mine:hover > *, .lx-mine:focus-within > * { opacity: 1; }
 .lx-nb:hover .lx-nb-grip, .lx-nb:focus-within .lx-nb-grip, .lx-nb:hover .lx-nb-del, .lx-nb:focus-within .lx-nb-del { opacity: 1; }
-@media (hover: none) { .lx-nb-grip, .lx-nb-del { opacity: .75; } }
+@media (hover: none) { .lx-nb-grip, .lx-nb-del { opacity: .75; } .lx-nb:focus-within .lx-rs, .lx-mine:focus-within .lx-rs { opacity: 1; } }
+.lx-cink { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 4; }
+.lx-canvas[data-tool="pen"] .lx-cink, .lx-canvas[data-tool="arrow"] .lx-cink, .lx-canvas[data-tool="erase"] .lx-cink { pointer-events: all; touch-action: none; cursor: crosshair; }
+.lx-canvas[data-tool="erase"] .lx-cink { cursor: cell; }
+.lx-sheet-bar .lx-tools { position: static; align-self: auto; margin: 0; padding: 3px; border: 1px solid var(--lx-line); box-shadow: none; }
+.lx-sheet-bar .lx-tool { width: 34px; height: 32px; }
+.lx-state { font: 600 .8rem Arial, sans-serif; color: #2c664b; white-space: nowrap; }
+.lx-tools > .lx-state { align-self: center; min-width: 4.4em; padding: 0 10px 0 6px; }
+.lx-state.lx-bad { font-weight: 700; text-decoration: underline; }
 .lx-nb-moving { background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
 .lx-nb-text .math-shortcut-wrap { margin: 0; }
-.lx-nb-text .math-shortcut-editor { min-height: 32px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; color: var(--lx-mine) !important; caret-color: var(--lx-mine); font: 18px/32px 'Lora', Georgia, serif !important; }
+.lx-nb-text .math-shortcut-editor { min-height: 26px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; color: var(--lx-mine) !important; caret-color: var(--lx-mine); font: 16px/26px 'Times New Roman', Times, serif !important; }
 .lx-nb-text .math-shortcut-editor * { color: inherit !important; }
 .lx-nb-question { padding: 8px 12px; border-color: #dbe7e0; border-left: 3px solid var(--lx-green); background: var(--lx-soft); }
 .lx-nb-qn { margin-bottom: 2px; font: 700 0.7rem Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--lx-green); }
 .lx-nb-qn span { font-weight: 400; letter-spacing: 0; text-transform: none; color: #6d7d74; }
-.lx-nb-qt { font: 1rem/1.55 'Lora', Georgia, serif; color: var(--lx-ink); }
+.lx-nb-qt { font: 16px/1.45 'Times New Roman', Times, serif; color: var(--lx-ink); }
 
 .lx-pcol-r .lx-sheet-lm { flex: 0 0 auto; height: 42%; min-height: 200px; overflow-y: auto; }
 .lx-practice .lx-side { position: static; flex: 1; height: auto; min-height: 240px; }

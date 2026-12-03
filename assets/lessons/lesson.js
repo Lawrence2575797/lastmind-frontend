@@ -46,7 +46,8 @@
     return katexReady;
   }
 
-  // ---------- storage: IndexedDB, with memory as a fallback
+  // ---------- storage: IndexedDB. While the site is being closed (when a write there may be cut off), or where IndexedDB will not take it, a copy
+  // goes into localStorage, which is written at once; it is moved into IndexedDB the next time it is read. Nothing is called saved until it is.
   var kv = (function () {
     var dbp = null, mem = {};
     function db() {
@@ -61,28 +62,116 @@
       });
       return dbp;
     }
+    var PENDING = 'lm-lx:', leaving = false;
+    window.addEventListener('pagehide', function () { leaving = true; }, true);
+    window.addEventListener('pageshow', function () { leaving = false; });
+    var copyOut = function (k, v) { try { localStorage.setItem(PENDING + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+    var copyIn = function (k) { try { var t = localStorage.getItem(PENDING + k); return t == null ? null : JSON.parse(t); } catch (e) { return null; } };
+    var copyGone = function (k) { try { localStorage.removeItem(PENDING + k); } catch (e) { /* blocked */ } };
+    var latest = {};
+    var put = function (k, v) {
+      return db().then(function (d) {
+        if (!d) return false;
+        return new Promise(function (resolve) {
+          try { var tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = function () { resolve(true); }; tx.onerror = tx.onabort = function () { resolve(false); }; }
+          catch (e) { dbp = null; resolve(false); }
+        });
+      });
+    };
     return {
       get: function (k) {
+        var held = copyIn(k);
+        if (held != null) { put(k, held).then(function (ok) { if (ok && latest[k] == null) copyGone(k); }); return Promise.resolve(held); }
         return db().then(function (d) {
           if (!d) return k in mem ? mem[k] : null;
           return new Promise(function (resolve) {
             try { var rq = d.transaction('kv').objectStore('kv').get(k); rq.onsuccess = function () { resolve(rq.result == null ? null : rq.result); }; rq.onerror = function () { resolve(null); }; }
-            catch (e) { resolve(null); }
+            catch (e) { dbp = null; resolve(null); }
           });
         });
       },
+      // resolves true once it is really kept on this device, and false when it could not be
       set: function (k, v) {
         mem[k] = v;
-        return db().then(function (d) {
-          if (!d) return;
-          return new Promise(function (resolve) {
-            try { var tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = tx.onerror = tx.onabort = function () { resolve(); }; }
-            catch (e) { resolve(); }
-          });
+        var n = latest[k] = (latest[k] || 0) + 1;
+        var held = leaving || document.visibilityState === 'hidden' ? copyOut(k, v) : false;
+        return put(k, v).then(function (ok) {
+          if (latest[k] !== n) return ok || held;
+          if (ok) { copyGone(k); return true; }
+          return held || copyOut(k, v);
         });
       },
     };
   })();
+
+  // keeps one thing saved as it changes, and says so: "Saving…", then "Saved", or "Couldn’t save" (it goes on trying). Anything not yet written
+  // is written when the page is left or hidden.
+  function keeper(k, value, node) {
+    var timer = null, busy = false, again = false, root = node;
+    var say = function (t, bad) { if (node) { node.textContent = t; node.classList.toggle('lx-bad', !!bad); } };
+    function write() {
+      clearTimeout(timer); timer = null;
+      if (busy) { again = true; return; }
+      busy = true; again = false;
+      kv.set(k, value()).then(function (ok) {
+        busy = false;
+        if (again || timer) { if (!timer) write(); return; }
+        if (ok) say('Saved'); else { say('Couldn’t save', true); timer = setTimeout(write, 4000); }
+      });
+    }
+    var leave = function () {
+      if (timer || busy) { clearTimeout(timer); timer = null; kv.set(k, value()).then(function (ok) { if (ok && !busy && !timer) say('Saved'); }); }
+      if (root && !root.isConnected) { window.removeEventListener('pagehide', leave); document.removeEventListener('visibilitychange', hid); }
+    };
+    var hid = function () { if (document.visibilityState === 'hidden') leave(); };
+    window.addEventListener('pagehide', leave); document.addEventListener('visibilitychange', hid);
+    say('Saved');
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) { /* not offered here */ }
+    return function () { say('Saving…'); clearTimeout(timer); timer = setTimeout(write, 200); };
+  }
+
+  // ---------- boxes a student can move and resize: a grip to drag, a cross to delete, and a handle on each corner for the width
+  var CORNERS = ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<span class="lx-rs lx-rs-' + c + '" data-corner="' + c + '" title="Drag to change the width"></span>'; }).join('');
+  // follows a drag from the pointer that pressed on `handle`: onMove gets how far it has gone
+  function follow(e, handle, onMove, onEnd) {
+    var sx = e.clientX, sy = e.clientY;
+    try { handle.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer tracks */ }
+    var move = function (ev) { onMove(ev.clientX - sx, ev.clientY - sy); };
+    var up = function () { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); onEnd(); };
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+  }
+  // the new left edge and width when a corner has been dragged by dx
+  function resized(corner, x, w, dx, minX, maxX, minW) {
+    if (corner.charAt(1) === 'e') return { x: x, w: Math.round(Math.max(minW, Math.min(maxX - x, w + dx))) };
+    var nx = Math.max(minX, Math.min(x + w - minW, x + dx));
+    return { x: Math.round(nx), w: Math.round(x + w - nx) };
+  }
+  function pathD(pts) {
+    if (pts.length < 2) return 'M' + pts[0][0] + ',' + pts[0][1] + 'l0.1,0';
+    var d = 'M' + pts[0][0] + ',' + pts[0][1];
+    for (var i = 1; i < pts.length - 1; i++) { var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; d += 'Q' + pts[i][0] + ',' + pts[i][1] + ' ' + mx.toFixed(1) + ',' + my.toFixed(1); }
+    var l = pts[pts.length - 1]; return d + 'L' + l[0] + ',' + l[1];
+  }
+  function arrowD(a, b) {
+    var ang = Math.atan2(b[1] - a[1], b[0] - a[0]), h = 13, sp = 0.45;
+    return 'M' + a[0] + ',' + a[1] + 'L' + b[0] + ',' + b[1] + 'M' + (b[0] - h * Math.cos(ang - sp)).toFixed(1) + ',' + (b[1] - h * Math.sin(ang - sp)).toFixed(1) + 'L' + b[0] + ',' + b[1] + 'L' + (b[0] - h * Math.cos(ang + sp)).toFixed(1) + ',' + (b[1] - h * Math.sin(ang + sp)).toFixed(1);
+  }
+  var strokePath = function (st, i) { return '<path data-i="' + i + '" d="' + (st.arrow ? arrowD(st.pts[0], st.pts[st.pts.length - 1]) : pathD(st.pts)) + '" fill="none" stroke="' + INK.mine + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; };
+  // the stroke passing nearest a point, if one passes close enough
+  function strokeNear(strokes, p, reach) {
+    var best = -1, bestD = reach;
+    strokes.forEach(function (st, i) {
+      var pts = st.arrow ? [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1].map(function (f) { return [st.pts[0][0] + (st.pts[1][0] - st.pts[0][0]) * f, st.pts[0][1] + (st.pts[1][1] - st.pts[0][1]) * f]; }) : st.pts;
+      pts.forEach(function (q) { var dd = Math.hypot(q[0] - p[0], q[1] - p[1]); if (dd < bestD) { bestD = dd; best = i; } });
+    });
+    return best;
+  }
+  function toolButton(id, name, path) { return '<button type="button" class="lx-tool" data-tool="' + id + '" title="' + name + '" aria-label="' + name + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg></button>'; }
+  var TOOL = {
+    read: ['Read', '<path d="M4 4l7 17 2.5-7.5L21 11z"/>'], type: ['Type', '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'], text: ['Text', '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'], pen: ['Pen', '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'],
+    arrow: ['Arrow', '<path d="M5 19L19 5"/><path d="M10 5h9v9"/>'], erase: ['Eraser', '<path d="M7 20h12M5 15l7-7 6 6-5 5H9z"/>'], undo: ['Undo', '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'],
+  };
+  var tools = function (ids) { return ids.map(function (t) { return toolButton(t, TOOL[t][0], TOOL[t][1]); }).join(''); };
 
   async function session() {
     try { var r = await deps.supabase.auth.getSession(); return r.data && r.data.session; } catch (e) { return null; }
@@ -467,14 +556,14 @@
   // ---------- Notes
   async function notesView(host, lesson, key) {
     host.innerHTML = '<div class="lx-notes"><div class="lx-paperwrap"><div class="lx-tools" role="toolbar" aria-label="Annotate">'
-      + tool('read', 'Read', '<path d="M4 4l7 17 2.5-7.5L21 11z"/>') + tool('pen', 'Pen', '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>') + tool('text', 'Text', '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>') + tool('erase', 'Eraser', '<path d="M7 20h12M5 15l7-7 6 6-5 5H9z"/>') + tool('undo', 'Undo', '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')
+      + tools(['read', 'pen', 'text', 'erase', 'undo']) + '<span class="lx-state" role="status"></span>'
       + '</div><div class="lx-scale"><article class="lx-paper"><div class="lx-content">' + lesson.blocks.map(blockHtml).join('') + '</div><div class="lx-margin"></div><svg class="lx-ai-ink"></svg><svg class="lx-ink"></svg><div class="lx-texts"></div></article></div></div><aside class="lx-side"></aside></div>';
-    function tool(id, name, path) { return '<button type="button" class="lx-tool" data-tool="' + id + '" title="' + name + '" aria-label="' + name + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg></button>'; }
     var wrap = host.querySelector('.lx-paperwrap'), scaleBox = host.querySelector('.lx-scale'), paper = host.querySelector('.lx-paper');
     var content = paper.querySelector('.lx-content'), margin = paper.querySelector('.lx-margin'), aiInk = paper.querySelector('.lx-ai-ink'), ink = paper.querySelector('.lx-ink'), texts = paper.querySelector('.lx-texts');
     var annot = (await kv.get(key('annot'))) || { strokes: [], texts: [], ai: [] };
-    annot.strokes = annot.strokes || []; annot.texts = annot.texts || []; annot.ai = annot.ai || [];
-    var undo = [], save = debounce(function () { kv.set(key('annot'), annot); }, 300);
+    annot.texts = (annot.texts || []).filter(function (t) { return t && String(t.text || '').trim(); });
+    annot.strokes = annot.strokes || []; annot.ai = annot.ai || [];
+    var undo = [], save = keeper(key('annot'), function () { return annot; }, host.querySelector('.lx-state'));
     var snap = function () { undo.push(JSON.stringify(annot)); if (undo.length > 60) undo.shift(); };
 
     // the page keeps one layout at every width, scaled to fit, so annotations always stay where they were put
@@ -493,25 +582,26 @@
     }
     var at = function (e) { var r = paper.getBoundingClientRect(); return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
 
-    // the student's ink
-    function pathD(pts) {
-      if (pts.length < 2) return 'M' + pts[0][0] + ',' + pts[0][1] + 'l0.1,0';
-      var d = 'M' + pts[0][0] + ',' + pts[0][1];
-      for (var i = 1; i < pts.length - 1; i++) { var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; d += 'Q' + pts[i][0] + ',' + pts[i][1] + ' ' + mx.toFixed(1) + ',' + my.toFixed(1); }
-      var l = pts[pts.length - 1]; return d + 'L' + l[0] + ',' + l[1];
-    }
+    // the student's ink and their boxes of writing
+    function placeText(box, t) { box.style.left = t.x + 'px'; box.style.top = t.y + 'px'; box.style.width = t.w + 'px'; }
     function drawInk() {
       ink.setAttribute('viewBox', '0 0 ' + PAPER_W + ' ' + paper.offsetHeight);
-      ink.innerHTML = annot.strokes.map(function (st, i) { return '<path data-i="' + i + '" d="' + pathD(st.pts) + '" fill="none" stroke="' + INK.mine + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; }).join('');
+      ink.innerHTML = annot.strokes.map(strokePath).join('');
       texts.innerHTML = '';
-      annot.texts.forEach(function (t, i) {
-        var box = el('<div class="lx-note-mine" contenteditable="true" spellcheck="true" data-i="' + i + '"></div>');
-        box.style.left = t.x + 'px'; box.style.top = t.y + 'px'; box.textContent = t.text;
-        box.addEventListener('input', function () { annot.texts[i].text = box.textContent; save(); });
-        box.addEventListener('blur', function () { if (!box.textContent.trim()) { snap(); annot.texts.splice(i, 1); save(); drawInk(); } });
+      annot.texts.forEach(function (t) {
+        t.w = t.w || Math.max(120, Math.min(260, PAPER_W - t.x - 16));
+        var box = el('<div class="lx-mine"><span class="lx-nb-grip" title="Drag to move" aria-label="Drag to move">⠿</span><button type="button" class="lx-nb-del" aria-label="Delete" title="Delete">×</button><div class="lx-note-mine" contenteditable="true" spellcheck="true"></div>' + CORNERS + '</div>');
+        var txt = box.querySelector('.lx-note-mine'); box._t = t; placeText(box, t); txt.textContent = t.text;
+        txt.addEventListener('input', function () { t.text = txt.innerText.replace(/\n$/, ''); save(); });
+        // only words are kept, so a paste brings nothing else in
+        txt.addEventListener('paste', function (e) { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
+        box.addEventListener('focusout', function () {
+          setTimeout(function () { if (box.isConnected && !box.contains(document.activeElement) && !txt.innerText.trim()) dropText(t, true); }, 150);
+        });
         texts.appendChild(box);
       });
     }
+    function dropText(t, quiet) { if (!quiet) snap(); annot.texts = annot.texts.filter(function (x) { return x !== t; }); save(); drawInk(); }
     var toolNow = 'read', live = null;
     function setTool(t) {
       if (t === 'undo') { if (undo.length) { annot = JSON.parse(undo.pop()); save(); drawInk(); renderAi(); } return; }
@@ -522,14 +612,14 @@
     ink.addEventListener('pointerdown', function (e) {
       if (toolNow === 'pen') { e.preventDefault(); ink.setPointerCapture(e.pointerId); live = { pts: [at(e).map(function (v) { return Math.round(v * 10) / 10; })] }; snap(); annot.strokes.push(live); drawInk(); return; }
       if (toolNow === 'text') {
-        e.preventDefault(); var p = at(e); snap(); annot.texts.push({ x: Math.round(p[0]), y: Math.round(p[1] - 14), text: '' }); drawInk();
-        var last = texts.lastElementChild; setTool('read'); setTimeout(function () { last.focus(); }, 0); return;
+        e.preventDefault(); var p = at(e); snap(); annot.texts.push({ x: Math.max(18, Math.min(PAPER_W - 150, Math.round(p[0]))), y: Math.round(p[1] - 14), text: '' }); drawInk();
+        var last = texts.lastElementChild.querySelector('.lx-note-mine'); setTool('read'); setTimeout(function () { last.focus(); }, 0); return;
       }
       if (toolNow === 'erase') {
-        // the stroke passing nearest the pointer, if it passes close enough
-        var p0 = at(e), best = -1, bestD = 14 / s;
-        annot.strokes.forEach(function (st, i) { st.pts.forEach(function (pt) { var dd = Math.hypot(pt[0] - p0[0], pt[1] - p0[1]); if (dd < bestD) { bestD = dd; best = i; } }); });
-        if (best >= 0) { snap(); annot.strokes.splice(best, 1); save(); drawInk(); }
+        var p0 = at(e), best = strokeNear(annot.strokes, p0, 14 / s);
+        if (best >= 0) { snap(); annot.strokes.splice(best, 1); save(); drawInk(); return; }
+        var hit = Array.from(texts.children).filter(function (b) { return p0[0] >= b._t.x && p0[0] <= b._t.x + b._t.w && p0[1] >= b._t.y && p0[1] <= b._t.y + b.offsetHeight; })[0];
+        if (hit) dropText(hit._t);
       }
     });
     ink.addEventListener('pointermove', function (e) {
@@ -541,9 +631,17 @@
     });
     var endStroke = function () { if (live) { live = null; save(); } };
     ink.addEventListener('pointerup', endStroke); ink.addEventListener('pointercancel', endStroke);
+    texts.addEventListener('click', function (e) { var d = e.target.closest('.lx-nb-del'); if (d) dropText(d.closest('.lx-mine')._t); });
     texts.addEventListener('pointerdown', function (e) {
-      var box = e.target.closest('.lx-note-mine'); if (!box || toolNow !== 'erase') return;
-      e.preventDefault(); snap(); annot.texts.splice(Number(box.dataset.i), 1); save(); drawInk();
+      var box = e.target.closest('.lx-mine'); if (!box || e.button !== 0) return;
+      var t = box._t, x = t.x, y = t.y, w = t.w, grip = e.target.closest('.lx-nb-grip'), rs = e.target.closest('.lx-rs');
+      if (!grip && !rs) return;
+      e.preventDefault(); snap();
+      follow(e, grip || rs, function (dx, dy) {
+        if (grip) { t.x = Math.round(Math.max(18, Math.min(PAPER_W - 60, x + dx / s))); t.y = Math.round(Math.max(0, Math.min(paper.offsetHeight - 30, y + dy / s))); }
+        else { var r = resized(rs.dataset.corner, x, w, dx / s, 18, PAPER_W - 8, 60); t.x = r.x; t.w = r.w; }
+        placeText(box, t);
+      }, save);
     });
 
     // LastMind's margin notes
@@ -676,9 +774,9 @@
       + '<div class="lx-pcol">'
       + '<section class="lx-qbox" aria-label="Questions"><div class="lx-qbox-h"><button type="button" class="lx-qnav" data-step="-1" aria-label="Previous question">‹</button><span class="lx-qcount"></span><button type="button" class="lx-qnav" data-step="1" aria-label="Next question">›</button>'
       + '<button type="button" class="lx-qdrag" title="Drag this question onto your notes, or click to add it at the end">⠿ Drag into your notes</button></div><div class="lx-q"></div></section>'
-      + '<section class="lx-sheet lx-sheet-me"><div class="lx-sheet-bar"><span class="lx-sheet-h">Your notes</span><span class="lx-saved" aria-live="polite"></span>'
+      + '<section class="lx-sheet lx-sheet-me"><div class="lx-sheet-bar"><span class="lx-sheet-h">Your notes</span><div class="lx-tools" role="toolbar" aria-label="Write and draw">' + tools(['type', 'pen', 'arrow', 'erase', 'undo']) + '</div><span class="lx-saved" aria-live="polite"></span><span class="lx-state" role="status"></span>'
       + '<button type="button" class="lx-export">Export to notes</button><button type="button" class="lx-check">Check my notes <kbd>Ctrl</kbd><kbd>↵</kbd></button></div>'
-      + '<div class="lx-canvas-scroll"><div class="lx-canvas" role="region" aria-label="Your notes page: click anywhere to write"><p class="lx-canvas-hint">Click anywhere to write. Drag a question here to work through it.</p></div></div></section>'
+      + '<div class="lx-canvas-scroll"><div class="lx-canvas" role="region" aria-label="Your notes page: click anywhere to write"><p class="lx-canvas-hint">Click anywhere to write. Drag a question here to work through it.</p><svg class="lx-cink"></svg></div></div></section>'
       + '</div>'
       + '<div class="lx-pcol lx-pcol-r"><section class="lx-sheet lx-sheet-lm"><div class="lx-sheet-h">LastMind</div><div class="lx-board"></div></section><aside class="lx-side"></aside></div>'
       + '</div>';
@@ -687,6 +785,7 @@
     var qi = 0;
     var page = (await kv.get(key('pnotes'))) || { blocks: [] };
     if (!Array.isArray(page.blocks)) page.blocks = [];
+    if (!Array.isArray(page.strokes)) page.strokes = [];
     // a box that was left empty is not kept
     var blank = function (html) { return !String(html || '').replace(/<[^>]+>|\u200b|&nbsp;|\s/g, ''); };
     page.blocks = page.blocks.filter(function (b) { return b.type !== 'text' || !blank(b.html); });
@@ -703,7 +802,7 @@
       page.migrated = true;
     }
     var nextId = function () { var n = page.blocks.reduce(function (m, b) { return Math.max(m, Number(String(b.id).slice(1)) || 0); }, 0); return 'b' + (n + 1); };
-    var save = debounce(function () { kv.set(key('pnotes'), page); savedEl.textContent = 'Saved'; setTimeout(function () { if (savedEl.isConnected) savedEl.textContent = ''; }, 1200); }, 400);
+    var save = keeper(key('pnotes'), function () { return page; }, host.querySelector('.lx-state'));
     var qOf = function (id) { return qs.filter(function (x) { return x.id === id; })[0] || null; };
     var qLabel = function (q) { return 'Question ' + (qs.indexOf(q) + 1); };
 
@@ -718,10 +817,11 @@
 
     // ----- the notes page
     var editors = {};
-    function hintShown() { canvas.querySelector('.lx-canvas-hint').hidden = page.blocks.length > 0; }
+    function hintShown() { canvas.querySelector('.lx-canvas-hint').hidden = page.blocks.length > 0 || page.strokes.length > 0; }
     function grow() {
       var bottom = 0;
       canvas.querySelectorAll('.lx-nb').forEach(function (n) { bottom = Math.max(bottom, n.offsetTop + n.offsetHeight); });
+      page.strokes.forEach(function (st) { st.pts.forEach(function (p) { bottom = Math.max(bottom, p[1]); }); });
       canvas.style.minHeight = Math.max(scroller.clientHeight - 2, bottom + 260) + 'px';
     }
     // on a narrower screen than the one it was written on, a box is shown pulled in from the edge (what is saved stays as it was)
@@ -732,14 +832,14 @@
     function placeAll() { page.blocks.forEach(function (b) { var n = canvas.querySelector('.lx-nb[data-id="' + CSS.escape(b.id) + '"]'); if (n) place(n, b); }); }
     function widthAt(x, want) { return Math.max(180, Math.min(want, canvas.clientWidth - x - 16)); }
     function blockNode(b) {
-      var node = el('<div class="lx-nb lx-nb-' + b.type + '" data-id="' + esc(b.id) + '"><span class="lx-nb-grip" title="Drag to move" aria-label="Drag to move">⠿</span><button type="button" class="lx-nb-del" aria-label="Delete" title="Delete">×</button><div class="lx-nb-body"></div></div>');
+      var node = el('<div class="lx-nb lx-nb-' + b.type + '" data-id="' + esc(b.id) + '"><span class="lx-nb-grip" title="Drag to move" aria-label="Drag to move">⠿</span><button type="button" class="lx-nb-del" aria-label="Delete" title="Delete">×</button><div class="lx-nb-body"></div>' + CORNERS + '</div>');
       place(node, b);
       var body = node.querySelector('.lx-nb-body');
       if (b.type === 'question') {
         var q = qOf(b.qid);
         body.innerHTML = q ? '<div class="lx-nb-qn">' + esc(qLabel(q)) + ' <span>(' + q.marks + ' mark' + (q.marks === 1 ? '' : 's') + ')</span></div><div class="lx-nb-qt">' + mathHtml(q.tex) + '</div>' : '<div class="lx-nb-qt">This question is no longer in the lesson.</div>';
       } else {
-        var ed = deps.makeEditor('', { hideShortcutHint: true });
+        var ed = deps.makeEditor(' ', { hideShortcutHint: true });
         body.appendChild(ed.container);
         ed.setHtml(b.html || '');
         ed.onChange(function () { b.html = ed.getHtml(); save(); grow(); });
@@ -748,21 +848,23 @@
         node.addEventListener('focusout', function () {
           setTimeout(function () {
             if (!node.isConnected || node.contains(document.activeElement)) return;
-            if (!workText(ed.container.querySelector('.math-shortcut-editor'))) remove(b.id);
+            if (!workText(ed.container.querySelector('.math-shortcut-editor'))) remove(b.id, true);
           }, 120);
         });
       }
       canvas.appendChild(node);
       return node;
     }
-    function remove(id) {
+    function remove(id, quiet) {
+      if (!quiet) snap();
       page.blocks = page.blocks.filter(function (x) { return x.id !== id; });
       var n = canvas.querySelector('.lx-nb[data-id="' + CSS.escape(id) + '"]'); if (n) n.remove();
       delete editors[id]; save(); hintShown(); grow();
     }
-    function addText(x, y) {
+    function addText(x, y, quiet) {
       var b = { id: nextId(), type: 'text', x: Math.max(22, Math.round(x)), y: Math.max(8, Math.round(y)), w: 0, html: '' };
       b.w = widthAt(b.x, 560);
+      if (!quiet) snap();
       page.blocks.push(b); blockNode(b); hintShown(); grow();
       var e = editors[b.id]; if (e) e.focus();
       save();
@@ -774,11 +876,60 @@
       }
       var b = { id: nextId(), type: 'question', qid: q.id, x: Math.max(22, Math.round(x)), y: Math.max(8, Math.round(y)), w: 0 };
       b.w = widthAt(b.x, 520);
+      snap();
       page.blocks.push(b); var node = blockNode(b); hintShown(); grow(); save();
       // a box to work in, straight under it
-      requestAnimationFrame(function () { addText(b.x, b.y + node.offsetHeight + 12); node.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+      requestAnimationFrame(function () { addText(b.x, b.y + node.offsetHeight + 12, true); node.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
     }
-    page.blocks.forEach(blockNode); hintShown();
+    // ----- drawing on the page, over and around what is written
+    var ink = canvas.querySelector('.lx-cink'), undo = [], toolNow = 'type', live = null;
+    function snap() { undo.push(JSON.stringify({ blocks: page.blocks, strokes: page.strokes })); if (undo.length > 60) undo.shift(); }
+    function drawInk() { ink.innerHTML = page.strokes.map(strokePath).join(''); hintShown(); }
+    function setTool(t) {
+      if (t === 'undo') {
+        if (!undo.length) return;
+        // what has been typed since is kept: undo puts back boxes, where they were and drawings
+        var u = JSON.parse(undo.pop()), now = {}; page.blocks.forEach(function (b) { now[b.id] = b.html; });
+        u.blocks.forEach(function (b) { if (b.id in now) b.html = now[b.id]; });
+        page.blocks = u.blocks; page.strokes = u.strokes;
+        canvas.querySelectorAll('.lx-nb').forEach(function (n) { n.remove(); }); editors = {};
+        page.blocks.forEach(blockNode); drawInk(); grow(); save(); return;
+      }
+      toolNow = t; canvas.dataset.tool = t;
+      host.querySelectorAll('.lx-tool').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tool === t)); });
+    }
+    host.querySelector('.lx-tools').addEventListener('click', function (e) { var b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
+    var at = function (e) { var r = canvas.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; };
+    ink.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      if (document.activeElement && canvas.contains(document.activeElement)) document.activeElement.blur();
+      var p = at(e);
+      if (toolNow === 'erase') {
+        var k = strokeNear(page.strokes, p, 14);
+        if (k >= 0) { snap(); page.strokes.splice(k, 1); drawInk(); save(); return; }
+        var hit = Array.from(canvas.querySelectorAll('.lx-nb')).filter(function (n) { return p[0] >= n.offsetLeft && p[0] <= n.offsetLeft + n.offsetWidth && p[1] >= n.offsetTop && p[1] <= n.offsetTop + n.offsetHeight; }).pop();
+        if (hit) remove(hit.dataset.id);
+        return;
+      }
+      snap(); live = { pts: [p] }; if (toolNow === 'arrow') { live.arrow = true; live.pts.push(p.slice()); }
+      try { ink.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer tracks */ }
+      page.strokes.push(live); drawInk();
+    });
+    ink.addEventListener('pointermove', function (e) {
+      if (!live) return;
+      var p = at(e), q = live.pts[live.pts.length - 1];
+      if (live.arrow) live.pts[1] = p; else { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5) return; live.pts.push(p); }
+      var path = ink.lastElementChild; if (path) path.setAttribute('d', live.arrow ? arrowD(live.pts[0], live.pts[1]) : pathD(live.pts));
+    });
+    var endStroke = function () {
+      if (!live) return;
+      if (live.arrow && Math.hypot(live.pts[1][0] - live.pts[0][0], live.pts[1][1] - live.pts[0][1]) < 6) { page.strokes.pop(); undo.pop(); drawInk(); }
+      live = null; save(); grow();
+    };
+    ink.addEventListener('pointerup', endStroke); ink.addEventListener('pointercancel', endStroke);
+
+    page.blocks.forEach(blockNode); drawInk(); setTool('type');
     requestAnimationFrame(grow);
 
     // a click on the blank page starts a box exactly there
@@ -789,19 +940,18 @@
     });
     canvas.addEventListener('click', function (e) { var d = e.target.closest('.lx-nb-del'); if (d) remove(d.closest('.lx-nb').dataset.id); });
 
-    // moving a box by its grip
+    // moving a box by its grip, and changing its width by a corner
     canvas.addEventListener('pointerdown', function (e) {
-      var grip = e.target.closest('.lx-nb-grip'); if (!grip || e.button !== 0) return;
+      var grip = e.target.closest('.lx-nb-grip'), rs = e.target.closest('.lx-rs'); if ((!grip && !rs) || e.button !== 0) return;
       e.preventDefault();
-      var node = grip.closest('.lx-nb'), b = page.blocks.filter(function (x) { return x.id === node.dataset.id; })[0]; if (!b) return;
-      var sx = e.clientX, sy = e.clientY, bx = node.offsetLeft, by = b.y;
-      try { grip.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer tracks */ } node.classList.add('lx-nb-moving');
-      var move = function (ev) {
-        b.x = Math.max(22, Math.min(canvas.clientWidth - 60, Math.round(bx + ev.clientX - sx)));
-        b.y = Math.max(0, Math.round(by + ev.clientY - sy)); place(node, b);
-      };
-      var up = function () { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); node.classList.remove('lx-nb-moving'); save(); grow(); };
-      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+      var node = e.target.closest('.lx-nb'), b = page.blocks.filter(function (x) { return x.id === node.dataset.id; })[0]; if (!b) return;
+      var bx = node.offsetLeft, by = b.y, bw = node.offsetWidth; snap();
+      if (grip) node.classList.add('lx-nb-moving');
+      follow(e, grip || rs, function (dx, dy) {
+        if (grip) { b.x = Math.max(22, Math.min(canvas.clientWidth - 60, Math.round(bx + dx))); b.y = Math.max(0, Math.round(by + dy)); }
+        else { var r = resized(rs.dataset.corner, bx, bw, dx, 22, canvas.clientWidth - 12, 160); b.x = r.x; b.w = r.w; }
+        place(node, b);
+      }, function () { node.classList.remove('lx-nb-moving'); save(); grow(); });
     });
 
     // dragging the question in the box onto the page (a click adds it at the end instead)
