@@ -238,7 +238,7 @@
       if (r.label) out.push(text((sx(r.x0) + sx(r.x1)) / 2, sy(r.y1), r.label, r.color || 'green', 'n'));
     });
     (spec.polylines || []).forEach(function (p) {
-      out.push('<polyline points="' + p.pts.map(function (q) { return sx(q[0]).toFixed(1) + ',' + sy(q[1]).toFixed(1); }).join(' ') + '" fill="none" stroke="' + COLOR(p.color) + '" stroke-width="2.4" stroke-linejoin="round"' + (p.dash ? ' stroke-dasharray="6 6"' : '') + '/>');
+      out.push('<polyline points="' + p.pts.map(function (q) { return sx(q[0]).toFixed(1) + ',' + sy(q[1]).toFixed(1); }).join(' ') + '" fill="' + (p.fill ? COLOR(p.fill) : 'none') + '" stroke="' + COLOR(p.color) + '" stroke-width="2.4" stroke-linejoin="round"' + (p.dash ? ' stroke-dasharray="6 6"' : '') + '/>');
       if (p.dots) p.pts.forEach(function (q) { out.push('<circle cx="' + sx(q[0]) + '" cy="' + sy(q[1]) + '" r="3.6" fill="' + COLOR(p.color) + '"/>'); });
     });
     (spec.curves || []).forEach(function (c) {
