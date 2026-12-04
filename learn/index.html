@@ -7037,7 +7037,7 @@
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=16">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=6">
 <script src="/assets/lessons/maths/course.js?v=48bd4867"></script>
-<script src="/assets/lessons/economics/course.js?v=a682699e"></script>
+<script src="/assets/lessons/economics/course.js?v=ab985457"></script>
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
@@ -10876,27 +10876,69 @@
         list.forEach(([name, words]) => { const m = t.match(new RegExp('\\b(?:' + words + ')\\b')); if (m) found.push({ name, at: m.index }); });
         return found.sort((a, b) => a.at - b.at).map((x) => x.name);
     }
+    // the courses with lessons and the one level each is written for (the same list as the server's, routes/tutor.ts)
+    const TUTOR_COURSE_LEVEL = { 'Maths': 'GCSE', 'Biology': 'GCSE', 'Chemistry': 'GCSE', 'Physics': 'GCSE', 'Economics': 'A-level' };
     let tutorStore = null, tutorStoreKey = '';
     async function tutorLoad() {
         let id = '';
         try { const { data: { session } } = await supabaseClient.auth.getSession(); if (session && session.user) id = ':' + session.user.id; } catch (_) { /* signed out */ }
         const key = 'lm-tutor-v2' + id;
-        if (tutorStore && key === tutorStoreKey) return tutorStore;
+        if (tutorStore && key === tutorStoreKey) { await tutorPull(); return tutorStore; }
         // kept in IndexedDB (assets/lessons/lesson.js), which has room when the browser's small storage is full; an older copy in localStorage is still read
         let saved = null;
         try { if (window.LMLessons) saved = await window.LMLessons.store.get(key); } catch (_) { saved = null; }
         if (!saved) { try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { saved = null; } }
         tutorStoreKey = key; tutorStore = saved && Array.isArray(saved.chat) && Array.isArray(saved.subjects) ? saved : { chat: [], level: '', subjects: [] };
+        if (!tutorStore.levels || typeof tutorStore.levels !== 'object') tutorStore.levels = {};
         if (!tutorStore.subjects.length) {
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 const m = (session && session.user && session.user.user_metadata) || {};
-                if (Array.isArray(m.lm_subjects) && m.lm_subjects.length) { tutorStore.subjects = m.lm_subjects.slice(0, 30); tutorStore.level = m.lm_level || tutorStore.level; }
+                if (Array.isArray(m.lm_subjects) && m.lm_subjects.length) { tutorStore.subjects = m.lm_subjects.slice(0, 30); tutorStore.level = m.lm_level || tutorStore.level; tutorStore.levels = (m.lm_subject_levels && typeof m.lm_subject_levels === 'object') ? m.lm_subject_levels : {}; }
             } catch (_) { /* this device's copy stands */ }
         }
+        await tutorPull();
         return tutorStore;
     }
-    const tutorSave = () => {
+    // The chat is kept with the account as well as on this device, so it is the same on a phone and a computer: the newer copy wins.
+    // A device that has only the opening message never sends it over a conversation held elsewhere.
+    const tutorHasTalk = (st) => !!(st && Array.isArray(st.chat) && st.chat.some((m) => m.who === 'me'));
+    async function tutorPull() {
+        if (!tutorStore) return false;
+        try {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session || session.user.is_anonymous) return false;
+            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/home`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+            if (!resp.ok) return false;
+            const { home } = await resp.json();
+            if (!home || !tutorHasTalk(home)) { if (tutorHasTalk(tutorStore)) tutorPush(); return false; }
+            if (tutorHasTalk(tutorStore) && (tutorStore.updatedAt || 0) >= home.updatedAt) { if ((tutorStore.updatedAt || 0) > home.updatedAt) tutorPush(); return false; }
+            tutorStore.chat = home.chat; tutorStore.level = home.level || tutorStore.level; tutorStore.subjects = home.subjects.length ? home.subjects : tutorStore.subjects;
+            tutorStore.levels = home.levels || {}; tutorStore.updatedAt = home.updatedAt;
+            tutorSave(true);
+            return true;
+        } catch (_) { return false; /* this device's copy stands */ }
+    }
+    let tutorPushTimer = null;
+    function tutorPush() {
+        clearTimeout(tutorPushTimer);
+        tutorPushTimer = setTimeout(async () => {
+            if (!tutorHasTalk(tutorStore)) return;
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (!session || session.user.is_anonymous) return;
+                const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/home`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ home: tutorStore }) });
+                const body = await resp.json().catch(() => ({}));
+                // another device said something since: its copy is taken, and the chat shown again if it is open
+                if (resp.ok && body.ok === false && body.home && tutorHasTalk(body.home)) {
+                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, updatedAt: body.home.updatedAt });
+                    tutorSave(true); document.dispatchEvent(new CustomEvent('lm-tutor-updated'));
+                }
+            } catch (_) { /* sent again with the next change */ }
+        }, 600);
+    }
+    const tutorSave = (fromAccount) => {
+        if (!fromAccount) { tutorStore.updatedAt = Date.now(); tutorPush(); }
         if (window.LMLessons) window.LMLessons.store.set(tutorStoreKey, JSON.parse(JSON.stringify(tutorStore)));
         try { localStorage.setItem(tutorStoreKey, JSON.stringify(tutorStore)); } catch (_) { /* full: the IndexedDB copy stands */ }
     };
@@ -10906,8 +10948,8 @@
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session || session.user.is_anonymous) return;
             const m = session.user.user_metadata || {};
-            if (JSON.stringify(m.lm_subjects || []) === JSON.stringify(tutorStore.subjects) && (m.lm_level || '') === (tutorStore.level || '')) return;
-            await supabaseClient.auth.updateUser({ data: { lm_level: tutorStore.level || '', lm_subjects: tutorStore.subjects.slice(0, 30) } });
+            if (JSON.stringify(m.lm_subjects || []) === JSON.stringify(tutorStore.subjects) && (m.lm_level || '') === (tutorStore.level || '') && JSON.stringify(m.lm_subject_levels || {}) === JSON.stringify(tutorStore.levels || {})) return;
+            await supabaseClient.auth.updateUser({ data: { lm_level: tutorStore.level || '', lm_subjects: tutorStore.subjects.slice(0, 30), lm_subject_levels: tutorStore.levels || {} } });
         } catch (err) { console.error('LastMind: the subjects could not be saved to the account.', err); }
     }
     // the student's own date, so LastMind's "in three days" and exam countdowns are in their days
@@ -10958,6 +11000,10 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             logEl.scrollTop = logEl.scrollHeight; if (waiting || problem) view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' });
         };
         paint();
+        const fresh = () => { if (view.isConnected && !waiting) paint(); };
+        document.addEventListener('lm-tutor-updated', fresh);
+        const onShow = () => { if (!view.isConnected) { document.removeEventListener('visibilitychange', onShow); document.removeEventListener('lm-tutor-updated', fresh); return; } if (document.visibilityState === 'visible' && !waiting) tutorPull().then((got) => { if (got) fresh(); }); };
+        document.addEventListener('visibilitychange', onShow);
         const signUp = '<a href="/account/?returnTo=%2Flearn%2F">Sign up</a> to talk to LastMind.';
         // the reply to the last thing the student said; the conversation lives on this device and its recent part is sent each time
         const ask = async () => {
@@ -10971,12 +11017,12 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                     const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/chat`, {
                         method: 'POST', signal: ctl.signal,
                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                        body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })), memory: window.LMLessons ? await window.LMLessons.memory(session.user.id) : null, profile: { level: store.level || '', subjects: store.subjects }, today: tutorToday() }),
+                        body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })), memory: window.LMLessons ? await window.LMLessons.memory(session.user.id) : null, profile: { level: store.level || '', subjects: store.subjects, levels: store.levels || {} }, today: tutorToday() }),
                     });
                     clearTimeout(timer);
                     const body = await resp.json().catch(() => ({}));
                     if (resp.ok && body.memory && window.LMLessons) window.LMLessons.memory(session.user.id, body.memory);
-                    if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; tutorSave(); tutorKeepProfile(); }
+                    if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; store.levels = body.profile.levels || {}; tutorSave(); tutorKeepProfile(); }
                     // personal details in what they sent are taken out of what is kept
                     if (resp.ok && typeof body.message === 'string') { const mine = store.chat[store.chat.length - 1]; if (mine && mine.who === 'me') mine.text = body.message; }
                     if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply, tokens: body.tokens }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); tutorSave(); }
@@ -11001,7 +11047,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             if (!store.subjects.length) {
                 const level = tutorFound(TUTOR_LEVELS, text)[0];
                 if (level && !store.level) store.level = level;
-                store.subjects = tutorFound(TUTOR_SUBJECTS, text);
+                store.subjects = tutorFound(TUTOR_SUBJECTS, text).filter((x) => !TUTOR_COURSE_LEVEL[x] || !store.level || TUTOR_COURSE_LEVEL[x] === store.level);
                 if (store.subjects.length) tutorKeepProfile();
             }
             tutorSave(); editor.setHtml(''); ask();
@@ -11027,8 +11073,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
         // the subjects with a course of lessons (assets/lessons/<key>/course.js), by the name on their card
         const COURSE_OF = { 'Maths': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Economics': 'economics' };
-        const lessonsFor = (name) => !!(COURSE_OF[name] && window.LMLessons && window.LMLessons.has(COURSE_OF[name]));
-        const card = (c) => `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(store.level || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : '<small>Coming later</small>'}</div></button>`;
+        const levelOf = (name) => (store.levels && store.levels[name]) || store.level || '';
+        const lessonsFor = (name) => !!(COURSE_OF[name] && window.LMLessons && window.LMLessons.has(COURSE_OF[name]) && (!levelOf(name) || !TUTOR_COURSE_LEVEL[name] || levelOf(name) === TUTOR_COURSE_LEVEL[name]));
+        const card = (c) => `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(levelOf(c) || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : '<small>Coming later</small>'}</div></button>`;
         view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map(card).join('')}</div>`;
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
             const b = e.target.closest('[data-subject-name]'); if (!b) return;
