@@ -7037,6 +7037,7 @@
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=16">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=6">
 <script src="/assets/lessons/maths/course.js?v=48bd4867"></script>
+<script src="/assets/lessons/maths-a/course.js?v=84657409"></script>
 <script src="/assets/lessons/economics/course.js?v=ab985457"></script>
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
@@ -10877,7 +10878,10 @@
         return found.sort((a, b) => a.at - b.at).map((x) => x.name);
     }
     // the courses with lessons and the one level each is written for (the same list as the server's, routes/tutor.ts)
-    const TUTOR_COURSE_LEVEL = { 'Maths': 'GCSE', 'Biology': 'GCSE', 'Chemistry': 'GCSE', 'Physics': 'GCSE', 'Economics': 'A-level' };
+    // the courses with lessons, by subject and level (the same list as the server's, routes/tutor.ts): the folder in assets/lessons/
+    const TUTOR_COURSES = { 'Maths': { 'GCSE': 'maths', 'A-level': 'maths-a' }, 'Biology': { 'GCSE': 'biology' }, 'Chemistry': { 'GCSE': 'chemistry' }, 'Physics': { 'GCSE': 'physics' }, 'Economics': { 'A-level': 'economics' } };
+    // a subject's course at a level; with no level known, its first one
+    const tutorCourseKey = (name, level) => { const c = TUTOR_COURSES[name]; if (!c) return ''; return level ? c[level] || '' : Object.values(c)[0]; };
     let tutorStore = null, tutorStoreKey = '';
     async function tutorLoad() {
         let id = '';
@@ -11047,7 +11051,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             if (!store.subjects.length) {
                 const level = tutorFound(TUTOR_LEVELS, text)[0];
                 if (level && !store.level) store.level = level;
-                store.subjects = tutorFound(TUTOR_SUBJECTS, text).filter((x) => !TUTOR_COURSE_LEVEL[x] || !store.level || TUTOR_COURSE_LEVEL[x] === store.level);
+                store.subjects = tutorFound(TUTOR_SUBJECTS, text).filter((x) => !TUTOR_COURSES[x] || !store.level || !!TUTOR_COURSES[x][store.level]);
                 if (store.subjects.length) tutorKeepProfile();
             }
             tutorSave(); editor.setHtml(''); ask();
@@ -11072,15 +11076,15 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const subjects = [...store.subjects].sort((a, b) => (b === 'Maths') - (a === 'Maths'));
         const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
         // the subjects with a course of lessons (assets/lessons/<key>/course.js), by the name on their card
-        const COURSE_OF = { 'Maths': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Economics': 'economics' };
         const levelOf = (name) => (store.levels && store.levels[name]) || store.level || '';
-        const lessonsFor = (name) => !!(COURSE_OF[name] && window.LMLessons && window.LMLessons.has(COURSE_OF[name]) && (!levelOf(name) || !TUTOR_COURSE_LEVEL[name] || levelOf(name) === TUTOR_COURSE_LEVEL[name]));
+        const courseOf = (name) => tutorCourseKey(name, levelOf(name));
+        const lessonsFor = (name) => !!(courseOf(name) && window.LMLessons && window.LMLessons.has(courseOf(name)));
         const card = (c) => `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(levelOf(c) || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : '<small>Coming later</small>'}</div></button>`;
         view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map(card).join('')}</div>`;
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
             const b = e.target.closest('[data-subject-name]'); if (!b) return;
             const name = b.dataset.subjectName;
-            if (lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: COURSE_OF[name], title: name, onBack: () => renderCreatePage('learn') }); return; }
+            if (lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: courseOf(name), title: name, onBack: () => renderCreatePage('learn') }); return; }
             view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div><div class="lib-notes"><p>Maths comes first. ${escapeHtml(name)} is coming later.</p></div>`;
             view.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('learn'));
         });
