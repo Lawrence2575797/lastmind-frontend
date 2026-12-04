@@ -155,6 +155,8 @@
 .pp-aqa ul.meth { list-style: disc; } .pp-aqa ol.meth { list-style: decimal; }
 .pp-aqa table.aqt { margin: 0 auto 16px; width: auto; max-width: 100%; }
 .pp-aqa table.aqt td, .pp-aqa table.aqt th { border: 1.2px solid #111; padding: 6px 12px; font-size: 15px; text-align: center; vertical-align: middle; }
+.pp-aqa .eqsheet-h { margin: 0 0 16px; text-align: center; font: 700 20px Arial, sans-serif; }
+.pp-aqa table.eqsheet td { font-size: 14px; padding: 8px 10px; } .pp-aqa table.eqsheet td:first-child { font-weight: 700; }
 .pp-aqa table.aqt th { font-weight: 700; } .pp-aqa table.aqt td.rowh { text-align: left; font-weight: 700; }
 .pp-aqa .ans { gap: 8px; } .pp-aqa .eqn { display: flex; align-items: center; gap: 12px; margin: 8px 0; position: relative; z-index: 2; } .pp-aqa .eqn .pp-ans { width: 150px; } .pp-aqa .eqn .pp-ans-wide { width: 260px; }
 .pp-aqa .over { text-align: center; font-weight: 700; margin: 26px 0 8px; }
@@ -195,3 +197,7 @@
 .pp-aqa .cvmarks { border-collapse: collapse; margin-top: 16px; width: 100%; }
 .pp-aqa .cvmarks td, .pp-aqa .cvmarks th { border: 1.2px solid #111; text-align: center; height: 38px; padding: 0 6px; font-size: 15px; color: #111; background: none; } .pp-aqa .cvmarks td { width: 50%; } .pp-aqa .cvmarks .tt td { font-weight: 700; height: 52px; }
 .pp-aqa .cvmarks td.pp-qm, .pp-aqa .cvmarks td.pp-total { display: table-cell; vertical-align: middle; color: var(--pp-red); font: 600 1.6rem/1 'Caveat', 'Segoe Print', cursive; }
+.pp-aqa .nuc { display: flex; align-items: center; gap: 10px; margin: 8px 0; position: relative; z-index: 2; white-space: nowrap; font-size: 18px; }
+.pp-aqa .nuc-b { display: inline-flex; flex-direction: column; gap: 6px; }
+.pp-aqa .nuc-b .pp-ans { width: 64px; }
+.pp-aqa .nuc-k { display: inline-flex; flex-direction: column; justify-content: space-around; gap: 14px; font-size: 13px; }
