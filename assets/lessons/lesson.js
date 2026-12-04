@@ -516,11 +516,12 @@
     var course = (window.LM_COURSES || {})[o.subject];
     var me = await uid(), memory = await kv.get(me + ':memory');
     // from LastMind's records: a lesson is covered once it says so, and flagged while an issue in it is still open
-    var covered = new Set((memory && memory.covered) || []), issues = ((memory && memory.issues) || []).filter(function (x) { return x.status === 'open'; });
+    var covered = new Set((memory && memory.covered) || []), known = new Set((memory && memory.known) || []), issues = ((memory && memory.issues) || []).filter(function (x) { return x.status === 'open'; });
     var stateOf = function (id) {
       var count = issues.filter(function (x) { return x.node === id; }).length;
       if (count) return { cls: 'issues', title: count + ' thing' + (count === 1 ? '' : 's') + ' to fix' };
       if (covered.has(id)) return { cls: 'secure', title: 'Covered' };
+      if (known.has(id)) return { cls: 'known', title: 'You said you already know this' };
       return null;
     };
     var row = function (n, i) {
@@ -539,7 +540,7 @@
       fetch(deps.backend + '/tutor/memory', { headers: { Authorization: 'Bearer ' + ses.access_token } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
         if (!b || !b.memory || !host.isConnected || !host.querySelector('.lx-subject')) return;
         var mine = b.memory, had = memory || {};
-        if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length && !(mine.calendar || []).length) return;
+        if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length && !(mine.known || []).length && !(mine.calendar || []).length) return;
         if (JSON.stringify(mine) === JSON.stringify(had)) return;
         kv.set(me + ':memory', mine).then(function () { renderSubject(host, Object.assign({}, o, { refreshed: true })); });
       }).catch(function () { /* the copy here stands */ });
