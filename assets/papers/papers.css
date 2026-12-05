@@ -89,6 +89,11 @@
 .pp-doc .math-shortcut-editor:empty::before { content: none; }
 .pp-doc .pp-ans-cell .math-shortcut-editor { min-height: 30px; line-height: 30px !important; text-align: center; }
 .pp-doc .pp-ans .math-shortcut-editor *, .pp-nb .math-shortcut-editor * { color: inherit !important; }
+/* the editor's fraction lines, root bars and brackets take the site's (white) text colour: on the paper they are drawn in the student's ink */
+.pp-doc .pp-ans .math-shortcut-editor, .pp-nb .math-shortcut-editor { --text: var(--pp-mine); --accent: var(--pp-mine); }
+.pp-doc .pp-ans .math-shortcut-editor .mx-cell, .pp-nb .math-shortcut-editor .mx-cell { border-bottom-color: rgba(44,102,75,.35); }
+.pp-doc .pp-ans .math-shortcut-editor .sum-op > .int-upper, .pp-doc .pp-ans .math-shortcut-editor .sum-op > .int-lower,
+.pp-nb .math-shortcut-editor .sum-op > .int-upper, .pp-nb .math-shortcut-editor .sum-op > .int-lower { background: rgba(44,102,75,.08); }
 .pp-doc .pp-bar { cursor: pointer; }
 .pp-doc .pp-bar:hover { fill: rgba(44,102,75,.06); }
 
