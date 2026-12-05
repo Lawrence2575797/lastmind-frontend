@@ -11001,7 +11001,11 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         const paint = () => {
             const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${nbMathInline(m.text, { markdown: false })}</p>${m.who === 'lm' ? chatTokens(m.tokens) : ''}</div>`;
             logEl.innerHTML = store.chat.map(bubble).join('') + (waiting ? '<div class="tutor-msg from-lm"><b>LastMind</b><p>…</p></div>' : '') + (problem ? `<p class="tutor-problem">${problem}</p>` : '');
-            logEl.scrollTop = logEl.scrollHeight; if (waiting || problem) view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' });
+            // a new reply from LastMind is shown from its first line; anything else keeps the newest part in view
+            const last = logEl.lastElementChild;
+            if (!waiting && !problem && last && last.classList.contains('from-lm')) logEl.scrollTop += last.getBoundingClientRect().top - logEl.getBoundingClientRect().top - 12;
+            else logEl.scrollTop = logEl.scrollHeight;
+            if (waiting || problem) view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' });
         };
         paint();
         const fresh = () => { if (view.isConnected && !waiting) paint(); };
@@ -11041,7 +11045,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                     : (err && err.offline) || navigator.onLine === false ? 'You’re offline. Reconnect to the internet, then <button type="button" data-retry>try again</button>.'
                     : 'LastMind couldn’t be reached. Check your internet connection, then <button type="button" data-retry>try again</button>.';
             }
-            waiting = false; if (view.isConnected) { paint(); view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' }); }
+            waiting = false; if (view.isConnected) { paint(); logEl.scrollIntoView({ block: 'nearest' }); }
         };
         logEl.addEventListener('click', (e) => { if (e.target.closest('[data-retry]') && !waiting) ask(); });
         const send = () => {
