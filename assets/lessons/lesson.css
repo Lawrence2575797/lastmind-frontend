@@ -291,3 +291,11 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
   .lx-practice .lx-side { flex: none; height: 60vh; }
 }
 @media (max-width: 640px) { .lx-qdrag { margin-left: 0; } .lx-qbox-h { flex-wrap: wrap; } }
+/* clear working, beside export */
+.lx-clear-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lx-clear-q { font: 700 0.84rem Arial, sans-serif; color: var(--lx-deep); }
+.lx-clear-go { border-color: #b4462b; color: #b4462b; }
+.lx-clear-go:hover, .lx-clear-go:focus-visible { background: #fbeeea; }
+/* a question placed on the page moves when dragged by any part of it */
+.lx-canvas .lx-nb-question { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.lx-canvas .lx-nb-question.lx-nb-moving { cursor: grabbing; }

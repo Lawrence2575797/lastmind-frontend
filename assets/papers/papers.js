@@ -304,7 +304,19 @@
         ink.innerHTML = st.strokes.map(function (k, j) { return k.s === i ? '<path data-j="' + j + '" d="' + strokeD(k) + '" fill="none" stroke="' + MINE + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : ''; }).join('');
       });
     }
-    var toolNow = 'type', live = null;
+    var toolNow = 'type', live = null, rubbing = null;
+    // the stroke on sheet i passing nearest a point, if one passes close enough
+    function nearOn(i) {
+      return function (strokes, p, reach) {
+        var best = -1, bestD = reach;
+        strokes.forEach(function (k, j) {
+          if (k.s !== i) return;
+          var pts = k.arrow || k.line ? [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1].map(function (f) { return [k.pts[0][0] + (k.pts[1][0] - k.pts[0][0]) * f, k.pts[0][1] + (k.pts[1][1] - k.pts[0][1]) * f]; }) : k.pts;
+          pts.forEach(function (q) { var dd = Math.hypot(q[0] - p[0], q[1] - p[1]); if (dd < bestD) { bestD = dd; best = j; } });
+        });
+        return best;
+      };
+    }
     function setTool(t) {
       if (t === 'undo') { if (undo.length) { var u = JSON.parse(undo.pop()); st.boxes = u.boxes; st.strokes = u.strokes; save(); drawBoxes(); drawInk(); } return; }
       toolNow = t; doc.dataset.tool = t;
@@ -322,20 +334,20 @@
           st.strokes.push(live); drawInk(); return;
         }
         if (toolNow === 'erase') {
+          // a click takes away what is under it; a drag takes away every line it passes over (a box goes only when it is clicked)
           e.preventDefault();
-          var best = -1, bestD = 14 / s;
-          st.strokes.forEach(function (k, j) {
-            if (k.s !== i) return;
-            var pts = k.arrow || k.line ? [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1].map(function (f) { return [k.pts[0][0] + (k.pts[1][0] - k.pts[0][0]) * f, k.pts[0][1] + (k.pts[1][1] - k.pts[0][1]) * f]; }) : k.pts;
-            pts.forEach(function (q) { var dd = Math.hypot(q[0] - p[0], q[1] - p[1]); if (dd < bestD) { bestD = dd; best = j; } });
-          });
-          if (best >= 0) { snap(); st.strokes.splice(best, 1); save(); drawInk(); return; }
-          // otherwise a box of their own under the pointer
-          var hit = st.boxes.filter(function (b) { if (b.s !== i) return false; var n = doc.querySelector('.pp-nb[data-id="' + CSS.escape(b.id) + '"]'); return n && p[0] >= b.x && p[0] <= b.x + n.offsetWidth && p[1] >= b.y && p[1] <= b.y + n.offsetHeight; })[0];
-          if (hit) removeBox(hit.id);
+          snap();
+          var had = st.strokes.length;
+          if (!window.LMLessons._eraseAlong(st.strokes, p, p, 14 / s, nearOn(i))) {
+            var hit = st.boxes.filter(function (b) { if (b.s !== i) return false; var n = doc.querySelector('.pp-nb[data-id="' + CSS.escape(b.id) + '"]'); return n && p[0] >= b.x && p[0] <= b.x + n.offsetWidth && p[1] >= b.y && p[1] <= b.y + n.offsetHeight; })[0];
+            if (hit) { undo.pop(); removeBox(hit.id); return; }
+          } else { save(); drawInk(); }
+          try { ink.setPointerCapture(e.pointerId); } catch (err) { /* gone */ }
+          rubbing = { s: i, last: p, had: had };
         }
       });
       ink.addEventListener('pointermove', function (e) {
+        if (rubbing && rubbing.s === i) { var p1 = at(sh, e); if (window.LMLessons._eraseAlong(st.strokes, rubbing.last, p1, 14 / s, nearOn(i))) drawInk(); rubbing.last = p1; return; }
         if (!live || live.s !== i) return;
         var p = at(sh, e), q = live.pts[live.pts.length - 1];
         if (live.arrow || live.line) { live.pts[1] = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; }
@@ -343,6 +355,8 @@
         var path = ink.lastElementChild; if (path) path.setAttribute('d', strokeD(live));
       });
       var endStroke = function () {
+        // an eraser stroke that took nothing away leaves nothing to undo
+        if (rubbing) { if (st.strokes.length === rubbing.had) undo.pop(); else save(); rubbing = null; return; }
         if (!live) return;
         if ((live.arrow || live.line) && Math.hypot(live.pts[1][0] - live.pts[0][0], live.pts[1][1] - live.pts[0][1]) < 6) { st.strokes.pop(); undo.pop(); drawInk(); }
         live = null; save();
@@ -385,6 +399,37 @@
         return { id: b.id, q: questionAt(b.s, b.y), part: partAt(b.s, b.y), text: textOf(n) };
       }).filter(function (w) { return w.text; });
       return { answers: answers, work: work };
+    }
+
+    // the pen writing, as pictures for the marker: one for each part it is beside, with any of the paper's own diagrams it is drawn on
+    async function inkPictures() {
+      var L = window.LMLessons, groups = {}, order = [];
+      if (!L || !L._picture) return [];
+      st.strokes.forEach(function (k) {
+        var top = Math.min.apply(null, k.pts.map(function (p) { return p[1]; })), q = questionAt(k.s, top), part = partAt(k.s, top), key = k.s + '|' + q + '|' + part;
+        if (!groups[key]) { groups[key] = { s: k.s, q: q, part: part, strokes: [] }; order.push(key); }
+        groups[key].strokes.push(k);
+      });
+      var out = [];
+      for (var i = 0; i < order.length && out.length < 14; i++) {
+        var g = groups[order[i]], sh = sheets[g.s], bb = L._inkBox(g.strokes);
+        var x0 = Math.max(0, bb[0] - 30), y0 = Math.max(0, bb[1] - 30), x1 = Math.min(W, bb[2] + 30), y1 = Math.min(sh.offsetHeight, bb[3] + 30), figs = [];
+        sh.querySelectorAll('svg:not(.pp-ink):not(.pp-ai-ink)').forEach(function (svg) {
+          if (svg.closest('.pp-mark, button')) return;
+          var r = rectIn(sh, svg);
+          if (r.w > 20 && r.h > 20 && r.x < x1 && r.x + r.w > x0 && r.y < y1 && r.y + r.h > y0) figs.push({ svg: svg, r: r });
+        });
+        figs.forEach(function (f) { x0 = Math.max(0, Math.min(x0, f.r.x - 6)); y0 = Math.max(0, Math.min(y0, f.r.y - 6)); x1 = Math.max(x1, f.r.x + f.r.w + 6); y1 = Math.max(y1, f.r.y + f.r.h + 6); });
+        y1 = Math.min(y1, y0 + 2400);
+        var inner = figs.map(function (f) {
+          var c = f.svg.cloneNode(true);
+          c.setAttribute('x', f.r.x); c.setAttribute('y', f.r.y); c.setAttribute('width', f.r.w); c.setAttribute('height', f.r.h); c.removeAttribute('style');
+          return new XMLSerializer().serializeToString(c);
+        }).join('') + L._inkSvg(g.strokes);
+        var data = await L._picture(inner, x0, y0, x1 - x0, y1 - y0);
+        if (data) out.push({ q: g.q, part: g.part, data: data });
+      }
+      return out;
     }
 
     // ---- LastMind's marking, on the student's paper
@@ -475,8 +520,8 @@
     }
     async function submit() {
       end.innerHTML = '<span class="lm-loading" role="status" aria-label="Marking"><i></i><i></i><i></i></span><p class="pp-msg">Marking your paper…</p>';
-      var c = collect();
-      var r = await mark({ paperId: id, answers: c.answers, work: c.work });
+      var c = collect(), ink = await inkPictures();
+      var r = await mark({ paperId: id, answers: c.answers, work: c.work, ink: ink });
       if (!host.isConnected) return;
       if (r.problem) { showEnd(PROBLEM[r.problem]); var rb = end.querySelector('[data-retry]'); if (rb) rb.addEventListener('click', submit); return; }
       st.marking = { results: r.results || [], notes: r.notes || [], summary: r.summary || '', total: r.total || 0, max: r.max || paper.total };
