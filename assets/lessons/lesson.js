@@ -554,6 +554,7 @@
     var course = (window.LM_COURSES || {})[o.subject];
     var me = await uid(), memory = await kv.get(me + ':memory');
     // from LastMind's records: a lesson is covered once it says so, and flagged while an issue in it is still open
+    var rated = (memory && memory.understanding) || {};
     var covered = new Set((memory && memory.covered) || []), known = new Set((memory && memory.known) || []), issues = ((memory && memory.issues) || []).filter(function (x) { return x.status === 'open'; });
     var stateOf = function (id) {
       var count = issues.filter(function (x) { return x.node === id; }).length;
@@ -565,7 +566,7 @@
     var row = function (n, i) {
       var st = stateOf(n.id);
       return '<li><button type="button" class="lx-row' + (n.ready ? '' : ' lx-row-off') + '" data-lesson="' + esc(n.id) + '"' + (n.ready ? '' : ' disabled') + '>'
-        + '<span class="lx-row-n">' + (i + 1) + '</span><span class="lx-row-t">' + esc(n.title) + '</span><span class="lx-row-s">' + esc(n.spec.join(' · ')) + '</span>'
+        + '<span class="lx-row-n">' + (i + 1) + '</span><span class="lx-row-t">' + esc(n.title) + (typeof rated[n.id] === 'number' ? ' <em class="lx-row-p" title="LastMind’s rating of your understanding">' + rated[n.id] + '%</em>' : '') + '</span><span class="lx-row-s">' + esc(n.spec.join(' · ')) + '</span>'
         + (st ? '<span class="lx-row-k lx-k-' + st.cls + '" title="' + esc(st.title) + '" aria-label="' + esc(st.title) + '"></span>' : '<span class="lx-row-k"></span>') + '</button></li>';
     };
     host.innerHTML = '<section class="lx-subject"><div class="lib-head"><h1 class="lib-title">' + esc(o.title) + '</h1><button type="button" class="create-back" data-back>← Subjects</button></div>'
@@ -578,7 +579,7 @@
       fetch(deps.backend + '/tutor/memory', { headers: { Authorization: 'Bearer ' + ses.access_token } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
         if (!b || !b.memory || !host.isConnected || !host.querySelector('.lx-subject')) return;
         var mine = b.memory, had = memory || {};
-        if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length && !(mine.known || []).length && !(mine.calendar || []).length) return;
+        if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length && !(mine.known || []).length && !(mine.calendar || []).length && !Object.keys(mine.understanding || {}).length) return;
         if (JSON.stringify(mine) === JSON.stringify(had)) return;
         kv.set(me + ':memory', mine).then(function () { renderSubject(host, Object.assign({}, o, { refreshed: true })); });
       }).catch(function () { /* the copy here stands */ });

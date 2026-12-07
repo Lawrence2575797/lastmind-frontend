@@ -9,6 +9,7 @@
 .lx-row-n { font: 700 0.8rem Arial, sans-serif; letter-spacing: .08em; opacity: .7; }
 .lx-row-t { font: 600 1.12rem/1.3 'Lora', Georgia, serif; }
 .lx-row-s { font: 0.75rem Arial, sans-serif; letter-spacing: .06em; opacity: .7; }
+.lx-row-p { margin-left: 8px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; font: 700 0.72rem/1.2 Arial, sans-serif; font-style: normal; letter-spacing: .04em; vertical-align: 2px; }
 .lx-row-k { width: 10px; height: 10px; border-radius: 50%; }
 .lx-k-secure { background: currentColor; } .lx-k-known { background: currentColor; opacity: .35; } .lx-k-issues { border: 2px solid currentColor; box-sizing: border-box; }
 .lx-row-off { cursor: default; opacity: .45; }

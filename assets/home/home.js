@@ -104,8 +104,10 @@
       + '<header class="hm-top"><div class="hm-hello"><p class="hm-date" id="hmDate"></p><h1 class="hm-greet" id="hmGreet"></h1></div><div class="hm-links" id="libGrid"></div><div class="hm-count" id="hmCount" hidden></div></header>'
       + '<div class="hm-grid">'
       + '<aside class="hm-col hm-left"><section class="hm-card hm-today" aria-labelledby="hmTodayH"><header class="hm-card-h"><h2 id="hmTodayH">Today</h2><span class="hm-prog" id="hmProg"></span></header><div class="hm-tasks" id="hmTasks"></div>'
-      + '<form class="hm-add" id="hmAdd"><input type="text" maxlength="120" placeholder="Add a task for today" aria-label="Add a task for today"><button type="submit" aria-label="Add task">+</button></form></section></aside>'
-      + '<div class="hm-col hm-centre"><div class="hm-stage">'
+      + '<form class="hm-add" id="hmAdd"><input type="text" maxlength="120" placeholder="Add a task for today" aria-label="Add a task for today"><button type="submit" aria-label="Add task">+</button></form></section>'
+      + '<section class="hm-card hm-made" aria-labelledby="hmMadeH"><header class="hm-card-h"><h2 id="hmMadeH">Your lessons</h2></header><div class="hm-made-list" id="hmMade"></div></section></aside>'
+      + '<div class="hm-col hm-centre"><nav class="hm-tabs" id="hmTabs" aria-label="Open lessons" hidden></nav>'
+      + '<article class="hm-lesson" id="hmLesson" hidden></article><div class="hm-stage" id="hmStage">'
       + '<button type="button" class="hm-gear" id="hmGear" aria-label="Voice settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>'
       + '<div class="hm-voicebox" id="hmVoiceBox" hidden></div>'
       + '<div class="hm-ring"><svg class="hm-rings" viewBox="0 0 400 400" aria-hidden="true">' + ringSvg() + '</svg><canvas class="hm-viz" aria-hidden="true"></canvas>'
@@ -143,6 +145,7 @@
       var text = { idle: Recognition ? 'Tap the ring to talk' : 'Type below to talk to LastMind', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking · tap to cut in' }[s];
       if (s === 'idle' && voiceOn) text = 'Voice on';
       statusEl.textContent = text;
+      var pill = root.querySelector('.hm-vpill span'); if (pill) pill.textContent = voiceOn || s === 'thinking' ? text.replace(' · tap to cut in', '') : 'Talk';
       kick();
     };
     var caption = function (html) { captionEl.innerHTML = html || ''; };
@@ -294,7 +297,8 @@
           var resp = await fetch(deps.backend + '/tutor/chat', {
             method: 'POST', signal: ctl.signal,
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token },
-            body: JSON.stringify({ messages: store.chat.slice(-16).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }), memory: mem, profile: { level: store.level || '', subjects: store.subjects, levels: store.levels || {} }, today: today(), voice: voiceOn }),
+            body: JSON.stringify({ messages: store.chat.slice(-16).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }), memory: mem, profile: { level: store.level || '', subjects: store.subjects, levels: store.levels || {} }, today: today(), voice: voiceOn,
+              lessons: store.lessons.map(function (l) { return { id: l.id, title: l.title, subject: l.subject }; }), open: activeLesson() }),
           });
           clearTimeout(timer);
           var body = await resp.json().catch(function () { return {}; });
@@ -302,6 +306,7 @@
           if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; store.levels = body.profile.levels || {}; deps.save(); deps.keepProfile(); }
           // personal details in what they sent are taken out of what is kept
           if (resp.ok && typeof body.message === 'string') { var mine = store.chat[store.chat.length - 1]; if (mine && mine.who === 'me') mine.text = body.message; }
+          if (resp.ok && body.lesson) applyLesson(body.lesson);
           if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply, tokens: body.tokens }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); deps.save(); said = body.reply; }
           else if (resp.status === 401) problem = signUp;
           else if (resp.status === 402) problem = 'You have used all your LM tokens for this month.';
@@ -316,7 +321,7 @@
       }
       waiting = false;
       if (!alive()) return;
-      paintLog(); paintToday();
+      paintLog(); paintToday(); paintLessons();
       if (problem) { caption('<span class="hm-cap-problem">' + problem.replace(/<button[^>]*>|<\/button>/g, '') + '</span>'); setState('idle'); if (voiceOn) startListening(); return; }
       if (said && voiceOn) speak(said);
       else { setState('idle'); if (voiceOn) startListening(); }
@@ -401,6 +406,109 @@
       change([{ op: 'add', date: today(), title: title, kind: 'other' }], function (m) { m.calendar.push({ id: 'new' + Date.now(), date: today(), time: '', title: title, kind: 'other', subject: '', lesson: '', step: 0, done: false, note: '' }); });
     });
 
+    // ---------------- lessons LastMind has made: each opens in a tab of its own, beside the ring
+    var lessonById = function (id) { return store && store.lessons.filter(function (l) { return l.id === id; })[0] || null; };
+    function activeLesson() { var l = store && store.active ? lessonById(store.active) : null; return l ? { id: l.id, title: l.title, subject: l.subject, body: l.body } : null; }
+    var rating = function (id) { var u = mem && mem.understanding; return u && typeof u[id] === 'number' ? u[id] : null; };
+    var newId = function () { var s = ''; while (s.length < 8) s += Math.random().toString(36).slice(2); return 'my-' + s.slice(0, 8); };
+    var openTab = function (id) { if (store.tabs.indexOf(id) < 0) store.tabs.push(id); if (store.tabs.length > 8) store.tabs.splice(0, store.tabs.length - 8); store.active = id; };
+    function applyLesson(op) {
+      if (op.op === 'create') {
+        var l = { id: newId(), title: op.title, subject: op.subject || '', body: op.body, at: Date.now() };
+        store.lessons.push(l);
+        // the oldest closed lessons go first when there are a great many
+        while (store.lessons.length > 60) { var k = store.lessons.findIndex(function (x) { return store.tabs.indexOf(x.id) < 0; }); store.lessons.splice(k >= 0 ? k : 0, 1); }
+        openTab(l.id);
+      } else if (op.op === 'edit') {
+        var e = lessonById(op.id); if (!e) return;
+        e.body = op.body; if (op.title) e.title = op.title; e.at = Date.now();
+        openTab(e.id);
+      } else if (op.op === 'remove') {
+        store.lessons = store.lessons.filter(function (x) { return x.id !== op.id; });
+        store.tabs = store.tabs.filter(function (x) { return x !== op.id; });
+        if (store.active === op.id) store.active = '';
+      }
+      deps.save();
+    }
+    // maths in a lesson goes through KaTeX (matrices, sums, integrals), the rest through the page's own formatting
+    // (each piece is held as a private-use mark and letters, which the page's formatting leaves alone)
+    var mark = function (k) { return '' + String(k).replace(/\d/g, function (c) { return 'abcdefghij'[+c]; }) + ''; };
+    var rich = function (text) {
+      if (!window.katex) return deps.mathRich(text);
+      var keep = [], t = String(text).replace(/\$\$([\s\S]+?)\$\$|\$(?![\s$])([^$\n]+?)(?<![\s\\])\$/g, function (m, a, b) {
+        try { keep.push(window.katex.renderToString(a || b, { displayMode: !!a, throwOnError: false, output: 'html', trust: false })); return mark(keep.length - 1); }
+        catch (e) { return m; }
+      });
+      return deps.mathRich(t).replace(/([a-j]+)/g, function (m, k) { return keep[+k.replace(/[a-j]/g, function (c) { return 'abcdefghij'.indexOf(c); })] || ''; });
+    };
+    // a lesson is written as lines: "## " a heading, "- " a point, "→ " a sub-point under it; maths in $…$
+    function lessonHtml(body) {
+      var out = '', list = false;
+      var close = function () { if (list) { out += '</ul>'; list = false; } };
+      String(body || '').split('\n').forEach(function (line) {
+        var t = line.trim();
+        if (!t) { close(); return; }
+        var m;
+        if ((m = t.match(/^#{1,3}\s+(.*)$/))) { close(); out += '<h3>' + rich(m[1]) + '</h3>'; }
+        else if ((m = t.match(/^(?:→|->|⇒)\s*(.*)$/))) { if (!list) { out += '<ul>'; list = true; } out += '<li class="hm-sub-pt">' + rich(m[1]) + '</li>'; }
+        else if ((m = t.match(/^[-•*]\s+(.*)$/))) { if (!list) { out += '<ul>'; list = true; } out += '<li>' + rich(m[1]) + '</li>'; }
+        else { close(); out += '<p>' + rich(t) + '</p>'; }
+      });
+      close();
+      return out;
+    }
+    // LastMind's rating of how well they understand it, as a ring
+    var meter = function (p, big) {
+      var r = big ? 22 : 9, c = 2 * Math.PI * r, w = big ? 4 : 2.5, s = (r + w) * 2;
+      return '<svg class="hm-meter" viewBox="0 0 ' + s + ' ' + s + '" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="' + s / 2 + '" cy="' + s / 2 + '" r="' + r + '" stroke-width="' + w + '" class="hm-meter-bg"/>'
+        + (p == null ? '' : '<circle cx="' + s / 2 + '" cy="' + s / 2 + '" r="' + r + '" stroke-width="' + w + '" class="hm-meter-fg" stroke-dasharray="' + (c * p / 100).toFixed(2) + ' ' + c.toFixed(2) + '" transform="rotate(-90 ' + s / 2 + ' ' + s / 2 + ')"/>')
+        + (big ? '<text x="50%" y="50%" dy="0.35em" text-anchor="middle">' + (p == null ? '–' : p + '%') + '</text>' : '') + '</svg>';
+    };
+    var confirmRemove = '';
+    function paintLessons() {
+      if (!store) return;
+      var tabsEl = $('hmTabs'), lessonEl = $('hmLesson'), stage = $('hmStage'), list = $('hmMade');
+      var open = store.tabs.map(lessonById).filter(Boolean), active = store.active ? lessonById(store.active) : null;
+      if (!active) store.active = '';
+      tabsEl.hidden = !open.length;
+      tabsEl.innerHTML = open.length ? '<div class="hm-tabs-row" role="tablist">'
+        + '<button type="button" role="tab" class="hm-tab hm-tab-home" data-tab="" aria-selected="' + (!active) + '"><i class="hm-tab-dot"></i>LastMind</button>'
+        + open.map(function (l) { return '<span class="hm-tab-wrap' + (active && active.id === l.id ? ' is-on' : '') + '"><button type="button" role="tab" class="hm-tab" data-tab="' + esc(l.id) + '" aria-selected="' + !!(active && active.id === l.id) + '" title="' + esc(l.title) + '">' + esc(l.title) + '</button><button type="button" class="hm-tab-x" data-close="' + esc(l.id) + '" aria-label="Close ' + esc(l.title) + '">×</button></span>'; }).join('')
+        + '</div><button type="button" class="hm-vpill" aria-label="Talk to LastMind"><i></i><span>Talk</span></button>' : '';
+      stage.hidden = !!active; lessonEl.hidden = !active;
+      root.classList.toggle('hm-in-lesson', !!active);
+      if (active) {
+        var p = rating(active.id);
+        lessonEl.innerHTML = '<header class="hm-lesson-h"><div><p class="hm-lesson-sub">' + esc(active.subject || 'Lesson') + '</p><h2>' + esc(active.title) + '</h2></div>'
+          + '<div class="hm-under" title="LastMind’s rating of your understanding, from your answers">' + meter(p, true) + '<span>Understanding<small>' + (p == null ? 'Answer the questions to get a rating' : 'From your answers so far') + '</small></span></div></header>'
+          + '<div class="hm-lesson-body">' + lessonHtml(active.body) + '</div>'
+          + '<p class="hm-lesson-hint">Ask LastMind to change anything here: “make the example harder”, “explain step 3 again”.</p>';
+      }
+      list.innerHTML = store.lessons.length
+        ? '<ul>' + store.lessons.slice().reverse().map(function (l) {
+          var p = rating(l.id);
+          return '<li class="hm-made-row' + (store.active === l.id ? ' is-on' : '') + '">' + (confirmRemove === l.id
+            ? '<span class="hm-made-ask">Remove “' + esc(l.title) + '”?</span><button type="button" class="hm-open" data-remove-yes="' + esc(l.id) + '">Remove</button><button type="button" class="hm-open" data-remove-no>Keep</button>'
+            : '<button type="button" class="hm-made-open" data-tab="' + esc(l.id) + '">' + meter(p, false) + '<span><b>' + esc(l.title) + '</b><small>' + esc(l.subject || 'Lesson') + ' · ' + (p == null ? 'not rated yet' : p + '% understood') + '</small></span></button>'
+              + '<button type="button" class="hm-del" data-remove="' + esc(l.id) + '" aria-label="Remove ' + esc(l.title) + '" title="Remove">×</button>') + '</li>';
+        }).join('') + '</ul>'
+        : '<p class="hm-empty">Ask LastMind to teach you something, and the lesson opens here in its own tab.</p>';
+    }
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || !store || !root.contains(b)) return;
+      if (b.classList.contains('hm-vpill')) { if (Speech.speaking()) { Speech.stop(); if (voiceOn) startListening(); } else if (voiceOn) voiceOff(); else voiceOnNow(); return; }
+      if (b.dataset.tab != null && (b.classList.contains('hm-tab') || b.classList.contains('hm-made-open'))) {
+        if (b.dataset.tab) openTab(b.dataset.tab); else store.active = '';
+        deps.save(); paintLessons();
+        if (b.dataset.tab) { var le = $('hmLesson'); le.scrollTop = 0; if (window.matchMedia('(max-width: 720px)').matches) le.scrollIntoView({ block: 'start' }); }
+        return;
+      }
+      if (b.dataset.close) { var at = store.tabs.indexOf(b.dataset.close); store.tabs.splice(at, 1); if (store.active === b.dataset.close) store.active = store.tabs[Math.min(at, store.tabs.length - 1)] || ''; deps.save(); paintLessons(); return; }
+      if (b.dataset.remove) { confirmRemove = b.dataset.remove; paintLessons(); return; }
+      if (b.dataset.removeNo != null) { confirmRemove = ''; paintLessons(); return; }
+      if (b.dataset.removeYes) { confirmRemove = ''; applyLesson({ op: 'remove', id: b.dataset.removeYes }); paintLessons(); }
+    });
+
     // ---------------- loading
     setState('idle');
     (async function () {
@@ -409,6 +517,9 @@
       sendBtn.disabled = !signedIn;
       store = await deps.load();
       if (!alive()) return;
+      if (!Array.isArray(store.lessons)) store.lessons = [];
+      if (!Array.isArray(store.tabs)) store.tabs = [];
+      if (typeof store.active !== 'string') store.active = '';
       // the introduction, rewritten for as long as they have not replied to it
       if (!store.chat.some(function (m) { return m.who === 'me'; })) {
         var name = await deps.studentName().catch(function () { return ''; });
@@ -416,20 +527,20 @@
         store.chat = [{ who: 'lm', text: (name ? 'Hi ' + name : 'Hi') + '. I’m LastMind.\n\nMy job is to get you to full marks. We’ll work through lessons together. I’ll follow your working, show you where it slips, and push a right answer until it’s a top-grade one.\n\nType below, or tap the ring and just talk.\n\nSo, what are you studying? Tell me your year, your subjects or modules, and the grades you’re aiming for.' }];
         deps.save();
       }
-      paintLog();
+      paintLog(); paintLessons();
       if (uid && window.LMLessons) { try { mem = await window.LMLessons.memory(uid); } catch (e) { mem = null; } }
       if (!alive()) return;
-      paintToday();
+      paintToday(); paintLessons();
       // the account's copy of the records, so tasks are the same on every device
       if (signedIn) {
         try {
           var r = await fetch(deps.backend + '/tutor/memory', { headers: { Authorization: 'Bearer ' + ses.access_token } });
           var b = r.ok ? await r.json() : null;
-          if (b && b.memory && alive() && !changing) { mem = b.memory; if (window.LMLessons) window.LMLessons.memory(uid, b.memory); paintToday(); }
+          if (b && b.memory && alive() && !changing) { mem = b.memory; if (window.LMLessons) window.LMLessons.memory(uid, b.memory); paintToday(); paintLessons(); }
         } catch (e) { /* this device's copy stands */ }
       }
     })();
-    var fresh = function () { if (alive() && !waiting) paintLog(); };
+    var fresh = function () { if (alive() && !waiting) { paintLog(); paintLessons(); } };
     document.addEventListener('lm-tutor-updated', fresh);
     var onShow = function () {
       if (!alive()) { document.removeEventListener('visibilitychange', onShow); document.removeEventListener('lm-tutor-updated', fresh); Speech.stop(); stopListening(); return; }

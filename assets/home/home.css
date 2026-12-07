@@ -82,6 +82,7 @@
 
 /* ---- the stage: the ring and what is being said */
 .hm-centre { gap: 14px; }
+.hm-stage[hidden] { display: none; }
 .hm-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .hm-ring { position: relative; flex: none; width: min(100%, calc(100dvh - 470px), 440px); min-width: 190px; aspect-ratio: 1; max-width: 100%; }
 .hm-rings, .hm-viz { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -162,6 +163,74 @@
 .hm-wait .lm-loading { transform: scale(0.6); transform-origin: left center; height: 22px; }
 .hm-problem { margin: 0; font: 0.92rem/1.5 'Lora', Georgia, serif; }
 
+/* ---- lessons LastMind has made: the list on the left */
+.hm-made-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.3) transparent; }
+.hm-made-list ul { margin: 0; padding: 0; list-style: none; }
+.hm-made-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.hm-made-row:last-child { border-bottom: 0; }
+.hm-made-row .hm-del { flex: none; }
+.hm-made-row:hover .hm-del { opacity: 0.6; }
+.hm-made-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 4px; border: 0; border-radius: 10px; background: none; color: #fff; text-align: left; cursor: pointer; }
+.hm-made-open:hover, .hm-made-row.is-on .hm-made-open { background: rgba(255, 255, 255, 0.08); }
+.hm-made-open:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.hm-made-open span { min-width: 0; display: flex; flex-direction: column; }
+.hm-made-open b { font: 500 0.9rem/1.3 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-made-open small { font-size: 0.7rem; letter-spacing: 0.03em; opacity: 0.7; }
+.hm-made-ask { flex: 1; min-width: 0; padding: 10px 0; font-size: 0.85rem; overflow-wrap: anywhere; }
+.hm-meter { flex: none; overflow: visible; }
+.hm-meter circle { fill: none; }
+.hm-meter-bg { stroke: rgba(255, 255, 255, 0.2); }
+.hm-meter-fg { stroke: #fff; stroke-linecap: round; transition: stroke-dasharray 0.6s ease; }
+.hm-meter text { fill: #fff; font: 600 13px 'IBM Plex Sans', system-ui, sans-serif; }
+
+/* ---- the tabs: LastMind, then one per open lesson */
+.hm-tabs { flex: none; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hm-tabs[hidden] { display: none; }
+.hm-tabs-row { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.hm-tabs-row::-webkit-scrollbar { display: none; }
+.hm-tab-wrap { flex: none; display: flex; align-items: center; max-width: 240px; border: 1px solid var(--hm-line); border-radius: 999px; }
+.hm-tab-wrap.is-on { background: #fff; border-color: #fff; color: var(--hm-green); }
+.hm-tab { flex: none; display: flex; align-items: center; gap: 7px; min-width: 0; max-width: 200px; padding: 7px 4px 7px 14px; border: 0; background: none; color: inherit; font: 600 0.8rem/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; color: #fff; }
+.hm-tab-wrap .hm-tab { flex: 1; display: block; }
+.hm-tab-wrap.is-on .hm-tab, .hm-tab-wrap.is-on .hm-tab-x { color: var(--hm-green); }
+.hm-tab-home { padding: 7px 14px; border: 1px solid var(--hm-line); border-radius: 999px; }
+.hm-tab-home[aria-selected="true"] { background: #fff; border-color: #fff; color: var(--hm-green); }
+.hm-tab-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); }
+.hm-tab-x { flex: none; width: 26px; height: 26px; margin-right: 4px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; font-size: 1rem; line-height: 1; opacity: 0.7; cursor: pointer; }
+.hm-tab-x:hover { opacity: 1; background: rgba(0, 0, 0, 0.08); }
+.hm-tab:focus-visible, .hm-tab-x:focus-visible, .hm-vpill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* the voice, small, while a lesson is open */
+.hm-vpill { flex: none; display: none; align-items: center; gap: 8px; padding: 6px 12px 6px 7px; border: 1px solid var(--hm-line-strong); border-radius: 999px; background: none; color: #fff; font: 600 0.72rem/1 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.hm-in-lesson .hm-vpill { display: flex; }
+.hm-vpill i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #c6ecd8 60%, #86c3a5); box-shadow: 0 0 calc(4px + var(--lvl) * 18px) rgba(220, 251, 234, calc(0.3 + var(--lvl))); }
+.hm[data-voice="on"] .hm-vpill { border-color: #fff; box-shadow: 0 0 12px rgba(220, 251, 234, 0.45); }
+
+/* ---- a lesson, open in its tab */
+.hm-lesson { flex: 1; min-height: 0; overflow-y: auto; padding: 22px clamp(16px, 3vw, 34px) 26px; border: 1px solid var(--hm-line); border-radius: 20px; background: #fff; color: var(--hm-green); --text: #2c664b; --accent: #2c664b; scrollbar-width: thin; scrollbar-color: rgba(44,102,75,0.4) transparent; }
+.hm-lesson[hidden] { display: none; }
+.hm-lesson-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid rgba(44, 102, 75, 0.18); }
+.hm-lesson-h > div:first-child { flex: 1 1 240px; min-width: 0; }
+.hm-lesson-sub { margin: 0 0 3px; font: 600 0.7rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.75; }
+.hm-lesson-h h2 { margin: 0; font: 600 clamp(1.3rem, 2.2vw, 1.7rem)/1.2 'Lora', Georgia, serif; text-wrap: balance; }
+.hm-under { display: flex; align-items: center; gap: 10px; }
+.hm-under span { display: flex; flex-direction: column; font: 600 0.72rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.hm-under small { max-width: 15em; margin-top: 2px; font-weight: 500; font-size: 0.72rem; letter-spacing: 0; text-transform: none; opacity: 0.75; }
+.hm-lesson .hm-meter-bg { stroke: rgba(44, 102, 75, 0.16); }
+.hm-lesson .hm-meter-fg { stroke: var(--hm-green); }
+.hm-lesson .hm-meter text { fill: var(--hm-green); }
+.hm-lesson-body { max-width: 46em; font: 1.02rem/1.6 'Lora', Georgia, serif; }
+.hm-lesson-body { min-width: 0; overflow-wrap: anywhere; }
+.hm-lesson-body .katex-display { max-width: 100%; margin: 6px 0; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }
+.hm-lesson-body .katex { overflow-wrap: normal; }
+.hm-lesson-body h3 { margin: 22px 0 6px; font: 600 0.78rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; }
+.hm-lesson-body p { margin: 4px 0; }
+.hm-lesson-body ul { margin: 4px 0; padding: 0; list-style: none; }
+.hm-lesson-body li { position: relative; margin: 3px 0; padding-left: 18px; }
+.hm-lesson-body li::before { content: ''; position: absolute; left: 3px; top: 0.7em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.hm-lesson-body li.hm-sub-pt { padding-left: 42px; }
+.hm-lesson-body li.hm-sub-pt::before { content: '→'; left: 20px; top: 0; width: auto; height: auto; background: none; }
+.hm-lesson-hint { max-width: 46em; margin: 24px 0 0; padding-top: 12px; border-top: 1px solid rgba(44, 102, 75, 0.18); font: 0.85rem/1.5 'IBM Plex Sans', system-ui, sans-serif; opacity: 0.8; }
+
 /* ---- narrower: the ring on the right, today and the conversation stacked on the left */
 @container (max-width: 1080px) {
   .hm-grid { grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.15fr); grid-template-areas: 'left centre' 'right centre'; }
@@ -174,7 +243,8 @@
   .hm-stage { padding-top: 6px; }
   .hm-log { max-height: 55vh; min-height: 160px; }
   .hm-card { flex: none; }
-  .hm-tasks { max-height: none; overflow: visible; }
+  .hm-tasks, .hm-made-list { max-height: none; overflow: visible; }
+  .hm-lesson { flex: none; overflow: visible; }
 }
 /* ---- short screens (a phone on its side): everything at its natural height, the page scrolls, the ring sized to the screen */
 @media (max-height: 560px) {
@@ -182,7 +252,8 @@
   .hm-ring { width: min(70vh, 260px, 100%); min-width: 0; }
   .hm-card { flex: none; }
   .hm-log { max-height: 75vh; min-height: 140px; }
-  .hm-tasks { max-height: 60vh; }
+  .hm-tasks, .hm-made-list { max-height: 60vh; }
+  .hm-lesson { flex: none; overflow: visible; }
   .hm-stage { padding-top: 6px; }
 }
 @media (max-width: 768px) {

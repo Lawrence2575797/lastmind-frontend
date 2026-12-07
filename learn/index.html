@@ -7041,7 +7041,7 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
-<link rel="stylesheet" href="/assets/lessons/lesson.css?v=17">
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=18">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=8">
 <script src="/assets/lessons/maths/course.js?v=48bd4867"></script>
 <script src="/assets/lessons/maths-a/course.js?v=9c0f4fef"></script>
@@ -7049,12 +7049,12 @@
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=20"></script>
+<script src="/assets/lessons/lesson.js?v=21"></script>
 <script src="/assets/papers/papers.js?v=7"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
-<link rel="stylesheet" href="/assets/home/home.css?v=1">
-<script src="/assets/home/home.js?v=1"></script>
+<link rel="stylesheet" href="/assets/home/home.css?v=2">
+<script src="/assets/home/home.js?v=2"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=4"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -10928,6 +10928,7 @@
             if (tutorHasTalk(tutorStore) && (tutorStore.updatedAt || 0) >= home.updatedAt) { if ((tutorStore.updatedAt || 0) > home.updatedAt) tutorPush(); return false; }
             tutorStore.chat = home.chat; tutorStore.level = home.level || tutorStore.level; tutorStore.subjects = home.subjects.length ? home.subjects : tutorStore.subjects;
             tutorStore.levels = home.levels || {}; tutorStore.updatedAt = home.updatedAt;
+            tutorStore.lessons = home.lessons || []; tutorStore.tabs = home.tabs || []; tutorStore.active = home.active || '';
             tutorSave(true);
             return true;
         } catch (_) { return false; /* this device's copy stands */ }
@@ -10944,7 +10945,7 @@
                 const body = await resp.json().catch(() => ({}));
                 // another device said something since: its copy is taken, and the chat shown again if it is open
                 if (resp.ok && body.ok === false && body.home && tutorHasTalk(body.home)) {
-                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, updatedAt: body.home.updatedAt });
+                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, lessons: body.home.lessons || [], tabs: body.home.tabs || [], active: body.home.active || '', updatedAt: body.home.updatedAt });
                     tutorSave(true); document.dispatchEvent(new CustomEvent('lm-tutor-updated'));
                 }
             } catch (_) { /* sent again with the next change */ }
@@ -10983,7 +10984,7 @@
         lessonsReady();
         window.LMHome.init({
             supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor,
-            mathInline: (t) => nbMathInline(t, { markdown: false }),
+            mathInline: (t) => nbMathInline(t, { markdown: false }), mathRich: (t) => nbMathInline(t),
             load: tutorLoad, save: () => tutorSave(), pull: tutorPull, keepProfile: tutorKeepProfile,
             studentName: sfGetStudentName, greeting: sfTimeOfDayGreeting,
             // a first guess for the cards on Learn, before LastMind has set them; after that LastMind keeps them (adding, removing, changing)
@@ -11026,14 +11027,25 @@
         const levelOf = (name) => (store.levels && store.levels[name]) || store.level || '';
         const courseOf = (name) => tutorCourseKey(name, levelOf(name));
         const lessonsFor = (name) => !!(courseOf(name) && window.LMLessons && window.LMLessons.has(courseOf(name)));
-        const card = (c) => `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(levelOf(c) || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : '<small>Coming later</small>'}</div></button>`;
+        // a subject without a course (a university module, say) has the lessons LastMind has made for it
+        const madeFor = (name) => (store.lessons || []).filter((l) => (l.subject || '').trim().toLowerCase() === name.toLowerCase());
+        const card = (c) => { const n = madeFor(c).length; return `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(levelOf(c) || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : `<small>${n ? `${n} lesson${n === 1 ? '' : 's'} from LastMind` : 'Lessons from LastMind'}</small>`}</div></button>`; };
         view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map(card).join('')}</div>`;
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
             const b = e.target.closest('[data-subject-name]'); if (!b) return;
             const name = b.dataset.subjectName;
             if (lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: courseOf(name), title: name, onBack: () => renderCreatePage('learn') }); return; }
-            view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div><div class="lib-notes"><p>Maths comes first. ${escapeHtml(name)} is coming later.</p></div>`;
+            const made = madeFor(name);
+            view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div>`
+                + (made.length ? `<ol class="lx-rows">${made.map((l, i) => `<li><button type="button" class="lx-row" data-made="${escapeHtml(l.id)}"><span class="lx-row-n">${i + 1}</span><span class="lx-row-t">${escapeHtml(l.title)}</span><span class="lx-row-s">Made by LastMind</span><span class="lx-row-k"></span></button></li>`).join('')}</ol>` : '')
+                + `<div class="lib-notes"><p>${made.length ? 'Ask' : `There’s no LastMind course for ${escapeHtml(name)} yet. Ask`} LastMind on the home page to teach you any topic in ${escapeHtml(name)}: the lesson opens in its own tab and is kept here.</p></div>`;
             view.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('learn'));
+            view.addEventListener('click', (ev) => {
+                const r = ev.target.closest('[data-made]'); if (!r) return;
+                if (!Array.isArray(store.tabs)) store.tabs = [];
+                if (!store.tabs.includes(r.dataset.made)) store.tabs.push(r.dataset.made);
+                store.active = r.dataset.made; tutorSave(); goToSimulateHome();
+            });
         });
     }
     // the calendar (assets/calendar/calendar.js): a week at a time, with reviews, next steps and comments; a lesson opens from it and goes back to it
