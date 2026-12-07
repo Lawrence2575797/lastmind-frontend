@@ -40,7 +40,16 @@
       if (/compact|eloquence|novelty|whisper|bad news|bells|boing|bubbles|cellos|zarvox|trinoids|albert|jester|organ|superstar|wobble|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/i.test(n)) s -= 80;
       return s;
     };
-    var voices = function () { return (synth ? synth.getVoices() : []).filter(function (v) { return score(v) >= 0; }).sort(function (a, b) { return score(b) - score(a); }); };
+    // only voices that sound like a person: the neural ones (Edge's "Natural", Apple's Enhanced and Premium), at most six; a browser with none
+    // offers Google's own voices, or else its best two
+    var REAL = /natural|neural|enhanced|premium/i;
+    var voices = function () {
+      var all = (synth ? synth.getVoices() : []).filter(function (v) { return score(v) >= 0; }).sort(function (a, b) { return score(b) - score(a); });
+      var real = all.filter(function (v) { return REAL.test(v.name); });
+      if (real.length) return real.slice(0, 6);
+      var google = all.filter(function (v) { return /^Google/i.test(v.name); });
+      return google.length ? google.slice(0, 3) : all.slice(0, 2);
+    };
     var chosen = function () { var list = voices(); return list.filter(function (v) { return v.name === prefs.voice; })[0] || list[0] || null; };
     // what a voice can say: maths written for the eye is turned into words
     var speakable = function (t) {
