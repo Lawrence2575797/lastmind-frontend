@@ -7049,6 +7049,13 @@
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=18">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=8">
 <script src="/assets/lessons/maths/course.js?v=48bd4867"></script>
+<script src="/assets/lessons/warwick-stats/course.js?v=9ccdaa2e"></script>
+<script src="/assets/lessons/warwick-micro/course.js?v=20370443"></script>
+<script src="/assets/lessons/warwick-maths/course.js?v=3dbde760"></script>
+<script src="/assets/lessons/warwick-macro/course.js?v=bcb0c34e"></script>
+<script src="/assets/lessons/warwick-linalg/course.js?v=1f44b3df"></script>
+<script src="/assets/lessons/warwick-history/course.js?v=e092ba1b"></script>
+<script src="/assets/lessons/warwick-finance/course.js?v=64fbbde8"></script>
 <script src="/assets/lessons/maths-a/course.js?v=9c0f4fef"></script>
 <script src="/assets/lessons/economics/course.js?v=ab985457"></script>
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
@@ -10895,7 +10902,18 @@
     // the courses with lessons, by subject and level (the same list as the server's, routes/tutor.ts): the folder in assets/lessons/
     const TUTOR_COURSES = { 'Maths': { 'GCSE': 'maths', 'A-level': 'maths-a' }, 'Biology': { 'GCSE': 'biology' }, 'Chemistry': { 'GCSE': 'chemistry' }, 'Physics': { 'GCSE': 'physics' }, 'Economics': { 'A-level': 'economics' } };
     // a subject's course at a level; with no level known, its first one
-    const tutorCourseKey = (name, level) => { const c = TUTOR_COURSES[name]; if (!c) return ''; return level ? c[level] || '' : Object.values(c)[0]; };
+    const tutorCourseKey = (name, level) => {
+        const c = TUTOR_COURSES[name];
+        if (c && (!level || c[level])) return level ? c[level] : Object.values(c)[0];
+        // a university module, by any of its names (assets/lessons/<key>/course.js lists them)
+        if (level === 'University') {
+            const low = String(name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+            const all = window.LM_COURSES || {};
+            const key = Object.keys(all).find((k) => /^University/i.test(all[k].level || '') && ((all[k].title || '').toLowerCase() === low || (all[k].aliases || []).includes(low)));
+            if (key) return key;
+        }
+        return '';
+    };
     let tutorStore = null, tutorStoreKey = '';
     async function tutorLoad() {
         let id = '';
