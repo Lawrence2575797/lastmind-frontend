@@ -1,0 +1,195 @@
+/* LastMind home (assets/home/home.js): the ring, today's tasks, the exam countdown and the conversation, on the site's green. */
+.hm {
+  --hm-line: rgba(255, 255, 255, 0.17);
+  --hm-line-strong: rgba(255, 255, 255, 0.32);
+  --hm-card: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+  --hm-glow: #dcfbea;
+  --hm-green: #2c664b;
+  --lvl: 0;
+  container-type: inline-size;
+  display: flex; flex-direction: column; gap: 18px;
+  width: 100%; max-width: 1400px; margin: 0 auto; padding: 0 0 8px; box-sizing: border-box;
+  color: #fff; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+}
+.hm *, .hm *::before, .hm *::after { box-sizing: border-box; }
+
+/* ---- the strip at the top: date and greeting, the private projects, the next exam */
+.hm-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+.hm-hello { flex: 1 1 260px; min-width: 0; }
+.hm-date { margin: 0 0 4px; font: 600 0.72rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.72; }
+.hm-greet { margin: 0; font: 600 clamp(1.5rem, 2.6vw, 2.1rem)/1.15 'Lora', Georgia, serif; text-wrap: balance; }
+.hm-links { display: flex; gap: 8px; }
+.hm-links:empty { display: none; }
+.hm-count { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border: 1px solid var(--hm-line-strong); border-radius: 16px; background: var(--hm-card); }
+.hm-count[hidden] { display: none; }
+.hm-count-main { display: flex; align-items: center; gap: 12px; }
+.hm-count-n { font: 700 2.6rem/0.9 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums; }
+.hm-count-l { display: flex; flex-direction: column; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.95; }
+.hm-count-l b { font: 600 0.95rem/1.25 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.hm-count-l small { font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; opacity: 0.75; }
+.hm-count-more { margin: 0; padding: 0 0 0 16px; border-left: 1px solid var(--hm-line); list-style: none; font-size: 0.8rem; }
+.hm-count-more li { display: flex; gap: 8px; opacity: 0.85; }
+.hm-count-more span { min-width: 2.4em; font-weight: 600; }
+
+/* ---- three columns: today, the ring, the conversation */
+.hm-grid {
+  display: grid; gap: 20px;
+  grid-template-columns: minmax(230px, 290px) minmax(0, 1fr) minmax(280px, 370px);
+  grid-template-areas: 'left centre right';
+  height: calc(100dvh - 265px); min-height: 470px;
+}
+.hm-left { grid-area: left; } .hm-centre { grid-area: centre; } .hm-right { grid-area: right; }
+.hm-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+.hm-card { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px; border: 1px solid var(--hm-line); border-radius: 20px; background: var(--hm-card); }
+.hm-card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.hm-card-h h2 { margin: 0; font: 600 0.74rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; }
+.hm-prog { font-size: 0.75rem; opacity: 0.75; }
+
+/* ---- today's tasks */
+.hm-tasks { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.3) transparent; }
+.hm-tasks ul { margin: 0; padding: 0; list-style: none; }
+.hm-sub { margin: 14px 0 4px; font: 600 0.68rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.65; }
+.hm-task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.hm-task:last-child { border-bottom: 0; }
+.hm-tick { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.hm-tick svg { width: 22px; height: 22px; overflow: visible; }
+.hm-tick circle { fill: none; stroke: rgba(255, 255, 255, 0.7); stroke-width: 1.6; transition: fill 0.2s; }
+.hm-tick .hm-half { fill: transparent; transition: fill 0.2s; }
+.hm-tick .hm-check { fill: none; stroke: var(--hm-green); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.hm-task[data-status="doing"] .hm-half { fill: #fff; }
+.hm-task[data-status="doing"] circle { stroke: #fff; }
+.hm-task[data-status="done"] circle { fill: #fff; stroke: #fff; }
+.hm-task[data-status="done"] .hm-check { opacity: 1; }
+.hm-tick:hover circle { stroke: #fff; }
+.hm-tick:focus-visible, .hm-open:focus-visible, .hm-del:focus-visible, .hm-gear:focus-visible, .hm-mini-mic:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.hm-task-t { min-width: 0; display: flex; flex-direction: column; }
+.hm-task-t b { font: 500 0.92rem/1.3 'IBM Plex Sans', system-ui, sans-serif; overflow-wrap: anywhere; }
+.hm-task-t span { font-size: 0.7rem; letter-spacing: 0.04em; opacity: 0.7; }
+.hm-task[data-status="done"] .hm-task-t b { text-decoration: line-through; text-decoration-thickness: 1px; opacity: 0.6; }
+.hm-open { padding: 4px 10px; border: 1px solid var(--hm-line-strong); border-radius: 999px; background: none; color: #fff; font: 600 0.72rem/1.2 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+.hm-open:hover { background: rgba(255, 255, 255, 0.12); }
+.hm-del { grid-column: 4; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; font-size: 1.1rem; line-height: 1; opacity: 0; cursor: pointer; }
+.hm-task:hover .hm-del, .hm-del:focus-visible { opacity: 0.6; }
+.hm-del:hover { opacity: 1; background: rgba(255, 255, 255, 0.12); }
+@media (hover: none) { .hm-del { opacity: 0.45; } }
+.hm-empty { margin: 6px 0; font: 0.95rem/1.5 'Lora', Georgia, serif; opacity: 0.8; }
+.hm-add { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hm-line); }
+.hm-add input { flex: 1; min-width: 0; padding: 8px 2px; border: 0; border-bottom: 1px solid transparent; background: none; color: #fff; font: 0.9rem 'IBM Plex Sans', system-ui, sans-serif; }
+.hm-add input::placeholder { color: rgba(255, 255, 255, 0.6); }
+.hm-add input:focus { outline: none; border-bottom-color: rgba(255, 255, 255, 0.6); }
+.hm-add button { flex: none; width: 32px; height: 32px; border: 1px solid var(--hm-line-strong); border-radius: 50%; background: none; color: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.hm-add button:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* ---- the stage: the ring and what is being said */
+.hm-centre { gap: 14px; }
+.hm-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.hm-ring { position: relative; flex: none; width: min(100%, calc(100dvh - 470px), 440px); min-width: 190px; aspect-ratio: 1; max-width: 100%; }
+.hm-rings, .hm-viz { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hm-rings { overflow: visible; transition: filter 0.5s; }
+.hm-halo { opacity: 0.35; transition: opacity 0.5s; }
+.hm-edge { fill: none; stroke: var(--hm-line); stroke-width: 1; }
+.hm-dial line { stroke: rgba(255, 255, 255, 0.26); stroke-width: 1.2; transition: stroke 0.5s; }
+.hm-dial line.hm-tick-l { stroke: rgba(255, 255, 255, 0.5); stroke-width: 2; }
+.hm-arc { transform-box: view-box; transform-origin: 200px 200px; animation: hm-spin 70s linear infinite; }
+.hm-arc circle { fill: none; stroke: rgba(255, 255, 255, 0.42); stroke-width: 2; transition: stroke 0.5s; }
+.hm-arc-b { animation-duration: 110s; animation-direction: reverse; }
+.hm-arc-b circle { stroke: rgba(255, 255, 255, 0.28); stroke-width: 5; }
+@keyframes hm-spin { to { transform: rotate(360deg); } }
+
+.hm-orb { position: absolute; left: 50%; top: 50%; width: 47%; aspect-ratio: 1; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--hm-green); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hm-orb:focus-visible { outline: 2px solid #fff; outline-offset: 10px; }
+.hm-orb-glow { position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(circle, rgba(220, 251, 234, 0.55), rgba(220, 251, 234, 0) 66%); opacity: calc(0.18 + var(--lvl) * 0.9); transform: scale(calc(0.92 + var(--lvl) * 0.3)); transition: opacity 0.4s; pointer-events: none; }
+.hm-orb-core { position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 36% 30%, #ffffff 0%, #f1fdf6 26%, #c6ecd8 60%, #86c3a5 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 -14px 30px rgba(44, 102, 75, 0.35), 0 16px 44px rgba(0, 0, 0, 0.22);
+  filter: saturate(0.75) brightness(0.9); transform: scale(calc(0.97 + var(--lvl) * 0.07)); transition: filter 0.5s; animation: hm-breathe 6s ease-in-out infinite; }
+.hm-orb-core::after { content: ''; position: absolute; inset: -30%; background: conic-gradient(from 0deg, transparent 0 70%, rgba(255, 255, 255, 0.85) 82%, transparent 92%); opacity: 0; transition: opacity 0.4s; }
+.hm-mic { position: relative; width: 22%; height: 22%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: opacity 0.3s; }
+.hm-orb:hover .hm-orb-core { filter: saturate(0.9) brightness(0.98); }
+@keyframes hm-breathe { 0%, 100% { scale: 0.975; } 50% { scale: 1; } }
+
+/* the voice on: the whole ring lights up */
+.hm[data-voice="on"] .hm-rings { filter: drop-shadow(0 0 6px rgba(220, 251, 234, 0.55)); }
+.hm[data-voice="on"] .hm-halo { opacity: 1; }
+.hm[data-voice="on"] .hm-dial line { stroke: rgba(255, 255, 255, 0.7); }
+.hm[data-voice="on"] .hm-dial line.hm-tick-l { stroke: #fff; }
+.hm[data-voice="on"] .hm-arc circle { stroke: rgba(255, 255, 255, 0.85); }
+.hm[data-voice="on"] .hm-orb-core { filter: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), inset 0 -14px 30px rgba(44, 102, 75, 0.25), 0 0 calc(24px + var(--lvl) * 90px) rgba(220, 251, 234, calc(0.45 + var(--lvl) * 0.5)); animation: none; }
+.hm[data-voice="on"] .hm-orb-glow { opacity: calc(0.5 + var(--lvl) * 0.6); }
+.hm[data-state="thinking"] .hm-arc { animation-duration: 5s; }
+.hm[data-state="thinking"] .hm-arc-b { animation-duration: 8s; }
+.hm[data-state="thinking"] .hm-orb-core::after { opacity: 0.55; animation: hm-spin 1.6s linear infinite; }
+.hm[data-state="thinking"] .hm-orb-core { filter: none; }
+.hm[data-state="speaking"] .hm-mic, .hm[data-state="thinking"] .hm-mic { opacity: 0.35; }
+
+.hm-status { margin: 4px 0 0; font: 600 0.72rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.8; text-align: center; }
+.hm[data-voice="on"] .hm-status { opacity: 1; }
+.hm-caption { width: 100%; max-width: 36em; min-height: 2.9em; margin: 0; font: 1.05rem/1.45 'Lora', Georgia, serif; text-align: center; text-wrap: balance; overflow-wrap: anywhere; opacity: 0.95; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hm-you { font-style: italic; opacity: 0.85; }
+.hm-cap-problem { font-size: 0.92rem; opacity: 0.9; }
+.hm-caption a, .hm-problem a, .hm-problem button { color: #fff; background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* voice settings */
+.hm-gear { position: absolute; top: 0; right: 0; z-index: 2; width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid var(--hm-line); border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.hm-gear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.hm-gear:hover, .hm-gear[aria-expanded="true"] { background: rgba(255, 255, 255, 0.12); }
+.hm-voicebox { position: absolute; top: 46px; right: 0; z-index: 5; width: min(300px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: #fff; color: var(--hm-green); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); }
+.hm-voicebox[hidden] { display: none; }
+.hm-voicebox label { display: flex; flex-direction: column; gap: 4px; font: 600 0.72rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.hm-voicebox select { width: 100%; padding: 7px 8px; border: 1px solid var(--hm-green); border-radius: 8px; background: #fff; color: var(--hm-green); font: 0.88rem 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.hm-voicebox input[type="range"] { width: 100%; accent-color: var(--hm-green); }
+.hm-try { align-self: flex-start; padding: 6px 14px; border: 1px solid var(--hm-green); border-radius: 999px; background: var(--hm-green); color: #fff; font: 600 0.8rem 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+.hm-note { margin: 0; font-size: 0.78rem; line-height: 1.4; opacity: 0.85; }
+
+/* ---- the text box */
+.hm-input { flex: none; }
+.hm .hm-box { align-items: flex-end; padding: 6px; border: 0; border-radius: 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
+.hm .hm-box:focus-within { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7), 0 12px 32px rgba(0, 0, 0, 0.18); }
+.hm .hm-box .math-shortcut-editor { padding: 8px 10px; font: 17px/1.4 'Lora', Georgia, serif; }
+.hm-mini-mic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--hm-green); border-radius: 12px; background: #fff; color: var(--hm-green); cursor: pointer; }
+.hm-mini-mic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.hm[data-voice="on"] .hm-mini-mic { background: var(--hm-green); color: #fff; }
+.hm .hm-send { width: 36px; height: 36px; border-radius: 12px; }
+
+/* ---- the conversation */
+.hm-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; margin: 0 -6px; padding: 2px 6px 4px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
+.hm-msg { max-width: 94%; }
+.hm-msg b { display: block; margin-bottom: 3px; font: 600 0.66rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7; }
+.hm-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 0.98rem/1.5 'Lora', Georgia, serif; }
+.hm-msg.from-lm { align-self: flex-start; }
+.hm-msg.from-me { align-self: flex-end; max-width: 86%; padding: 8px 13px; border-radius: 16px 16px 4px 16px; background: rgba(255, 255, 255, 0.13); }
+.hm-tokens { display: block; margin-top: 4px; font-size: 0.68rem; opacity: 0.55; }
+.hm-wait .lm-loading { transform: scale(0.6); transform-origin: left center; height: 22px; }
+.hm-problem { margin: 0; font: 0.92rem/1.5 'Lora', Georgia, serif; }
+
+/* ---- narrower: the ring on the right, today and the conversation stacked on the left */
+@container (max-width: 1080px) {
+  .hm-grid { grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.15fr); grid-template-areas: 'left centre' 'right centre'; }
+}
+/* ---- phones and narrow windows: one column, the ring first */
+@container (max-width: 720px) {
+  .hm-grid { display: flex; flex-direction: column; height: auto; min-height: 0; }
+  .hm-centre { order: 1; } .hm-right { order: 2; } .hm-left { order: 3; }
+  .hm-ring { width: min(74vw, 320px, 100%); min-width: 0; }
+  .hm-stage { padding-top: 6px; }
+  .hm-log { max-height: 55vh; min-height: 160px; }
+  .hm-card { flex: none; }
+  .hm-tasks { max-height: none; overflow: visible; }
+}
+/* ---- short screens (a phone on its side): everything at its natural height, the page scrolls, the ring sized to the screen */
+@media (max-height: 560px) {
+  .hm-grid { height: auto; min-height: 0; grid-template-rows: auto auto; }
+  .hm-ring { width: min(70vh, 260px, 100%); min-width: 0; }
+  .hm-card { flex: none; }
+  .hm-log { max-height: 75vh; min-height: 140px; }
+  .hm-tasks { max-height: 60vh; }
+  .hm-stage { padding-top: 6px; }
+}
+@media (max-width: 768px) {
+  .hm { gap: 12px; }
+  .hm-count { width: 100%; justify-content: space-between; }
+  .hm-greet { font-size: 1.45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-arc, .hm-orb-core, .hm-orb-core::after { animation: none !important; }
+}

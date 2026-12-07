@@ -7053,6 +7053,8 @@
 <script src="/assets/papers/papers.js?v=7"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
+<link rel="stylesheet" href="/assets/home/home.css?v=1">
+<script src="/assets/home/home.js?v=1"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=4"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -10966,109 +10968,43 @@
     // the student's own date, so LastMind's "in three days" and exam countdowns are in their days
     const tutorToday = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
     const chatTokens = (n) => (Number(n) > 0 ? `<small class="chat-tokens">${Number(n).toLocaleString('en-GB')} LM token${Number(n) === 1 ? '' : 's'}</small>` : '');
+    // a lesson from a course, opened from the home page; Back returns to the home page
+    function openCourseLesson(contentInner, id, onBack) {
+        lessonsReady();
+        document.getElementById('topbarTitle').textContent = 'Learn';
+        contentInner.innerHTML = '<section class="lib-view lib-subject learn-view"></section>';
+        let subject = 'maths', subjectTitle = 'Maths';
+        Object.keys(window.LM_COURSES || {}).forEach((k) => { const c = window.LM_COURSES[k]; if (c.topics.some((t) => t.lessons.some((l) => l.id === id))) { subject = k; subjectTitle = c.title; } });
+        window.LMLessons.openLesson(contentInner.querySelector('.learn-view'), id, { subject, subjectTitle, onBack });
+    }
+    // The home page (assets/home/home.js): the ring to talk to LastMind, the text box, today's tasks, the next exam and the conversation.
     async function renderTutorChat(contentInner) {
-        contentInner.innerHTML = `
-            <section class="tutor-chat" aria-labelledby="simGreeting">
-                <h1 class="lib-greeting" id="simGreeting"></h1>
-                <div class="tutor-links" id="libGrid"></div>
-                <div class="tutor-panel">
-                <div class="tutor-log" id="tutorLog" role="log" aria-live="polite"></div>
-                <form class="tutor-input" id="tutorForm"><div class="chat-box"><div id="tutorEditor"></div><button type="submit" class="chat-send tutor-send" aria-label="Send" title="Send (Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
-                </div>
-            </section>`;
-        const view = contentInner.querySelector('.tutor-chat'), logEl = view.querySelector('#tutorLog'), links = view.querySelector('#libGrid');
-        const editor = createSmartAnswerEditor('Message LastMind…', { hideShortcutHint: true });
-        view.querySelector('#tutorEditor').appendChild(editor.container);
-        editor.setWritingMode(true);
-        // nothing can be sent until somebody has signed up
-        const sendBtn = view.querySelector('.tutor-send');
-        let signedIn = false;
-        supabaseClient.auth.getSession().then(({ data: { session } }) => { signedIn = !!(session && !session.user.is_anonymous); sendBtn.disabled = !signedIn; }).catch(() => {});
-        sfGetStudentName().then((name) => { const el = view.querySelector('#simGreeting'); el.textContent = name ? `${sfTimeOfDayGreeting()}, ${name}.` : `${sfTimeOfDayGreeting()}.`; }).catch(() => {});
-        // law and football, only for the accounts that own them or subscribe
-        LIBRARY.filter((x) => x.project).forEach((x) => libraryOwns(x.project).then((yes) => {
-            if (!yes || !view.isConnected || links.querySelector(`[data-subject="${x.key}"]`)) return;
-            links.insertAdjacentHTML('beforeend', `<button type="button" class="create-back" data-subject="${x.key}">${escapeHtml(x.title)}</button>`);
-        }));
-        links.addEventListener('click', (e) => { const b = e.target.closest('[data-subject]'); if (b) renderCreatePage(b.dataset.subject); });
-        const store = await tutorLoad();
-        if (!view.isConnected) return;
-        // the introduction: the first thing anybody sees, rewritten for as long as they have not replied to it
-        if (!store.chat.some((m) => m.who === 'me')) {
-            const name = await sfGetStudentName().catch(() => '');
-            if (!view.isConnected) return;
-            store.chat = [{ who: 'lm', text: `${name ? `Hi ${name}` : 'Hi'}, I’m LastMind. I’m really glad you’re here, because wanting to do better is the part nobody else can do for you.
-
-Here’s how I’ll help you reach the top grades. We’ll work through lessons together, and I’ll follow your working as you go. When something’s wrong, I’ll show you where and get you thinking it through. When it’s right, I’ll still push you towards a full-mark answer and tell you honestly how far off you are. I won’t flatter you, but when you do something well you’ll hear it, and I’ll mean it.
-
-So, tell me about you. What year are you in, which subjects do you take, and what grades are we aiming for?` }];
-            tutorSave();
-        }
-        let waiting = false, problem = '';
-        const paint = () => {
-            const bubble = (m) => `<div class="tutor-msg ${m.who === 'lm' ? 'from-lm' : 'from-me'}">${m.who === 'lm' ? '<b>LastMind</b>' : ''}<p>${nbMathInline(m.text, { markdown: false })}</p>${m.who === 'lm' ? chatTokens(m.tokens) : ''}</div>`;
-            logEl.innerHTML = store.chat.map(bubble).join('') + (waiting ? '<div class="tutor-msg from-lm"><b>LastMind</b><p>…</p></div>' : '') + (problem ? `<p class="tutor-problem">${problem}</p>` : '');
-            // a new reply from LastMind is shown from its first line; anything else keeps the newest part in view
-            const last = logEl.lastElementChild;
-            if (!waiting && !problem && last && last.classList.contains('from-lm')) logEl.scrollTop += last.getBoundingClientRect().top - logEl.getBoundingClientRect().top - 12;
-            else logEl.scrollTop = logEl.scrollHeight;
-            if (waiting || problem) view.querySelector('#tutorForm').scrollIntoView({ block: 'nearest' });
-        };
-        paint();
-        const fresh = () => { if (view.isConnected && !waiting) paint(); };
-        document.addEventListener('lm-tutor-updated', fresh);
-        const onShow = () => { if (!view.isConnected) { document.removeEventListener('visibilitychange', onShow); document.removeEventListener('lm-tutor-updated', fresh); return; } if (document.visibilityState === 'visible' && !waiting) tutorPull().then((got) => { if (got) fresh(); }); };
-        document.addEventListener('visibilitychange', onShow);
-        const signUp = '<a href="/account/?returnTo=%2Flearn%2F">Sign up</a> to talk to LastMind.';
-        // the reply to the last thing the student said; the conversation lives on this device and its recent part is sent each time
-        const ask = async () => {
-            waiting = true; problem = ''; paint();
-            try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session || session.user.is_anonymous) problem = signUp;
-                else {
-                    if (navigator.onLine === false) throw Object.assign(new Error('offline'), { offline: true });
-                    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 75000);
-                    const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/chat`, {
-                        method: 'POST', signal: ctl.signal,
-                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                        body: JSON.stringify({ messages: store.chat.slice(-16).map((m) => ({ role: m.who === 'lm' ? 'assistant' : 'user', content: m.text })), memory: window.LMLessons ? await window.LMLessons.memory(session.user.id) : null, profile: { level: store.level || '', subjects: store.subjects, levels: store.levels || {} }, today: tutorToday() }),
-                    });
-                    clearTimeout(timer);
-                    const body = await resp.json().catch(() => ({}));
-                    if (resp.ok && body.memory && window.LMLessons) window.LMLessons.memory(session.user.id, body.memory);
-                    if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; store.levels = body.profile.levels || {}; tutorSave(); tutorKeepProfile(); }
-                    // personal details in what they sent are taken out of what is kept
-                    if (resp.ok && typeof body.message === 'string') { const mine = store.chat[store.chat.length - 1]; if (mine && mine.who === 'me') mine.text = body.message; }
-                    if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply, tokens: body.tokens }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); tutorSave(); }
-                    else if (resp.status === 401) problem = signUp;
-                    else if (resp.status === 402) problem = 'You have used all your LM tokens for this month.';
-                    else if (resp.status === 429) problem = 'Slow down a moment, then <button type="button" data-retry>try again</button>.';
-                    else problem = 'That didn’t go through. <button type="button" data-retry>Try again</button>';
-                }
-            } catch (err) {
-                console.error('LastMind: the chat could not be reached.', err);
-                problem = err && err.name === 'AbortError' ? 'LastMind is taking too long to answer. <button type="button" data-retry>Try again</button>'
-                    : (err && err.offline) || navigator.onLine === false ? 'You’re offline. Reconnect to the internet, then <button type="button" data-retry>try again</button>.'
-                    : 'LastMind couldn’t be reached. Check your internet connection, then <button type="button" data-retry>try again</button>.';
-            }
-            waiting = false; if (view.isConnected) { paint(); logEl.scrollIntoView({ block: 'nearest' }); }
-        };
-        logEl.addEventListener('click', (e) => { if (e.target.closest('[data-retry]') && !waiting) ask(); });
-        const send = () => {
-            const text = String(editor.getValue() || '').trim(); if (!text || waiting || !signedIn) return;
-            store.chat.push({ who: 'me', text: text.slice(0, 2000) });
+        if (!window.LMHome) { contentInner.innerHTML = '<p class="lib-empty">LastMind could not load. Refresh the page to try again.</p>'; return; }
+        lessonsReady();
+        window.LMHome.init({
+            supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor,
+            mathInline: (t) => nbMathInline(t, { markdown: false }),
+            load: tutorLoad, save: () => tutorSave(), pull: tutorPull, keepProfile: tutorKeepProfile,
+            studentName: sfGetStudentName, greeting: sfTimeOfDayGreeting,
             // a first guess for the cards on Learn, before LastMind has set them; after that LastMind keeps them (adding, removing, changing)
-            if (!store.subjects.length) {
+            guessProfile: (store, text) => {
+                if (store.subjects.length) return;
                 const level = tutorFound(TUTOR_LEVELS, text)[0];
                 if (level && !store.level) store.level = level;
                 store.subjects = tutorFound(TUTOR_SUBJECTS, text).filter((x) => !TUTOR_COURSES[x] || !store.level || !!TUTOR_COURSES[x][store.level]);
                 if (store.subjects.length) tutorKeepProfile();
-            }
-            tutorSave(); editor.setHtml(''); ask();
-        };
-        view.querySelector('#tutorForm').addEventListener('submit', (e) => { e.preventDefault(); send(); });
-        view.querySelector('#tutorEditor').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.defaultPrevented) { e.preventDefault(); send(); } });
+            },
+            // law and football, only for the accounts that own them or subscribe
+            extraLinks: (links) => {
+                LIBRARY.filter((x) => x.project).forEach((x) => libraryOwns(x.project).then((yes) => {
+                    if (!yes || !links.isConnected || links.querySelector(`[data-subject="${x.key}"]`)) return;
+                    links.insertAdjacentHTML('beforeend', `<button type="button" class="create-back" data-subject="${x.key}">${escapeHtml(x.title)}</button>`);
+                }));
+                links.addEventListener('click', (e) => { const b = e.target.closest('[data-subject]'); if (b) renderCreatePage(b.dataset.subject); });
+            },
+            openLesson: (id) => openCourseLesson(contentInner, id, () => goToSimulateHome()),
+        });
+        window.LMHome.render(contentInner);
     }
     async function renderLearnPage() {
         renderCreatePage('learn');
@@ -11107,14 +11043,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         lessonsReady();
         window.LMCalendar.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL });
         contentInner.innerHTML = '<div class="cal-host"></div>';
-        window.LMCalendar.render(contentInner.querySelector('.cal-host'), { openLesson: (id) => {
-            document.getElementById('topbarTitle').textContent = 'Learn';
-            contentInner.innerHTML = '<section class="lib-view lib-subject learn-view"></section>';
-            // the course the lesson belongs to
-            let subject = 'maths', subjectTitle = 'Maths';
-            Object.keys(window.LM_COURSES || {}).forEach((k) => { const c = window.LM_COURSES[k]; if (c.topics.some((t) => t.lessons.some((l) => l.id === id))) { subject = k; subjectTitle = c.title; } });
-            window.LMLessons.openLesson(contentInner.querySelector('.learn-view'), id, { subject, subjectTitle, onBack: () => renderCreatePage('calendar') });
-        } });
+        window.LMCalendar.render(contentInner.querySelector('.cal-host'), { openLesson: (id) => openCourseLesson(contentInner, id, () => renderCreatePage('calendar')) });
     }
     {
         const btn = document.getElementById('sidebarCalendarBtn'), main = document.getElementById('contentInner');
@@ -11178,7 +11107,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // the LastMind button shows everywhere except the chat page itself
     {
         const main = document.getElementById('contentInner'), home = document.getElementById('homeTopbarBtn'), learn = document.getElementById('learnTopbarBtn');
-        if (main && home) new MutationObserver(() => { home.hidden = !!main.querySelector('.tutor-chat'); }).observe(main, { childList: true });
+        if (main && home) new MutationObserver(() => { home.hidden = !!main.querySelector('.hm'); }).observe(main, { childList: true });
         if (home) home.addEventListener('click', () => goToSimulateHome());
         if (learn) learn.addEventListener('click', () => { goToSimulateHome(); renderCreatePage('learn'); });
     }
