@@ -152,6 +152,23 @@
 .hm[data-voice="on"] .hm-mini-mic { background: var(--hm-green); color: #fff; }
 .hm .hm-send { width: 36px; height: 36px; border-radius: 12px; }
 
+/* files shared with LastMind */
+.hm-attach { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--hm-green); cursor: pointer; }
+.hm-attach svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hm-attach:hover { background: rgba(44, 102, 75, 0.08); }
+.hm-attach:focus-visible { outline: 2px solid var(--hm-green); outline-offset: 2px; }
+.hm-files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.hm-files[hidden] { display: none; }
+.hm-files-l { font: 600 0.66rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.8; margin-right: 2px; }
+.hm-file { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 3px 4px 3px 9px; border: 1px solid var(--hm-line-strong); border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: 0.78rem; }
+.hm-file svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.hm-file b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.hm-file button { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; font-size: 0.95rem; line-height: 1; cursor: pointer; opacity: 0.75; }
+.hm-file button:hover { opacity: 1; background: rgba(255, 255, 255, 0.15); }
+.hm-msg-files { display: block; margin-top: 4px; font-size: 0.72rem; opacity: 0.75; }
+.hm.hm-drop .hm-box { box-shadow: 0 0 0 3px #fff, 0 0 30px rgba(220, 251, 234, 0.6); }
+.hm.hm-drop .hm-grid { outline: 2px dashed rgba(255, 255, 255, 0.55); outline-offset: 6px; border-radius: 24px; }
+
 /* ---- the conversation */
 .hm-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; margin: 0 -6px; padding: 2px 6px 4px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
 .hm-msg { max-width: 94%; }

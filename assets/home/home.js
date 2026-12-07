@@ -114,7 +114,10 @@
       + '<button type="button" class="hm-orb" id="hmOrb" aria-pressed="false" aria-label="Talk to LastMind"><span class="hm-orb-glow"></span><span class="hm-orb-core"></span>'
       + '<svg class="hm-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>'
       + '<p class="hm-status" id="hmStatus" aria-live="polite"></p><p class="hm-caption" id="hmCaption"></p></div>'
-      + '<form class="hm-input" id="hmForm"><div class="chat-box hm-box"><div id="hmEditor"></div>'
+      + '<form class="hm-input" id="hmForm"><div class="hm-files" id="hmFiles" hidden></div><div class="chat-box hm-box">'
+      + '<button type="button" class="hm-attach" id="hmAttach" aria-label="Share a file with LastMind" title="Share a file: pictures, PDFs, text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg></button>'
+      + '<input type="file" id="hmFileInput" multiple hidden accept="image/*,application/pdf,.pdf,.txt,.md,.csv,.tex,.json,.py,.js,.ts,.java,.c,.cpp,.h,.r,.m,.sql,.html,.css,.xml,.ipynb">'
+      + '<div id="hmEditor"></div>'
       + '<button type="button" class="hm-mini-mic" id="hmMiniMic" aria-label="Talk instead" title="Talk instead"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>'
       + '<button type="submit" class="chat-send hm-send" aria-label="Send" title="Send (Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form></div>'
       + '<aside class="hm-col hm-right"><section class="hm-card hm-convo" aria-labelledby="hmConvoH"><header class="hm-card-h"><h2 id="hmConvoH">Conversation</h2></header><div class="hm-log" id="hmLog" role="log" aria-live="polite"></div></section></aside>'
@@ -270,9 +273,73 @@
       if (!box.hidden && !box.contains(e.target) && !gear.contains(e.target)) { box.hidden = true; gear.setAttribute('aria-expanded', 'false'); }
     });
 
+    // ---------------- files shared with LastMind: kept for this visit, and sent with every message until taken off
+    var attached = [], MAX_FILES = 5;
+    var TEXT_EXT = /\.(txt|md|csv|tex|json|py|js|ts|java|c|cpp|h|r|m|sql|html|css|xml|ipynb)$/i;
+    var readAs = function (file, how) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; r[how](file); }); };
+    // a big photo is made smaller first: plenty to read from, and far cheaper to send
+    var shrink = function (file) {
+      return new Promise(function (ok, no) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.86).split(',')[1]);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); no(new Error('picture')); };
+        img.src = url;
+      });
+    };
+    async function addFiles(list) {
+      var problems = [];
+      for (var i = 0; i < list.length; i++) {
+        var f = list[i], name = f.name || 'file';
+        if (attached.length >= MAX_FILES) { problems.push('Five files at most at a time: take one off to add another.'); break; }
+        if (attached.some(function (a) { return a.name === name && a.size === f.size; })) continue;
+        try {
+          if (/^image\//.test(f.type) && !/svg/.test(f.type)) attached.push({ name: name, size: f.size, kind: 'image', media: 'image/jpeg', data: await shrink(f) });
+          else if (f.type === 'application/pdf' || /\.pdf$/i.test(name)) {
+            if (f.size > 20 * 1024 * 1024) { problems.push(esc(name) + ' is over 20 MB: share a smaller part of it.'); continue; }
+            attached.push({ name: name, size: f.size, kind: 'pdf', data: String(await readAs(f, 'readAsDataURL')).split(',')[1] });
+          } else if (/^text\//.test(f.type) || TEXT_EXT.test(name)) {
+            var text = String(await readAs(f, 'readAsText'));
+            if (text.length > 150000) { text = text.slice(0, 150000); problems.push('Only the first part of ' + esc(name) + ' is shared: it is very long.'); }
+            attached.push({ name: name, size: f.size, kind: 'text', text: text });
+          } else if (/\.(docx?|pptx?|xlsx?|pages|key|numbers|odt)$/i.test(name)) problems.push(esc(name) + ' can’t be read yet. Save it as a PDF and share that.');
+          else problems.push(esc(name) + ' isn’t a kind of file LastMind can read. Pictures, PDFs and text files work.');
+        } catch (e) { problems.push(esc(name) + ' couldn’t be opened.' + (/^image\//.test(f.type) ? ' Try a JPG or PNG.' : '')); }
+      }
+      paintFiles();
+      if (problems.length) { problem = problems.join(' '); paintLog(); caption('<span class="hm-cap-problem">' + problem + '</span>'); }
+    }
+    var FILE_ICON = { image: '<path d="M4 5h16v14H4z"/><path d="M4 16l5-5 4 4 3-3 4 4"/>', pdf: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>', text: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 11h6M9 14h6M9 17h4"/>' };
+    function paintFiles() {
+      var el = $('hmFiles');
+      el.hidden = !attached.length;
+      el.innerHTML = attached.length ? '<span class="hm-files-l">LastMind can see</span>' + attached.map(function (f, i) {
+        return '<span class="hm-file"><svg viewBox="0 0 24 24" aria-hidden="true">' + FILE_ICON[f.kind] + '</svg><b title="' + esc(f.name) + '">' + esc(f.name) + '</b><button type="button" data-unfile="' + i + '" aria-label="Stop sharing ' + esc(f.name) + '" title="Stop sharing">×</button></span>';
+      }).join('') : '';
+    }
+    var fileInput = $('hmFileInput');
+    $('hmAttach').addEventListener('click', function () { if (!signedIn) { problemSay(signUp); return; } fileInput.click(); });
+    fileInput.addEventListener('change', function () { var list = Array.prototype.slice.call(fileInput.files || []); fileInput.value = ''; addFiles(list); });
+    $('hmFiles').addEventListener('click', function (e) { var b = e.target.closest('[data-unfile]'); if (!b) return; attached.splice(+b.dataset.unfile, 1); paintFiles(); });
+    // files dropped anywhere on the page are shared too
+    var dragging = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
+    root.addEventListener('dragover', function (e) { if (!dragging(e)) return; e.preventDefault(); root.classList.add('hm-drop'); });
+    root.addEventListener('dragleave', function (e) { if (!root.contains(e.relatedTarget)) root.classList.remove('hm-drop'); });
+    root.addEventListener('drop', function (e) {
+      if (!dragging(e)) return;
+      e.preventDefault(); root.classList.remove('hm-drop');
+      if (!signedIn) { problemSay(signUp); return; }
+      addFiles(Array.prototype.slice.call(e.dataTransfer.files || []));
+    });
+
     // ---------------- the conversation
     var bubble = function (m) {
       return '<div class="hm-msg ' + (m.who === 'lm' ? 'from-lm' : 'from-me') + '">' + (m.who === 'lm' ? '<b>LastMind</b>' : '') + '<p>' + deps.mathInline(m.text) + '</p>'
+        + (Array.isArray(m.files) && m.files.length ? '<small class="hm-msg-files">Shared: ' + m.files.map(esc).join(', ') + '</small>' : '')
         + (m.who === 'lm' && Number(m.tokens) > 0 ? '<small class="hm-tokens">' + Number(m.tokens).toLocaleString('en-GB') + ' LM token' + (Number(m.tokens) === 1 ? '' : 's') + '</small>' : '') + '</div>';
     };
     function paintLog() {
@@ -293,12 +360,13 @@
         if (!ses || ses.user.is_anonymous) problem = signUp;
         else {
           if (navigator.onLine === false) throw Object.assign(new Error('offline'), { offline: true });
-          var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 90000);
+          var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, attached.length ? 150000 : 90000);
           var resp = await fetch(deps.backend + '/tutor/chat', {
             method: 'POST', signal: ctl.signal,
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token },
             body: JSON.stringify({ messages: store.chat.slice(-16).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }), memory: mem, profile: { level: store.level || '', subjects: store.subjects, levels: store.levels || {} }, today: today(), voice: voiceOn,
-              lessons: store.lessons.map(function (l) { return { id: l.id, title: l.title, subject: l.subject }; }), open: activeLesson() }),
+              lessons: store.lessons.map(function (l) { return { id: l.id, title: l.title, subject: l.subject }; }), open: activeLesson(),
+              files: attached.map(function (f) { return f.kind === 'text' ? { name: f.name, kind: 'text', text: f.text } : { name: f.name, kind: f.kind, media: f.media, data: f.data }; }) }),
           });
           clearTimeout(timer);
           var body = await resp.json().catch(function () { return {}; });
@@ -311,6 +379,8 @@
           else if (resp.status === 401) problem = signUp;
           else if (resp.status === 402) problem = 'You have used all your LM tokens for this month.';
           else if (resp.status === 429) problem = 'Slow down a moment, then <button type="button" data-retry>try again</button>.';
+          else if (resp.status === 413) problem = 'Those files are too big to send together. Take one off, then <button type="button" data-retry>try again</button>.';
+          else if (resp.status === 422) problem = 'LastMind couldn’t read one of your files. A PDF may have too many pages (100 at most) or be damaged. Take it off or try a smaller one, then <button type="button" data-retry>try again</button>.';
           else problem = 'That didn’t go through. <button type="button" data-retry>Try again</button>';
         }
       } catch (err) {
@@ -329,9 +399,12 @@
     logEl.addEventListener('click', function (e) { if (e.target.closest('[data-retry]') && !waiting) ask(); });
     var send = function (given) {
       var text = String(given != null ? given : editor.getValue() || '').trim();
+      var fresh = attached.filter(function (f) { return !f.sent; });
+      if (!text && fresh.length) text = 'I’ve shared ' + fresh.map(function (f) { return f.name; }).join(', ') + '.';
       if (!text || waiting || !store) return;
       if (!signedIn) { problemSay(signUp); return; }
-      store.chat.push({ who: 'me', text: text.slice(0, 2000) });
+      store.chat.push(Object.assign({ who: 'me', text: text.slice(0, 2000) }, fresh.length ? { files: fresh.map(function (f) { return f.name; }) } : {}));
+      fresh.forEach(function (f) { f.sent = true; }); paintFiles();
       if (deps.guessProfile) deps.guessProfile(store, text);
       deps.save();
       if (given == null) editor.setHtml('');
