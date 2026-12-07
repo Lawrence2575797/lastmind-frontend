@@ -10919,7 +10919,7 @@
         let id = '';
         try { const { data: { session } } = await supabaseClient.auth.getSession(); if (session && session.user) id = ':' + session.user.id; } catch (_) { /* signed out */ }
         const key = 'lm-tutor-v2' + id;
-        if (tutorStore && key === tutorStoreKey) { await tutorPull(); return tutorStore; }
+        if (tutorStore && key === tutorStoreKey) { await tutorPull(); await tutorProfileFromAccount(); return tutorStore; }
         // kept in IndexedDB (assets/lessons/lesson.js), which has room when the browser's small storage is full; an older copy in localStorage is still read
         let saved = null;
         try { if (window.LMLessons) saved = await window.LMLessons.store.get(key); } catch (_) { saved = null; }
@@ -10934,7 +10934,21 @@
             } catch (_) { /* this device's copy stands */ }
         }
         await tutorPull();
+        await tutorProfileFromAccount();
         return tutorStore;
+    }
+    // The level and subjects kept with the account (written whenever they change, on any device) are the ones Learn shows:
+    // fetched fresh, so a change made elsewhere shows here even when this device's chat copy is older.
+    async function tutorProfileFromAccount() {
+        try {
+            const { data } = await supabaseClient.auth.getUser();
+            const m = (data && data.user && data.user.user_metadata) || {};
+            if (!Array.isArray(m.lm_subjects) || !m.lm_subjects.length) return;
+            const subjects = m.lm_subjects.slice(0, 30), level = m.lm_level || tutorStore.level || '', levels = (m.lm_subject_levels && typeof m.lm_subject_levels === 'object') ? m.lm_subject_levels : {};
+            if (JSON.stringify(subjects) === JSON.stringify(tutorStore.subjects) && level === (tutorStore.level || '') && JSON.stringify(levels) === JSON.stringify(tutorStore.levels || {})) return;
+            tutorStore.subjects = subjects; tutorStore.level = level; tutorStore.levels = levels;
+            tutorSave();
+        } catch (_) { /* this device's copy stands */ }
     }
     // The chat is kept with the account as well as on this device, so it is the same on a phone and a computer: the newer copy wins.
     // A device that has only the opening message never sends it over a conversation held elsewhere.
