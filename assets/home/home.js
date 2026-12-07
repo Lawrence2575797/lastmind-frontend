@@ -394,7 +394,7 @@
           clearTimeout(timer);
           var body = await resp.json().catch(function () { return {}; });
           if (resp.ok && body.memory) { mem = body.memory; if (window.LMLessons) window.LMLessons.memory(ses.user.id, body.memory); }
-          if (resp.ok && body.profile && Array.isArray(body.profile.subjects)) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; store.levels = body.profile.levels || {}; deps.save(); deps.keepProfile(); }
+          if (resp.ok && body.profile && Array.isArray(body.profile.subjects) && body.profile.subjects.length) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; store.levels = body.profile.levels || {}; deps.save(); deps.keepProfile(); }
           // personal details in what they sent are taken out of what is kept
           if (resp.ok && typeof body.message === 'string') { var mine = store.chat[store.chat.length - 1]; if (mine && mine.who === 'me') mine.text = body.message; }
           if (resp.ok && body.lesson) applyLesson(body.lesson);
