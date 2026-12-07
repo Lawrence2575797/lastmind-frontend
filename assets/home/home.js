@@ -147,7 +147,7 @@
       root.dataset.state = s; root.dataset.voice = voiceOn ? 'on' : 'off';
       orb.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
       orb.setAttribute('aria-label', voiceOn ? (s === 'speaking' ? 'Stop LastMind talking and listen' : 'Turn the voice off') : 'Talk to LastMind');
-      var text = { idle: Recognition ? 'Tap the ring to talk' : 'Type below to talk to LastMind', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking · tap to cut in' }[s];
+      var text = { idle: Recognition ? 'Tap the ring to talk' : 'Type below to talk to LastMind', listening: 'Listening · end with “mind” to send, “last” to keep it as text', thinking: 'Thinking', speaking: 'Speaking · tap to cut in' }[s];
       if (s === 'idle' && voiceOn) text = 'Voice on';
       statusEl.textContent = text;
       var pill = root.querySelector('.hm-vpill span'); if (pill) pill.textContent = voiceOn || s === 'thinking' ? text.replace(' · tap to cut in', '') : 'Talk';
@@ -193,7 +193,7 @@
 
     var startListening = function () {
       if (!voiceOn || listening || waiting || Speech.speaking()) return;
-      heard = ''; interim = '';
+      if (interim.trim()) { heard += (heard ? ' ' : '') + interim.trim(); interim = ''; }
       try {
         rec = new Recognition();
         rec.lang = 'en-GB'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
@@ -205,10 +205,9 @@
           }
           bump(0.3);
           caption('<span class="hm-you">' + esc((heard + ' ' + interim).trim()) + '</span>');
-          // a pause after something has been said: it is sent
+          // pauses never send: the message ends when its last word is a code word, "mind" (send it, LastMind answers) or "last" (keep it as text in the box)
           clearTimeout(silence);
-          if (heard && !interim.trim()) silence = setTimeout(finishHearing, 900);
-          else if (heard || interim) silence = setTimeout(finishHearing, 2200);
+          if (codeWord((heard + ' ' + interim).trim())) silence = setTimeout(finishHearing, 900);
         };
         rec.onerror = function (e) {
           if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { voiceOff(); problemSay('LastMind can’t hear you: the microphone is blocked for this site. Allow it in your browser’s site settings, then tap the ring again.'); }
@@ -224,16 +223,29 @@
       } catch (e) { listening = false; }
     };
     var stopListening = function () { clearTimeout(silence); clearTimeout(restartTimer); if (rec) { var r = rec; rec = null; listening = false; try { r.abort(); } catch (e) { /* already stopped */ } } };
+    var CODE = /[\s,.;:!?-]*\b(mind|mined|last)[\s.,!?]*$/i;
+    var codeWord = function (t) { var m = CODE.exec(t); return m ? (/^last$/i.test(m[1]) ? 'last' : 'mind') : ''; };
     var finishHearing = function () {
-      var text = (heard + ' ' + interim).trim(); heard = ''; interim = '';
-      if (!text) return;
+      var all = (heard + ' ' + interim).trim(), word = codeWord(all);
+      if (!word) return;
+      var text = all.replace(CODE, '').trim(); heard = ''; interim = '';
+      var typed = String(editor.getValue() || '').trim();
+      if (word === 'last') {
+        // dictation: the words go into the text box and LastMind says nothing; listening carries on
+        if (text) editor.setHtml(esc((typed ? typed + ' ' : '') + text));
+        caption(text ? '<span class="hm-you">Added to your message.</span>' : '');
+        return;
+      }
+      var whole = (typed ? typed + ' ' : '') + text;
+      if (!whole) { caption(''); return; }
       stopListening();
-      send(text);
+      editor.setHtml('');
+      send(whole);
     };
     var voiceOnNow = function () {
       if (!Recognition) { problemSay('This browser can’t take speech. Use Chrome, Edge or Safari to talk to LastMind, or type below.'); return; }
       if (!signedIn) { problemSay(signUp); return; }
-      voiceOn = true; Speech.unlock(); problem = ''; paintLog();
+      voiceOn = true; heard = ''; interim = ''; Speech.unlock(); problem = ''; paintLog();
       setState('idle'); startListening();
     };
     var voiceOff = function () { voiceOn = false; stopListening(); Speech.stop(); setState(waiting ? 'thinking' : 'idle'); caption(''); };
