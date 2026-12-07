@@ -25,6 +25,7 @@
       [seq(T('C'), K('Ctrl') + P + K('/'), T('r')), '\\underset{r}{C}', 'Ctrl + / puts a small box under the letter or number before the cursor.'],
       [seq(T('x'), K('Ctrl') + P + K('.')), '\\dot{x}', 'Ctrl + . puts a dot over the letter before the cursor.'],
       [seq(T('x'), K('/'), T('2 y'), K('→'), T(' + 1')), '\\frac{x}{2\\,y} + 1', 'Spaces stay in the bottom of a fraction. Only the right arrow takes you out.'],
+      [seq(T('f(x) ='), K('{'), K('{')), 'f(x) = \\begin{cases} \\square & \\square \\\\ \\square & \\square \\end{cases}', 'Two curly brackets start a piecewise function. Tab moves along; Enter in the last condition adds a case.'],
       [seq(T('u'), K('_'), T('n'), K('Enter')), 'u_{n}', 'Enter inside a power, subscript or heading starts the new line at the ordinary size.'],
     ] },
     { id: 'powers', title: 'Powers and subscripts', intro: ['A power starts with ^ and a subscript with _, straight after a letter, number or bracket. Whatever you type next goes up or down, until you press Space or the right arrow. Enter also leaves it and starts a new line at the ordinary size.'], rows: [
@@ -78,10 +79,12 @@
       [seq(T('x'), K('Ctrl') + P + K('.')), '\\dot{x}', 'A dot over the letter before the cursor: Newton’s notation for a rate of change with time.'],
       [seq(T('x'), K('Ctrl') + P + K('.'), K('Ctrl') + P + K('.')), '\\ddot{x}', 'Press it again for two dots, and a third time to take them off.'],
     ] },
-    { id: 'matrices', title: 'Matrices', intro: ['Shift + M starts a matrix. Type its size, then fill the cells.'], rows: [
+    { id: 'matrices', title: 'Matrices and piecewise functions', intro: ['Shift + M starts a matrix. Type its size, then fill the cells. Two curly brackets {{ start a piecewise function.'], rows: [
       [seq(T('A ='), K('Shift') + P + K('M'), T('(2*2)'), K('Enter')), 'A = \\begin{pmatrix} \\square & \\square \\\\ \\square & \\square \\end{pmatrix}', 'Type the size as rows*columns inside the brackets, then press ) or Enter.'],
       [seq(K('Tab'), D('or the arrows')), '\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}', 'Move from cell to cell.'],
       [seq(K('→'), D('from the last cell,'), K('^'), T('−1')), '\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}^{-1}', 'Leave the matrix, then add a power such as the inverse.'],
+      [seq(T('f(x) ='), K('{'), K('{'), T('2x'), K('Tab'), T('x > 0'), K('Tab'), T('0'), K('Tab'), T('x ≤ 0')), 'f(x) = \\begin{cases} 2x & x > 0 \\\\ 0 & x \\le 0 \\end{cases}', 'Two curly brackets start a piecewise function: the expression on the left, its condition on the right. Tab moves between them.'],
+      [seq(K('Enter'), D('in the last condition')), '\\begin{cases} \\square & \\square \\\\ \\square & \\square \\\\ \\square & \\square \\end{cases}', 'Adds another case. Press Enter again on the empty case to take it away and carry on after the bracket.'],
     ] },
     { id: 'layout', title: 'Laying out working', intro: ['Working reads best one step per line, with the equals signs lined up down the page.'], rows: [
       [seq(K('Enter'), THEN, K('Space'), T('= 2x + 6')), '\\begin{aligned} 3(x+2) &= 3x + 6 \\\\ &= 2x + 6 \\end{aligned}', 'A Space at the very start of a new line lines it up under the right-hand side of the equals sign on the line above.'],

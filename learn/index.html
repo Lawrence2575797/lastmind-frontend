@@ -2041,6 +2041,11 @@
     .math-shortcut-editor .matrix-spec { color: var(--accent); font-weight: 700; }
     .math-shortcut-editor .mx { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 0.2em; padding: 0 0.4em; border-left: 2px solid var(--text); border-right: 2px solid var(--text); border-radius: 8px; }
     .math-shortcut-editor .mx-grid { display: inline-grid; gap: 0.25em 1em; padding: 0.15em 0; }
+    .math-shortcut-editor .mx.mx-cases { position: relative; border: 0; border-radius: 0; padding: 0 0.2em 0 0.75em; }
+    .math-shortcut-editor .mx-cases::before { content: ''; position: absolute; left: 0.1em; top: 0.1em; bottom: 0.1em; width: 0.45em; border: 2px solid var(--text); border-right: 0; border-radius: 0.5em 0 0 0.5em; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+    .math-shortcut-editor .mx-cases::after { content: ''; position: absolute; left: -0.12em; top: calc(50% - 1px); width: 0.25em; height: 2px; background: var(--text); }
+    .math-shortcut-editor .mx-cases > .mx-grid { gap: 0.25em 1.2em; }
+    .math-shortcut-editor .mx-cases .mx-cell { text-align: left; }
     .math-shortcut-editor .mx-cell { min-width: 1.2em; min-height: 1.25em; text-align: center; border-bottom: 1px dashed rgba(255, 255, 255, 0.3); }
     .math-shortcut-mode-badge {
         display: inline-block;
@@ -4357,7 +4362,7 @@
     .nb-diagram:hover, .nb-diagram:focus-within, .nb-image:hover, .nb-image:focus-within { z-index: 70; }
     .nb-image img { display: block; width: 100%; height: auto; border-radius: 9px; user-select: none; -webkit-user-drag: none; cursor: pointer; }
     /* the bar with the grip and the delete button only shows after the picture is clicked, over the top of the picture so nothing moves; click again to hide it */
-    .nb-image > .nb-dbar { display: none; position: absolute; top: 0; left: 0; right: 0; z-index: 5; background: rgba(18, 18, 30, 0.94); border-radius: 10px 10px 0 0; }
+    .nb-image > .nb-dbar { display: none; position: absolute; top: 0; left: 0; right: 0; z-index: 5; background: #2c664b; border-radius: 10px 10px 0 0; }
     .nb-image.nb-bar-open > .nb-dbar { display: flex; }
     .nb-img-missing { margin: 0; padding: 18px 14px; opacity: .8; font-size: .9rem; }
     .nb-drop-over { outline: 3px dashed rgba(255, 255, 255, .8); outline-offset: -6px; }
@@ -7056,7 +7061,7 @@
 <link rel="stylesheet" href="/assets/home/home.css?v=4">
 <script src="/assets/home/home.js?v=4"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
-<script src="/assets/guide/typing-guide.js?v=5"></script>
+<script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -20602,6 +20607,7 @@
         [K('Ctrl') + ' + ' + K('0'), 'Types infinity ∞. ' + K('Ctrl') + ' + ' + K('N') + ' does too where the browser allows it (Chrome and Edge keep it for a new window).'],
         [K('Ctrl') + ' + ' + K('/'), 'A small box under the letter or number before the cursor, with no fraction line (as in nCr). ' + K('Space') + ' or ' + K('→') + ' to leave it.'],
         [K('Ctrl') + ' + ' + K('.'), 'A dot over the letter before the cursor (ẋ). Again for two dots (ẍ), a third time to take them off.'],
+        [K('{') + ' ' + K('{'), 'A piecewise function: expression on the left, condition on the right. ' + K('Tab') + ' moves along; ' + K('Enter') + ' in the last condition adds a case, and again on an empty case leaves it.'],
         [K('Caps Lock') + ' + ' + K('Shift') + ' + ' + K('S') + ' / ' + K('P'), 'A sum Σ or a product Π with boxes above and below for its limits.'],
         [K('Shift') + ' + ' + K('F'), 'Types f(x). A capital F (from Caps Lock) followed by ' + K('(') + ' at the start of a line also becomes f(x). Press ' + K("'") + ' straight after it for f′(x), and again for f″(x).'],
         [K('Shift') + ' + ' + K('I'), 'Types an integral sign. Then press ' + K('d') + ' to add the limits.'],
@@ -21242,6 +21248,26 @@
             mx.appendChild(grid);
             return mx;
         }
+        // A piecewise function, typed as {{ : one row per case, the expression on the left and the condition on the right.
+        function buildCases(rows) {
+            const mx = buildMatrix(rows, 2); mx.classList.add('mx-cases');
+            return mx;
+        }
+        function insertCases() {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return;
+            const range = sel.getRangeAt(0); range.deleteContents();
+            const mx = buildCases(2);
+            const landing = document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL);
+            const frag = document.createDocumentFragment(); frag.appendChild(mx); frag.appendChild(landing); range.insertNode(frag);
+            focusCell(mx.querySelector('.mx-cell'), true);
+        }
+        function addCasesRow(mx) {
+            const grid = mx.querySelector('.mx-grid');
+            const cells = [0, 1].map(() => { const c = document.createElement('span'); c.className = 'mx-cell'; c.appendChild(document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL)); grid.appendChild(c); return c; });
+            mx.dataset.rows = String((Number(mx.dataset.rows) || 1) + 1);
+            return cells[0];
+        }
         // Turns "(3*3)" into a 3 by 3 grid; anything else is left as plain text.
         function convertMatrixSpec(spec) {
             const sel = window.getSelection();
@@ -21300,6 +21326,16 @@
             if (ev.key === 'ArrowLeft' && caretEdgeInCell(cell, false) && i > 0) return go(cells[i - 1], true);
             if (ev.key === 'ArrowDown' && i + cols < cells.length) return go(cells[i + cols], true);
             if (ev.key === 'ArrowUp' && i - cols >= 0) return go(cells[i - cols], true);
+            if (ev.key === 'Enter' && mx.classList.contains('mx-cases') && !ev.shiftKey) {
+                const empty = (c) => c.textContent.replace(/\u200b/g, '').trim() === '';
+                const rowStart = i - (i % 2), last = rowStart === cells.length - 2;
+                if (last && cells.length > 2 && empty(cells[rowStart]) && empty(cells[rowStart + 1])) {
+                    cells[rowStart].remove(); cells[rowStart + 1].remove(); mx.dataset.rows = String((Number(mx.dataset.rows) || 2) - 1);
+                    return leave();
+                }
+                if (i === cells.length - 1) { ev.preventDefault(); focusCell(addCasesRow(mx), false); return true; }
+                return go(cells[i + 1], false);
+            }
             if (ev.key === 'Enter') return i < cells.length - 1 ? go(cells[i + 1], false) : leave();
             return false;
         }
@@ -21332,6 +21368,13 @@
             const offset = sel.getRangeAt(0).startOffset;
             if (node.nodeType !== 3 || offset < 2) return;
             const last2 = node.textContent.slice(offset - 2, offset);
+            if (last2 === '{{' && !closestClass('mx-cell')) {
+                node.textContent = node.textContent.slice(0, offset - 2) + node.textContent.slice(offset);
+                const at = document.createRange(); at.setStart(node, offset - 2); at.collapse(true);
+                sel.removeAllRanges(); sel.addRange(at);
+                insertCases();
+                return;
+            }
             const symbol = MATH_SHORTCUT_TWO_CHAR_GLOBAL[last2];
             if (!symbol) return;
             node.textContent = node.textContent.slice(0, offset - 2) + symbol + node.textContent.slice(offset);
@@ -21829,6 +21872,11 @@
                 const cols = Number(node.dataset.cols) || 1;
                 const values = Array.from(node.querySelectorAll('.mx-cell')).map((cell) => serializeChildren(cell).trim());
                 if (values.every((v) => !v)) return '';
+                if (node.classList.contains('mx-cases')) {
+                    const parts = [];
+                    for (let i = 0; i < values.length; i += 2) if (values[i] || values[i + 1]) parts.push(values[i] + (values[i + 1] ? ' if ' + values[i + 1].replace(/^if\s+/i, '') : ''));
+                    return `cases(${parts.join('; ')})`;
+                }
                 const rowsOut = [];
                 for (let i = 0; i < values.length; i += cols) rowsOut.push(`[${values.slice(i, i + cols).join(', ')}]`);
                 return `matrix(${rowsOut.join(', ')})`;
@@ -22614,11 +22662,11 @@
             list.push({ el, y: Math.max(0, b.y || 0), x: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight });
         });
         list.sort((p, q) => p.y - q.y || p.x - q.x);
-        const GAP = 14, MAXGAP = 160, placed = [];   // a box sits at least GAP below what is above it, and never further than MAXGAP (a gap left by something that has since shrunk or moved is closed up)
+        const GAP = 14, placed = [];   // a box sits at least GAP below what is above it; a gap the student left (by dragging it there) is kept
         list.forEach((it) => {
             let top = it.y, base = -1;
             placed.forEach((q) => { if (it.x < q.x + q.w - 6 && q.x < it.x + it.w - 6) base = Math.max(base, q.top + q.h); });
-            if (base >= 0 && it.el !== canvas._nbDrag) top = Math.min(Math.max(it.y, base + GAP), base + MAXGAP);   // the box being dragged goes exactly where the pointer takes it; the rule applies when it is dropped
+            if (base >= 0 && it.el !== canvas._nbDrag) top = Math.max(it.y, base + GAP);   // the box being dragged goes exactly where the pointer takes it; the rule applies when it is dropped
             it.top = top;
             const shift = top - it.y;
             if (Math.abs((it.el._nbShift || 0) - shift) > 0.5 || Math.abs(it.el.offsetTop - top) > 0.5) { it.el._nbShift = shift; it.el.style.top = top + 'px'; }
