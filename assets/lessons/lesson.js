@@ -257,15 +257,17 @@
     var stepX = spec.stepX || ((x1 - x0) > 12 ? 2 : 1), stepY = spec.stepY || ((y1 - y0) > 12 ? 2 : 1), i;
     var gridX = spec.gridX || ((x1 - x0) > 24 ? stepX : 1), gridY = spec.gridY || ((y1 - y0) > 24 ? stepY : 1);
     var num = function (v) { var r = Math.round(v * 1000) / 1000; return r < 0 ? '−' + (-r) : String(r); };
-    for (i = Math.ceil(x0 / gridX) * gridX; i <= x1 + 1e-9; i += gridX) out.push('<line x1="' + sx(i) + '" y1="' + sy(y0) + '" x2="' + sx(i) + '" y2="' + sy(y1) + '" stroke="#e6eee9" stroke-width="1"/>');
-    for (i = Math.ceil(y0 / gridY) * gridY; i <= y1 + 1e-9; i += gridY) out.push('<line x1="' + sx(x0) + '" y1="' + sy(i) + '" x2="' + sx(x1) + '" y2="' + sy(i) + '" stroke="#e6eee9" stroke-width="1"/>');
+    if (!spec.bare) for (i = Math.ceil(x0 / gridX) * gridX; i <= x1 + 1e-9; i += gridX) out.push('<line x1="' + sx(i) + '" y1="' + sy(y0) + '" x2="' + sx(i) + '" y2="' + sy(y1) + '" stroke="#e6eee9" stroke-width="1"/>');
+    if (!spec.bare) for (i = Math.ceil(y0 / gridY) * gridY; i <= y1 + 1e-9; i += gridY) out.push('<line x1="' + sx(x0) + '" y1="' + sy(i) + '" x2="' + sx(x1) + '" y2="' + sy(i) + '" stroke="#e6eee9" stroke-width="1"/>');
     var ax = sy(Math.min(Math.max(0, y0), y1)), ay = sx(Math.min(Math.max(0, x0), x1));
+    if (!spec.bare) {
     out.push('<line x1="' + sx(x0) + '" y1="' + ax + '" x2="' + (sx(x1) + 6) + '" y2="' + ax + '" stroke="#33443b" stroke-width="1.4" marker-end="url(#' + uidm + ')"/>');
     out.push('<line x1="' + ay + '" y1="' + sy(y0) + '" x2="' + ay + '" y2="' + (sy(y1) - 6) + '" stroke="#33443b" stroke-width="1.4" marker-end="url(#' + uidm + ')"/>');
     out.push('<text x="' + (sx(x1) + 2) + '" y="' + (ax - 8) + '" class="lx-ax" text-anchor="end">' + esc(spec.xLabel || 'x') + '</text><text x="' + (ay + 8) + '" y="' + (sy(y1) + 6) + '" class="lx-ax">' + esc(spec.yLabel || 'y') + '</text>');
     if (!spec.noTicks) for (i = Math.ceil(x0 / stepX) * stepX; i <= x1 - 0.01; i += stepX) if (i !== 0) out.push('<text x="' + sx(i) + '" y="' + (ax + 16) + '" class="lx-tick" text-anchor="middle">' + num(i) + '</text>');
     if (!spec.noTicks) for (i = Math.ceil(y0 / stepY) * stepY; i <= y1 - 0.01; i += stepY) if (i !== 0) out.push('<text x="' + (ay - 6) + '" y="' + (sy(i) + 4) + '" class="lx-tick" text-anchor="end">' + num(i) + '</text>');
     if (!spec.noTicks) out.push('<text x="' + (ay - 6) + '" y="' + (ax + 16) + '" class="lx-tick" text-anchor="end">0</text>');
+    }
     var place = function (px, py, pos, dx, dy) {
       var o = { c: [0, 5, 'middle'], n: [0, -10, 'middle'], s: [0, 20, 'middle'], e: [10, 5, 'start'], w: [-10, 5, 'end'], ne: [8, -8, 'start'], nw: [-8, -8, 'end'], se: [8, 18, 'start'], sw: [-8, 18, 'end'] }[pos] || [8, -8, 'start'];
       return { x: px + o[0] + (dx || 0), y: py + o[1] + (dy || 0), anchor: o[2] };
