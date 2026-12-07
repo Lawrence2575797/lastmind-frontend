@@ -842,6 +842,14 @@
         if (c.tagName === 'SUP') { out += '^(' + ser(c) + ')'; return; }
         if (c.tagName === 'SUB') { out += '_(' + ser(c) + ')'; return; }
         if (cl.contains('root')) { out += '√(' + ser(c.querySelector('.root-radicand') || c) + ')'; return; }
+        if (cl.contains('under-op')) { var ub = ser(c.querySelector('.under-base') || c), ul = ser(c.querySelector('.int-lower') || document.createElement('i')); out += ul ? ub + ' (with ' + ul + ' below)' : ub; return; }
+        if (cl.contains('math-dot')) { out += ser(c) + (cl.contains('math-ddot') ? '̈' : '̇'); return; }
+        if (cl.contains('int-limits')) {
+          var lu = ser(c.querySelector('.int-upper') || document.createElement('i')), ll = ser(c.querySelector('.int-lower') || document.createElement('i'));
+          if (cl.contains('sum-op')) { var sy = c.querySelector('.math-symbol'); out += (sy ? sy.textContent : 'Σ') + (ll ? '_(' + ll + ')' : '') + (lu ? '^(' + lu + ')' : ''); }
+          else if (lu || ll) out += '[' + ll + ', ' + lu + ']';
+          return;
+        }
         var block = /^(DIV|P|LI)$/.test(c.tagName);
         if (block && out && !/\n$/.test(out)) out += '\n';
         out += ser(c);

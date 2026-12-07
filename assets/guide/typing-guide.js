@@ -26,10 +26,10 @@
       [seq(T('a'), K('_'), T('1')), 'a_{1}', 'A subscript, for sequences or the first term.'],
       [seq(T('u'), K('_'), T('n+1'), K('Space'), T('= 2u'), K('_'), T('n')), 'u_{n+1} = 2u_{n}', 'A recurrence relation, in one line.'],
     ] },
-    { id: 'fractions', title: 'Fractions', intro: ['A slash after a number, a bracket or a short variable builds a real fraction. The cursor drops into the bottom box. Space or the right arrow takes you out of it.'], rows: [
+    { id: 'fractions', title: 'Fractions', intro: ['A slash after a number, a bracket or a short variable builds a real fraction. The cursor drops into the bottom box. Spaces can go in the bottom like anywhere else; the right arrow takes you out of it.'], rows: [
       [seq(T('3'), K('/'), T('4')), '\\frac{3}{4}', 'The number before the slash becomes the top.'],
       [seq(T('(x+1)'), K('/'), T('2')), '\\frac{x+1}{2}', 'After a closing bracket, everything inside the brackets goes on top, and the brackets disappear.'],
-      [seq(T('x'), K('/'), T('3'), K('Space'), T('+ 1')), '\\frac{x}{3} + 1', 'Space leaves the bottom box.'],
+      [seq(T('x'), K('/'), T('3'), K('→'), T(' + 1')), '\\frac{x}{3} + 1', 'The right arrow leaves the bottom box.'],
       [seq(T('1'), K('/'), T('x'), K('^'), T('2')), '\\frac{1}{x^{2}}', 'Powers, roots and other shortcuts work inside a fraction too.'],
       [seq(D('and'), K('/'), T('or')), '\\text{and/or}', 'After a word it is just a slash.'],
     ] },
@@ -48,6 +48,8 @@
       [seq(T('π'), K('~'), K('~'), T('3.14')), '\\pi \\approx 3.14', 'Two tildes in a row: approximately equal to.'],
       [seq(K('Ctrl') + P + K('-'), D('after x')), '\\bar{x}', 'A bar over the letter or word before the cursor, such as the mean x̄. Press it again straight after to take the bar off.'],
       [seq(T('c'), K('Space'), K('Shift') + P + K('E')), 'c \\in', 'Shift + E is “belongs to the set of”.'],
+      [seq(T('x'), K('Caps Lock'), D('on,'), K('Shift') + P + K('A'), K('Ctrl') + P + K('0')), 'x \\to \\infty', 'With Caps Lock on, Shift + A is the arrow for “tends to”. Ctrl + 0 types infinity (Ctrl + N does too in a browser that allows it; Chrome and Edge keep Ctrl + N for a new window).'],
+      [seq(T('C'), K('Ctrl') + P + K('/'), T('r')), '\\underset{r}{C}', 'Ctrl + / puts a small box under the letter or number before the cursor, with no fraction line, as in nCr. Type in it, then Space or the right arrow to carry on.'],
     ] },
     { id: 'greek', title: 'Greek letters', intro: ['Shift and a letter always gives the Greek letter, anywhere in a box. With Caps Lock on, Shift and a letter gives the capital Greek letter; without Shift, Caps Lock gives ordinary capitals.'], rows: [
       [seq(T('2'), K('Shift') + P + K('P'), T('r')), '2\\pi r', 'Shift + P is π.'],
@@ -55,6 +57,7 @@
       [seq(T('x ='), K('Shift') + P + K('A')), 'x = \\alpha', 'After a maths sign and a space.'],
       [seq(K('Caps Lock'), D('on,'), T('2'), K('Shift') + P + K('D')), '2\\Delta', 'With Caps Lock, the capital: Δ for a change.'],
       [seq(T('='), K('Caps Lock'), D('on,'), K('Shift') + P + K('S')), '= \\sum_{\\square}^{\\square}', 'Capital sigma with boxes above and below for the limits of a sum.'],
+      [seq(T('='), K('Caps Lock'), D('on,'), K('Shift') + P + K('P')), '= \\prod_{\\square}^{\\square}', 'Capital pi, with the same boxes, for a product.'],
     ], extra: '<p><b>The letters:</b> ' + [['A', 'α'], ['B', 'β'], ['Y', 'γ'], ['D', 'δ'], ['T', 'θ'], ['L', 'λ'], ['U', 'μ'], ['P', 'π'], ['S', 'σ'], ['X', 'χ'], ['W', 'ω']].map(function (p) { return K(p[0]) + ' ' + p[1]; }).join(' &nbsp; ') + '</p>' },
     { id: 'functions', title: 'Functions and calculus', intro: ['Function notation, derivatives and integrals each have their own shortcut.'], rows: [
       [seq(T('='), K('Shift') + P + K('F')), '= f(x)', 'Shift + F types f(x) in maths.'],
@@ -64,6 +67,8 @@
       [seq(T('='), K('Shift') + P + K('I'), K('d'), T('2'), K('↓'), T('0'), K('Space')), '= \\int_{0}^{2}', 'Press d straight after the integral sign for limit boxes. Type the top, press ↓ or Tab for the bottom, then Space to carry on.'],
       [seq(T('∫ 2x dx = [x'), K('^'), T('2'), K('Space'), K(']')), '\\int 2x\\,dx = \\left[x^{2}\\right]_{\\square}^{\\square}', 'On a line with an integral sign, closing a square bracket adds limit boxes to it, for evaluating between limits. Square brackets anywhere else stay as they are.'],
       [seq(K('Ctrl') + P + K('D')), '\\partial', 'The partial derivative sign.'],
+      [seq(T('x'), K('Ctrl') + P + K('.')), '\\dot{x}', 'A dot over the letter before the cursor: Newton’s notation for a rate of change with time.'],
+      [seq(T('x'), K('Ctrl') + P + K('.'), K('Ctrl') + P + K('.')), '\\ddot{x}', 'Press it again for two dots, and a third time to take them off.'],
     ] },
     { id: 'matrices', title: 'Matrices', intro: ['Shift + M starts a matrix. Type its size, then fill the cells.'], rows: [
       [seq(T('A ='), K('Shift') + P + K('M'), T('(2*2)'), K('Enter')), 'A = \\begin{pmatrix} \\square & \\square \\\\ \\square & \\square \\end{pmatrix}', 'Type the size as rows*columns inside the brackets, then press ) or Enter.'],

@@ -2008,6 +2008,9 @@
     .math-shortcut-editor .int-limits.sum-op { align-items: center; font-size: 1em; margin: 0 0.18em; line-height: 1.05; }
     .math-shortcut-editor .sum-op > .int-upper, .math-shortcut-editor .sum-op > .int-lower { font-size: 0.7em; min-width: 1.2em; text-align: center; min-height: 1.05em; border-radius: 4px; background: rgba(255, 255, 255, 0.10); }
     .math-shortcut-editor .sum-op > .math-symbol { font-size: 1.45em; line-height: 1; padding: 0 0.05em; }
+    /* a box below a letter, with no fraction line (Ctrl + /): the letter stays on the line */
+    .math-shortcut-editor .int-limits.under-op { vertical-align: baseline; margin: 0 0.06em; }
+    .under-op > .under-base { line-height: 1.1; }
     .math-shortcut-editor .int-upper, .math-shortcut-editor .int-lower { padding: 0 0.15em; min-width: 0.6em; color: var(--accent); }
     .math-shortcut-hint { font-size: 11.5px; color: var(--text); margin-top: 8px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
     .math-shortcut-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: 800 11px Arial, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -4393,6 +4396,10 @@
     .nb-bubble:hover > .nb-corner, .nb-bubble:focus-within > .nb-corner { opacity: 0.95; }
     .nb-bubble::after { content: ''; position: absolute; left: 22px; bottom: -15px; width: 0; height: 0; border-right: 18px solid transparent; border-top: 15px solid #ffffff; pointer-events: none; }
     .math-bar { text-decoration: overline; text-decoration-thickness: 0.09em; }
+    /* Newton's dot notation: one dot (ẋ) or two (ẍ) over a letter */
+    .math-dot { position: relative; display: inline-block; }
+    .math-dot::after { content: ''; position: absolute; left: 50%; top: -0.06em; width: 0.16em; height: 0.16em; margin-left: -0.08em; border-radius: 50%; background: currentColor; pointer-events: none; }
+    .math-dot.math-ddot::after { width: 0.15em; height: 0.15em; margin-left: -0.24em; box-shadow: 0.3em 0 0 currentColor; }
     .nb-msg .frac, .nb-review .frac, .nb-tex .frac, .nb-sr-card .frac, .tutor-msg .frac, .lx-msg .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.2em; font-size: 0.9em; line-height: 1.15; }
     .nb-msg .frac-num, .nb-review .frac-num, .nb-sr-card .frac-num, .tutor-msg .frac-num, .lx-msg .frac-num { align-self: stretch; text-align: center; padding: 0 0.2em 0.12em; border-bottom: 1.5px solid currentColor; }
     .nb-msg .frac-den, .nb-review .frac-den, .nb-sr-card .frac-den, .tutor-msg .frac-den, .lx-msg .frac-den { align-self: stretch; text-align: center; padding: 0.12em 0.2em 0; }
@@ -7042,12 +7049,12 @@
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=19"></script>
+<script src="/assets/lessons/lesson.js?v=20"></script>
 <script src="/assets/papers/papers.js?v=7"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
-<script src="/assets/guide/typing-guide.js?v=3"></script>
+<script src="/assets/guide/typing-guide.js?v=4"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -20641,7 +20648,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
     // Notes page: one keyboard, and LastMind works out from what is around the cursor whether a key is maths or ordinary writing.
     const SC_NOTES_SYMBOLS = ['Maths shortcuts (they apply by themselves as you write)', [
         [K('^') + ' ' + K('_'), 'Start a power (x²) or a subscript (x₁) when typed straight after a letter, a number or a bracket. Press ' + K('Space') + ' or ' + K('→') + ' to leave it.'],
-        [K('/'), 'Makes a fraction after a number, a bracket or a short variable (3/, (a+b)/, x/). After a word it is just a slash, so and/or stays as typed.'],
+        [K('/'), 'Makes a fraction after a number, a bracket or a short variable (3/, (a+b)/, x/). After a word it is just a slash, so and/or stays as typed. Press ' + K('→') + ' at the end of the bottom to leave it.'],
         [K('Ctrl') + ' + ' + K('8'), 'Types a multiplication sign ×. ' + K('Shift') + ' + ' + K('8') + ' types an ordinary *.'],
         [K('~'), 'Starts a square root when it follows an equals or other maths sign (x = ~). Press ' + K('→') + ' or ' + K('Tab') + ' to leave it.'],
         [K('Caps Lock') + ' + ' + K('~'), 'Types a root with a small box for the index, such as a cube root.'],
@@ -20649,6 +20656,11 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         [K('&lt;=') + ' ' + K('&gt;=') + ' ' + K('!=') + ' ' + K('=='), 'Typed as two keys, these turn into ≤, ≥, ≠ and the identity sign ≡.'],
         [K('Ctrl') + ' + ' + K('-'), 'Puts a bar over the word just before the cursor (a variable name such as GDP or Y, a letter, a Greek letter), over a bracket group, or over the selected text: x̄ for a mean, or an exogenous variable. What you type next is not barred. Press it again straight after the barred part to take the bar off.'],
         [K('Shift') + ' + ' + K('E'), 'Types ∈, "belongs to the set of", such as c ∈ ℝ.'],
+        [K('Caps Lock') + ' + ' + K('Shift') + ' + ' + K('A'), 'Types the arrow →, as in x → ∞.'],
+        [K('Ctrl') + ' + ' + K('0'), 'Types infinity ∞. ' + K('Ctrl') + ' + ' + K('N') + ' does too where the browser allows it (Chrome and Edge keep it for a new window).'],
+        [K('Ctrl') + ' + ' + K('/'), 'A small box under the letter or number before the cursor, with no fraction line (as in nCr). ' + K('Space') + ' or ' + K('→') + ' to leave it.'],
+        [K('Ctrl') + ' + ' + K('.'), 'A dot over the letter before the cursor (ẋ). Again for two dots (ẍ), a third time to take them off.'],
+        [K('Caps Lock') + ' + ' + K('Shift') + ' + ' + K('S') + ' / ' + K('P'), 'A sum Σ or a product Π with boxes above and below for its limits.'],
         [K('Shift') + ' + ' + K('F'), 'Types f(x). A capital F (from Caps Lock) followed by ' + K('(') + ' at the start of a line also becomes f(x). Press ' + K("'") + ' straight after it for f′(x), and again for f″(x).'],
         [K('Shift') + ' + ' + K('I'), 'Types an integral sign. Then press ' + K('d') + ' to add the limits.'],
         [K(']'), 'After an integral sign, closing a square bracket evaluates between limits, such as ∫ 2x dx = [x²] from 0 to 2. Square brackets anywhere else stay as they are.'],
@@ -21098,14 +21110,15 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         }
         // A capital sigma (Caps Lock, then Shift + S) comes with its limits: a box above for what it sums up to, a box below for what it starts from. The caret begins in the top box;
         // the down arrow (or Tab) moves to the bottom box, and Space (or Tab) steps out to the right of the sigma.
-        function insertSumWithLimits() {
+        // Caps Lock + Shift + P is the same for a product, Π.
+        function insertSumWithLimits(symbol) {
             const sel = window.getSelection();
             if (!sel.rangeCount) return;
             const range = sel.getRangeAt(0);
             range.deleteContents();
             const wrap = document.createElement('span'); wrap.className = 'int-limits sum-op';
             const upper = document.createElement('span'); upper.className = 'int-upper'; upper.appendChild(document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL));
-            const sym = document.createElement('i'); sym.className = 'math-symbol math-greek-upper'; sym.textContent = 'Σ'; sym.contentEditable = 'false';
+            const sym = document.createElement('i'); sym.className = 'math-symbol math-greek-upper'; sym.textContent = symbol || 'Σ'; sym.contentEditable = 'false';
             const lower = document.createElement('span'); lower.className = 'int-lower'; lower.appendChild(document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL));
             wrap.appendChild(upper); wrap.appendChild(sym); wrap.appendChild(lower);
             const landing = document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL);
@@ -21115,6 +21128,93 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             const inner = document.createRange();
             inner.setStart(upper.firstChild, 1); inner.collapse(true);
             sel.removeAllRanges(); sel.addRange(inner);
+        }
+        // The outermost power, subscript, fraction, root, limit box, box below or dotted letter the cursor is in (null when it is in none)
+        function outerStructure() {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return null;
+            let node = sel.getRangeAt(0).startContainer, found = null;
+            while (node && node !== editor) {
+                if (node.nodeType === 1 && (node.tagName === 'SUP' || node.tagName === 'SUB' || (node.classList && ['frac', 'root', 'root-n', 'int-limits', 'math-dot'].some((c) => node.classList.contains(c))))) found = node;
+                node = node.parentNode;
+            }
+            return found;
+        }
+        // the cursor on a fresh invisible landing character straight after an element
+        function landAfterNode(el) {
+            const landing = document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL);
+            el.parentNode.insertBefore(landing, el.nextSibling);
+            const r = document.createRange(); r.setStart(landing, 1); r.collapse(true);
+            const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        }
+        // What the cursor is straight after: a character in a text node (split off into its own node), or a symbol, a barred or dotted part.
+        // Returns { node, parent, before } with the node already taken out of the text, or null when it follows a space or nothing.
+        function takeBeforeCaret(allowDotted) {
+            const sel = window.getSelection();
+            if (!sel.rangeCount || !sel.isCollapsed || !editor.contains(sel.anchorNode)) return null;
+            const rg = sel.getRangeAt(0), node = rg.startContainer, off = rg.startOffset;
+            let target = null;
+            if (node.nodeType === 3) {
+                let i = off; while (i > 0 && node.textContent.charAt(i - 1) === MATH_SHORTCUT_ZWS_GLOBAL) i--;
+                if (i > 0) {
+                    const ch = node.textContent.charAt(i - 1);
+                    if (/\s/.test(ch)) return null;
+                    const host = node.parentNode;
+                    if (allowDotted && host.classList && host.classList.contains('math-dot')) return { node: host, parent: host.parentNode, before: host.nextSibling, element: true };
+                    const after = node.textContent.slice(i);
+                    node.textContent = node.textContent.slice(0, i - 1);
+                    let before = node.nextSibling;
+                    if (after) { const rest = document.createTextNode(after); host.insertBefore(rest, before); before = rest; }
+                    return { node: document.createTextNode(ch), parent: host, before: before, element: false };
+                }
+                target = node.previousSibling;
+                if (!target && node.parentNode.classList && node.parentNode.classList.contains('math-dot')) target = node.parentNode;
+            } else target = node.childNodes[off - 1] || null;
+            while (target && target.nodeType === 3 && !target.textContent.replace(/\u200B/g, '')) target = target.previousSibling;
+            if (!target || target.nodeType !== 1 || !target.classList) return null;
+            if (['math-symbol', 'math-bar', 'math-dot', 'math-bracket'].some((c) => target.classList.contains(c)) || target.tagName === 'SUB' || target.tagName === 'SUP') {
+                if (target.classList.contains('math-bracket') && target.textContent !== ')') return null;
+                return { node: target, parent: target.parentNode, before: target.nextSibling, element: true };
+            }
+            return null;
+        }
+        // Ctrl + . : a dot over the letter, number or symbol just before the cursor (ẋ, Newton's notation for a rate of change with time);
+        // pressed again straight after, two dots (ẍ); a third time, no dots.
+        function toggleDot() {
+            const got = takeBeforeCaret(true);
+            if (!got) return false;
+            const t = got.node;
+            if (got.element && t.classList.contains('math-dot')) {
+                if (!t.classList.contains('math-ddot')) { t.classList.add('math-ddot'); landAfterNode(t); return true; }
+                let last = t.lastChild;
+                while (t.firstChild) t.parentNode.insertBefore(t.firstChild, t);
+                const par = t.parentNode, next = t.nextSibling; t.remove();
+                if (last) landAfterNode(last); else { const land = document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL); par.insertBefore(land, next); const r = document.createRange(); r.setStart(land, 1); r.collapse(true); const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r); }
+                return true;
+            }
+            if (got.element && (t.classList.contains('math-bracket') || t.tagName === 'SUB' || t.tagName === 'SUP')) return false;
+            const span = document.createElement('span'); span.className = 'math-dot';
+            got.parent.insertBefore(span, got.before);
+            span.appendChild(t);
+            landAfterNode(span);
+            return true;
+        }
+        // Ctrl + / : a small box under the letter, number or symbol before the cursor, with no fraction line (as in nCr). Space, Tab or the
+        // right arrow at its end steps out.
+        function insertUnderBox() {
+            const got = takeBeforeCaret(true);
+            if (!got || (got.element && got.node.classList.contains('math-bracket'))) return false;
+            const wrap = document.createElement('span'); wrap.className = 'int-limits sum-op under-op';
+            const top = document.createElement('span'); top.className = 'under-base'; top.contentEditable = 'false';
+            const lower = document.createElement('span'); lower.className = 'int-lower'; lower.appendChild(document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL));
+            got.parent.insertBefore(wrap, got.before);
+            top.appendChild(got.node);
+            wrap.appendChild(top); wrap.appendChild(lower);
+            const landing = document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL);
+            wrap.parentNode.insertBefore(landing, wrap.nextSibling);
+            const r = document.createRange(); r.setStart(lower.firstChild, 1); r.collapse(true);
+            const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+            return true;
         }
         function currentIntLimitZone() {
             const sel = window.getSelection();
@@ -21533,6 +21633,11 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 }
                 return; // otherwise plain typing behaves like an ordinary textarea.
             }
+            // Enter inside a power, subscript, fraction, root, limit box, box below or dotted letter: the new line starts outside it, at the ordinary size
+            if (ev.key === 'Enter' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !closestClass('mx-cell') && !closestClass('matrix-spec')) {
+                const outer = outerStructure();
+                if (outer) landAfterNode(outer);
+            }
             if (ev.key === 'Enter' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey) mathsClearClonedAlign(editor);
             if (ev.key === ' ' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && mathsAlignToEquals(editor)) { ev.preventDefault(); return; }
 
@@ -21567,6 +21672,12 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             }
             // Ctrl + D is the partial-derivative sign (and Shift + D the Greek delta, δ)
             if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.code === 'KeyD' || String(ev.key || '').toLowerCase() === 'd')) { ev.preventDefault(); insertStyledSymbol('∂'); return; }
+            // Ctrl + . puts a dot over what is before the cursor (ẋ); again, two dots (ẍ); a third time, none
+            if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.code === 'Period' || ev.key === '.')) { ev.preventDefault(); if (toggleDot()) editor.dispatchEvent(new Event('input', { bubbles: true })); return; }
+            // Ctrl + / opens a small box under what is before the cursor, with no fraction line (as in nCr)
+            if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.code === 'Slash' || ev.key === '/')) { ev.preventDefault(); if (insertUnderBox()) editor.dispatchEvent(new Event('input', { bubbles: true })); return; }
+            // Ctrl + N is infinity where the browser lets a page have it; Chrome and Edge keep Ctrl + N for a new window, so Ctrl + 0 does it too
+            if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.code === 'KeyN' || ev.code === 'Digit0' || ev.code === 'Numpad0')) { ev.preventDefault(); insertStyledSymbol('∞'); editor.dispatchEvent(new Event('input', { bubbles: true })); return; }
             // Shift + a letter: a Greek letter, an integral, a matrix or f(x) in maths; just a capital letter in ordinary writing. Alt + Shift always
             // gives the maths one.
             const keyLetter = ev.code && /^Key[A-Z]$/.test(ev.code) ? ev.code.slice(3).toLowerCase() : String(ev.key || '').toLowerCase();
@@ -21582,6 +21693,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 const lower = keyLetter;
                 if (lower === 'e') { ev.preventDefault(); insertStyledSymbol('∈'); return; }
                 if (lower === 's' && ev.getModifierState && ev.getModifierState('CapsLock')) { ev.preventDefault(); insertSumWithLimits(); return; }
+                if (lower === 'p' && ev.getModifierState && ev.getModifierState('CapsLock')) { ev.preventDefault(); insertSumWithLimits('Π'); return; }
+                // a capital alpha looks just like A, so Caps Lock + Shift + A is the arrow for "tends to" (x → ∞)
+                if (lower === 'a' && ev.getModifierState && ev.getModifierState('CapsLock')) { ev.preventDefault(); insertStyledSymbol('→'); return; }
                 if (MATH_SHORTCUT_GREEK_MAP_GLOBAL[lower]) {
                     ev.preventDefault();
                     const capsOn = ev.getModifierState && ev.getModifierState('CapsLock');
@@ -21658,13 +21772,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             const zone = currentZone();
             if (zone && (ev.key === 'ArrowRight' || ev.key === ' ')) { ev.preventDefault(); exitZoneAfter(zone); return; }
             const denPart = currentFracPart();
-            if (denPart && denPart.className === 'frac-den' && (ev.key === 'ArrowRight' || ev.key === ' ')) {
-                // A space leaves the denominator, except where it is plainly part of what is being written: after a word (two or more letters in a row), or inside an open bracket.
-                // The right arrow always leaves it.
-                const denText = denPart.textContent.replace(/​/g, '');
-                const keepSpace = ev.key === ' ' && (/[A-Za-z]{2,}/.test(denText) || (denText.split('(').length - denText.split(')').length) > 0 || denPart.querySelector('.math-bracket') && (denText.split('(').length - denText.split(')').length) > 0);
-                if (!keepSpace) { ev.preventDefault(); exitZoneAfter(denPart.parentNode); return; }
-            }
+            // Spaces are typed into the bottom of a fraction like anywhere else; the right arrow at its end leaves it
+            if (denPart && denPart.className === 'frac-den' && ev.key === 'ArrowRight' && !ev.shiftKey && caretEdgeInCell(denPart, true)) { ev.preventDefault(); exitZoneAfter(denPart.parentNode); return; }
             if (!zone && !denPart && handleMatrixCellKey(ev)) return;
             const intZone = currentIntLimitZone();
             if (intZone && intZone.className === 'int-upper' && (ev.key === 'ArrowDown' || (ev.key === 'Tab' && !ev.shiftKey))) {
@@ -21677,8 +21786,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 selDown.removeAllRanges(); selDown.addRange(toLower);
                 return;
             }
-            if (intZone && intZone.className === 'int-lower' && (ev.key === ' ' || (ev.key === 'Tab' && !ev.shiftKey))) { ev.preventDefault(); exitIntLimits(intZone); return; }
-            if (intZone && intZone.className === 'int-lower' && ev.key === 'ArrowUp') { ev.preventDefault(); const up = intZone.parentNode.querySelector('.int-upper'); up.normalize && up.normalize(); const toUp = document.createRange(); toUp.setStart(up.firstChild, up.firstChild.textContent.length); toUp.collapse(true); const sU = window.getSelection(); sU.removeAllRanges(); sU.addRange(toUp); return; }
+            if (intZone && intZone.className === 'int-lower' && (ev.key === ' ' || (ev.key === 'Tab' && !ev.shiftKey) || (ev.key === 'ArrowRight' && !ev.shiftKey && caretEdgeInCell(intZone, true)))) { ev.preventDefault(); exitIntLimits(intZone); return; }
+            if (intZone && intZone.className === 'int-lower' && ev.key === 'ArrowUp') { ev.preventDefault(); const up = intZone.parentNode.querySelector('.int-upper'); if (!up) return; up.normalize && up.normalize(); const toUp = document.createRange(); toUp.setStart(up.firstChild, up.firstChild.textContent.length); toUp.collapse(true); const sU = window.getSelection(); sU.removeAllRanges(); sU.addRange(toUp); return; }
         });
         editor.addEventListener('input', () => { if (!writingMode) maybeConvertTwoChar(); });
         editor.addEventListener('input', () => mathsFreeTypedText(editor));
@@ -21748,9 +21857,15 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 if (!num && !den) return ''; // never-filled-in fraction — emit nothing, not "()/()"
                 return `(${num})/(${den})`;
             }
+            if (node.classList && node.classList.contains('under-op')) {
+                const baseU = serializeChildren(node.querySelector('.under-base')), lowerU = serializeChildren(node.querySelector('.int-lower'));
+                return lowerU ? baseU + ' (with ' + lowerU + ' below)' : baseU;
+            }
+            if (node.classList && node.classList.contains('math-dot')) return serializeChildren(node) + (node.classList.contains('math-ddot') ? '\u0308' : '\u0307');
             if (node.classList && node.classList.contains('sum-op')) {
                 const upperS = serializeChildren(node.querySelector('.int-upper')), lowerS = serializeChildren(node.querySelector('.int-lower'));
-                return '\u03a3' + (lowerS ? '_(' + lowerS + ')' : '') + (upperS ? '^(' + upperS + ')' : '');
+                const symS = (node.querySelector('.math-symbol') || {}).textContent || '\u03a3';
+                return symS + (lowerS ? '_(' + lowerS + ')' : '') + (upperS ? '^(' + upperS + ')' : '');
             }
             if (node.classList && node.classList.contains('int-limits')) {
                 const upper = serializeChildren(node.querySelector('.int-upper'));
@@ -23501,6 +23616,29 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                         editable.dispatchEvent(new Event('input', { bubbles: true }));
                         return;
                     }
+                    // Enter at the end of a heading (spaces after the cursor do not count) starts an ordinary line; Enter on an empty heading line
+                    // turns it back into ordinary text. The browser would otherwise sometimes carry on in heading size.
+                    const headLine = rangeNode && rangeNode.closest ? rangeNode.closest('h1, h2, h3') : null;
+                    if (headLine && editable.contains(headLine)) {
+                        const restH = document.createRange();
+                        restH.setStart(range.endContainer, range.endOffset); restH.setEnd(headLine, headLine.childNodes.length);
+                        const restBits = restH.cloneContents();
+                        if (!restH.toString().replace(/[​\s ]/g, '') && !(restBits.querySelector && restBits.querySelector('img, .math-symbol, .frac, .root, .int-limits'))) {
+                            e.preventDefault();
+                            range.deleteContents(); restH.deleteContents();
+                            const nextLine = document.createElement('div');
+                            nextLine.className = 'nb-plain-line';
+                            const landing = document.createTextNode(MATH_SHORTCUT_ZWS_GLOBAL);
+                            nextLine.append(landing, document.createElement('br'));
+                            const emptyHead = !headLine.textContent.replace(/[​\s ]/g, '') && !headLine.querySelector('img, .math-symbol, .frac, .root, .int-limits');
+                            if (emptyHead) headLine.replaceWith(nextLine); else headLine.after(nextLine);
+                            const caret = document.createRange();
+                            caret.setStart(landing, 1); caret.collapse(true);
+                            sel.removeAllRanges(); sel.addRange(caret);
+                            editable.dispatchEvent(new Event('input', { bubbles: true }));
+                            return;
+                        }
+                    }
                     const listItem = rangeNode && rangeNode.closest ? rangeNode.closest('li') : null;
                     if (listItem && editable.contains(listItem)) {
                         e.preventDefault();
@@ -24276,6 +24414,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 const m = /^\\([A-Za-z]+|.)/.exec(src.slice(i)); if (!m) { i += 1; continue; }
                 const name = m[1]; i += m[0].length;
                 if (name === 'bar' || name === 'overline') { const x = group(); out += '<span class="math-bar">' + x + '</span>'; }
+                else if (name === 'dot' || name === 'ddot') { const x = group(); out += '<span class="math-dot' + (name === 'ddot' ? ' math-ddot' : '') + '">' + x + '</span>'; }
                 else if (name === 'frac' || name === 'dfrac' || name === 'tfrac') { const a = group(), b = group(); out += '<span class="frac"><span class="frac-num">' + a + '</span><span class="frac-den">' + b + '</span></span>'; }
                 else if (name === 'sqrt') {
                     let idx = '';
@@ -24317,6 +24456,8 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
         // shorthand: roots, fractions, powers and subscripts
         t = t.replace(/\bbar\(([^()]*)\)/g, (m, x) => hold('<span class="math-bar">' + x + '</span>'));
         t = t.replace(/(.)\u0304/g, (m, x) => hold('<span class="math-bar">' + x + '</span>'));
+        t = t.replace(/(.)\u0308/g, (m, x) => hold('<span class="math-dot math-ddot">' + x + '</span>'));
+        t = t.replace(/(.)\u0307/g, (m, x) => hold('<span class="math-dot">' + x + '</span>'));
         t = t.replace(/(?:sqrt|√)\(([^()]*)\)/gi, (m, x) => hold('<span class="root"><span class="root-symbol">√</span><span class="root-radicand">' + x + '</span></span>'));
         t = t.replace(/\(([^()\n]{1,40})\)\/\(([^()\n]{1,40})\)/g, (m, a, b) => hold('<span class="frac"><span class="frac-num">' + a + '</span><span class="frac-den">' + b + '</span></span>'));
         const fr = (a, b) => hold('<span class="frac"><span class="frac-num">' + a + '</span><span class="frac-den">' + b + '</span></span>');
@@ -24359,7 +24500,7 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
                 clean(c);
                 if (!NB_PASTE_TAGS.test(c.tagName)) { while (c.firstChild) c.parentNode.insertBefore(c.firstChild, c); c.remove(); return; }
                 Array.from(c.attributes).forEach((a) => { if (a.name !== 'class' && !(a.name === 'data-cols' || a.name === 'data-rows')) c.removeAttribute(a.name); });
-                if (c.getAttribute('class')) c.setAttribute('class', c.getAttribute('class').split(/\s+/).filter((k) => /^(math-|frac|root|int-|mx|func-|nb-dash|nb-arrow)/.test(k)).join(' '));
+                if (c.getAttribute('class')) c.setAttribute('class', c.getAttribute('class').split(/\s+/).filter((k) => /^(math-|frac|root|int-|sum-op|under-|mx|func-|nb-dash|nb-arrow)/.test(k)).join(' '));
                 if (!c.getAttribute('class')) c.removeAttribute('class');
             });
         };
@@ -24390,7 +24531,9 @@ So, tell me about you. What year are you in, which subjects do you take, and wha
             if (n.nodeType !== 1) return '';
             const cl = n.classList, kids = () => Array.from(n.childNodes).map(walk).join('');
             if (cl && cl.contains('frac')) { const a = n.querySelector('.frac-num'), b = n.querySelector('.frac-den'); const x = a ? walk(a) : '', y = b ? walk(b) : ''; return x || y ? '(' + x + ')/(' + y + ')' : ''; }
-            if (cl && cl.contains('sum-op')) { const u = n.querySelector('.int-upper'), l = n.querySelector('.int-lower'), us = u ? walk(u) : '', ls = l ? walk(l) : ''; return '\u03a3' + (ls ? '_(' + ls + ')' : '') + (us ? '^(' + us + ')' : ''); }
+            if (cl && cl.contains('under-op')) { const b = n.querySelector('.under-base'), l = n.querySelector('.int-lower'), bs = b ? walk(b) : '', ls = l ? walk(l) : ''; return ls ? bs + ' (with ' + ls + ' below)' : bs; }
+            if (cl && cl.contains('math-dot')) return kids() + (cl.contains('math-ddot') ? '\u0308' : '\u0307');
+            if (cl && cl.contains('sum-op')) { const u = n.querySelector('.int-upper'), l = n.querySelector('.int-lower'), us = u ? walk(u) : '', ls = l ? walk(l) : '', sy = (n.querySelector('.math-symbol') || {}).textContent || '\u03a3'; return sy + (ls ? '_(' + ls + ')' : '') + (us ? '^(' + us + ')' : ''); }
             if (cl && cl.contains('int-limits')) { const u = n.querySelector('.int-upper'), l = n.querySelector('.int-lower'); return '[' + (l ? walk(l) : '') + ', ' + (u ? walk(u) : '') + ']'; }
             if (cl && cl.contains('math-bar')) { const i = kids(); return i.length === 1 ? i + '\u0304' : i ? 'bar(' + i + ')' : ''; }
             if (n.tagName === 'SUP') { const i = kids(); return i ? '^(' + i + ')' : ''; }
