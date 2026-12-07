@@ -1,17 +1,130 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>LastMind</title>
-  <meta name="robots" content="noindex">
-  <link rel="canonical" href="https://lastmind.co.uk/learn/">
-  <meta http-equiv="refresh" content="0;url=/learn/">
-  <script>
-    // The root is not a landing page. Keep any sign-in return query or hash
-    // while taking every visitor straight into LastMind.
-    location.replace('/learn/' + location.search + location.hash);
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LastMind – AI tutor for GCSE, A-level and university</title>
+<meta name="description" content="LastMind is an AI tutor you can talk to. Full GCSE Maths, Biology, Chemistry and Physics courses, A-level Maths and Economics, practice papers marked like the exam, and help with university work.">
+<link rel="canonical" href="https://lastmind.co.uk/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LastMind">
+<meta property="og:title" content="LastMind – AI tutor for GCSE, A-level and university">
+<meta property="og:description" content="Talk to LastMind about what you're learning. Full courses, exam-style practice and a plan for today.">
+<meta property="og:url" content="https://lastmind.co.uk/">
+<meta property="og:image" content="https://lastmind.co.uk/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#2c664b">
+<meta name="apple-mobile-web-app-title" content="LastMind">
+<script>
+  // Coming back from signing in, or already signed in: straight into LastMind.
+  (function () {
+    var go = !!(location.search || location.hash);
+    try { for (var i = 0; i < localStorage.length && !go; i++) { var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) go = true; } } catch (e) { /* stay here */ }
+    if (go) location.replace('/learn/' + location.search + location.hash);
+  })();
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+  {"@type":"WebSite","@id":"https://lastmind.co.uk/#site","name":"LastMind","alternateName":"Last Mind","url":"https://lastmind.co.uk/"},
+  {"@type":"Organization","@id":"https://lastmind.co.uk/#org","name":"LastMind","url":"https://lastmind.co.uk/","logo":"https://lastmind.co.uk/icons/icon-512.png"}
+]}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&family=Lora:wght@400;600&family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { --g: #2c664b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--g); color: #fff; }
+  body { font: 1.05rem/1.6 'Lora', Georgia, serif; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font: 700 1.6rem/1 'Cormorant Garamond', Georgia, serif; }
+  .brand img { width: 38px; height: 38px; border-radius: 10px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; padding: 11px 22px; border-radius: 999px; font: 600 0.95rem/1.2 'IBM Plex Sans', system-ui, sans-serif; text-decoration: none; white-space: nowrap; }
+  .btn-w { background: #fff; color: var(--g); }
+  .btn-o { border: 1px solid rgba(255,255,255,0.5); color: #fff; }
+  .btn:hover { opacity: 0.9; }
+  .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; padding: 56px 0 44px; }
+  h1 { margin: 0 0 6px; font: 700 clamp(3rem, 8vw, 5rem)/1 'Cormorant Garamond', Georgia, serif; }
+  .lead { margin: 0 0 12px; font-size: clamp(1.25rem, 2.4vw, 1.55rem); line-height: 1.35; text-wrap: balance; }
+  .hero p.sub { margin: 0 0 24px; opacity: 0.88; max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+  .orb { position: relative; width: min(100%, 360px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; }
+  .orb img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  h2 { margin: 0 0 14px; font: 600 0.8rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
+  section { padding: 28px 0; border-top: 1px solid rgba(255,255,255,0.22); }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+  .cols h3 { margin: 0 0 6px; font: 600 1.15rem/1.3 'Lora', Georgia, serif; }
+  .cols p { margin: 0; opacity: 0.88; }
+  ul.courses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 22px; }
+  ul.courses li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  ul.courses span { display: block; font: 500 0.8rem/1.3 'IBM Plex Sans', system-ui, sans-serif; opacity: 0.75; }
+  .games a { color: #fff; }
+  footer { display: flex; flex-wrap: wrap; gap: 8px 20px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.22); font: 500 0.85rem 'IBM Plex Sans', system-ui, sans-serif; }
+  footer a { color: #fff; opacity: 0.8; }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; padding: 32px 0 28px; }
+    .orb { width: min(70vw, 260px); order: -1; }
+    .cols { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
-<body></body>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="38" height="38">LastMind</a>
+    <a class="btn btn-o" href="/account/?returnTo=%2Flearn%2F">Log in</a>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>LastMind</h1>
+      <p class="lead">The AI tutor you talk to. Say what you're working on and get a plan for today.</p>
+      <p class="sub">Full GCSE and A-level courses, practice papers marked like the real exam, and help with any coursework or university module. It remembers what you've covered and tells you what's next.</p>
+      <div class="cta">
+        <a class="btn btn-w" href="/account/?returnTo=%2Flearn%2F">Start free</a>
+        <a class="btn btn-o" href="/talk/">Put it on your phone</a>
+      </div>
+    </div>
+    <div class="orb"><img src="/icons/icon-512.png" alt="The LastMind voice ring" width="360" height="360"></div>
+  </div>
+
+  <section>
+    <h2>How it works</h2>
+    <div class="cols">
+      <div><h3>Talk or type</h3><p>Tap the ring and speak, or type. LastMind keeps answers short and focused on the goal.</p></div>
+      <div><h3>Today's list</h3><p>It plans your work, keeps track of exams and moves tasks from to-do to done as you go.</p></div>
+      <div><h3>Lessons made for you</h3><p>Ask for an explanation of anything you're studying and it opens as its own lesson you can change by asking.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Courses</h2>
+    <ul class="courses">
+      <li>GCSE Maths<span>54 lessons</span></li>
+      <li>GCSE Biology<span>AQA 8461 · 55 lessons</span></li>
+      <li>GCSE Chemistry<span>AQA 8462 · 50 lessons</span></li>
+      <li>GCSE Physics<span>AQA 8463 · 65 lessons</span></li>
+      <li>A-level Maths<span>Edexcel 9MA0 · 73 lessons</span></li>
+      <li>A-level Economics<span>AQA 7136 · 71 lessons</span></li>
+      <li>University<span>Any module: upload notes, slides or papers</span></li>
+    </ul>
+  </section>
+
+  <section class="games">
+    <h2>Free games, no sign-up</h2>
+    <p><a href="/create/enzyme-lab/">Enzyme Lab</a> · <a href="/create/eight-rings/">Eight Rings</a> (circle theorems) · <a href="/create/grand-prix/">Hypotenuse Grand Prix</a></p>
+  </section>
+
+  <footer>
+    <span>© LastMind</span>
+    <a href="/learn/">Open LastMind</a>
+    <a href="/privacy/">Privacy</a>
+    <a href="/terms/">Terms</a>
+  </footer>
+</div>
+</body>
 </html>

@@ -124,6 +124,8 @@
       + '</div></section>';
 
     var root = host.querySelector('.hm'), $ = function (id) { return root.querySelector('#' + id); };
+    // the app on the home screen: the same page, laid out for talking and today's list first
+    if (o.compact) root.classList.add('hm-compact');
     var logEl = $('hmLog'), tasksEl = $('hmTasks'), statusEl = $('hmStatus'), captionEl = $('hmCaption'), orb = $('hmOrb'), sendBtn = root.querySelector('.hm-send');
     var store = null, mem = null, signedIn = false, waiting = false, problem = '', uid = '';
     var alive = function () { return root.isConnected; };
@@ -230,7 +232,7 @@
     };
     var voiceOnNow = function () {
       if (!Recognition) { problemSay('This browser can’t take speech. Use Chrome, Edge or Safari to talk to LastMind, or type below.'); return; }
-      if (!signedIn) { problemSay('<a href="/account/?returnTo=%2Flearn%2F">Sign up</a> to talk to LastMind.'); return; }
+      if (!signedIn) { problemSay(signUp); return; }
       voiceOn = true; Speech.unlock(); problem = ''; paintLog();
       setState('idle'); startListening();
     };
@@ -350,7 +352,7 @@
       else logEl.scrollTop = logEl.scrollHeight;
     }
     var problemSay = function (html) { problem = html; paintLog(); caption('<span class="hm-cap-problem">' + html + '</span>'); };
-    var signUp = '<a href="/account/?returnTo=%2Flearn%2F">Sign up</a> to talk to LastMind.';
+    var signUp = '<a href="/account/?returnTo=' + encodeURIComponent(deps.home || '/learn/') + '">Sign up or log in</a> to talk to LastMind.';
 
     var ask = async function () {
       waiting = true; problem = ''; paintLog(); setState('thinking'); caption('');

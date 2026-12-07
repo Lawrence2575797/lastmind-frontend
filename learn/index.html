@@ -7053,10 +7053,10 @@
 <script src="/assets/papers/papers.js?v=7"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
-<link rel="stylesheet" href="/assets/home/home.css?v=3">
-<script src="/assets/home/home.js?v=3"></script>
+<link rel="stylesheet" href="/assets/home/home.css?v=4">
+<script src="/assets/home/home.js?v=4"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
-<script src="/assets/guide/typing-guide.js?v=4"></script>
+<script src="/assets/guide/typing-guide.js?v=5"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
      force-directed layout of the student's own dependency graph. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -10997,6 +10997,7 @@
             },
             // law and football, only for the accounts that own them or subscribe
             extraLinks: (links) => {
+                if (!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) && !navigator.standalone) links.insertAdjacentHTML('beforeend', '<a class="create-back" href="/talk/?install">Put it on your phone</a>');
                 LIBRARY.filter((x) => x.project).forEach((x) => libraryOwns(x.project).then((yes) => {
                     if (!yes || !links.isConnected || links.querySelector(`[data-subject="${x.key}"]`)) return;
                     links.insertAdjacentHTML('beforeend', `<button type="button" class="create-back" data-subject="${x.key}">${escapeHtml(x.title)}</button>`);

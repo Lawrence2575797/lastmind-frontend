@@ -19,7 +19,15 @@
       'For powers, fractions, roots and times signs, LastMind looks at what is just before the cursor. Straight after a number, a variable such as <b>x</b>, a maths sign such as <b>=</b>, or inside a power, fraction or root, they turn into maths. After an ordinary word they stay as typed, so <b>and/or</b> stays as you typed it, but <b>3/4</b> becomes a fraction.',
       '<kbd>Shift</kbd> with a letter is always maths: a Greek letter, or one of the symbols below. For an ordinary capital letter, use <kbd>Caps Lock</kbd>.',
     ] },
-    { id: 'powers', title: 'Powers and subscripts', intro: ['A power starts with ^ and a subscript with _, straight after a letter, number or bracket. Whatever you type next goes up or down, until you press Space or the right arrow.'], rows: [
+    { id: 'new', title: 'New shortcuts', intro: ['Added recently. Each one is also in its own section below.'], rows: [
+      [seq(T('x'), K('Caps Lock'), D('on,'), K('Shift') + P + K('A'), K('Ctrl') + P + K('0')), 'x \\to \\infty', 'Caps Lock + Shift + A is the arrow for “tends to”. Ctrl + 0 is infinity.'],
+      [seq(T('='), K('Caps Lock'), D('on,'), K('Shift') + P + K('P')), '= \\prod_{\\square}^{\\square}', 'Caps Lock + Shift + P is capital pi, for a product.'],
+      [seq(T('C'), K('Ctrl') + P + K('/'), T('r')), '\\underset{r}{C}', 'Ctrl + / puts a small box under the letter or number before the cursor.'],
+      [seq(T('x'), K('Ctrl') + P + K('.')), '\\dot{x}', 'Ctrl + . puts a dot over the letter before the cursor.'],
+      [seq(T('x'), K('/'), T('2 y'), K('→'), T(' + 1')), '\\frac{x}{2\\,y} + 1', 'Spaces stay in the bottom of a fraction. Only the right arrow takes you out.'],
+      [seq(T('u'), K('_'), T('n'), K('Enter')), 'u_{n}', 'Enter inside a power, subscript or heading starts the new line at the ordinary size.'],
+    ] },
+    { id: 'powers', title: 'Powers and subscripts', intro: ['A power starts with ^ and a subscript with _, straight after a letter, number or bracket. Whatever you type next goes up or down, until you press Space or the right arrow. Enter also leaves it and starts a new line at the ordinary size.'], rows: [
       [seq(T('x'), K('^'), T('2')), 'x^{2}', 'The 2 is typed small and raised.'],
       [seq(T('x'), K('^'), T('2'), K('Space'), T('+ 1')), 'x^{2} + 1', 'Space takes you back down to full size, so you can carry on.'],
       [seq(T('e'), K('^'), T('2x'), K('→'), T('+ 3')), 'e^{2x} + 3', 'Everything up to the arrow stays in the power, so powers can be whole expressions.'],

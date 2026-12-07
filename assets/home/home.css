@@ -281,3 +281,11 @@
 @media (prefers-reduced-motion: reduce) {
   .hm-arc, .hm-orb-core, .hm-orb-core::after { animation: none !important; }
 }
+
+/* ---- the app on the home screen (/talk/): talking and today's list come first */
+.hm-compact .hm-top { gap: 8px 16px; }
+.hm-compact .hm-greet { font-size: clamp(1.25rem, 2vw, 1.6rem); }
+@container (max-width: 720px) {
+  .hm-compact .hm-left { order: 2; } .hm-compact .hm-right { order: 3; }
+  .hm-compact .hm-ring { width: min(80vw, 340px, 100%); }
+}
