@@ -289,3 +289,64 @@
   .hm-compact .hm-left { order: 2; } .hm-compact .hm-right { order: 3; }
   .hm-compact .hm-ring { width: min(80vw, 340px, 100%); }
 }
+
+/* ---- their own spaces: shortcuts along the top, and the space itself in a tab (assets/home/home.js, "their own spaces") */
+.hm-spaces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -6px; }
+.hm-space-pill { display: inline-flex; align-items: center; gap: 7px; max-width: 260px; padding: 6px 13px 6px 10px; border: 1px solid var(--hm-line-strong); border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: #fff; font: 500 0.85rem/1.2 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+.hm-space-pill:hover, .hm-space-pill.is-on { background: rgba(255, 255, 255, 0.18); border-color: #fff; }
+.hm-space-pill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.hm-space-pill svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.hm-space-pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-space-add { border-style: dashed; background: none; opacity: 0.85; }
+.hm-space-new { position: relative; }
+.hm-space-menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; min-width: 240px; padding: 6px; border-radius: 14px; background: #fff; color: var(--hm-green); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); }
+.hm-space-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: 600 0.9rem/1.2 'IBM Plex Sans', system-ui, sans-serif; text-align: left; cursor: pointer; }
+.hm-space-menu button:hover, .hm-space-menu button:focus-visible { background: rgba(44, 102, 75, 0.1); outline: none; }
+.hm-space-menu small { font-weight: 400; font-size: 0.75rem; opacity: 0.75; }
+.hm-sp-title { display: block; width: 100%; field-sizing: content; min-height: 1.3em; resize: none; overflow: hidden; padding: 2px 0; border: 0; border-bottom: 1px dashed transparent; background: none; color: inherit; font: 600 clamp(1.3rem, 2.2vw, 1.7rem)/1.2 'Lora', Georgia, serif; }
+.hm-sp-title:hover, .hm-sp-title:focus { border-bottom-color: rgba(44, 102, 75, 0.45); outline: none; }
+.hm-sp-mark { display: flex; flex-direction: column; align-items: flex-end; max-width: 220px; text-align: right; }
+.hm-sp-mark b { font: 700 1.6rem/1.1 'Lora', Georgia, serif; }
+.hm-sp-mark small { font: 0.72rem/1.3 'IBM Plex Sans', system-ui, sans-serif; opacity: 0.75; }
+.hm-sp-label { display: block; margin: 16px 0 6px; font: 600 0.72rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; }
+.hm-sp-label small { margin-left: 6px; letter-spacing: 0.04em; text-transform: none; font-weight: 400; opacity: 0.75; }
+.hm-sp-brief, .hm-sp-doc { display: block; width: 100%; max-width: 46em; padding: 10px 12px; border: 1px solid rgba(44, 102, 75, 0.28); border-radius: 12px; background: #fff; color: #1f3d30; font: 0.98rem/1.6 'Lora', Georgia, serif; resize: vertical; }
+.hm-sp-brief:focus, .hm-sp-doc:focus { outline: 2px solid var(--hm-green); outline-offset: 1px; }
+.hm-sp-doc { min-height: 320px; }
+.hm-sp-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 12px; max-width: 46em; }
+.hm-sp-bar .hm-sp-label { margin-bottom: 0; }
+.hm-sp-acts { display: flex; gap: 8px; }
+.hm-sp-btn { padding: 7px 14px; border: 1px solid var(--hm-green); border-radius: 999px; background: #fff; color: var(--hm-green); font: 600 0.85rem/1.2 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+.hm-sp-btn:hover { background: rgba(44, 102, 75, 0.08); }
+.hm-sp-btn.hm-sp-go { background: var(--hm-green); color: #fff; }
+.hm-sp-btn.hm-sp-go:hover { filter: brightness(1.1); }
+.hm-sp-btn:focus-visible, .hm-sp-link:focus-visible { outline: 2px solid var(--hm-green); outline-offset: 2px; }
+.hm-sp-note { min-height: 1.2em; margin: 6px 0; font: 0.82rem/1.4 'IBM Plex Sans', system-ui, sans-serif; }
+.hm-sp-link { padding: 0; border: 0; background: none; color: var(--hm-green); font: 600 0.85rem/1.4 'IBM Plex Sans', system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
+.hm-sp-fb { max-width: 46em; margin-top: 22px; padding-top: 4px; border-top: 1px solid rgba(44, 102, 75, 0.18); }
+.hm-sp-fb-h { margin: 14px 0 4px; font: 600 0.78rem/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; }
+.hm-sp-fb-h small { margin-left: 6px; letter-spacing: 0.04em; text-transform: none; font-weight: 400; opacity: 0.7; }
+.hm-sp-fb .hm-empty { color: inherit; opacity: 0.8; }
+.hm-sp-earlier { margin-top: 16px; }
+.hm-sp-earlier summary { cursor: pointer; font: 600 0.85rem/1.4 'IBM Plex Sans', system-ui, sans-serif; }
+.hm-sp-old { margin-top: 10px; padding-left: 12px; border-left: 2px solid rgba(44, 102, 75, 0.25); opacity: 0.85; }
+.hm-sp-old-h { margin: 0 0 4px; font: 600 0.75rem/1.3 'IBM Plex Sans', system-ui, sans-serif; }
+.hm-sp-items { max-width: 46em; margin: 10px 0 0; padding: 0; list-style: none; }
+.hm-sp-item { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(44, 102, 75, 0.12); }
+.hm-sp-item label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 2px; font: 1rem/1.4 'Lora', Georgia, serif; cursor: pointer; }
+.hm-sp-item input { flex: none; width: 18px; height: 18px; accent-color: var(--hm-green); }
+.hm-sp-item span { overflow-wrap: anywhere; }
+.hm-sp-item.is-done span { text-decoration: line-through; opacity: 0.6; }
+.hm-sp-item .hm-del { color: var(--hm-green); }
+.hm-sp-items .hm-empty { padding: 8px 0; color: inherit; opacity: 0.8; }
+.hm-sp-additem { display: flex; gap: 8px; max-width: 46em; margin-top: 10px; }
+.hm-sp-additem input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid rgba(44, 102, 75, 0.28); border-radius: 10px; font: 0.95rem/1.4 'IBM Plex Sans', system-ui, sans-serif; color: #1f3d30; }
+.hm-sp-additem button { width: 38px; border: 0; border-radius: 10px; background: var(--hm-green); color: #fff; font-size: 1.2rem; cursor: pointer; }
+.hm-sp-del { margin: 14px 0 0; font: 0.85rem/1.4 'IBM Plex Sans', system-ui, sans-serif; }
+@container (max-width: 720px) {
+  .hm-space-pill { max-width: 100%; }
+  .hm-sp-mark { align-items: flex-start; text-align: left; }
+  .hm-sp-doc { min-height: 240px; }
+}
+.hm-space-view .hm-lesson-h > div:first-child { flex-basis: 100%; }
+.hm-space-view .hm-sp-mark { align-items: flex-start; max-width: none; text-align: left; }

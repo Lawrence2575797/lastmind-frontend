@@ -7065,8 +7065,8 @@
 <script src="/assets/papers/papers.js?v=7"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
-<link rel="stylesheet" href="/assets/home/home.css?v=4">
-<script src="/assets/home/home.js?v=7"></script>
+<link rel="stylesheet" href="/assets/home/home.css?v=5">
+<script src="/assets/home/home.js?v=8"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -10926,11 +10926,13 @@
         if (!saved) { try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { saved = null; } }
         tutorStoreKey = key; tutorStore = saved && Array.isArray(saved.chat) && Array.isArray(saved.subjects) ? saved : { chat: [], level: '', subjects: [] };
         if (!tutorStore.levels || typeof tutorStore.levels !== 'object') tutorStore.levels = {};
+        if (!tutorStore.roles || typeof tutorStore.roles !== 'object') tutorStore.roles = {};
+        if (!Array.isArray(tutorStore.spaces)) tutorStore.spaces = [];
         if (!tutorStore.subjects.length) {
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 const m = (session && session.user && session.user.user_metadata) || {};
-                if (Array.isArray(m.lm_subjects) && m.lm_subjects.length) { tutorStore.subjects = m.lm_subjects.slice(0, 30); tutorStore.level = m.lm_level || tutorStore.level; tutorStore.levels = (m.lm_subject_levels && typeof m.lm_subject_levels === 'object') ? m.lm_subject_levels : {}; }
+                if (Array.isArray(m.lm_subjects) && m.lm_subjects.length) { tutorStore.subjects = m.lm_subjects.slice(0, 30); tutorStore.level = m.lm_level || tutorStore.level; tutorStore.levels = (m.lm_subject_levels && typeof m.lm_subject_levels === 'object') ? m.lm_subject_levels : {}; tutorStore.roles = (m.lm_subject_roles && typeof m.lm_subject_roles === 'object') ? m.lm_subject_roles : {}; }
             } catch (_) { /* this device's copy stands */ }
         }
         await tutorPull();
@@ -10945,8 +10947,9 @@
             const m = (data && data.user && data.user.user_metadata) || {};
             if (!Array.isArray(m.lm_subjects) || !m.lm_subjects.length) return;
             const subjects = m.lm_subjects.slice(0, 30), level = m.lm_level || tutorStore.level || '', levels = (m.lm_subject_levels && typeof m.lm_subject_levels === 'object') ? m.lm_subject_levels : {};
-            if (JSON.stringify(subjects) === JSON.stringify(tutorStore.subjects) && level === (tutorStore.level || '') && JSON.stringify(levels) === JSON.stringify(tutorStore.levels || {})) return;
-            tutorStore.subjects = subjects; tutorStore.level = level; tutorStore.levels = levels;
+            const roles = (m.lm_subject_roles && typeof m.lm_subject_roles === 'object') ? m.lm_subject_roles : (tutorStore.roles || {});
+            if (JSON.stringify(subjects) === JSON.stringify(tutorStore.subjects) && level === (tutorStore.level || '') && JSON.stringify(levels) === JSON.stringify(tutorStore.levels || {}) && JSON.stringify(roles) === JSON.stringify(tutorStore.roles || {})) return;
+            tutorStore.subjects = subjects; tutorStore.level = level; tutorStore.levels = levels; tutorStore.roles = roles;
             tutorSave();
         } catch (_) { /* this device's copy stands */ }
     }
@@ -10965,6 +10968,7 @@
             if (tutorHasTalk(tutorStore) && (tutorStore.updatedAt || 0) >= home.updatedAt) { if ((tutorStore.updatedAt || 0) > home.updatedAt) tutorPush(); return false; }
             tutorStore.chat = home.chat; tutorStore.level = home.level || tutorStore.level; tutorStore.subjects = home.subjects.length ? home.subjects : tutorStore.subjects;
             tutorStore.levels = home.levels || {}; tutorStore.updatedAt = home.updatedAt;
+            tutorStore.roles = home.roles || {}; tutorStore.spaces = home.spaces || [];
             tutorStore.lessons = home.lessons || []; tutorStore.tabs = home.tabs || []; tutorStore.active = home.active || '';
             tutorSave(true);
             return true;
@@ -10982,7 +10986,7 @@
                 const body = await resp.json().catch(() => ({}));
                 // another device said something since: its copy is taken, and the chat shown again if it is open
                 if (resp.ok && body.ok === false && body.home && tutorHasTalk(body.home)) {
-                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, lessons: body.home.lessons || [], tabs: body.home.tabs || [], active: body.home.active || '', updatedAt: body.home.updatedAt });
+                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, roles: body.home.roles || {}, spaces: body.home.spaces || [], lessons: body.home.lessons || [], tabs: body.home.tabs || [], active: body.home.active || '', updatedAt: body.home.updatedAt });
                     tutorSave(true); document.dispatchEvent(new CustomEvent('lm-tutor-updated'));
                 }
             } catch (_) { /* sent again with the next change */ }
@@ -10999,8 +11003,8 @@
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session || session.user.is_anonymous) return;
             const m = session.user.user_metadata || {};
-            if (JSON.stringify(m.lm_subjects || []) === JSON.stringify(tutorStore.subjects) && (m.lm_level || '') === (tutorStore.level || '') && JSON.stringify(m.lm_subject_levels || {}) === JSON.stringify(tutorStore.levels || {})) return;
-            await supabaseClient.auth.updateUser({ data: { lm_level: tutorStore.level || '', lm_subjects: tutorStore.subjects.slice(0, 30), lm_subject_levels: tutorStore.levels || {} } });
+            if (JSON.stringify(m.lm_subjects || []) === JSON.stringify(tutorStore.subjects) && (m.lm_level || '') === (tutorStore.level || '') && JSON.stringify(m.lm_subject_levels || {}) === JSON.stringify(tutorStore.levels || {}) && JSON.stringify(m.lm_subject_roles || {}) === JSON.stringify(tutorStore.roles || {})) return;
+            await supabaseClient.auth.updateUser({ data: { lm_level: tutorStore.level || '', lm_subjects: tutorStore.subjects.slice(0, 30), lm_subject_levels: tutorStore.levels || {}, lm_subject_roles: tutorStore.roles || {} } });
         } catch (err) { console.error('LastMind: the subjects could not be saved to the account.', err); }
     }
     // the student's own date, so LastMind's "in three days" and exam countdowns are in their days
@@ -11058,8 +11062,9 @@
             view.querySelector('#learnToChat').addEventListener('click', () => renderCreatePage('projects'));
             return;
         }
-        // a card for each subject named, maths first: a picture, then a white banner
-        const subjects = [...store.subjects].sort((a, b) => (b === 'Maths') - (a === 'Maths'));
+        // a card for each subject, in the order on their profile (LastMind reorders it when they ask): a picture, then a white banner
+        const subjects = [...store.subjects];
+        const teaching = (name) => !!(store.roles && store.roles[name] === 'teaching');
         const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
         // the subjects with a course of lessons (assets/lessons/<key>/course.js), by the name on their card
         const levelOf = (name) => (store.levels && store.levels[name]) || store.level || '';
@@ -11067,7 +11072,10 @@
         const lessonsFor = (name) => !!(courseOf(name) && window.LMLessons && window.LMLessons.has(courseOf(name)));
         // a subject without a course (a university module, say) has the lessons LastMind has made for it
         const madeFor = (name) => (store.lessons || []).filter((l) => (l.subject || '').trim().toLowerCase() === name.toLowerCase());
-        const card = (c) => { const n = madeFor(c).length; return `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${PICTURE[c] ? ` style="background-image:url('/assets/create/subject-${PICTURE[c]}.jpg')"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(levelOf(c) || 'Subject')}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : `<small>${n ? `${n} lesson${n === 1 ? '' : 's'} from LastMind` : 'Lessons from LastMind'}</small>`}</div></button>`; };
+        // a university module has its own picture (subject-warwick-micro.jpg and so on), with its subject's picture behind it until that exists
+        const UNI_FALLBACK = { 'warwick-micro': 'economics', 'warwick-macro': 'economics', 'warwick-finance': 'economics', 'warwick-history': 'history', 'warwick-maths': 'maths', 'warwick-stats': 'maths', 'warwick-linalg': 'maths' };
+        const picture = (c) => { const k = courseOf(c); if (UNI_FALLBACK[k]) return `url('/assets/create/subject-${k}.jpg'), url('/assets/create/subject-${UNI_FALLBACK[k]}.jpg')`; return PICTURE[c] ? `url('/assets/create/subject-${PICTURE[c]}.jpg')` : ''; };
+        const card = (c) => { const n = madeFor(c).length, pic = picture(c); return `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${pic ? ` style="background-image:${pic}"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(levelOf(c) || 'Subject')}${teaching(c) ? ' · Tutoring' : ''}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : `<small>${n ? `${n} lesson${n === 1 ? '' : 's'} from LastMind` : 'Lessons from LastMind'}</small>`}</div></button>`; };
         view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map(card).join('')}</div>`;
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
             const b = e.target.closest('[data-subject-name]'); if (!b) return;
