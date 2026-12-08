@@ -11074,7 +11074,7 @@
         const madeFor = (name) => (store.lessons || []).filter((l) => (l.subject || '').trim().toLowerCase() === name.toLowerCase());
         // a university module has its own picture once it is in UNI_PICTURES (assets/create/subject-warwick-micro.jpg and so on: lastmind-compile-backend/scripts/make-module-pictures.js);
         // until then its subject's picture (a missing file comes back from the site as a page, not an error, so it cannot simply be tried first)
-        const UNI_PICTURES = [];
+        const UNI_PICTURES = ['warwick-micro', 'warwick-macro', 'warwick-maths', 'warwick-stats', 'warwick-linalg', 'warwick-finance', 'warwick-history'];
         const UNI_FALLBACK = { 'warwick-micro': 'economics', 'warwick-macro': 'economics', 'warwick-finance': 'economics', 'warwick-history': 'history', 'warwick-maths': 'maths', 'warwick-stats': 'maths', 'warwick-linalg': 'maths' };
         const picture = (c) => { const k = courseOf(c); if (UNI_FALLBACK[k]) return `url('/assets/create/subject-${UNI_PICTURES.includes(k) ? k : UNI_FALLBACK[k]}.jpg')`; return PICTURE[c] ? `url('/assets/create/subject-${PICTURE[c]}.jpg')` : ''; };
         const card = (c) => { const n = madeFor(c).length, pic = picture(c); return `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${pic ? ` style="background-image:${pic}"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(levelOf(c) || 'Subject')}${teaching(c) ? ' · Tutoring' : ''}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : `<small>${n ? `${n} lesson${n === 1 ? '' : 's'} from LastMind` : 'Lessons from LastMind'}</small>`}</div></button>`; };
