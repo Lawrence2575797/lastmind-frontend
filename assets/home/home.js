@@ -361,8 +361,65 @@
     });
 
     // ---------------- the conversation
+    // ---- the steps under a reply: what LastMind changed, confirmed by the page only once it is saved (like a list of tool calls)
+    var stepIcon = function (s) { return s.doing ? '<span class="hm-step-spin" aria-hidden="true"></span>' : s.ok ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>'; };
+    var stepsHtml = function (m) {
+      return Array.isArray(m.steps) && m.steps.length ? '<ul class="hm-steps">' + m.steps.map(function (s) { return '<li class="' + (s.doing ? 'is-doing' : s.ok ? 'is-done' : 'is-fail') + '">' + stepIcon(s) + '<span>' + esc(s.text) + '</span></li>'; }).join('') + '</ul>' : '';
+    };
+    // what the model is told happened after each of its replies
+    function stepsNote(m) {
+      if (m.who !== 'lm' || !Array.isArray(m.steps) || !m.steps.length) return '';
+      var done = m.steps.filter(function (s) { return s.ok && !s.doing; }).map(function (s) { return s.text; }), failed = m.steps.filter(function (s) { return !s.ok; }).map(function (s) { return s.text; });
+      return (done.length ? '\n[Done: ' + done.join('; ') + ']' : '') + (failed.length ? '\n[Not saved: ' + failed.join('; ') + ']' : '');
+    }
+    var list = function (a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
+    // a change to their subjects, in words: what is being done, and what is done
+    function profileChange(was, now) {
+      var added = now.subjects.filter(function (s) { return was.subjects.indexOf(s) < 0; }), gone = was.subjects.filter(function (s) { return now.subjects.indexOf(s) < 0; });
+      var kept = now.subjects.filter(function (s) { return was.subjects.indexOf(s) >= 0; }), keptBefore = was.subjects.filter(function (s) { return now.subjects.indexOf(s) >= 0; });
+      var teach = now.subjects.filter(function (s) { return (now.roles || {})[s] === 'teaching' && (was.roles || {})[s] !== 'teaching' && added.indexOf(s) < 0; });
+      var study = now.subjects.filter(function (s) { return (was.roles || {})[s] === 'teaching' && (now.roles || {})[s] !== 'teaching'; });
+      var doing = [], done = [];
+      if (added.length && gone.length === added.length && gone.length === 1) { doing.push('Renaming ' + gone[0] + ' to ' + added[0]); done.push('Renamed ' + gone[0] + ' to ' + added[0] + ' on your Learn page'); }
+      else {
+        if (added.length) { doing.push('Adding ' + list(added) + ' to your Learn page'); done.push('Added ' + list(added) + ' to your Learn page'); }
+        if (gone.length) { doing.push('Removing ' + list(gone)); done.push('Removed ' + list(gone) + ' from your Learn page'); }
+      }
+      if (!added.length && !gone.length && JSON.stringify(kept) !== JSON.stringify(keptBefore)) { doing.push('Reordering your subjects'); done.push('Reordered your subjects on Learn: ' + now.subjects.join(', ')); }
+      if (teach.length) { doing.push('Marking ' + list(teach) + ' as tutoring'); done.push('Marked ' + list(teach) + ' as a subject you tutor'); }
+      if (study.length) { doing.push('Marking ' + list(study) + ' as studying'); done.push('Marked ' + list(study) + ' as a subject you study'); }
+      if (now.level !== was.level && now.level) { doing.push('Changing your level to ' + now.level); done.push('Changed your level to ' + now.level); }
+      if (!doing.length && JSON.stringify(now.levels || {}) !== JSON.stringify(was.levels || {})) { doing.push('Updating your subjects'); done.push('Updated your subjects on Learn'); }
+      return doing.length ? { doing: doing.join('. ') + '…', done: done.join('. ') } : null;
+    }
+    async function saveProfileStep(msg, step, words) {
+      paintLog();
+      var ok = false;
+      try { ok = await deps.keepProfile(); } catch (e) { ok = false; }
+      step.doing = false; step.ok = !!ok;
+      step.text = ok ? words.done : 'Couldn’t save the change to your subjects. Ask again, or check your connection';
+      deps.save();
+      if (alive()) paintLog();
+    }
+    function calendarSteps(before, after) {
+      var a = (before && before.calendar) || [], b = (after && after.calendar) || [], out = [];
+      var byId = function (list, id) { return list.filter(function (e) { return e.id === id; })[0]; };
+      b.forEach(function (e) {
+        var old = byId(a, e.id);
+        if (!old) { if (e.kind !== 'review' || !a.length) out.push('Added to your calendar: ' + e.title + ', ' + shortDate(e.date) + (e.time ? ' ' + e.time : '')); }
+        else if (old.date !== e.date || old.time !== e.time) out.push('Moved ' + e.title + ' to ' + shortDate(e.date) + (e.time ? ' ' + e.time : ''));
+        else if (!old.done && e.done) out.push('Marked done: ' + e.title);
+        else if (!old.doing && e.doing && !e.done) out.push('Marked in progress: ' + e.title);
+      });
+      a.forEach(function (e) { if (!byId(b, e.id)) out.push('Removed from your calendar: ' + e.title); });
+      return (out.length > 5 ? out.slice(0, 4).concat(['And ' + (out.length - 4) + ' more calendar changes']) : out).map(function (t) { return { text: t, ok: true }; });
+    }
+    var spaceStep = function (op) {
+      var s = op.id ? spaceById(op.id) : null, t = op.title || (s && s.title) || 'your space';
+      return { create: 'Made a new space: ' + t, edit: 'Updated ' + t, feedback: 'Added feedback to ' + t + (op.mark ? ' (' + op.mark + ')' : ''), remove: 'Removed the space', order: 'Reordered your spaces' }[op.op] || 'Updated your spaces';
+    };
     var bubble = function (m) {
-      return '<div class="hm-msg ' + (m.who === 'lm' ? 'from-lm' : 'from-me') + '">' + (m.who === 'lm' ? '<b>LastMind</b>' : '') + '<p>' + deps.mathInline(m.text) + '</p>'
+      return '<div class="hm-msg ' + (m.who === 'lm' ? 'from-lm' : 'from-me') + '">' + (m.who === 'lm' ? '<b>LastMind</b>' : '') + '<p>' + deps.mathInline(m.text) + '</p>' + stepsHtml(m)
         + (Array.isArray(m.files) && m.files.length ? '<small class="hm-msg-files">Shared: ' + m.files.map(esc).join(', ') + '</small>' : '')
         + (m.who === 'lm' && Number(m.tokens) > 0 ? '<small class="hm-tokens">' + Number(m.tokens).toLocaleString('en-GB') + ' LM token' + (Number(m.tokens) === 1 ? '' : 's') + '</small>' : '') + '</div>';
     };
@@ -388,20 +445,35 @@
           var resp = await fetch(deps.backend + '/tutor/chat', {
             method: 'POST', signal: ctl.signal,
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token },
-            body: JSON.stringify({ messages: store.chat.slice(-16).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }), memory: mem, profile: { level: store.level || '', subjects: store.subjects, levels: store.levels || {}, roles: store.roles || {} }, today: today(), voice: voiceOn,
+            body: JSON.stringify({ messages: store.chat.slice(-16).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text + stepsNote(m) }; }), memory: mem, profile: { level: store.level || '', subjects: store.subjects, levels: store.levels || {}, roles: store.roles || {} }, today: today(), voice: voiceOn,
               lessons: store.lessons.map(function (l) { return { id: l.id, title: l.title, subject: l.subject }; }), open: activeLesson(),
               spaces: store.spaces.map(function (s) { return { id: s.id, kind: s.kind, title: s.title }; }), openSpace: activeSpace(),
               files: attached.map(function (f) { return f.kind === 'text' ? { name: f.name, kind: 'text', text: f.text } : { name: f.name, kind: f.kind, media: f.media, data: f.data }; }) }),
           });
           clearTimeout(timer);
           var body = await resp.json().catch(function () { return {}; });
-          if (resp.ok && body.memory) { mem = body.memory; if (window.LMLessons) window.LMLessons.memory(ses.user.id, body.memory); }
-          if (resp.ok && body.profile && Array.isArray(body.profile.subjects) && body.profile.subjects.length) { store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; store.levels = body.profile.levels || {}; store.roles = body.profile.roles || {}; deps.save(); deps.keepProfile(); }
+          // what LastMind changes is shown as steps under its reply: being done, then done (or not saved), written by the page once it has happened
+          var steps = [], profileStep = null, memBefore = mem;
+          if (resp.ok && body.memory) { mem = body.memory; if (window.LMLessons) window.LMLessons.memory(ses.user.id, body.memory); steps = steps.concat(calendarSteps(memBefore, body.memory)); }
+          if (resp.ok && body.profile && Array.isArray(body.profile.subjects) && body.profile.subjects.length) {
+            var was = { level: store.level || '', subjects: store.subjects.slice(), levels: Object.assign({}, store.levels || {}), roles: Object.assign({}, store.roles || {}) };
+            store.level = body.profile.level || store.level; store.subjects = body.profile.subjects; store.levels = body.profile.levels || {}; store.roles = body.profile.roles || {}; deps.save();
+            profileStep = profileChange(was, store);
+            if (profileStep) steps.unshift({ text: profileStep.doing, ok: true, doing: true });
+            else deps.keepProfile();
+          }
+          if (resp.ok && body.lesson) steps.push({ text: { create: 'Opened a new lesson: ', edit: 'Updated the lesson: ', remove: 'Removed a lesson' }[body.lesson.op] + (body.lesson.op === 'remove' ? '' : (body.lesson.title || (lessonById(body.lesson.id) || {}).title || '')), ok: true });
+          if (resp.ok && body.space) steps.push({ text: spaceStep(body.space), ok: true });
           // personal details in what they sent are taken out of what is kept
           if (resp.ok && typeof body.message === 'string') { var mine = store.chat[store.chat.length - 1]; if (mine && mine.who === 'me') mine.text = body.message; }
           if (resp.ok && body.lesson) applyLesson(body.lesson);
           if (resp.ok && body.space) applySpace(body.space);
-          if (resp.ok && body.reply) { store.chat.push({ who: 'lm', text: body.reply, tokens: body.tokens }); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); deps.save(); said = body.reply; }
+          if (resp.ok && body.reply) {
+            var msg = { who: 'lm', text: body.reply, tokens: body.tokens };
+            if (steps.length) msg.steps = steps.slice(0, 8);
+            store.chat.push(msg); if (store.chat.length > 60) store.chat.splice(0, store.chat.length - 60); deps.save(); said = body.reply;
+            if (profileStep) saveProfileStep(msg, msg.steps[0], profileStep);
+          } else if (profileStep) deps.keepProfile();
           else if (resp.status === 401) problem = signUp;
           else if (resp.status === 402) problem = 'You have used all your LM tokens for this month.';
           else if (resp.status === 429) problem = 'Slow down a moment, then <button type="button" data-retry>try again</button>.';

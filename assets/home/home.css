@@ -350,3 +350,14 @@
 }
 .hm-space-view .hm-lesson-h > div:first-child { flex-basis: 100%; }
 .hm-space-view .hm-sp-mark { align-items: flex-start; max-width: none; text-align: left; }
+
+/* what LastMind changed, under its reply: working, then done or not saved (in the bubble's own colour, so it reads on the green panel) */
+.hm-steps { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 5px; }
+.hm-steps li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.86rem; line-height: 1.35; color: inherit; opacity: 0.88; }
+.hm-steps li svg, .hm-step-spin { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.hm-steps li svg path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hm-steps li.is-doing { opacity: 1; }
+.hm-steps li.is-fail { opacity: 1; text-decoration: underline wavy rgba(255, 140, 140, 0.8); text-underline-offset: 3px; }
+.hm-step-spin { display: inline-block; box-sizing: border-box; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: hm-step-spin 0.8s linear infinite; }
+@keyframes hm-step-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hm-step-spin { animation-duration: 2.4s; } }

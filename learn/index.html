@@ -7065,8 +7065,8 @@
 <script src="/assets/papers/papers.js?v=7"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
-<link rel="stylesheet" href="/assets/home/home.css?v=5">
-<script src="/assets/home/home.js?v=8"></script>
+<link rel="stylesheet" href="/assets/home/home.css?v=6">
+<script src="/assets/home/home.js?v=9"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -11001,11 +11001,14 @@
     async function tutorKeepProfile() {
         try {
             const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session || session.user.is_anonymous) return;
-            const m = session.user.user_metadata || {};
-            if (JSON.stringify(m.lm_subjects || []) === JSON.stringify(tutorStore.subjects) && (m.lm_level || '') === (tutorStore.level || '') && JSON.stringify(m.lm_subject_levels || {}) === JSON.stringify(tutorStore.levels || {}) && JSON.stringify(m.lm_subject_roles || {}) === JSON.stringify(tutorStore.roles || {})) return;
-            await supabaseClient.auth.updateUser({ data: { lm_level: tutorStore.level || '', lm_subjects: tutorStore.subjects.slice(0, 30), lm_subject_levels: tutorStore.levels || {}, lm_subject_roles: tutorStore.roles || {} } });
-        } catch (err) { console.error('LastMind: the subjects could not be saved to the account.', err); }
+            if (!session || session.user.is_anonymous) return false;
+            // true only once the account holds what this page holds (the home chat shows "Added …" only then)
+            const same = (m) => JSON.stringify(m.lm_subjects || []) === JSON.stringify(tutorStore.subjects.slice(0, 30)) && (m.lm_level || '') === (tutorStore.level || '') && JSON.stringify(m.lm_subject_levels || {}) === JSON.stringify(tutorStore.levels || {}) && JSON.stringify(m.lm_subject_roles || {}) === JSON.stringify(tutorStore.roles || {});
+            if (same(session.user.user_metadata || {})) return true;
+            const { data, error } = await supabaseClient.auth.updateUser({ data: { lm_level: tutorStore.level || '', lm_subjects: tutorStore.subjects.slice(0, 30), lm_subject_levels: tutorStore.levels || {}, lm_subject_roles: tutorStore.roles || {} } });
+            if (error) throw error;
+            return same((data && data.user && data.user.user_metadata) || {});
+        } catch (err) { console.error('LastMind: the subjects could not be saved to the account.', err); return false; }
     }
     // the student's own date, so LastMind's "in three days" and exam countdowns are in their days
     const tutorToday = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
@@ -11068,7 +11071,9 @@
         const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
         // the subjects with a course of lessons (assets/lessons/<key>/course.js), by the name on their card
         const levelOf = (name) => (store.levels && store.levels[name]) || store.level || '';
-        const courseOf = (name) => tutorCourseKey(name, levelOf(name));
+        // a university course kept under a short name ("Mathematical techniques") still opens its course
+        const courseOf = (name) => tutorCourseKey(name, levelOf(name)) || (PICTURE[name] ? '' : tutorCourseKey(name, 'University'));
+        const shownLevel = (name) => (!tutorCourseKey(name, levelOf(name)) && courseOf(name) ? 'University' : levelOf(name));
         const lessonsFor = (name) => !!(courseOf(name) && window.LMLessons && window.LMLessons.has(courseOf(name)));
         // a subject without a course (a university module, say) has the lessons LastMind has made for it
         const madeFor = (name) => (store.lessons || []).filter((l) => (l.subject || '').trim().toLowerCase() === name.toLowerCase());
@@ -11077,7 +11082,7 @@
         const UNI_PICTURES = ['warwick-micro', 'warwick-macro', 'warwick-maths', 'warwick-stats', 'warwick-linalg', 'warwick-finance', 'warwick-history'];
         const UNI_FALLBACK = { 'warwick-micro': 'economics', 'warwick-macro': 'economics', 'warwick-finance': 'economics', 'warwick-history': 'history', 'warwick-maths': 'maths', 'warwick-stats': 'maths', 'warwick-linalg': 'maths' };
         const picture = (c) => { const k = courseOf(c); if (UNI_FALLBACK[k]) return `url('/assets/create/subject-${UNI_PICTURES.includes(k) ? k : UNI_FALLBACK[k]}.jpg')`; return PICTURE[c] ? `url('/assets/create/subject-${PICTURE[c]}.jpg')` : ''; };
-        const card = (c) => { const n = madeFor(c).length, pic = picture(c); return `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${pic ? ` style="background-image:${pic}"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(levelOf(c) || 'Subject')}${teaching(c) ? ' · Tutoring' : ''}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : `<small>${n ? `${n} lesson${n === 1 ? '' : 's'} from LastMind` : 'Lessons from LastMind'}</small>`}</div></button>`; };
+        const card = (c) => { const n = madeFor(c).length, pic = picture(c); return `<button type="button" class="learn-card lx-card" data-subject-name="${escapeHtml(c)}"><div class="lx-card-pic"${pic ? ` style="background-image:${pic}"` : ''}></div><div class="lx-card-band"><span>${escapeHtml(shownLevel(c) || 'Subject')}${teaching(c) ? ' · Tutoring' : ''}</span><b>${escapeHtml(c)}</b>${lessonsFor(c) ? '' : `<small>${n ? `${n} lesson${n === 1 ? '' : 's'} from LastMind` : 'Lessons from LastMind'}</small>`}</div></button>`; };
         view.innerHTML = `<div class="lib-head"><h1 class="lib-title">Your subjects</h1></div><div class="learn-cards">${subjects.map(card).join('')}</div>`;
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
             const b = e.target.closest('[data-subject-name]'); if (!b) return;
