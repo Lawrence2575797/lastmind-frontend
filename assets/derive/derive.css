@@ -124,3 +124,17 @@
   .dv-paper { min-height: 60vh; }
   .dv-check { width: 54px; height: 54px; margin-top: -72px; }
 }
+
+/* ---- writing by hand: Type, Pen, Eraser, Undo; the pen layer sits over the whole sheet */
+.dv-tools { position: sticky; top: 8px; z-index: 4; display: flex; flex-wrap: wrap; gap: 4px; width: max-content; max-width: 100%; margin: 0 0 14px; padding: 4px; border: 1px solid var(--dv-rule); border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
+.dv-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--dv-green); font-size: 0.86rem; font-weight: 600; }
+.dv-tool svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dv-tool:hover { background: #eef5f1; }
+.dv-tool[aria-pressed="true"] { background: var(--dv-green); color: #fff; }
+.dv-tool:focus-visible { outline: 2px solid var(--dv-green); outline-offset: 2px; }
+.dv-sheet { position: relative; }
+.dv-pen { position: absolute; left: 0; top: 0; z-index: 3; overflow: visible; pointer-events: none; }
+.dv-sheet[data-tool="pen"] .dv-pen, .dv-sheet[data-tool="eraser"] .dv-pen { pointer-events: auto; touch-action: none; }
+.dv-sheet[data-tool="pen"] .dv-pen { cursor: crosshair; }
+.dv-sheet[data-tool="eraser"] .dv-pen { cursor: cell; }
+@media (max-width: 520px) { .dv-tool span { display: none; } .dv-tool { padding: 0 10px; } }

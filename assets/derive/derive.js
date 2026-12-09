@@ -10,6 +10,12 @@
   var bid = function () { return 'b' + Math.random().toString(36).slice(2, 9); };
   var LABEL = { purpose: 'What it is for', setting: 'The setting', task: 'Work out', named: 'What you derived', summary: 'What you built' };
   var SKETCH_W = 400, SKETCH_H = 280;
+  var TOOL_ICON = {
+    type: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1zM14 6l4 4"/></svg>',
+    eraser: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h12M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg>',
+  };
 
   // their work as plain text for LastMind: powers as ^(...), fractions as (a)/(b), roots as √(...), as on the lesson pages
   function workText(node) {
@@ -134,11 +140,81 @@
       }
       main.innerHTML = '<div class="dv-paper"><header class="dv-head"><p class="dv-kicker">Deriving</p><h2>' + esc(p.title) + '</h2>'
         + '<div class="dv-head-row">' + stages(p) + '<div class="dv-head-act">' + folderSelect(p.folder) + (deps.exportNotes ? '<button type="button" class="dv-del dv-export" data-act="export">' + (p.notesPage ? 'Update in Notes' : 'Export to Notes') + '</button>' : '') + '<button type="button" class="dv-del" data-act="delete">Delete</button></div></div></header>'
-        + '<div class="dv-blocks" id="dvBlocks"></div>'
+        + '<div class="dv-tools" role="group" aria-label="Write with">' + ['type', 'pen', 'eraser'].map(function (t) { return '<button type="button" class="dv-tool" data-tool="' + t + '" aria-pressed="' + (tool === t) + '">' + TOOL_ICON[t] + '<span>' + { type: 'Type', pen: 'Pen', eraser: 'Eraser' }[t] + '</span></button>'; }).join('')
+        + '<button type="button" class="dv-tool" data-tool="undo" title="Undo the last pen stroke">' + TOOL_ICON.undo + '<span>Undo</span></button></div>'
+        + '<div class="dv-sheet" id="dvSheet" data-tool="' + tool + '"><div class="dv-blocks" id="dvBlocks"></div><svg class="dv-pen" id="dvPen" aria-hidden="true"></svg></div>'
         + (problem ? '<p class="dv-problem" role="alert">' + problem + '</p>' : '') + '</div>'
         + (p.done ? '' : '<button type="button" class="dv-check" data-act="check" aria-label="Check my work" title="Check my work (Ctrl+Enter)"' + (waiting ? ' disabled aria-busy="true"' : '') + '>' + (waiting ? '<span class="dv-spin" aria-hidden="true"></span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>') + '</button>');
       var box = main.querySelector('#dvBlocks');
       p.blocks.forEach(function (b) { box.appendChild(b.who === 'me' ? workNode(p, b) : lmNode(b)); });
+      penLayer(p);
+    }
+    // ---------------- writing with the mouse, a finger or a pen, anywhere on the sheet
+    var tool = 'type', penRO = null;
+    function penLayer(p) {
+      var sheet = main.querySelector('#dvSheet'), svg = main.querySelector('#dvPen'), live = null;
+      if (!Array.isArray(p.ink)) p.ink = [];
+      var size = function () { svg.setAttribute('width', sheet.scrollWidth); svg.setAttribute('height', sheet.scrollHeight); };
+      var paint = function () { var pg = pageOf(p.id) || p; svg.innerHTML = (pg.ink || []).map(function (st) { return '<path class="dv-ink" d="' + strokeD(st) + '"/>'; }).join('') + (live ? '<path class="dv-ink" d="' + strokeD(live) + '"/>' : ''); };
+      var at = function (e) { var r = sheet.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; };
+      var keep = function () { var pg = pageOf(p.id); if (pg) { pg.at = Date.now(); deps.save(); } };
+      var erase = function (q) {
+        var pg = pageOf(p.id); if (!pg || !pg.ink) return;
+        var before = pg.ink.length;
+        pg.ink = pg.ink.filter(function (st) { for (var i = 0; i + 1 < st.length; i += 2) if (Math.abs(st[i] - q[0]) < 9 && Math.abs(st[i + 1] - q[1]) < 9) return false; return true; });
+        if (pg.ink.length !== before) { keep(); paint(); }
+      };
+      svg.addEventListener('pointerdown', function (e) {
+        if (tool === 'type') return;
+        e.preventDefault(); svg.setPointerCapture(e.pointerId);
+        if (tool === 'eraser') { live = null; svg.dataset.erasing = '1'; erase(at(e)); return; }
+        live = at(e); paint();
+      });
+      svg.addEventListener('pointermove', function (e) {
+        if (svg.dataset.erasing === '1') { erase(at(e)); return; }
+        if (!live) return; var q = at(e), lx = live[live.length - 2], ly = live[live.length - 1];
+        if (Math.abs(q[0] - lx) + Math.abs(q[1] - ly) < 1.5) return; live.push(q[0], q[1]); paint();
+      });
+      var end = function () {
+        svg.dataset.erasing = '';
+        if (!live) return; var pg = pageOf(p.id);
+        if (pg && live.length >= 2) { if (live.length === 2) live.push(live[0] + 0.6, live[1] + 0.6); if (!Array.isArray(pg.ink)) pg.ink = []; pg.ink.push(live); keep(); }
+        live = null; paint();
+      };
+      svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+      if (penRO) penRO.disconnect();
+      penRO = new ResizeObserver(size); penRO.observe(sheet);
+      size(); paint();
+    }
+    main.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-tool]'); if (!t) return;
+      var p = cur(); if (!p) return;
+      if (t.dataset.tool === 'undo') { var pg = pageOf(p.id); if (pg && pg.ink && pg.ink.length) { pg.ink.pop(); pg.at = Date.now(); deps.save(); penLayer(pg); } return; }
+      tool = t.dataset.tool;
+      main.querySelectorAll('.dv-tool[aria-pressed]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tool === tool)); });
+      var sh = main.querySelector('#dvSheet'); if (sh) sh.dataset.tool = tool;
+    });
+    // the pen writing beside each piece of their work, as a picture for LastMind: strokes go with the work block they are nearest to
+    function inkPictures(p) {
+      var sheet = main.querySelector('#dvSheet'); if (!sheet || !p.ink || !p.ink.length) return Promise.resolve([]);
+      var top = sheet.getBoundingClientRect().top;
+      var works = Array.prototype.map.call(sheet.querySelectorAll('.dv-work'), function (n) { var r = n.getBoundingClientRect(); return { id: n.dataset.block, y0: r.top - top, y1: r.bottom - top }; });
+      var near = function (y) { var best = null, d = Infinity; works.forEach(function (w) { var dd = y < w.y0 ? w.y0 - y : y > w.y1 ? y - w.y1 : 0; if (dd < d) { d = dd; best = w; } }); return best; };
+      var groups = {};
+      p.ink.forEach(function (st) { var ys = st.filter(function (_, i) { return i % 2; }), w = near((Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2); if (w) (groups[w.id] = groups[w.id] || []).push(st); });
+      var W = sheet.clientWidth;
+      return Promise.all(Object.keys(groups).slice(-4).map(function (id) {
+        var sts = groups[id], ys = [], node = sheet.querySelector('.dv-work[data-block="' + id + '"]');
+        sts.forEach(function (st) { st.forEach(function (v, i) { if (i % 2) ys.push(v); }); });
+        var y0 = Math.max(0, Math.min.apply(null, ys) - 20), y1 = Math.max.apply(null, ys) + 20, h = Math.min(1400, y1 - y0);
+        var c = document.createElement('canvas'), k = Math.min(1.5, 1600 / Math.max(W, 1)); c.width = Math.round(W * k); c.height = Math.round(h * k);
+        var g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, W, h);
+        // their typed lines in this stretch of the page, in grey, so the picture shows where the writing sits
+        if (node) { var nr = node.getBoundingClientRect(), sr = sheet.getBoundingClientRect(); g.fillStyle = '#9a9a9a'; g.font = '16px Times New Roman'; htmlText((blockOf(p.id, id) || {}).html).split('\n').forEach(function (ln, i) { var y = nr.top - sr.top + 24 + i * 32 - y0; if (y > 0 && y < h) g.fillText(ln.slice(0, 120), 4, y); }); }
+        g.translate(0, -y0); g.strokeStyle = '#1f4fd1'; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round';
+        sts.forEach(function (st) { g.stroke(new Path2D(strokeD(st))); });
+        return { block: id, data: c.toDataURL('image/png').split(',')[1] };
+      }));
     }
     function lmNode(b) {
       var n = document.createElement('div');
@@ -245,13 +321,15 @@
     async function check() {
       var p = cur(); if (!p || waiting || p.done) return;
       var mine = p.blocks.filter(function (b) { return b.who === 'me'; });
-      if (!mine.some(function (b) { return htmlText(b.html) || (b.sketch && b.sketch.strokes.length); })) { problem = 'Write or sketch something first, then press the tick.'; paintPage(); return; }
+      if (!(p.ink && p.ink.length) && !mine.some(function (b) { return htmlText(b.html) || (b.sketch && b.sketch.strokes.length); })) { problem = 'Write or sketch something first, then press the tick.'; paintPage(); return; }
       waiting = true; problem = ''; paintPage();
       try {
         var drawn = mine.filter(function (b) { return b.sketch && b.sketch.strokes.length; }).slice(-4);
-        var pics = await Promise.all(drawn.map(function (b) { return sketchPng(b.sketch).then(function (data) { return { block: b.id, data: data }; }); }));
+        var pens = await inkPictures(p);
+        var pics = (await Promise.all(drawn.map(function (b) { return sketchPng(b.sketch).then(function (data) { return { block: b.id, data: data }; }); }))).concat(pens).slice(-4);
+        var drew = {}; pics.forEach(function (x) { drew[x.block] = true; });
         var out = await call({ action: 'check', topic: p.topic, level: level(), plan: p.plan, step: p.step,
-          blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html), sketch: !!(b.sketch && b.sketch.strokes.length) } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }), sketches: pics });
+          blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html), sketch: !!drew[b.id] } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }), sketches: pics });
         (out.notes || []).forEach(function (n) { var b = p.blocks.filter(function (x) { return x.id === n.block; })[0]; if (b) b.notes = [{ kind: n.kind, quote: n.quote, text: n.text }]; });
         if (out.advance) {
           if (out.named) p.blocks.push({ id: bid(), who: 'lm', kind: 'named', text: out.named });
