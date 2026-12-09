@@ -7065,8 +7065,10 @@
 <script src="/assets/papers/papers.js?v=7"></script>
 <link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
 <script src="/assets/calendar/calendar.js?v=5"></script>
-<link rel="stylesheet" href="/assets/home/home.css?v=6">
-<script src="/assets/home/home.js?v=9"></script>
+<link rel="stylesheet" href="/assets/home/home.css?v=7">
+<script src="/assets/home/home.js?v=10"></script>
+<link rel="stylesheet" href="/assets/derive/derive.css?v=1">
+<script src="/assets/derive/derive.js?v=1"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -7394,7 +7396,7 @@
                      level with anything else). Same goToMainFeed handler either way. -->
                 <button class="cortex-btn-topbar" id="dashboardTopbarBtn" type="button" title="Back to feed">Home</button>
                 <button class="cortex-btn-topbar" id="homeTopbarBtn" type="button" hidden>LastMind</button>
-                <button class="cortex-btn-topbar" id="learnTopbarBtn" type="button">Learn</button>
+                <button class="cortex-btn-topbar" id="learnTopbarBtn" type="button" hidden>Learn</button>
                 <a class="cortex-btn-topbar" id="loginTopbarBtn" href="/account/" title="Log in or create an account to see your notes on this device" style="display:none;text-decoration:none;">Log in / Sign up</a>
                 <span class="topbar-title" id="topbarTitle"></span>
                 <!-- LM tokens used to sit outside this scrollable row, in
@@ -10799,7 +10801,7 @@
         const contentInner = document.getElementById('contentInner');
         contentInner.classList.add('content-inner-wide');
         if (view === 'projects' || view === 'gallery') { renderLibraryHome(contentInner); return; }
-        if (view === 'learn') { renderLearn(contentInner); return; }
+        if (view === 'learn') { homeViewNext = 'learn'; renderLibraryHome(contentInner); return; }
         if (view === 'calendar') { renderCalendarPage(contentInner); return; }
         if (view === 'typing-guide') { renderTypingGuidePage(contentInner); return; }
         if (view === 'criminal-trial') { if (lawDemoOpening) renderCreateTrialBuilder(contentInner); else renderCreatePage('law'); return; }
@@ -10955,7 +10957,7 @@
     }
     // The chat is kept with the account as well as on this device, so it is the same on a phone and a computer: the newer copy wins.
     // A device that has only the opening message never sends it over a conversation held elsewhere.
-    const tutorHasTalk = (st) => !!(st && Array.isArray(st.chat) && st.chat.some((m) => m.who === 'me'));
+    const tutorHasTalk = (st) => !!(st && ((Array.isArray(st.chat) && st.chat.some((m) => m.who === 'me')) || (st.derive && Array.isArray(st.derive.pages) && st.derive.pages.length)));
     async function tutorPull() {
         if (!tutorStore) return false;
         try {
@@ -10970,6 +10972,7 @@
             tutorStore.levels = home.levels || {}; tutorStore.updatedAt = home.updatedAt;
             tutorStore.roles = home.roles || {}; tutorStore.spaces = home.spaces || [];
             tutorStore.lessons = home.lessons || []; tutorStore.tabs = home.tabs || []; tutorStore.active = home.active || '';
+            if (home.derive) tutorStore.derive = home.derive;
             tutorSave(true);
             return true;
         } catch (_) { return false; /* this device's copy stands */ }
@@ -10986,7 +10989,7 @@
                 const body = await resp.json().catch(() => ({}));
                 // another device said something since: its copy is taken, and the chat shown again if it is open
                 if (resp.ok && body.ok === false && body.home && tutorHasTalk(body.home)) {
-                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, roles: body.home.roles || {}, spaces: body.home.spaces || [], lessons: body.home.lessons || [], tabs: body.home.tabs || [], active: body.home.active || '', updatedAt: body.home.updatedAt });
+                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, roles: body.home.roles || {}, spaces: body.home.spaces || [], lessons: body.home.lessons || [], tabs: body.home.tabs || [], active: body.home.active || '', updatedAt: body.home.updatedAt }, body.home.derive ? { derive: body.home.derive } : {});
                     tutorSave(true); document.dispatchEvent(new CustomEvent('lm-tutor-updated'));
                 }
             } catch (_) { /* sent again with the next change */ }
@@ -11023,9 +11026,13 @@
         window.LMLessons.openLesson(contentInner.querySelector('.learn-view'), id, { subject, subjectTitle, onBack });
     }
     // The home page (assets/home/home.js): the ring to talk to LastMind, the text box, today's tasks, the next exam and the conversation.
+    // the view the home page opens on next time it is drawn ('talk', 'learn' or 'derive'); otherwise the one it was last left on
+    let homeViewNext = '';
     async function renderTutorChat(contentInner) {
         if (!window.LMHome) { contentInner.innerHTML = '<p class="lib-empty">LastMind could not load. Refresh the page to try again.</p>'; return; }
         lessonsReady();
+        if (window.LMDerive) window.LMDerive.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, mathRich: (t) => nbMathInline(t), load: tutorLoad, save: () => tutorSave(), level: (store) => store.level || '' });
+        const view = homeViewNext; homeViewNext = '';
         window.LMHome.init({
             supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor,
             mathInline: (t) => nbMathInline(t, { markdown: false }), mathRich: (t) => nbMathInline(t),
@@ -11049,20 +11056,20 @@
                 links.addEventListener('click', (e) => { const b = e.target.closest('[data-subject]'); if (b) renderCreatePage(b.dataset.subject); });
             },
             openLesson: (id) => openCourseLesson(contentInner, id, () => goToSimulateHome()),
+            renderLearn: (el) => renderLearn(el),
         });
-        window.LMHome.render(contentInner);
+        window.LMHome.render(contentInner, view ? { view } : {});
     }
     async function renderLearnPage() {
         renderCreatePage('learn');
     }
-    async function renderLearn(contentInner) {
-        document.getElementById('topbarTitle').textContent = 'Learn';
-        contentInner.innerHTML = '<section class="lib-view lib-subject learn-view"></section>';
-        const view = contentInner.querySelector('.learn-view'), store = await tutorLoad();
+    async function renderLearn(host) {
+        host.innerHTML = '<section class="lib-view lib-subject learn-view"></section>';
+        const view = host.querySelector('.learn-view'), store = await tutorLoad(), again = () => renderLearn(host);
         if (!view.isConnected) return;
         if (!store.subjects.length) {
             view.innerHTML = '<p class="lib-empty">Tell LastMind your level and subjects, and they will appear here.</p><p class="learn-back"><button type="button" class="btn primary" id="learnToChat">Go to LastMind</button></p>';
-            view.querySelector('#learnToChat').addEventListener('click', () => renderCreatePage('projects'));
+            view.querySelector('#learnToChat').addEventListener('click', () => { homeViewNext = 'talk'; goToSimulateHome(); });
             return;
         }
         // a card for each subject, in the order on their profile (LastMind reorders it when they ask): a picture, then a white banner
@@ -11087,17 +11094,17 @@
         view.querySelector('.learn-cards').addEventListener('click', (e) => {
             const b = e.target.closest('[data-subject-name]'); if (!b) return;
             const name = b.dataset.subjectName;
-            if (lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: courseOf(name), title: name, onBack: () => renderCreatePage('learn') }); return; }
+            if (lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: courseOf(name), title: name, onBack: again }); return; }
             const made = madeFor(name);
             view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1><button type="button" class="create-back" id="createBackBtn">← Subjects</button></div>`
                 + (made.length ? `<ol class="lx-rows">${made.map((l, i) => `<li><button type="button" class="lx-row" data-made="${escapeHtml(l.id)}"><span class="lx-row-n">${i + 1}</span><span class="lx-row-t">${escapeHtml(l.title)}</span><span class="lx-row-s">Made by LastMind</span><span class="lx-row-k"></span></button></li>`).join('')}</ol>` : '')
                 + `<div class="lib-notes"><p>${made.length ? 'Ask' : `There’s no LastMind course for ${escapeHtml(name)} yet. Ask`} LastMind on the home page to teach you any topic in ${escapeHtml(name)}: the lesson opens in its own tab and is kept here.</p></div>`;
-            view.querySelector('#createBackBtn').addEventListener('click', () => renderCreatePage('learn'));
+            view.querySelector('#createBackBtn').addEventListener('click', again);
             view.addEventListener('click', (ev) => {
                 const r = ev.target.closest('[data-made]'); if (!r) return;
                 if (!Array.isArray(store.tabs)) store.tabs = [];
                 if (!store.tabs.includes(r.dataset.made)) store.tabs.push(r.dataset.made);
-                store.active = r.dataset.made; tutorSave(); goToSimulateHome();
+                store.active = r.dataset.made; tutorSave(); homeViewNext = 'talk'; goToSimulateHome();
             });
         });
     }

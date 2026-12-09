@@ -111,6 +111,11 @@
     o = o || {};
     host.innerHTML = '<section class="hm" data-voice="off" data-state="idle" aria-labelledby="hmGreet">'
       + '<header class="hm-top"><div class="hm-hello"><p class="hm-date" id="hmDate"></p><h1 class="hm-greet" id="hmGreet"></h1></div><div class="hm-links" id="libGrid"></div><div class="hm-count" id="hmCount" hidden></div></header>'
+      + (o.compact ? '' : '<nav class="hm-views" id="hmViews" aria-label="LastMind, Learn and Derive">'
+        + '<button type="button" data-view="talk" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg>LastMind</button>'
+        + '<button type="button" data-view="learn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h6a2 2 0 0 1 2 2V19a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V19a2 2 0 0 1 2-2h6z"/></svg>Learn</button>'
+        + '<button type="button" data-view="derive" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l4-14M15 5l-4 14M4 9.5h15M3 14.5h15"/></svg>Derive</button></nav>')
+      + '<div class="hm-view" data-view="talk">'
       + '<nav class="hm-spaces" id="hmSpaces" aria-label="Your spaces"></nav>'
       + '<div class="hm-grid">'
       + '<aside class="hm-col hm-left"><section class="hm-card hm-today" aria-labelledby="hmTodayH"><header class="hm-card-h"><h2 id="hmTodayH">Today</h2><span class="hm-prog" id="hmProg"></span></header><div class="hm-tasks" id="hmTasks"></div>'
@@ -131,9 +136,28 @@
       + '<button type="button" class="hm-mini-mic" id="hmMiniMic" aria-label="Talk instead" title="Talk instead"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>'
       + '<button type="submit" class="chat-send hm-send" aria-label="Send" title="Send (Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form></div>'
       + '<aside class="hm-col hm-right"><section class="hm-card hm-convo" aria-labelledby="hmConvoH"><header class="hm-card-h"><h2 id="hmConvoH">Conversation</h2></header><div class="hm-log" id="hmLog" role="log" aria-live="polite"></div></section></aside>'
-      + '</div></section>';
+      + '</div></div>'
+      + (o.compact ? '' : '<div class="hm-view hm-view-learn" data-view="learn" hidden></div><div class="hm-view hm-view-derive" data-view="derive" hidden></div>')
+      + '</section>';
 
     var root = host.querySelector('.hm'), $ = function (id) { return root.querySelector('#' + id); };
+    // ---- the three views: LastMind (talking), Learn (the subjects and their lessons) and Derive (the derivation box)
+    var VIEW_KEY = 'lm-home-view', painted = {};
+    function showView(v, fresh) {
+      if (o.compact || !root.querySelector('.hm-view[data-view="' + v + '"]')) v = 'talk';
+      root.querySelectorAll('.hm-view').forEach(function (el) { el.hidden = el.dataset.view !== v; });
+      root.querySelectorAll('#hmViews [data-view]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === v)); });
+      root.dataset.view = v;
+      try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* not kept */ }
+      var el = root.querySelector('.hm-view[data-view="' + v + '"]');
+      if (v === 'learn' && deps.renderLearn && (fresh || !painted.learn)) { painted.learn = true; deps.renderLearn(el); }
+      if (v === 'derive' && window.LMDerive && !painted.derive) { painted.derive = true; window.LMDerive.render(el, {}); }
+    }
+    if (!o.compact) {
+      $('hmViews').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b) showView(b.dataset.view, b.dataset.view === 'learn' && root.dataset.view === 'learn'); });
+      var startView = o.view || 'talk'; if (!o.view) { try { startView = localStorage.getItem(VIEW_KEY) || 'talk'; } catch (e) { /* the first view */ } }
+      setTimeout(function () { if (root.isConnected) showView(startView); }, 0);
+    }
     // the app on the home screen: the same page, laid out for talking and today's list first
     if (o.compact) root.classList.add('hm-compact');
     var logEl = $('hmLog'), tasksEl = $('hmTasks'), statusEl = $('hmStatus'), captionEl = $('hmCaption'), orb = $('hmOrb'), sendBtn = root.querySelector('.hm-send');

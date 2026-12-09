@@ -1,0 +1,250 @@
+/* LastMind derivation box (the Derive view on the home page).
+   The student says what they want to derive ("isocost curves"). LastMind gives only what cannot be derived (the purpose, a concrete setting,
+   the words) and one task at a time; the student works it out on their own page, in their own words, with sketches when they need them.
+   The check button sends the page to /tutor/derive, which annotates it (right / fix / push) and, once a stage is truly done, names what they
+   derived and sets the next stage. Pages live in folders, kept in the home store (store.derive), so they sync with the account through /tutor/home. */
+(function () {
+  var deps = null;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var rid = function (p) { return p + Math.random().toString(36).slice(2, 10); };
+  var bid = function () { return 'b' + Math.random().toString(36).slice(2, 9); };
+  var LABEL = { purpose: 'What it is for', setting: 'The setting', task: 'Work out', named: 'What you derived', summary: 'What you built' };
+  var SKETCH_W = 400, SKETCH_H = 280;
+
+  // their work as plain text for LastMind: powers as ^(...), fractions as (a)/(b), roots as √(...), as on the lesson pages
+  function workText(node) {
+    var ser = function (n) {
+      var out = '';
+      n.childNodes.forEach(function (c) {
+        if (c.nodeType === 3) { out += c.textContent.replace(/​/g, ''); return; }
+        if (c.nodeType !== 1) return;
+        var cl = c.classList;
+        if (c.tagName === 'BR') { out += '\n'; return; }
+        if (cl.contains('frac')) { out += '(' + ser(c.querySelector('.frac-num') || c) + ')/(' + ser(c.querySelector('.frac-den') || c) + ')'; return; }
+        if (c.tagName === 'SUP') { out += '^(' + ser(c) + ')'; return; }
+        if (c.tagName === 'SUB') { out += '_(' + ser(c) + ')'; return; }
+        if (cl.contains('root')) { out += '√(' + ser(c.querySelector('.root-radicand') || c) + ')'; return; }
+        var block = /^(DIV|P|LI)$/.test(c.tagName);
+        if (block && out && !/\n$/.test(out)) out += '\n';
+        out += ser(c);
+        if (block && !/\n$/.test(out)) out += '\n';
+      });
+      return out;
+    };
+    return node ? ser(node).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : '';
+  }
+  var htmlText = function (html) { var d = document.createElement('div'); d.innerHTML = html || ''; return workText(d); };
+
+  // a sketch: strokes as flat [x, y, x, y, ...] lists in a 400 × 280 box, optional axes
+  var strokeD = function (st) { var d = ''; for (var i = 0; i + 1 < st.length; i += 2) d += (i ? 'L' : 'M') + st[i] + ',' + st[i + 1]; return d; };
+  var axesSvg = '<path class="dv-axes" d="M40,250H385M40,250V15M380,245l6,5-6,5M35,20l5,-6,5,6"/>';
+  function sketchPng(sk) {
+    return new Promise(function (ok) {
+      var c = document.createElement('canvas'); c.width = SKETCH_W * 2; c.height = SKETCH_H * 2;
+      var g = c.getContext('2d'); g.scale(2, 2); g.fillStyle = '#fff'; g.fillRect(0, 0, SKETCH_W, SKETCH_H); g.lineCap = g.lineJoin = 'round';
+      if (sk.axes) { g.strokeStyle = '#9a9a9a'; g.lineWidth = 1.6; g.stroke(new Path2D('M40,250H385M40,250V15M380,245l6,5-6,5M35,20l5,-6,5,6')); }
+      g.strokeStyle = '#1f4fd1'; g.lineWidth = 2.4; sk.strokes.forEach(function (st) { g.stroke(new Path2D(strokeD(st))); });
+      ok(c.toDataURL('image/png').split(',')[1]);
+    });
+  }
+
+  function render(host, o) {
+    o = o || {};
+    host.innerHTML = '<section class="dv" aria-label="Derive">'
+      + '<aside class="dv-rail"><button type="button" class="dv-new" data-act="new">+ New derivation</button><div class="dv-tree" id="dvTree"></div>'
+      + '<form class="dv-addf" id="dvAddF"><input type="text" maxlength="60" placeholder="New folder" aria-label="New folder name"><button type="submit" aria-label="Add folder">+</button></form></aside>'
+      + '<div class="dv-main" id="dvMain"></div></section>';
+    var root = host.querySelector('.dv'), tree = root.querySelector('#dvTree'), main = root.querySelector('#dvMain');
+    var store = null, editors = {}, waiting = false, problem = '';
+    // always the store's current copy: another device's newer pages can replace it while this page is open
+    var dv = function () {
+      if (!store) return null;
+      if (!store.derive || typeof store.derive !== 'object') store.derive = { folders: [], pages: [], open: '' };
+      var d = store.derive; if (!Array.isArray(d.folders)) d.folders = []; if (!Array.isArray(d.pages)) d.pages = [];
+      return d;
+    };
+    var blockOf = function (pid, id) { var pg = pageOf(pid); return pg ? pg.blocks.filter(function (x) { return x.id === id; })[0] || null : null; };
+    var save = function () { dv().pages.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); deps.save(); };
+    var pageOf = function (id) { return dv().pages.filter(function (p) { return p.id === id; })[0] || null; };
+    var cur = function () { return pageOf(dv().open); };
+
+    deps.load().then(function (s) {
+      if (!root.isConnected) return;
+      store = s;
+      paintTree(); paintPage();
+    });
+
+    // ---------------- folders and pages
+    function paintTree() {
+      var row = function (p) { return '<button type="button" class="dv-pg' + (p.id === dv().open ? ' is-open' : '') + '" data-page="' + esc(p.id) + '"><span>' + esc(p.title || 'New derivation') + '</span>' + (p.done ? '<i aria-label="finished">✓</i>' : '') + '</button>'; };
+      var loose = dv().pages.filter(function (p) { return !p.folder; });
+      tree.innerHTML = dv().folders.map(function (f) {
+        var inside = dv().pages.filter(function (p) { return p.folder === f.id; });
+        return '<details class="dv-f" open data-folder="' + esc(f.id) + '"><summary><span class="dv-fname">' + esc(f.name) + '</span><span class="dv-fn">' + inside.length + '</span>'
+          + '<button type="button" class="dv-fx" data-del-folder="' + esc(f.id) + '" aria-label="Delete folder ' + esc(f.name) + '" title="Delete folder (its pages stay, outside any folder)">×</button></summary>'
+          + (inside.length ? inside.map(row).join('') : '<p class="dv-empty">No pages yet</p>') + '</details>';
+      }).join('') + (loose.length ? (dv().folders.length ? '<p class="dv-loose">Not in a folder</p>' : '') + loose.map(row).join('') : '')
+        + (!dv().pages.length && !dv().folders.length ? '<p class="dv-empty">Your derivations are kept here, in folders you make.</p>' : '');
+    }
+    tree.addEventListener('click', function (e) {
+      var p = e.target.closest('[data-page]'); if (p) { dv().open = p.dataset.page; problem = ''; deps.save(); paintTree(); paintPage(); return; }
+      var x = e.target.closest('[data-del-folder]');
+      if (x) { e.preventDefault(); dv().pages.forEach(function (pg) { if (pg.folder === x.dataset.delFolder) pg.folder = ''; }); dv().folders = dv().folders.filter(function (f) { return f.id !== x.dataset.delFolder; }); deps.save(); paintTree(); paintPage(); }
+    });
+    root.querySelector('#dvAddF').addEventListener('submit', function (e) {
+      e.preventDefault(); var inp = e.target.querySelector('input'), name = inp.value.trim(); if (!name || !dv()) return;
+      dv().folders.push({ id: rid('df-'), name: name.slice(0, 60) }); inp.value = ''; deps.save(); paintTree(); paintPage();
+    });
+    root.querySelector('[data-act="new"]').addEventListener('click', function () { if (!dv()) return; dv().open = ''; problem = ''; deps.save(); paintTree(); paintPage(); });
+
+    // ---------------- the page
+    var folderSelect = function (val) {
+      return '<label class="dv-folder">Folder <select data-act="folder"><option value="">None</option>' + dv().folders.map(function (f) { return '<option value="' + esc(f.id) + '"' + (f.id === val ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('') + '</select></label>';
+    };
+    var lines = function (t) { return String(t || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + deps.mathRich(x) + '</p>'; }).join(''); };
+    function stages(p) {
+      return '<ol class="dv-plan" aria-label="Stages">' + p.plan.map(function (t, i) {
+        var st = p.done || i < p.step ? 'done' : i === p.step ? 'now' : 'later';
+        return '<li class="is-' + st + '">' + (st === 'later' ? '<span>Stage ' + (i + 1) + '</span>' : '<span>' + esc(t) + '</span>') + '</li>';
+      }).join('') + '</ol>';
+    }
+    function noteHtml(n) {
+      var icon = n.kind === 'right' ? '✓' : n.kind === 'fix' ? '!' : '→';
+      return '<div class="dv-note is-' + esc(n.kind) + '"><span class="dv-note-i" aria-hidden="true">' + icon + '</span><div>' + (n.quote ? '<q>' + esc(n.quote) + '</q>' : '') + lines(n.text) + '</div></div>';
+    }
+    function paintPage() {
+      editors = {};
+      if (!dv()) { main.innerHTML = ''; return; }
+      var p = cur();
+      if (!p) {
+        main.innerHTML = '<div class="dv-paper dv-start"><form class="dv-want" id="dvWant"><label for="dvTopic">I want to derive</label>'
+          + '<div class="dv-want-row"><input id="dvTopic" type="text" maxlength="160" autocomplete="off" placeholder="isocost curves, the quadratic formula, why ice floats…"><button type="submit" class="dv-go"' + (waiting ? ' disabled' : '') + '>' + (waiting ? 'Setting it up…' : 'Start') + '</button></div>'
+          + (dv().folders.length ? folderSelect(o.folder || '') : '') + '</form>'
+          + '<p class="dv-how">LastMind sets the scene and gives you one thing to work out at a time.</p><p class="dv-how">Work on the page, sketch if it helps, and press the tick when you want your work read.</p>'
+          + (problem ? '<p class="dv-problem" role="alert">' + problem + '</p>' : '') + '</div>';
+        var inp = main.querySelector('#dvTopic'); if (!waiting) inp.focus();
+        main.querySelector('#dvWant').addEventListener('submit', function (e) { e.preventDefault(); var sel = main.querySelector('[data-act="folder"]'); start(inp.value.trim(), sel ? sel.value : ''); });
+        return;
+      }
+      main.innerHTML = '<div class="dv-paper"><header class="dv-head"><p class="dv-kicker">Deriving</p><h2>' + esc(p.title) + '</h2>'
+        + '<div class="dv-head-row">' + stages(p) + '<div class="dv-head-act">' + folderSelect(p.folder) + '<button type="button" class="dv-del" data-act="delete">Delete</button></div></div></header>'
+        + '<div class="dv-blocks" id="dvBlocks"></div>'
+        + (problem ? '<p class="dv-problem" role="alert">' + problem + '</p>' : '') + '</div>'
+        + (p.done ? '' : '<button type="button" class="dv-check" data-act="check" aria-label="Check my work" title="Check my work (Ctrl+Enter)"' + (waiting ? ' disabled aria-busy="true"' : '') + '>' + (waiting ? '<span class="dv-spin" aria-hidden="true"></span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>') + '</button>');
+      var box = main.querySelector('#dvBlocks');
+      p.blocks.forEach(function (b) { box.appendChild(b.who === 'me' ? workNode(p, b) : lmNode(b)); });
+    }
+    function lmNode(b) {
+      var n = document.createElement('div');
+      n.className = 'dv-lm is-' + b.kind;
+      n.innerHTML = '<span class="dv-lm-l">' + (LABEL[b.kind] || 'LastMind') + '</span>' + lines(b.text);
+      return n;
+    }
+    function workNode(p, b) {
+      var n = document.createElement('div');
+      n.className = 'dv-work'; n.dataset.block = b.id;
+      n.innerHTML = '<div class="dv-ed"></div><div class="dv-sk-host"></div><div class="dv-work-act">'
+        + (b.sketch ? '' : '<button type="button" class="dv-mini" data-act="sketch">+ Sketch</button>') + '</div>'
+        + '<div class="dv-notes">' + (b.notes || []).map(noteHtml).join('') + '</div>';
+      var ed = deps.makeEditor('Your working…', { hideShortcutHint: true });
+      n.querySelector('.dv-ed').appendChild(ed.container);
+      if (ed.setWritingMode) ed.setWritingMode(true);
+      ed.setHtml(b.html || '');
+      ed.onChange(function () { var pg = pageOf(p.id), bb = blockOf(p.id, b.id); if (!bb) return; bb.html = ed.getHtml(); pg.at = Date.now(); deps.save(); });
+      editors[b.id] = ed;
+      if (b.sketch) sketchNode(n.querySelector('.dv-sk-host'), p, b);
+      return n;
+    }
+    function sketchNode(hostEl, p, b) {
+      var sk = b.sketch;
+      hostEl.innerHTML = '<div class="dv-sk"><svg viewBox="0 0 ' + SKETCH_W + ' ' + SKETCH_H + '" class="dv-sk-svg" aria-label="Your sketch: draw with the mouse, a finger or a pen"></svg>'
+        + '<div class="dv-sk-tools"><button type="button" class="dv-mini" data-sk="axes" aria-pressed="' + !!sk.axes + '">Axes</button><button type="button" class="dv-mini" data-sk="undo">Undo</button><button type="button" class="dv-mini" data-sk="clear">Clear</button><button type="button" class="dv-mini" data-sk="remove">Remove sketch</button></div></div>';
+      var svg = hostEl.querySelector('svg'), live = null;
+      var paint = function () { svg.innerHTML = (sk.axes ? axesSvg : '') + sk.strokes.map(function (st) { return '<path class="dv-ink" d="' + strokeD(st) + '"/>'; }).join('') + (live ? '<path class="dv-ink" d="' + strokeD(live) + '"/>' : ''); };
+      var at = function (e) { var r = svg.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * SKETCH_W * 10) / 10, Math.round((e.clientY - r.top) / r.height * SKETCH_H * 10) / 10]; };
+      var keep = function () { var pg = pageOf(p.id), bb = blockOf(p.id, b.id); if (!bb) return; if (bb.sketch !== undefined || sk) bb.sketch = sk; pg.at = Date.now(); deps.save(); };
+      svg.addEventListener('pointerdown', function (e) { e.preventDefault(); svg.setPointerCapture(e.pointerId); live = at(e); paint(); });
+      svg.addEventListener('pointermove', function (e) { if (!live) return; var q = at(e); var lx = live[live.length - 2], ly = live[live.length - 1]; if (Math.abs(q[0] - lx) + Math.abs(q[1] - ly) < 1.5) return; live.push(q[0], q[1]); paint(); });
+      var end = function () { if (!live) return; if (live.length >= 4) { sk.strokes.push(live); keep(); } live = null; paint(); };
+      svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+      hostEl.querySelector('.dv-sk-tools').addEventListener('click', function (e) {
+        var t = e.target.closest('[data-sk]'); if (!t) return;
+        if (t.dataset.sk === 'axes') { sk.axes = !sk.axes; t.setAttribute('aria-pressed', String(sk.axes)); }
+        if (t.dataset.sk === 'undo') sk.strokes.pop();
+        if (t.dataset.sk === 'clear') sk.strokes = [];
+        if (t.dataset.sk === 'remove') { var bb = blockOf(p.id, b.id); if (bb) delete bb.sketch; var pg = pageOf(p.id); if (pg) pg.at = Date.now(); deps.save(); paintPage(); return; }
+        keep(); paint();
+      });
+      paint();
+    }
+    main.addEventListener('click', function (e) {
+      var p = cur(), t = e.target.closest('[data-act]'); if (!t || !p) return;
+      if (t.dataset.act === 'check') check();
+      if (t.dataset.act === 'sketch') { var w = e.target.closest('.dv-work'), b = p.blocks.filter(function (x) { return x.id === w.dataset.block; })[0]; if (b) { b.sketch = { axes: true, strokes: [] }; p.at = Date.now(); deps.save(); paintPage(); } }
+      if (t.dataset.act === 'delete') {
+        if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Delete this page?'; t.classList.add('is-sure'); setTimeout(function () { if (t.isConnected) { t.dataset.sure = ''; t.textContent = 'Delete'; t.classList.remove('is-sure'); } }, 3500); return; }
+        dv().pages = dv().pages.filter(function (x) { return x.id !== p.id; }); dv().open = ''; deps.save(); paintTree(); paintPage();
+      }
+    });
+    main.addEventListener('change', function (e) {
+      if (!e.target.matches('[data-act="folder"]')) return;
+      var p = cur(); if (p) { p.folder = e.target.value; deps.save(); paintTree(); } else o.folder = e.target.value;
+    });
+    main.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && cur()) { e.preventDefault(); check(); } });
+
+    // ---------------- talking to LastMind
+    async function call(body) {
+      var s = await deps.supabase.auth.getSession(), session = s && s.data && s.data.session;
+      if (!session || session.user.is_anonymous) { var err = new Error('signed out'); err.code = 401; throw err; }
+      var resp = await fetch(deps.backend + '/tutor/derive', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify(body) });
+      var out = await resp.json().catch(function () { return {}; });
+      if (!resp.ok) { var e2 = new Error(out.error || 'failed'); e2.code = out.code === 'LOCK_LIMIT_REACHED' ? 402 : resp.status; throw e2; }
+      return out;
+    }
+    var why = function (err) {
+      return err.code === 401 ? 'Log in or sign up to use the derivation box.' : err.code === 402 ? 'You have used this month’s LM tokens.' : err.code === 429 ? 'That was a lot at once. Wait a minute, then try again.' : 'LastMind could not answer just now. Try again.';
+    };
+    var level = function () { return deps.level ? deps.level(store) : (store.level || ''); };
+    async function start(topic, folder) {
+      if (!topic || waiting) return;
+      waiting = true; problem = ''; paintPage();
+      try {
+        var out = await call({ action: 'start', topic: topic, level: level() });
+        var p = { id: rid('dp-'), folder: folder || '', title: out.title || topic, topic: topic, plan: out.plan, step: 0, done: false, at: Date.now(), blocks: [] };
+        if (out.purpose) p.blocks.push({ id: bid(), who: 'lm', kind: 'purpose', text: out.purpose });
+        if (out.setting) p.blocks.push({ id: bid(), who: 'lm', kind: 'setting', text: out.setting });
+        p.blocks.push({ id: bid(), who: 'lm', kind: 'task', text: out.task }, { id: bid(), who: 'me', kind: 'work', html: '', notes: [] });
+        dv().pages.unshift(p); dv().open = p.id; save();
+        waiting = false; paintTree(); paintPage();
+        var last = p.blocks[p.blocks.length - 1]; if (editors[last.id]) editors[last.id].focus();
+      } catch (err) { waiting = false; problem = why(err); paintPage(); }
+    }
+    async function check() {
+      var p = cur(); if (!p || waiting || p.done) return;
+      var mine = p.blocks.filter(function (b) { return b.who === 'me'; });
+      if (!mine.some(function (b) { return htmlText(b.html) || (b.sketch && b.sketch.strokes.length); })) { problem = 'Write or sketch something first, then press the tick.'; paintPage(); return; }
+      waiting = true; problem = ''; paintPage();
+      try {
+        var drawn = mine.filter(function (b) { return b.sketch && b.sketch.strokes.length; }).slice(-4);
+        var pics = await Promise.all(drawn.map(function (b) { return sketchPng(b.sketch).then(function (data) { return { block: b.id, data: data }; }); }));
+        var out = await call({ action: 'check', topic: p.topic, level: level(), plan: p.plan, step: p.step,
+          blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html), sketch: !!(b.sketch && b.sketch.strokes.length) } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }), sketches: pics });
+        (out.notes || []).forEach(function (n) { var b = p.blocks.filter(function (x) { return x.id === n.block; })[0]; if (b) b.notes = [{ kind: n.kind, quote: n.quote, text: n.text }]; });
+        if (out.advance) {
+          if (out.named) p.blocks.push({ id: bid(), who: 'lm', kind: 'named', text: out.named });
+          if (out.done) { p.done = true; p.step = p.plan.length; if (out.summary) p.blocks.push({ id: bid(), who: 'lm', kind: 'summary', text: out.summary }); }
+          else {
+            p.step = Math.min(p.plan.length - 1, p.step + 1);
+            if (out.setting) p.blocks.push({ id: bid(), who: 'lm', kind: 'setting', text: out.setting });
+            p.blocks.push({ id: bid(), who: 'lm', kind: 'task', text: out.task }, { id: bid(), who: 'me', kind: 'work', html: '', notes: [] });
+          }
+        }
+        p.at = Date.now(); save(); waiting = false; paintTree(); paintPage();
+        var all = main.querySelectorAll(out.advance ? '.dv-lm.is-named, .dv-lm.is-summary' : '.dv-note'), target = out.advance ? all[all.length - 1] : all[0];
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (err) { waiting = false; problem = why(err); paintPage(); }
+    }
+  }
+
+  window.LMDerive = { init: function (d) { deps = d; }, render: render, _workText: workText };
+})();
