@@ -148,3 +148,9 @@
 .dv-sheet[data-tool="pen"] .dv-pen { cursor: crosshair; }
 .dv-sheet[data-tool="eraser"] .dv-pen { cursor: cell; }
 @media (max-width: 520px) { .dv-tool span { display: none; } .dv-tool { padding: 0 10px; } }
+
+/* maths inside the student's typing: keep roots, fractions and powers at their own height, not the sheet's 32px lines */
+.dv-ed .math-shortcut-editor .root { line-height: 1.2; vertical-align: baseline; align-items: baseline; }
+.dv-ed .math-shortcut-editor .root-symbol, .dv-ed .math-shortcut-editor .root-radicand { line-height: 1.2; }
+.dv-ed .math-shortcut-editor .frac { line-height: 1.15; }
+.dv-ed .math-shortcut-editor sup, .dv-ed .math-shortcut-editor sub { line-height: 0; }
