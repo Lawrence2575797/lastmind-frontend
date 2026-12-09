@@ -278,17 +278,41 @@
     // ---------------- export: the whole page goes to Notes as one page (exporting again updates that same page)
     async function exportPage(p, btn) {
       var row = function (h) { return '<div>' + h + '</div>'; };
-      var html = '<div><b>' + esc(p.title) + '</b></div>' + p.blocks.map(function (b) {
+      var blockHtml = function (b) {
         if (b.who !== 'me') return (LABEL[b.kind] ? row('<i>' + LABEL[b.kind] + '</i>') : '') + String(b.text || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return row(deps.mathRich(x)); }).join('');
         return (b.html ? row(b.html) : '') + (b.notes || []).map(function (n) { return row('<i>LastMind: ' + esc(String(n.text).replace(/\n+/g, ' ')) + '</i>'); }).join('');
-      }).join('');
+      };
+      // laid out in Notes where it sits on this sheet, so the pen writing lands beside the work it belongs to
+      var sheet = main.querySelector('#dvSheet'), nodes = sheet ? sheet.querySelectorAll('#dvBlocks > *') : [], W = sheet ? sheet.clientWidth : 760;
+      var out = [{ type: 'text', x: 0, y: 0, w: Math.min(760, W), html: '<div><b>' + esc(p.title) + '</b></div>' }], shift = 40;
+      p.blocks.forEach(function (b, i) {
+        var h = blockHtml(b); if (!h) return;
+        out.push({ type: 'text', x: 0, y: (nodes[i] ? nodes[i].offsetTop : i * 120) + shift, w: Math.min(760, W), html: h });
+      });
+      penClusters(p).forEach(function (c) { out.push({ type: 'image', x: c.x, y: c.y + shift, w: c.w, url: c.url }); });
       btn.disabled = true; btn.textContent = 'Exporting…';
       try {
-        var res = await deps.exportNotes({ title: p.title, pageId: p.notesPage || '', blocks: [{ type: 'text', x: 0, y: 0, w: 760, html: html }] });
+        var res = await deps.exportNotes({ title: p.title, pageId: p.notesPage || '', blocks: out });
         var pg = pageOf(p.id); if (pg && res && res.id) { pg.notesPage = res.id; deps.save(); }
         btn.textContent = res && res.updated ? 'Updated in Notes' : 'In your Notes';
       } catch (err) { btn.textContent = 'Could not export'; }
       setTimeout(function () { if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Update in Notes'; } }, 2500);
+    }
+    // the pen writing as pictures: strokes close together make one picture, drawn in white for the Notes page's green
+    function penClusters(p) {
+      var ink = (p.ink || []).map(function (st) {
+        var xs = st.filter(function (_, i) { return !(i % 2); }), ys = st.filter(function (_, i) { return i % 2; });
+        return { st: st, x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) };
+      }).sort(function (a, b) { return a.y0 - b.y0; });
+      var groups = [];
+      ink.forEach(function (s) { var g = groups[groups.length - 1]; if (g && s.y0 <= g.y1 + 48) { g.list.push(s); g.x0 = Math.min(g.x0, s.x0); g.x1 = Math.max(g.x1, s.x1); g.y1 = Math.max(g.y1, s.y1); } else groups.push({ list: [s], x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1 }); });
+      return groups.map(function (g) {
+        var pad = 8, x = Math.max(0, g.x0 - pad), y = Math.max(0, g.y0 - pad), w = Math.max(24, g.x1 - x + pad), h = Math.max(24, g.y1 - y + pad), k = 2;
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        var gc = c.getContext('2d'); gc.scale(k, k); gc.translate(-x, -y); gc.strokeStyle = '#ffffff'; gc.lineWidth = 2.4; gc.lineCap = gc.lineJoin = 'round';
+        g.list.forEach(function (s) { gc.stroke(new Path2D(strokeD(s.st))); });
+        return { x: Math.round(x), y: Math.round(y), w: Math.round(w), url: c.toDataURL('image/png') };
+      });
     }
 
     // ---------------- talking to LastMind

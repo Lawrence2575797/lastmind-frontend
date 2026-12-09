@@ -7068,7 +7068,7 @@
 <link rel="stylesheet" href="/assets/home/home.css?v=7">
 <script src="/assets/home/home.js?v=10"></script>
 <link rel="stylesheet" href="/assets/derive/derive.css?v=3">
-<script src="/assets/derive/derive.js?v=3"></script>
+<script src="/assets/derive/derive.js?v=4"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -11166,10 +11166,21 @@
     async function lessonExportToNotes(o) {
         await notesEnsureLoaded();
         const now = new Date().toISOString();
-        const blocks = (o.blocks || []).map((b) => ({
-            id: notesNewId(), type: 'text', x: Math.round(Number(b.x) || 0) + 64, y: Math.round(Number(b.y) || 0) + 24, w: Math.max(160, Math.round(Number(b.w) || 520)), writing: true,
-            html: b.type === 'question' ? '<div><b>' + nbAssistE(b.label || 'Question') + '</b></div><div>' + nbMathInline(String(b.tex || ''), { markdown: false }) + '</div>' : String(b.html || ''),
-        }));
+        const blocks = [];
+        for (const b of (o.blocks || [])) {
+            const x = Math.round(Number(b.x) || 0) + 64, y = Math.round(Number(b.y) || 0) + 24;
+            // a picture (pen writing from the derivation box): kept like any picture added to a Notes page
+            if (b.type === 'image') {
+                if (!/^data:image\/png;base64,/.test(String(b.url || ''))) continue;
+                const img = 'i' + notesNewId(), saved = await nbImgSave(img, b.url);
+                blocks.push(Object.assign({ id: notesNewId(), type: 'image', x, y, w: Math.max(24, Math.round(Number(b.w) || 160)), img }, saved ? {} : { src: b.url }));
+                continue;
+            }
+            blocks.push({
+                id: notesNewId(), type: 'text', x, y, w: Math.max(160, Math.round(Number(b.w) || 520)), writing: true,
+                html: b.type === 'question' ? '<div><b>' + nbAssistE(b.label || 'Question') + '</b></div><div>' + nbMathInline(String(b.tex || ''), { markdown: false }) + '</div>' : String(b.html || ''),
+            });
+        }
         let page = o.pageId ? notesNode(o.pageId) : null;
         const updated = !!(page && page.type === 'page');
         if (updated) { page.doc = Object.assign({}, page.doc, { blocks }); page.updatedAt = now; }
