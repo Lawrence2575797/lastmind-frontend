@@ -132,7 +132,7 @@
         main.innerHTML = '<div class="dv-paper dv-start"><form class="dv-want" id="dvWant"><label for="dvTopic">I want to derive</label>'
           + '<div class="dv-want-row"><input id="dvTopic" type="text" maxlength="160" autocomplete="off" placeholder="isocost curves, the quadratic formula, why ice floats…"><button type="submit" class="dv-go"' + (waiting ? ' disabled' : '') + '>' + (waiting ? 'Setting it up…' : 'Start') + '</button></div>'
           + (dv().folders.length ? folderSelect(o.folder || '') : '') + '</form>'
-          + '<p class="dv-how">LastMind sets the scene and gives you one thing to work out at a time.</p><p class="dv-how">Work on the page, sketch if it helps, and press the tick when you want your work read.</p>'
+          + '<p class="dv-how">LastMind sets the scene and gives you one thing to work out at a time.</p><p class="dv-how">Type or write by hand anywhere on the page, and press the tick when you want your work read.</p>'
           + (problem ? '<p class="dv-problem" role="alert">' + problem + '</p>' : '') + '</div>';
         var inp = main.querySelector('#dvTopic'); if (!waiting) inp.focus();
         main.querySelector('#dvWant').addEventListener('submit', function (e) { e.preventDefault(); var sel = main.querySelector('[data-act="folder"]'); start(inp.value.trim(), sel ? sel.value : ''); });
@@ -147,8 +147,58 @@
         + (p.done ? '' : '<button type="button" class="dv-check" data-act="check" aria-label="Check my work" title="Check my work (Ctrl+Enter)"' + (waiting ? ' disabled aria-busy="true"' : '') + '>' + (waiting ? '<span class="dv-spin" aria-hidden="true"></span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>') + '</button>');
       var box = main.querySelector('#dvBlocks');
       p.blocks.forEach(function (b) { box.appendChild(b.who === 'me' ? workNode(p, b) : lmNode(b)); });
+      place(p);
       penLayer(p);
     }
+    // ---------------- the sheet is free: everything sits where it was put. LastMind's new writing goes under everything on the page;
+    // the student clicks anywhere to write there, and drags a box by its handle to move it.
+    var GAP = 24;
+    function place(p) {
+      var box = main.querySelector('#dvBlocks'); if (!box) return;
+      var W = box.clientWidth, bottom = 0, moved = false;
+      p.blocks.forEach(function (b) {
+        var n = box.querySelector('[data-id="' + b.id + '"]'); if (!n) return;
+        if (typeof b.y !== 'number') { b.x = 0; b.y = bottom ? bottom + GAP : 0; moved = true; }
+        n.style.left = b.x + 'px'; n.style.top = b.y + 'px';
+        n.style.width = (b.who === 'me' ? Math.max(160, Math.min(b.w || 560, W - b.x)) : Math.max(200, W - b.x)) + 'px';
+        bottom = Math.max(bottom, b.y + n.offsetHeight);
+      });
+      var hint = box.querySelector('.dv-hint');
+      var last = p.blocks[p.blocks.length - 1];
+      if (!p.done && last && last.who !== 'me') {
+        if (!hint) { hint = document.createElement('p'); hint.className = 'dv-hint'; hint.textContent = 'Click anywhere on the page to write. Pick Pen to write by hand.'; box.appendChild(hint); }
+        hint.style.top = (bottom + GAP) + 'px';
+      } else if (hint) hint.remove();
+      box.style.height = (bottom + 420) + 'px';
+      if (moved) { var pg = pageOf(p.id); if (pg) deps.save(); }
+    }
+    // a new box to write in, where they clicked
+    function addWork(p, x, y) {
+      var box = main.querySelector('#dvBlocks'), W = box.clientWidth;
+      var b = { id: bid(), who: 'me', kind: 'work', html: '', notes: [], x: Math.max(0, Math.min(Math.round(x), W - 180)), y: Math.max(0, Math.round(y - 14)), w: Math.min(560, Math.max(180, W - Math.round(x))) };
+      var pg = pageOf(p.id); if (!pg) return; pg.blocks.push(b);
+      box.appendChild(workNode(pg, b)); place(pg);
+      var ed = editors[b.id]; if (ed) ed.focus();
+    }
+    main.addEventListener('pointerdown', function (e) {
+      if (tool !== 'type') return;
+      var box = main.querySelector('#dvBlocks'), p = cur();
+      if (!box || !p || p.done) return;
+      if (e.target !== box && !e.target.classList.contains('dv-hint')) return;
+      e.preventDefault();
+      var r = box.getBoundingClientRect(); addWork(p, e.clientX - r.left, e.clientY - r.top);
+    });
+    // moving a box by its handle
+    main.addEventListener('pointerdown', function (e) {
+      var grip = e.target.closest('.dv-grip'); if (!grip) return;
+      var n = grip.closest('.dv-work'), p = cur(); if (!n || !p) return;
+      var b = blockOf(p.id, n.dataset.id); if (!b) return;
+      e.preventDefault(); grip.setPointerCapture(e.pointerId);
+      var sx = e.clientX, sy = e.clientY, bx = b.x, by = b.y;
+      var move = function (ev) { b.x = Math.max(0, Math.round(bx + ev.clientX - sx)); b.y = Math.max(0, Math.round(by + ev.clientY - sy)); n.style.left = b.x + 'px'; n.style.top = b.y + 'px'; };
+      var up = function () { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); var pg = pageOf(p.id); if (pg) { pg.at = Date.now(); deps.save(); place(pg); } };
+      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up);
+    });
     // ---------------- writing with the mouse, a finger or a pen, anywhere on the sheet
     var tool = 'type', penRO = null;
     function penLayer(p) {
@@ -183,7 +233,7 @@
       };
       svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
       if (penRO) penRO.disconnect();
-      penRO = new ResizeObserver(size); penRO.observe(sheet);
+      var lastW = sheet.clientWidth; penRO = new ResizeObserver(function () { if (sheet.clientWidth !== lastW) { lastW = sheet.clientWidth; var pg = pageOf(p.id); if (pg) place(pg); } size(); }); penRO.observe(sheet);
       size(); paint();
     }
     main.addEventListener('click', function (e) {
@@ -218,21 +268,30 @@
     }
     function lmNode(b) {
       var n = document.createElement('div');
-      n.className = 'dv-lm is-' + b.kind;
+      n.className = 'dv-lm is-' + b.kind; n.dataset.id = b.id;
       n.innerHTML = '<span class="dv-lm-l">' + (LABEL[b.kind] || 'LastMind') + '</span>' + lines(b.text);
       return n;
     }
     function workNode(p, b) {
       var n = document.createElement('div');
-      n.className = 'dv-work'; n.dataset.block = b.id;
-      n.innerHTML = '<div class="dv-ed"></div><div class="dv-sk-host"></div><div class="dv-work-act">'
-        + (b.sketch ? '' : '<button type="button" class="dv-mini" data-act="sketch">+ Sketch</button>') + '</div>'
+      n.className = 'dv-work'; n.dataset.block = b.id; n.dataset.id = b.id;
+      n.innerHTML = '<span class="dv-grip" title="Drag to move" aria-label="Drag to move">⠿</span><button type="button" class="dv-x" data-act="remove" aria-label="Delete this box" title="Delete this box">×</button>'
+        + '<div class="dv-ed"></div><div class="dv-sk-host"></div>'
         + '<div class="dv-notes">' + (b.notes || []).map(noteHtml).join('') + '</div>';
       var ed = deps.makeEditor(' ', { hideShortcutHint: true });
       n.querySelector('.dv-ed').appendChild(ed.container);
       if (ed.setWritingMode) ed.setWritingMode(true);
       ed.setHtml(b.html || '');
-      ed.onChange(function () { var pg = pageOf(p.id), bb = blockOf(p.id, b.id); if (!bb) return; bb.html = ed.getHtml(); pg.at = Date.now(); deps.save(); });
+      ed.onChange(function () { var pg = pageOf(p.id), bb = blockOf(p.id, b.id); if (!bb) return; bb.html = ed.getHtml(); pg.at = Date.now(); deps.save(); place(pg); });
+      // a box left empty goes when they click away from it
+      n.addEventListener('focusout', function () {
+        setTimeout(function () {
+          if (!n.isConnected || n.contains(document.activeElement)) return;
+          var pg = pageOf(p.id), bb = blockOf(p.id, b.id);
+          if (!pg || !bb || htmlText(bb.html) || (bb.notes && bb.notes.length) || (bb.sketch && bb.sketch.strokes.length)) return;
+          pg.blocks = pg.blocks.filter(function (x) { return x.id !== b.id; }); n.remove(); deps.save(); place(pg);
+        }, 150);
+      });
       editors[b.id] = ed;
       if (b.sketch) sketchNode(n.querySelector('.dv-sk-host'), p, b);
       return n;
@@ -263,7 +322,7 @@
       var p = cur(), t = e.target.closest('[data-act]'); if (!t || !p) return;
       if (t.dataset.act === 'check') check();
       if (t.dataset.act === 'export') exportPage(p, t);
-      if (t.dataset.act === 'sketch') { var w = e.target.closest('.dv-work'), b = p.blocks.filter(function (x) { return x.id === w.dataset.block; })[0]; if (b) { b.sketch = { axes: true, strokes: [] }; p.at = Date.now(); deps.save(); paintPage(); } }
+      if (t.dataset.act === 'remove') { var w = e.target.closest('.dv-work'); if (w) { p.blocks = p.blocks.filter(function (x) { return x.id !== w.dataset.id; }); p.at = Date.now(); deps.save(); paintPage(); } }
       if (t.dataset.act === 'delete') {
         if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Delete this page?'; t.classList.add('is-sure'); setTimeout(function () { if (t.isConnected) { t.dataset.sure = ''; t.textContent = 'Delete'; t.classList.remove('is-sure'); } }, 3500); return; }
         dv().pages = dv().pages.filter(function (x) { return x.id !== p.id; }); dv().open = ''; deps.save(); paintTree(); paintPage();
@@ -283,11 +342,11 @@
         return (b.html ? row(b.html) : '') + (b.notes || []).map(function (n) { return row('<i>LastMind: ' + esc(String(n.text).replace(/\n+/g, ' ')) + '</i>'); }).join('');
       };
       // laid out in Notes where it sits on this sheet, so the pen writing lands beside the work it belongs to
-      var sheet = main.querySelector('#dvSheet'), nodes = sheet ? sheet.querySelectorAll('#dvBlocks > *') : [], W = sheet ? sheet.clientWidth : 760;
+      var sheet = main.querySelector('#dvSheet'), nodes = sheet ? sheet.querySelectorAll('#dvBlocks > [data-id]') : [], W = sheet ? sheet.clientWidth : 760;
       var out = [{ type: 'text', x: 0, y: 0, w: Math.min(760, W), html: '<div><b>' + esc(p.title) + '</b></div>' }], shift = 40;
       p.blocks.forEach(function (b, i) {
         var h = blockHtml(b); if (!h) return;
-        out.push({ type: 'text', x: 0, y: (nodes[i] ? nodes[i].offsetTop : i * 120) + shift, w: Math.min(760, W), html: h });
+        out.push({ type: 'text', x: b.x || 0, y: (typeof b.y === 'number' ? b.y : nodes[i] ? nodes[i].offsetTop : i * 120) + shift, w: Math.min(760, nodes[i] ? nodes[i].offsetWidth : W), html: h });
       });
       penClusters(p).forEach(function (c) { out.push({ type: 'image', x: c.x, y: c.y + shift, w: c.w, url: c.url }); });
       btn.disabled = true; btn.textContent = 'Exporting…';
@@ -336,11 +395,17 @@
         var p = { id: rid('dp-'), folder: folder || '', title: out.title || topic, topic: topic, plan: out.plan, step: 0, done: false, at: Date.now(), blocks: [] };
         if (out.purpose) p.blocks.push({ id: bid(), who: 'lm', kind: 'purpose', text: out.purpose });
         if (out.setting) p.blocks.push({ id: bid(), who: 'lm', kind: 'setting', text: out.setting });
-        p.blocks.push({ id: bid(), who: 'lm', kind: 'task', text: out.task }, { id: bid(), who: 'me', kind: 'work', html: '', notes: [] });
+        p.blocks.push({ id: bid(), who: 'lm', kind: 'task', text: out.task });
         dv().pages.unshift(p); dv().open = p.id; save();
         waiting = false; paintTree(); paintPage();
-        var last = p.blocks[p.blocks.length - 1]; if (editors[last.id]) editors[last.id].focus();
+
       } catch (err) { waiting = false; problem = why(err); paintPage(); }
+    }
+    function below(p) {
+      var box = main.querySelector('#dvBlocks'), bottom = 0;
+      p.blocks.forEach(function (b) { var n = box && box.querySelector('[data-id="' + b.id + '"]'); if (n && typeof b.y === 'number') bottom = Math.max(bottom, b.y + n.offsetHeight); });
+      (p.ink || []).forEach(function (st) { for (var i = 1; i < st.length; i += 2) bottom = Math.max(bottom, st[i]); });
+      return bottom;
     }
     async function check() {
       var p = cur(); if (!p || waiting || p.done) return;
@@ -356,14 +421,17 @@
           blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html), sketch: !!drew[b.id] } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }), sketches: pics });
         (out.notes || []).forEach(function (n) { var b = p.blocks.filter(function (x) { return x.id === n.block; })[0]; if (b) b.notes = [{ kind: n.kind, quote: n.quote, text: n.text }]; });
         if (out.advance) {
+          // what LastMind writes next starts under everything on the page, their pen writing included
+          var startAt = below(p) + 32, firstNew = p.blocks.length;
           if (out.named) p.blocks.push({ id: bid(), who: 'lm', kind: 'named', text: out.named });
           if (out.done) { p.done = true; p.step = p.plan.length; if (out.summary) p.blocks.push({ id: bid(), who: 'lm', kind: 'summary', text: out.summary }); }
           else {
             p.step = Math.min(p.plan.length - 1, p.step + 1);
             if (out.setting) p.blocks.push({ id: bid(), who: 'lm', kind: 'setting', text: out.setting });
-            p.blocks.push({ id: bid(), who: 'lm', kind: 'task', text: out.task }, { id: bid(), who: 'me', kind: 'work', html: '', notes: [] });
+            p.blocks.push({ id: bid(), who: 'lm', kind: 'task', text: out.task });
           }
         }
+        if (out.advance && p.blocks[firstNew]) p.blocks[firstNew].y = startAt, p.blocks[firstNew].x = 0;
         p.at = Date.now(); save(); waiting = false; paintTree(); paintPage();
         var all = main.querySelectorAll(out.advance ? '.dv-lm.is-named, .dv-lm.is-summary' : '.dv-note'), target = out.advance ? all[all.length - 1] : all[0];
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
