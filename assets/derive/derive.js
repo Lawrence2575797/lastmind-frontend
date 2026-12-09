@@ -51,9 +51,10 @@
   function render(host, o) {
     o = o || {};
     host.innerHTML = '<section class="dv" aria-label="Derive">'
-      + '<aside class="dv-rail"><button type="button" class="dv-new" data-act="new">+ New derivation</button><div class="dv-tree" id="dvTree"></div>'
-      + '<form class="dv-addf" id="dvAddF"><input type="text" maxlength="60" placeholder="New folder" aria-label="New folder name"><button type="submit" aria-label="Add folder">+</button></form></aside>'
-      + '<div class="dv-main" id="dvMain"></div></section>';
+      + '<div class="dv-main" id="dvMain"></div>'
+      + '<aside class="dv-rail" aria-label="Your derivations"><button type="button" class="dv-new" data-act="new">+ New derivation</button><div class="dv-tree" id="dvTree"></div>'
+      + '<form class="dv-addf" id="dvAddF"><input type="text" maxlength="60" placeholder="New folder" aria-label="New folder name"><button type="submit" aria-label="Add folder">+</button></form></aside></section>';
+    if (!document.getElementById('dvHand')) { var fl = document.createElement('link'); fl.id = 'dvHand'; fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap'; document.head.appendChild(fl); }
     var root = host.querySelector('.dv'), tree = root.querySelector('#dvTree'), main = root.querySelector('#dvMain');
     var store = null, editors = {}, waiting = false, problem = '';
     // always the store's current copy: another device's newer pages can replace it while this page is open
@@ -101,7 +102,12 @@
     var folderSelect = function (val) {
       return '<label class="dv-folder">Folder <select data-act="folder"><option value="">None</option>' + dv().folders.map(function (f) { return '<option value="' + esc(f.id) + '"' + (f.id === val ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('') + '</select></label>';
     };
-    var lines = function (t) { return String(t || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + deps.mathRich(x) + '</p>'; }).join(''); };
+    var lines = function (t) {
+      return String(t || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) {
+        var sub = /^\s*(→|->)\s*/.test(x);
+        return '<p' + (sub ? ' class="dv-sub"' : '') + '>' + (sub ? '<span class="dv-arrow">→</span>' : '') + deps.mathRich(x.replace(/^\s*(→|->)\s*/, '')) + '</p>';
+      }).join('');
+    };
     function stages(p) {
       return '<ol class="dv-plan" aria-label="Stages">' + p.plan.map(function (t, i) {
         var st = p.done || i < p.step ? 'done' : i === p.step ? 'now' : 'later';
@@ -127,7 +133,7 @@
         return;
       }
       main.innerHTML = '<div class="dv-paper"><header class="dv-head"><p class="dv-kicker">Deriving</p><h2>' + esc(p.title) + '</h2>'
-        + '<div class="dv-head-row">' + stages(p) + '<div class="dv-head-act">' + folderSelect(p.folder) + '<button type="button" class="dv-del" data-act="delete">Delete</button></div></div></header>'
+        + '<div class="dv-head-row">' + stages(p) + '<div class="dv-head-act">' + folderSelect(p.folder) + (deps.exportNotes ? '<button type="button" class="dv-del dv-export" data-act="export">' + (p.notesPage ? 'Update in Notes' : 'Export to Notes') + '</button>' : '') + '<button type="button" class="dv-del" data-act="delete">Delete</button></div></div></header>'
         + '<div class="dv-blocks" id="dvBlocks"></div>'
         + (problem ? '<p class="dv-problem" role="alert">' + problem + '</p>' : '') + '</div>'
         + (p.done ? '' : '<button type="button" class="dv-check" data-act="check" aria-label="Check my work" title="Check my work (Ctrl+Enter)"' + (waiting ? ' disabled aria-busy="true"' : '') + '>' + (waiting ? '<span class="dv-spin" aria-hidden="true"></span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>') + '</button>');
@@ -146,7 +152,7 @@
       n.innerHTML = '<div class="dv-ed"></div><div class="dv-sk-host"></div><div class="dv-work-act">'
         + (b.sketch ? '' : '<button type="button" class="dv-mini" data-act="sketch">+ Sketch</button>') + '</div>'
         + '<div class="dv-notes">' + (b.notes || []).map(noteHtml).join('') + '</div>';
-      var ed = deps.makeEditor('Your working…', { hideShortcutHint: true });
+      var ed = deps.makeEditor(' ', { hideShortcutHint: true });
       n.querySelector('.dv-ed').appendChild(ed.container);
       if (ed.setWritingMode) ed.setWritingMode(true);
       ed.setHtml(b.html || '');
@@ -180,6 +186,7 @@
     main.addEventListener('click', function (e) {
       var p = cur(), t = e.target.closest('[data-act]'); if (!t || !p) return;
       if (t.dataset.act === 'check') check();
+      if (t.dataset.act === 'export') exportPage(p, t);
       if (t.dataset.act === 'sketch') { var w = e.target.closest('.dv-work'), b = p.blocks.filter(function (x) { return x.id === w.dataset.block; })[0]; if (b) { b.sketch = { axes: true, strokes: [] }; p.at = Date.now(); deps.save(); paintPage(); } }
       if (t.dataset.act === 'delete') {
         if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Delete this page?'; t.classList.add('is-sure'); setTimeout(function () { if (t.isConnected) { t.dataset.sure = ''; t.textContent = 'Delete'; t.classList.remove('is-sure'); } }, 3500); return; }
@@ -191,6 +198,22 @@
       var p = cur(); if (p) { p.folder = e.target.value; deps.save(); paintTree(); } else o.folder = e.target.value;
     });
     main.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && cur()) { e.preventDefault(); check(); } });
+
+    // ---------------- export: the whole page goes to Notes as one page (exporting again updates that same page)
+    async function exportPage(p, btn) {
+      var row = function (h) { return '<div>' + h + '</div>'; };
+      var html = '<div><b>' + esc(p.title) + '</b></div>' + p.blocks.map(function (b) {
+        if (b.who !== 'me') return (LABEL[b.kind] ? row('<i>' + LABEL[b.kind] + '</i>') : '') + String(b.text || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return row(deps.mathRich(x)); }).join('');
+        return (b.html ? row(b.html) : '') + (b.notes || []).map(function (n) { return row('<i>LastMind: ' + esc(String(n.text).replace(/\n+/g, ' ')) + '</i>'); }).join('');
+      }).join('');
+      btn.disabled = true; btn.textContent = 'Exporting…';
+      try {
+        var res = await deps.exportNotes({ title: p.title, pageId: p.notesPage || '', blocks: [{ type: 'text', x: 0, y: 0, w: 760, html: html }] });
+        var pg = pageOf(p.id); if (pg && res && res.id) { pg.notesPage = res.id; deps.save(); }
+        btn.textContent = res && res.updated ? 'Updated in Notes' : 'In your Notes';
+      } catch (err) { btn.textContent = 'Could not export'; }
+      setTimeout(function () { if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Update in Notes'; } }, 2500);
+    }
 
     // ---------------- talking to LastMind
     async function call(body) {

@@ -7067,8 +7067,8 @@
 <script src="/assets/calendar/calendar.js?v=5"></script>
 <link rel="stylesheet" href="/assets/home/home.css?v=7">
 <script src="/assets/home/home.js?v=10"></script>
-<link rel="stylesheet" href="/assets/derive/derive.css?v=1">
-<script src="/assets/derive/derive.js?v=1"></script>
+<link rel="stylesheet" href="/assets/derive/derive.css?v=2">
+<script src="/assets/derive/derive.js?v=2"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -10972,10 +10972,21 @@
             tutorStore.levels = home.levels || {}; tutorStore.updatedAt = home.updatedAt;
             tutorStore.roles = home.roles || {}; tutorStore.spaces = home.spaces || [];
             tutorStore.lessons = home.lessons || []; tutorStore.tabs = home.tabs || []; tutorStore.active = home.active || '';
-            if (home.derive) tutorStore.derive = home.derive;
+            if (home.derive) tutorStore.derive = tutorMergeDerive(tutorStore.derive, home.derive);
             tutorSave(true);
             return true;
         } catch (_) { return false; /* this device's copy stands */ }
+    }
+    // Derivation pages are never lost to a newer copy from another device: both copies are kept, page by page, the newer edit of each page winning.
+    // A page deleted on one device can come back from the other while both are open; losing work would be worse.
+    function tutorMergeDerive(mine, theirs) {
+        if (!mine || !Array.isArray(mine.pages)) return theirs;
+        if (!theirs || !Array.isArray(theirs.pages)) return mine;
+        const pages = new Map();
+        [...theirs.pages, ...mine.pages].forEach((p) => { const had = pages.get(p.id); if (!had || (Number(p.at) || 0) >= (Number(had.at) || 0)) pages.set(p.id, p); });
+        const folders = new Map();
+        [...(theirs.folders || []), ...(mine.folders || [])].forEach((f) => folders.set(f.id, f));
+        return { folders: [...folders.values()], pages: [...pages.values()].sort((a, b) => (b.at || 0) - (a.at || 0)), open: mine.open || theirs.open || '' };
     }
     let tutorPushTimer = null;
     function tutorPush() {
@@ -10989,7 +11000,7 @@
                 const body = await resp.json().catch(() => ({}));
                 // another device said something since: its copy is taken, and the chat shown again if it is open
                 if (resp.ok && body.ok === false && body.home && tutorHasTalk(body.home)) {
-                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, roles: body.home.roles || {}, spaces: body.home.spaces || [], lessons: body.home.lessons || [], tabs: body.home.tabs || [], active: body.home.active || '', updatedAt: body.home.updatedAt }, body.home.derive ? { derive: body.home.derive } : {});
+                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, roles: body.home.roles || {}, spaces: body.home.spaces || [], lessons: body.home.lessons || [], tabs: body.home.tabs || [], active: body.home.active || '', updatedAt: body.home.updatedAt }, body.home.derive ? { derive: tutorMergeDerive(tutorStore.derive, body.home.derive) } : {});
                     tutorSave(true); document.dispatchEvent(new CustomEvent('lm-tutor-updated'));
                 }
             } catch (_) { /* sent again with the next change */ }
@@ -11031,7 +11042,7 @@
     async function renderTutorChat(contentInner) {
         if (!window.LMHome) { contentInner.innerHTML = '<p class="lib-empty">LastMind could not load. Refresh the page to try again.</p>'; return; }
         lessonsReady();
-        if (window.LMDerive) window.LMDerive.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, mathRich: (t) => nbMathInline(t), load: tutorLoad, save: () => tutorSave(), level: (store) => store.level || '' });
+        if (window.LMDerive) window.LMDerive.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, mathRich: (t) => nbMathInline(t), load: tutorLoad, save: () => tutorSave(), level: (store) => store.level || '', exportNotes: lessonExportToNotes });
         const view = homeViewNext; homeViewNext = '';
         window.LMHome.init({
             supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor,
