@@ -3,7 +3,7 @@
 .dv {
   --dv-green: #2c664b; --dv-ink: #1d2a24; --dv-soft: #5d6f64; --dv-rule: #e3ece6; --dv-pen: #1e3a8a; --dv-red: #c0392b; --dv-line: rgba(255, 255, 255, 0.2);
   --dv-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 230px); gap: 18px; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; align-items: start;
   color: #fff; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
 }
 .dv *, .dv *::before, .dv *::after { box-sizing: border-box; }
@@ -154,3 +154,83 @@
 .dv-ed .math-shortcut-editor .root-symbol, .dv-ed .math-shortcut-editor .root-radicand { line-height: 1.2; }
 .dv-ed .math-shortcut-editor .frac { line-height: 1.15; }
 .dv-ed .math-shortcut-editor sup, .dv-ed .math-shortcut-editor sub { line-height: 0; }
+
+
+/* ---- the side: your derivations (folded away) and the chat with LastMind */
+.dv-side { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 190px); min-height: 440px; min-width: 0; }
+.dv-pages { flex: none; padding: 10px 12px; border: 1px solid var(--dv-line); border-radius: 16px; max-height: 46%; overflow: auto; }
+.dv-pages > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.dv-pages > summary::-webkit-details-marker { display: none; }
+.dv-pages > summary::after { content: '▾'; opacity: 0.7; }
+.dv-pages[open] > summary { margin-bottom: 10px; }
+.dv-pages[open] > summary::after { content: '▴'; }
+.dv-pages .dv-new { width: 100%; margin-bottom: 8px; }
+.dv-pages .dv-addf { margin-top: 8px; }
+.dv-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 16px; background: #fff; color: var(--dv-ink); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); overflow: hidden; }
+.dv-chat-empty { padding: 20px; color: var(--dv-soft); line-height: 1.5; }
+.dv-chat-empty p { margin: 0 0 10px; }
+.dv-chat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 16px 8px; border-bottom: 1px solid var(--dv-rule); font-weight: 700; color: var(--dv-green); }
+.dv-chat-head small, .dv-tok { font-weight: 500; font-size: 0.72rem; color: #8a9a90; }
+.dv-tok { display: block; margin-top: 4px; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+.dv-goal { padding: 8px 16px 10px; border-bottom: 1px solid var(--dv-rule); font-size: 0.9rem; line-height: 1.4; }
+.dv-goal > span, .dv-lab { display: block; font: 600 0.7rem/1.6 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.04em; color: var(--dv-green); text-transform: uppercase; }
+.dv-goal p { margin: 0; }
+.dv-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.dv-msg { max-width: 100%; font-size: 0.93rem; line-height: 1.45; overflow-wrap: anywhere; }
+.dv-msg p { margin: 0 0 2px; }
+.dv-msg .dv-sub { padding-left: 4px; }
+.dv-msg .dv-arrow { margin-right: 4px; color: var(--dv-green); }
+.dv-msg.is-me { align-self: flex-end; max-width: 85%; padding: 7px 12px; border-radius: 14px 14px 4px 14px; background: #eef5f1; }
+.dv-me-check { font-weight: 600; color: var(--dv-green); }
+.dv-msg-files { margin-top: 4px !important; font-size: 0.78rem; color: var(--dv-soft); }
+.dv-msg.is-lm { padding: 2px 2px; }
+.dv-msg.is-setup .dv-lab:not(:first-child) { margin-top: 8px; }
+.dv-msg.is-named { padding: 8px 12px; border-left: 3px solid var(--dv-green); background: #f4f9f6; }
+.dv-msg.is-summary { padding: 8px 12px; border-left: 3px solid var(--dv-green); }
+.dv-msg.is-source { color: var(--dv-soft); font-size: 0.85rem; }
+.dv-msg.is-busy { display: flex; align-items: center; gap: 8px; color: var(--dv-soft); }
+.dv-msg.is-busy .dv-spin { width: 16px; height: 16px; border-width: 2px; border-color: #d7e4dc; border-top-color: var(--dv-green); }
+.dv-it { display: flex; gap: 8px; margin-bottom: 8px; }
+.dv-it:last-of-type { margin-bottom: 0; }
+.dv-it-i { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font-size: 0.75rem; font-weight: 700; color: #fff; background: #34508f; margin-top: 1px; }
+.dv-it.is-right .dv-it-i { background: var(--dv-green); }
+.dv-it.is-fix .dv-it-i { background: var(--dv-red); }
+.dv-it.is-answer .dv-it-i { background: var(--dv-green); }
+.dv-it.is-right { align-items: center; }
+.dv-q { display: inline; padding: 0; border: 0; background: none; color: var(--dv-soft); font-style: italic; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; }
+.dv-it:not(.is-right) .dv-q { display: block; margin-bottom: 2px; }
+.dv-q:hover { color: var(--dv-green); }
+.dv-checkpage { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 12px 8px; min-height: 42px; border: 0; border-radius: 12px; background: var(--dv-green); color: #fff; font-weight: 700; }
+.dv-checkpage svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.dv-checkpage:disabled { opacity: 0.55; cursor: default; }
+.dv-say { flex: none; display: flex; align-items: flex-end; gap: 6px; margin: 0 12px 12px; padding: 6px; border: 1px solid #cfdcd4; border-radius: 14px; }
+.dv-say:focus-within { border-color: var(--dv-green); }
+.dv-say textarea { flex: 1; min-width: 0; min-height: 32px; max-height: 160px; padding: 6px 4px; border: 0; resize: none; outline: none; background: transparent; color: var(--dv-ink); font: 0.95rem/1.4 inherit; font-family: inherit; }
+.dv-say button, .dv-attach { flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; cursor: pointer; }
+.dv-say button { background: var(--dv-green); color: #fff; }
+.dv-say button:disabled { opacity: 0.5; }
+.dv-attach { color: var(--dv-soft); }
+.dv-attach:hover, .dv-attach.is-over { background: #eef5f1; color: var(--dv-green); }
+.dv-say svg, .dv-attach svg, .dv-drop-i svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dv-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 12px 8px; }
+.dv-start .dv-files { margin: 10px 0 0; }
+.dv-file { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 1px solid #cfdcd4; border-radius: 999px; background: #f4f9f6; color: var(--dv-ink); font-size: 0.8rem; }
+.dv-file button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--dv-soft); }
+.dv-drop { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 14px 16px; border: 1.5px dashed #b9cdc1; border-radius: 14px; color: var(--dv-soft); font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
+.dv-drop b { color: var(--dv-ink); }
+.dv-drop:hover, .dv-drop.is-over { border-color: var(--dv-green); background: #f4f9f6; }
+.dv-drop-i { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: #eef5f1; color: var(--dv-green); }
+.dv-work.is-flash { animation: dvflash 1.6s ease-out; }
+@keyframes dvflash { 0%, 40% { background: #fff6c8; border-color: #e0c15a; } 100% { background: transparent; } }
+.dv-chatbtn { display: none; }
+
+@media (max-width: 860px) {
+  .dv { grid-template-columns: minmax(0, 1fr); }
+  .dv-side { position: fixed; inset: auto 0 0 0; z-index: 40; height: min(78dvh, 640px); padding: 0 8px max(8px, env(safe-area-inset-bottom, 0px)); transform: translateY(105%); transition: transform 0.2s ease; }
+  .dv.is-chat .dv-side { transform: none; }
+  .dv-pages { background: #2c664b; }
+  .dv-chatbtn { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 41; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--dv-green); color: #fff; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3); }
+  .dv.is-chat .dv-chatbtn { bottom: calc(min(78dvh, 640px) + 8px); }
+  .dv-chatbtn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+}
+@media (prefers-reduced-motion: reduce) { .dv-side { transition: none; } .dv-work.is-flash { animation: none; } }

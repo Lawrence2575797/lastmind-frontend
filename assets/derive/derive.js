@@ -1,8 +1,9 @@
 /* LastMind derivation box (the Derive view on the home page).
-   The student says what they want to derive ("isocost curves"). LastMind gives only what cannot be derived (the purpose, a concrete setting,
-   the words) and one task at a time; the student works it out on their own page, in their own words, with sketches when they need them.
-   The check button sends the page to /tutor/derive, which annotates it (right / fix / push) and, once a stage is truly done, names what they
-   derived and sets the next stage. Pages live in folders, kept in the home store (store.derive), so they sync with the account through /tutor/home. */
+   The student says what they want to derive ("isocost curves"), or drops in the slides of a lesson. LastMind gives only what cannot be derived
+   (the purpose, the goal as a question, a concrete setting). The page is the student's own: they type anywhere and write with the pen.
+   LastMind talks in a chat beside the page, never on it: "Check my page" reads the page (typed and handwritten) and answers questions,
+   ticks key steps, flags what is wrong; the chat box takes their questions. Every reply shows the LM tokens it used.
+   Pages live in folders, kept in the home store (store.derive), so they sync with the account through /tutor/home. */
 (function () {
   var deps = null;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -10,6 +11,7 @@
   var bid = function () { return 'b' + Math.random().toString(36).slice(2, 9); };
   var LABEL = { purpose: 'What it is for', goal: 'The goal', setting: 'The setting', task: 'Work out', nudge: 'LastMind', named: 'What you derived', summary: 'What you built' };
   var SKETCH_W = 400, SKETCH_H = 280;
+  var ICON = { clip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/></svg>' };
   var TOOL_ICON = {
     type: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>',
     pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1zM14 6l4 4"/></svg>',
@@ -58,11 +60,14 @@
     o = o || {};
     host.innerHTML = '<section class="dv" aria-label="Derive">'
       + '<div class="dv-main" id="dvMain"></div>'
-      + '<aside class="dv-rail" aria-label="Your derivations"><button type="button" class="dv-new" data-act="new">+ New derivation</button><div class="dv-tree" id="dvTree"></div>'
-      + '<form class="dv-addf" id="dvAddF"><input type="text" maxlength="60" placeholder="New folder" aria-label="New folder name"><button type="submit" aria-label="Add folder">+</button></form></aside></section>';
+      + '<aside class="dv-side" aria-label="LastMind and your derivations">'
+      + '<details class="dv-pages" id="dvPages"><summary><span>Your derivations</span></summary><button type="button" class="dv-new" data-act="new">+ New derivation</button><div class="dv-tree" id="dvTree"></div>'
+      + '<form class="dv-addf" id="dvAddF"><input type="text" maxlength="60" placeholder="New folder" aria-label="New folder name"><button type="submit" aria-label="Add folder">+</button></form></details>'
+      + '<div class="dv-chat" id="dvChat"></div></aside>'
+      + '<button type="button" class="dv-chatbtn" data-act="openchat" aria-label="Open the chat with LastMind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button></section>';
     if (!document.getElementById('dvHand')) { var fl = document.createElement('link'); fl.id = 'dvHand'; fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap'; document.head.appendChild(fl); }
-    var root = host.querySelector('.dv'), tree = root.querySelector('#dvTree'), main = root.querySelector('#dvMain');
-    var store = null, editors = {}, waiting = false, problem = '';
+    var root = host.querySelector('.dv'), tree = root.querySelector('#dvTree'), main = root.querySelector('#dvMain'), chat = root.querySelector('#dvChat');
+    var store = null, editors = {}, waiting = false, problem = '', files = [], chatBusy = '', chatProblem = '';
     // always the store's current copy: another device's newer pages can replace it while this page is open
     var dv = function () {
       if (!store) return null;
@@ -78,6 +83,7 @@
     deps.load().then(function (s) {
       if (!root.isConnected) return;
       store = s;
+      root.querySelector('#dvPages').open = !cur();
       paintTree(); paintPage();
     });
 
@@ -94,7 +100,7 @@
         + (!dv().pages.length && !dv().folders.length ? '<p class="dv-empty">Your derivations are kept here, in folders you make.</p>' : '');
     }
     tree.addEventListener('click', function (e) {
-      var p = e.target.closest('[data-page]'); if (p) { dv().open = p.dataset.page; problem = ''; deps.save(); paintTree(); paintPage(); return; }
+      var p = e.target.closest('[data-page]'); if (p) { dv().open = p.dataset.page; problem = ''; chatProblem = ''; files = []; deps.save(); paintTree(); paintPage(); return; }
       var x = e.target.closest('[data-del-folder]');
       if (x) { e.preventDefault(); dv().pages.forEach(function (pg) { if (pg.folder === x.dataset.delFolder) pg.folder = ''; }); dv().folders = dv().folders.filter(function (f) { return f.id !== x.dataset.delFolder; }); deps.save(); paintTree(); paintPage(); }
     });
@@ -102,7 +108,8 @@
       e.preventDefault(); var inp = e.target.querySelector('input'), name = inp.value.trim(); if (!name || !dv()) return;
       dv().folders.push({ id: rid('df-'), name: name.slice(0, 60) }); inp.value = ''; deps.save(); paintTree(); paintPage();
     });
-    root.querySelector('[data-act="new"]').addEventListener('click', function () { if (!dv()) return; dv().open = ''; problem = ''; deps.save(); paintTree(); paintPage(); });
+    root.querySelector('[data-act="new"]').addEventListener('click', function () { if (!dv()) return; dv().open = ''; problem = ''; files = []; deps.save(); paintTree(); paintPage(); });
+    root.querySelector('[data-act="openchat"]').addEventListener('click', function () { root.classList.toggle('is-chat'); });
 
     // ---------------- the page
     var folderSelect = function (val) {
@@ -130,12 +137,17 @@
       var p = cur();
       if (!p) {
         main.innerHTML = '<div class="dv-paper dv-start"><form class="dv-want" id="dvWant"><label for="dvTopic">I want to derive</label>'
-          + '<div class="dv-want-row"><input id="dvTopic" type="text" maxlength="160" autocomplete="off" placeholder="isocost curves, the quadratic formula, why ice floats…"><button type="submit" class="dv-go"' + (waiting ? ' disabled' : '') + '>' + (waiting ? 'Setting it up…' : 'Start') + '</button></div>'
+          + '<div class="dv-want-row"><input id="dvTopic" type="text" maxlength="160" autocomplete="off" placeholder="isocost curves, the quadratic formula, why ice floats…"><button type="submit" class="dv-go"' + (waiting ? ' disabled' : '') + '>' + (waiting ? (waiting === 'read' ? 'Reading your files…' : 'Setting it up…') : 'Start') + '</button></div>'
+          + '<label class="dv-drop" id="dvDrop"><input type="file" multiple accept=".pdf,application/pdf,image/*,.txt,.md,text/plain" hidden><span class="dv-drop-i" aria-hidden="true">' + ICON.clip + '</span>'
+          + '<span><b>Add lesson slides or notes</b><br>PDF, pictures or text. LastMind reads them and sets the derivation up from your lesson.</span></label>'
+          + fileChips()
           + (dv().folders.length ? folderSelect(o.folder || '') : '') + '</form>'
-          + '<p class="dv-how">LastMind sets out the purpose, the goal and a setting. The route is yours.</p><p class="dv-how">Type or write by hand anywhere on the page. Press the tick when you want a question on where to look next.</p>'
+          + '<p class="dv-how">LastMind sets out the purpose, the goal and a setting. The route is yours.</p><p class="dv-how">Type or write by hand anywhere on the page. LastMind talks in the chat beside it.</p>'
           + (problem ? '<p class="dv-problem" role="alert">' + problem + '</p>' : '') + '</div>';
         var inp = main.querySelector('#dvTopic'); if (!waiting) inp.focus();
         main.querySelector('#dvWant').addEventListener('submit', function (e) { e.preventDefault(); var sel = main.querySelector('[data-act="folder"]'); start(inp.value.trim(), sel ? sel.value : ''); });
+        dropZone(main.querySelector('#dvDrop'), function () { paintPage(); });
+        paintChat();
         return;
       }
       main.innerHTML = '<div class="dv-paper"><header class="dv-head"><p class="dv-kicker">Deriving</p><h2>' + esc(p.title) + '</h2>'
@@ -144,11 +156,12 @@
         + '<button type="button" class="dv-tool" data-tool="undo" title="Undo the last pen stroke">' + TOOL_ICON.undo + '<span>Undo</span></button></div>'
         + '<div class="dv-sheet" id="dvSheet" data-tool="' + tool + '"><div class="dv-blocks" id="dvBlocks"></div><svg class="dv-pen" id="dvPen" aria-hidden="true"></svg></div>'
         + (problem ? '<p class="dv-problem" role="alert">' + problem + '</p>' : '') + '</div>'
-        + (p.done ? '' : '<button type="button" class="dv-check" data-act="check" aria-label="Check my work" title="Check my work (Ctrl+Enter)"' + (waiting ? ' disabled aria-busy="true"' : '') + '>' + (waiting ? '<span class="dv-spin" aria-hidden="true"></span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>') + '</button>');
+        ;
       var box = main.querySelector('#dvBlocks');
       p.blocks.forEach(function (b) { box.appendChild(b.who === 'me' ? workNode(p, b) : lmNode(b)); });
       place(p);
       penLayer(p);
+      paintChat();
     }
     // ---------------- the sheet is free: everything sits where it was put. LastMind's new writing goes under everything on the page;
     // the student clicks anywhere to write there, and drags a box by its handle to move it.
@@ -321,7 +334,6 @@
     }
     main.addEventListener('click', function (e) {
       var p = cur(), t = e.target.closest('[data-act]'); if (!t || !p) return;
-      if (t.dataset.act === 'check') check();
       if (t.dataset.act === 'export') exportPage(p, t);
       if (t.dataset.act === 'remove') { var w = e.target.closest('.dv-work'); if (w) { p.blocks = p.blocks.filter(function (x) { return x.id !== w.dataset.id; }); p.at = Date.now(); deps.save(); paintPage(); } }
       if (t.dataset.act === 'delete') {
@@ -389,17 +401,27 @@
     };
     var level = function () { return deps.level ? deps.level(store) : (store.level || ''); };
     async function start(topic, folder) {
-      if (!topic || waiting) return;
-      waiting = true; problem = ''; paintPage();
+      if ((!topic && !files.length) || waiting) return;
+      var chatLog = [];
+      waiting = files.length ? 'read' : 'start'; problem = ''; paintPage();
       try {
-        var out = await call({ action: 'start', topic: topic, level: level() });
-        var p = { id: rid('dp-'), folder: folder || '', title: out.title || topic, topic: topic, plan: out.plan, step: 0, done: false, at: Date.now(), blocks: [] };
-        if (out.purpose) p.blocks.push({ id: bid(), who: 'lm', kind: 'purpose', text: out.purpose });
-        if (out.goal) p.blocks.push({ id: bid(), who: 'lm', kind: 'goal', text: out.goal });
-        if (out.setting) p.blocks.push({ id: bid(), who: 'lm', kind: 'setting', text: out.setting });
+        var source = null;
+        if (files.length) {
+          chatLog.push({ who: 'me', text: topic ? 'I want to derive ' + topic : 'I want to derive what this lesson teaches', files: files.map(function (f) { return f.name; }), at: Date.now() });
+          var read = await call({ action: 'source', files: files.map(sendable) });
+          source = { names: read.names || files.map(function (f) { return f.name; }), text: read.digest };
+          chatLog.push({ who: 'lm', kind: 'source', text: 'Read ' + source.names.join(', ') + (read.topic ? '\n→ ' + read.topic : ''), tokens: read.tokens, at: Date.now() });
+          if (!topic) topic = read.topic || 'the lesson';
+          files = [];
+        } else chatLog.push({ who: 'me', text: 'I want to derive ' + topic, at: Date.now() });
+        waiting = 'start'; paintPage();
+        var out = await call({ action: 'start', topic: topic, level: level(), source: source ? source.text : '' });
+        var setup = [out.purpose ? 'What it is for\n' + out.purpose : '', out.goal ? 'The goal\n' + out.goal : '', out.setting ? 'The setting\n' + out.setting : ''].filter(Boolean).join('\n\n');
+        chatLog.push({ who: 'lm', kind: 'setup', text: setup, tokens: out.tokens, at: Date.now() });
+        var p = { id: rid('dp-'), folder: folder || '', title: out.title || topic, topic: topic, plan: out.plan, step: 0, done: false, at: Date.now(), blocks: [], goal: out.goal || '', chat: chatLog };
+        if (source) p.source = source;
         dv().pages.unshift(p); dv().open = p.id; save();
-        waiting = false; paintTree(); paintPage();
-
+        waiting = false; root.querySelector('#dvPages').open = false; paintTree(); paintPage();
       } catch (err) { waiting = false; problem = why(err); paintPage(); }
     }
     function below(p) {
@@ -408,29 +430,164 @@
       (p.ink || []).forEach(function (st) { for (var i = 1; i < st.length; i += 2) bottom = Math.max(bottom, st[i]); });
       return bottom;
     }
-    async function check() {
-      var p = cur(); if (!p || waiting || p.done) return;
+    // the page as LastMind reads it, with pictures of the pen writing
+    async function pageBody(p) {
       var mine = p.blocks.filter(function (b) { return b.who === 'me'; });
-      waiting = true; problem = ''; paintPage();
+      var drawn = mine.filter(function (b) { return b.sketch && b.sketch.strokes.length; }).slice(-4);
+      var pens = await inkPictures(p);
+      var pics = (await Promise.all(drawn.map(function (b) { return sketchPng(b.sketch).then(function (data) { return { block: b.id, data: data }; }); }))).concat(pens).slice(-4);
+      var drew = {}; pics.forEach(function (x) { drew[x.block] = true; });
+      return { topic: p.topic, level: level(), plan: p.plan, step: p.step, goal: goalOf(p), source: p.source ? p.source.text : '',
+        chat: (p.chat || []).slice(-16).map(function (m) { return { who: m.who, text: chatText(m) }; }),
+        blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html), sketch: !!drew[b.id] } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }), sketches: pics };
+    }
+    var chatText = function (m) {
+      if (m.items && m.items.length) return m.items.map(function (n) { return (n.kind === 'right' ? '✓ ' : n.kind === 'fix' ? '✗ ' : n.kind === 'answer' ? 'Answer: ' : '→ ') + (n.quote ? '"' + n.quote + '" ' : '') + (n.text || ''); }).join('\n');
+      return m.text || '';
+    };
+    var goalOf = function (p) { if (p.goal) return p.goal; var g = p.blocks.filter(function (b) { return b.kind === 'goal'; })[0]; return g ? g.text : ''; };
+    var push = function (p, m) { var pg = pageOf(p.id) || p; if (!Array.isArray(pg.chat)) pg.chat = []; m.at = Date.now(); pg.chat.push(m); pg.at = Date.now(); save(); };
+    async function check() {
+      var p = cur(); if (!p || chatBusy || p.done) return;
+      push(p, { who: 'me', kind: 'check', text: 'Check my page' });
+      chatBusy = 'Reading your page…'; chatProblem = ''; paintChat();
       try {
-        var drawn = mine.filter(function (b) { return b.sketch && b.sketch.strokes.length; }).slice(-4);
-        var pens = await inkPictures(p);
-        var pics = (await Promise.all(drawn.map(function (b) { return sketchPng(b.sketch).then(function (data) { return { block: b.id, data: data }; }); }))).concat(pens).slice(-4);
-        var drew = {}; pics.forEach(function (x) { drew[x.block] = true; });
-        var out = await call({ action: 'check', topic: p.topic, level: level(), plan: p.plan, step: p.step,
-          blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html), sketch: !!drew[b.id] } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }), sketches: pics });
-        (out.notes || []).forEach(function (n) { var b = p.blocks.filter(function (x) { return x.id === n.block; })[0]; if (b) b.notes = [{ kind: n.kind, quote: n.quote, text: n.text }]; });
-        // anything LastMind adds goes under everything on the page, their pen writing included
-        var firstNew = p.blocks.length;
-        if (out.nudge) p.blocks.push({ id: bid(), who: 'lm', kind: 'nudge', text: out.nudge });
-        if (out.named) p.blocks.push({ id: bid(), who: 'lm', kind: 'named', text: out.named });
-        if (typeof out.reached === 'number') p.step = Math.max(p.step, Math.min(p.plan.length, out.reached));
-        if (out.done) { p.done = true; p.step = p.plan.length; if (out.summary) p.blocks.push({ id: bid(), who: 'lm', kind: 'summary', text: out.summary }); }
-        var added = p.blocks.length > firstNew;
-        p.at = Date.now(); save(); waiting = false; paintTree(); paintPage();
-        var all = main.querySelectorAll(added ? '.dv-lm' : '.dv-note'), target = added ? all[all.length - 1] : all[0];
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } catch (err) { waiting = false; problem = why(err); paintPage(); }
+        var body = await pageBody(p); body.action = 'check';
+        var out = await call(body);
+        var pg = pageOf(p.id) || p;
+        var items = (out.items || []).map(function (n) { return { kind: n.kind, quote: n.quote || '', text: n.text || '', block: n.block || '' }; });
+        if (items.length) push(pg, { who: 'lm', kind: 'check', items: items, text: '', tokens: out.tokens });
+        else push(pg, { who: 'lm', kind: 'reply', text: out.nudge || 'Nothing to add yet.', tokens: out.tokens });
+        if (typeof out.reached === 'number') pg.step = Math.max(pg.step, Math.min(pg.plan.length, out.reached));
+        if (out.named) push(pg, { who: 'lm', kind: 'named', text: out.named });
+        if (out.done) { pg.done = true; pg.step = pg.plan.length; if (out.summary) push(pg, { who: 'lm', kind: 'summary', text: out.summary }); }
+        chatBusy = ''; save(); paintTree(); paintHead(pg); paintChat(true);
+      } catch (err) { chatBusy = ''; chatProblem = why(err); paintChat(); }
+    }
+    async function ask(text) {
+      var p = cur(); if (!p || chatBusy) return;
+      text = String(text || '').trim();
+      if (!text && !files.length) return;
+      var sent = files.slice(); files = [];
+      push(p, { who: 'me', text: text, files: sent.length ? sent.map(function (f) { return f.name; }) : undefined });
+      chatBusy = sent.length ? 'Reading ' + sent.map(function (f) { return f.name; }).join(', ') + '…' : 'Thinking…'; chatProblem = ''; paintChat(true);
+      try {
+        var pg = pageOf(p.id) || p;
+        if (sent.length) {
+          var read = await call({ action: 'source', files: sent.map(sendable) });
+          var had = pg.source ? pg.source.text + '\n\n' : '';
+          pg.source = { names: ((pg.source && pg.source.names) || []).concat(read.names || []).slice(-10), text: (had + read.digest).slice(-16000) };
+          push(pg, { who: 'lm', kind: 'source', text: 'Read ' + (read.names || []).join(', ') + (read.topic ? '\n→ ' + read.topic : ''), tokens: read.tokens });
+        }
+        if (text) {
+          chatBusy = 'Thinking…'; paintChat(true);
+          var body = await pageBody(pg); body.action = 'ask'; body.message = text; body.chat = body.chat.slice(0, -1);
+          var out = await call(body);
+          push(pg, { who: 'lm', kind: 'reply', text: out.reply, tokens: out.tokens });
+        }
+        chatBusy = ''; paintChat(true);
+      } catch (err) { chatBusy = ''; chatProblem = why(err); paintChat(); }
+    }
+
+    // ---------------- the chat beside the page
+    function paintHead(p) { var h = main.querySelector('.dv-plan'); if (h) h.outerHTML = stages(p); }
+    function paintChat(toEnd) {
+      if (!dv()) { chat.innerHTML = ''; return; }
+      var p = cur();
+      if (!p) { chat.innerHTML = '<div class="dv-chat-empty"><p>LastMind talks here, beside your page.</p><p>Say what you want to derive, or add your lesson slides, and it sets out the purpose, the goal and a setting. Then the page is yours.</p></div>'; return; }
+      var total = (p.chat || []).reduce(function (n, m) { return n + (Number(m.tokens) || 0); }, 0);
+      var draft = chat.querySelector('#dvSay'), keep = draft ? draft.value : '';
+      var goal = goalOf(p);
+      chat.innerHTML = '<div class="dv-chat-head"><span>LastMind</span>' + (total ? '<small title="LM tokens this page has used">' + total.toLocaleString('en-GB') + ' LM tokens on this page</small>' : '') + '</div>'
+        + (goal ? '<div class="dv-goal"><span>The goal</span>' + lines(goal) + '</div>' : '')
+        + '<div class="dv-msgs" id="dvMsgs" aria-live="polite">' + (p.chat || []).map(msgHtml).join('')
+        + (chatBusy ? '<div class="dv-msg is-lm is-busy"><span class="dv-spin" aria-hidden="true"></span> ' + esc(chatBusy) + '</div>' : '')
+        + (chatProblem ? '<p class="dv-problem" role="alert">' + chatProblem + '</p>' : '') + '</div>'
+        + (p.done ? '' : '<button type="button" class="dv-checkpage" data-chat="check"' + (chatBusy ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Check my page</button>')
+        + fileChips()
+        + '<form class="dv-say" id="dvSayF"><label class="dv-attach" title="Add slides or notes (PDF, pictures, text)" aria-label="Add slides or notes"><input type="file" multiple accept=".pdf,application/pdf,image/*,.txt,.md,text/plain" hidden>' + ICON.clip + '</label>'
+        + '<textarea id="dvSay" rows="1" placeholder="Ask LastMind…" aria-label="Ask LastMind"></textarea><button type="submit" aria-label="Send"' + (chatBusy ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>';
+      var ta = chat.querySelector('#dvSay'); ta.value = keep;
+      var grow = function () { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; }; grow();
+      ta.addEventListener('input', grow);
+      ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) { e.preventDefault(); var v = ta.value; ta.value = ''; ask(v); } });
+      chat.querySelector('#dvSayF').addEventListener('submit', function (e) { e.preventDefault(); var v = ta.value; ta.value = ''; ask(v); });
+      dropZone(chat.querySelector('.dv-attach'), function () { paintChat(); });
+      var msgs = chat.querySelector('#dvMsgs'); if (toEnd !== false) msgs.scrollTop = msgs.scrollHeight;
+    }
+    function msgHtml(m) {
+      var tok = m.who === 'lm' && Number(m.tokens) > 0 ? '<small class="dv-tok">' + Number(m.tokens).toLocaleString('en-GB') + ' LM token' + (Number(m.tokens) === 1 ? '' : 's') + '</small>' : '';
+      if (m.who === 'me') return '<div class="dv-msg is-me">' + (m.kind === 'check' ? '<span class="dv-me-check">✓ Check my page</span>' : lines(m.text)) + (m.files && m.files.length ? '<p class="dv-msg-files">' + m.files.map(esc).join(', ') + '</p>' : '') + '</div>';
+      if (m.items) return '<div class="dv-msg is-lm">' + m.items.map(function (n) {
+        var q = n.quote ? '<button type="button" class="dv-q" data-quote="' + esc(n.quote) + '" data-block="' + esc(n.block || '') + '" title="Show it on the page">“' + esc(n.quote) + '”</button>' : '';
+        if (n.kind === 'right') return '<div class="dv-it is-right"><span class="dv-it-i" aria-label="right">✓</span>' + q + '</div>';
+        return '<div class="dv-it is-' + esc(n.kind) + '"><span class="dv-it-i" aria-hidden="true">' + (n.kind === 'fix' ? '!' : n.kind === 'answer' ? '?' : '→') + '</span><div>' + q + lines(n.text) + '</div></div>';
+      }).join('') + tok + '</div>';
+      if (m.kind === 'setup') return '<div class="dv-msg is-lm is-setup">' + String(m.text || '').split(/\n\n/).map(function (part) { var i = part.indexOf('\n'); return i < 0 ? lines(part) : '<span class="dv-lab">' + esc(part.slice(0, i)) + '</span>' + lines(part.slice(i + 1)); }).join('') + tok + '</div>';
+      return '<div class="dv-msg is-lm' + (m.kind ? ' is-' + esc(m.kind) : '') + '">' + (m.kind === 'named' ? '<span class="dv-lab">You derived</span>' : m.kind === 'summary' ? '<span class="dv-lab">What you built</span>' : '') + lines(m.text) + tok + '</div>';
+    }
+    chat.addEventListener('click', function (e) {
+      if (e.target.closest('[data-chat="check"]')) { check(); return; }
+      var x = e.target.closest('[data-unfile]'); if (x) { files.splice(Number(x.dataset.unfile), 1); cur() ? paintChat(false) : paintPage(); return; }
+      var q = e.target.closest('.dv-q'); if (q) showOnPage(q.dataset.block, q.dataset.quote);
+    });
+    // the bit of the page a note is about: the block it names, or the one whose text holds the quote
+    function showOnPage(id, quote) {
+      var p = cur(); if (!p) return;
+      var norm = function (t) { return String(t || '').toLowerCase().replace(/\s+/g, ' ').replace(/[“”"]/g, '').trim(); };
+      var b = id && blockOf(p.id, id), qn = norm(quote).slice(0, 40);
+      var hit = p.blocks.filter(function (x) { return x.who === 'me' && qn && norm(htmlText(x.html)).indexOf(qn) >= 0; })[0];
+      var n = main.querySelector('[data-id="' + ((hit || b || {}).id || '') + '"]');
+      if (!n) return;
+      root.classList.remove('is-chat');
+      n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      n.classList.remove('is-flash'); void n.offsetWidth; n.classList.add('is-flash');
+    }
+
+    // ---------------- files: lesson slides and notes, read once by LastMind into a written account kept with the page
+    function fileChips() {
+      return files.length ? '<div class="dv-files">' + files.map(function (f, i) { return '<span class="dv-file">' + esc(f.name) + '<button type="button" data-unfile="' + i + '" aria-label="Remove ' + esc(f.name) + '">×</button></span>'; }).join('') + '</div>' : '';
+    }
+    var sendable = function (f) { return f.kind === 'text' ? { name: f.name, kind: 'text', text: f.text } : f.kind === 'pdf' ? { name: f.name, kind: 'pdf', data: f.data } : { name: f.name, kind: 'image', media: f.media, data: f.data }; };
+    var readAs = function (f, how) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r[how](f); }); };
+    var shrink = function (file) {
+      return new Promise(function (ok, no) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.86).split(',')[1]);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); no(new Error('picture')); };
+        img.src = url;
+      });
+    };
+    async function addFiles(list, done) {
+      var bad = [];
+      for (var i = 0; i < list.length; i++) {
+        var f = list[i], name = f.name || 'file';
+        if (files.length >= 5) { bad.push('Five files at most at a time.'); break; }
+        try {
+          if (/^image\//.test(f.type) && !/svg/.test(f.type)) files.push({ name: name, kind: 'image', media: 'image/jpeg', data: await shrink(f) });
+          else if (f.type === 'application/pdf' || /\.pdf$/i.test(name)) {
+            if (f.size > 20 * 1024 * 1024) { bad.push(name + ' is over 20 MB: save a smaller part of it as a PDF.'); continue; }
+            files.push({ name: name, kind: 'pdf', data: String(await readAs(f, 'readAsDataURL')).split(',')[1] });
+          } else if (/^text\//.test(f.type) || /\.(txt|md|csv|tex)$/i.test(name)) files.push({ name: name, kind: 'text', text: String(await readAs(f, 'readAsText')).slice(0, 150000) });
+          else if (/\.(pptx?|key|docx?)$/i.test(name)) bad.push(name + ' can’t be read yet. Save it as a PDF and add that.');
+          else bad.push(name + ' isn’t a file LastMind can read. PDFs, pictures and text work.');
+        } catch (e) { bad.push(name + ' couldn’t be opened.'); }
+      }
+      if (cur()) chatProblem = bad.join(' '); else problem = bad.join(' ');
+      done();
+    }
+    function dropZone(el, done) {
+      if (!el) return;
+      var input = el.querySelector('input[type=file]');
+      input.addEventListener('change', function () { var l = Array.prototype.slice.call(input.files || []); input.value = ''; if (l.length) addFiles(l, done); });
+      el.addEventListener('dragover', function (e) { e.preventDefault(); el.classList.add('is-over'); });
+      el.addEventListener('dragleave', function () { el.classList.remove('is-over'); });
+      el.addEventListener('drop', function (e) { e.preventDefault(); el.classList.remove('is-over'); var l = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []); if (l.length) addFiles(l, done); });
     }
   }
 
