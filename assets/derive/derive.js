@@ -432,14 +432,61 @@
     }
     // the page as LastMind reads it, with pictures of the pen writing
     async function pageBody(p) {
-      var mine = p.blocks.filter(function (b) { return b.who === 'me'; });
-      var drawn = mine.filter(function (b) { return b.sketch && b.sketch.strokes.length; }).slice(-4);
-      var pens = await inkPictures(p);
-      var pics = (await Promise.all(drawn.map(function (b) { return sketchPng(b.sketch).then(function (data) { return { block: b.id, data: data }; }); }))).concat(pens).slice(-4);
-      var drew = {}; pics.forEach(function (x) { drew[x.block] = true; });
       return { topic: p.topic, level: level(), plan: p.plan, step: p.step, goal: goalOf(p), source: p.source ? p.source.text : '',
         chat: (p.chat || []).slice(-16).map(function (m) { return { who: m.who, text: chatText(m) }; }),
-        blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html), sketch: !!drew[b.id] } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }), sketches: pics };
+        blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html) } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }),
+        pages: pagePictures() };
+    }
+    // the whole page as the student sees it, top to bottom, in sharp slices: typed text, pen writing and sketches all where they are,
+    // so LastMind reads handwriting in context (an exponent beside its letter, a curve beside the words that name it)
+    function pagePictures() {
+      var sheet = main.querySelector('#dvSheet'), p = cur(); if (!sheet || !p) return [];
+      var sr = sheet.getBoundingClientRect(), W = Math.max(320, sheet.clientWidth), H = 0;
+      var items = [];
+      sheet.querySelectorAll('#dvBlocks > [data-id]').forEach(function (n) {
+        var r = n.getBoundingClientRect(), x = r.left - sr.left, y = r.top - sr.top;
+        H = Math.max(H, y + r.height);
+        var ed = n.querySelector('.math-shortcut-editor');
+        if (n.classList.contains('dv-work')) {
+          var er = ed ? ed.getBoundingClientRect() : r;
+          items.push({ kind: 'text', x: er.left - sr.left, y: er.top - sr.top, w: Math.max(120, er.width), text: workText(ed) });
+          n.querySelectorAll('.dv-sk-svg').forEach(function (svg) {
+            var b = blockOf(p.id, n.dataset.id); if (!b || !b.sketch) return;
+            var q = svg.getBoundingClientRect(); items.push({ kind: 'sketch', x: q.left - sr.left, y: q.top - sr.top, w: q.width, h: q.height, sk: b.sketch });
+          });
+        } else items.push({ kind: 'lm', x: x, y: y, w: Math.max(120, r.width), text: n.innerText });
+      });
+      (p.ink || []).forEach(function (st) { for (var i = 1; i < st.length; i += 2) H = Math.max(H, st[i]); });
+      H = Math.ceil(H + 24);
+      if (H < 40) return [];
+      var k = Math.min(1.6, 1500 / W), TILE = 1000, out = [];
+      for (var top = 0; top < H; top += TILE - 80) {
+        var h = Math.min(TILE, H - top);
+        var c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(h * k);
+        var g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, W, h); g.translate(0, -top);
+        items.forEach(function (it) {
+          if (it.y > top + h || (it.y + (it.h || 4000)) < top) return;
+          if (it.kind === 'sketch') {
+            g.save(); g.translate(it.x, it.y); g.scale(it.w / SKETCH_W, it.h / SKETCH_H); g.lineCap = g.lineJoin = 'round';
+            if (it.sk.axes) { g.strokeStyle = '#9a9a9a'; g.lineWidth = 1.6; g.stroke(new Path2D('M40,250H385M40,250V15M380,245l6,5-6,5M35,20l5,-6,5,6')); }
+            g.strokeStyle = '#1f4fd1'; g.lineWidth = 2.4; (it.sk.strokes || []).forEach(function (st) { g.stroke(new Path2D(strokeD(st))); });
+            g.restore(); return;
+          }
+          var size = it.kind === 'lm' ? 15 : 18, lh = it.kind === 'lm' ? 22 : 32;
+          g.font = (it.kind === 'lm' ? 'italic ' : '') + size + 'px "Times New Roman", Times, serif'; g.fillStyle = it.kind === 'lm' ? '#8a8a8a' : '#111';
+          var y = it.y + (it.kind === 'lm' ? 16 : 23);
+          String(it.text || '').split(/\n/).forEach(function (para) {
+            var words = para.split(' '), ln = '';
+            words.forEach(function (wd) { var t = ln ? ln + ' ' + wd : wd; if (g.measureText(t).width > it.w && ln) { g.fillText(ln, it.x, y); y += lh; ln = wd; } else ln = t; });
+            g.fillText(ln, it.x, y); y += lh;
+          });
+        });
+        g.strokeStyle = '#1f4fd1'; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round';
+        (p.ink || []).forEach(function (st) { g.stroke(new Path2D(strokeD(st))); });
+        out.push(c.toDataURL('image/png').split(',')[1]);
+        if (top + TILE >= H) break;
+      }
+      return out.slice(-6);
     }
     var chatText = function (m) {
       if (m.items && m.items.length) return m.items.map(function (n) { return (n.kind === 'right' ? '✓ ' : n.kind === 'fix' ? '✗ ' : n.kind === 'answer' ? 'Answer: ' : '→ ') + (n.quote ? '"' + n.quote + '" ' : '') + (n.text || ''); }).join('\n');
