@@ -30,6 +30,8 @@
 .lx-notes:not(.lx-narrow) .lx-tools { margin-left: 16px; }
 .lx-side { position: sticky; top: 12px; height: calc(100vh - 150px); min-height: 420px; }
 .lx-fab { display: none; }
+/* beside the notes, the chat starts level with the paper, not the toolbar above it (toolbar 46px + 12px gap), and stays level with it while scrolling */
+.lx-notes:not(.lx-narrow) .lx-side { margin-top: 58px; top: 66px; height: calc(100vh - 208px); }
 .lx-notes.lx-narrow { grid-template-columns: minmax(0, 1fr); }
 .lx-notes.lx-narrow .lx-side { display: none; position: fixed; z-index: 60; top: auto; right: 16px; bottom: 88px; width: min(400px, calc(100vw - 32px)); height: min(68vh, 620px); min-height: 0; }
 .lx-notes.lx-narrow .lx-side .lx-chat { border: 1.5px solid #2c664b; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
