@@ -79,8 +79,9 @@
 .dv-lm-l { display: block; margin-bottom: 2px; font: 600 0.7rem/1.6 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.04em; color: #9aaba1; }
 .dv-sub { padding-left: 1.6em; text-indent: -1.1em; }
 .dv-arrow { display: inline-block; width: 1.1em; text-indent: 0; }
-.dv-lm.is-task { padding-left: 14px; border-left: 3px solid var(--dv-green); color: var(--dv-ink); font-weight: 600; font-size: 1.42rem; }
-.dv-lm.is-task .dv-lm-l { color: var(--dv-green); }
+.dv-lm.is-goal { padding-left: 14px; border-left: 3px solid var(--dv-green); color: var(--dv-ink); font-weight: 600; }
+.dv-lm.is-goal .dv-lm-l { color: var(--dv-green); }
+.dv-lm.is-nudge .dv-lm-l { display: none; }
 .dv-lm.is-named, .dv-lm.is-summary { color: var(--dv-green); }
 .dv-lm.is-named p:first-of-type, .dv-lm.is-summary p:first-of-type { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 

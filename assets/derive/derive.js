@@ -8,7 +8,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var rid = function (p) { return p + Math.random().toString(36).slice(2, 10); };
   var bid = function () { return 'b' + Math.random().toString(36).slice(2, 9); };
-  var LABEL = { purpose: 'What it is for', setting: 'The setting', task: 'Work out', named: 'What you derived', summary: 'What you built' };
+  var LABEL = { purpose: 'What it is for', goal: 'The goal', setting: 'The setting', task: 'Work out', nudge: 'LastMind', named: 'What you derived', summary: 'What you built' };
   var SKETCH_W = 400, SKETCH_H = 280;
   var TOOL_ICON = {
     type: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>',
@@ -115,10 +115,10 @@
       }).join('');
     };
     function stages(p) {
-      return '<ol class="dv-plan" aria-label="Stages">' + p.plan.map(function (t, i) {
-        var st = p.done || i < p.step ? 'done' : i === p.step ? 'now' : 'later';
-        return '<li class="is-' + st + '">' + (st === 'later' ? '<span>Stage ' + (i + 1) + '</span>' : '<span>' + esc(t) + '</span>') + '</li>';
-      }).join('') + '</ol>';
+      // what they have derived so far, by name; the rest stays hidden until they get there
+      var got = p.done ? p.plan.length : Math.min(p.step, p.plan.length), left = p.plan.length - got;
+      return '<ol class="dv-plan" aria-label="Ideas derived">' + p.plan.slice(0, got).map(function (t) { return '<li class="is-done"><span>' + esc(t) + '</span></li>'; }).join('')
+        + (left > 0 ? '<li class="is-later"><span>' + (got ? left + ' more on the way to the goal' : left + ' ideas to find on the way to the goal') + '</span></li>' : '') + '</ol>';
     }
     function noteHtml(n) {
       var icon = n.kind === 'right' ? '✓' : n.kind === 'fix' ? '!' : '→';
@@ -132,7 +132,7 @@
         main.innerHTML = '<div class="dv-paper dv-start"><form class="dv-want" id="dvWant"><label for="dvTopic">I want to derive</label>'
           + '<div class="dv-want-row"><input id="dvTopic" type="text" maxlength="160" autocomplete="off" placeholder="isocost curves, the quadratic formula, why ice floats…"><button type="submit" class="dv-go"' + (waiting ? ' disabled' : '') + '>' + (waiting ? 'Setting it up…' : 'Start') + '</button></div>'
           + (dv().folders.length ? folderSelect(o.folder || '') : '') + '</form>'
-          + '<p class="dv-how">LastMind sets the scene and gives you one thing to work out at a time.</p><p class="dv-how">Type or write by hand anywhere on the page, and press the tick when you want your work read.</p>'
+          + '<p class="dv-how">LastMind sets out the purpose, the goal and a setting. The route is yours.</p><p class="dv-how">Type or write by hand anywhere on the page. Press the tick when you want a question on where to look next.</p>'
           + (problem ? '<p class="dv-problem" role="alert">' + problem + '</p>' : '') + '</div>';
         var inp = main.querySelector('#dvTopic'); if (!waiting) inp.focus();
         main.querySelector('#dvWant').addEventListener('submit', function (e) { e.preventDefault(); var sel = main.querySelector('[data-act="folder"]'); start(inp.value.trim(), sel ? sel.value : ''); });
@@ -158,7 +158,8 @@
       var W = box.clientWidth, bottom = 0, moved = false;
       p.blocks.forEach(function (b) {
         var n = box.querySelector('[data-id="' + b.id + '"]'); if (!n) return;
-        if (typeof b.y !== 'number') { b.x = 0; b.y = bottom ? bottom + GAP : 0; moved = true; }
+        // a block with no place yet goes under everything above it, their pen writing included (placed after the notes have grown their boxes)
+        if (typeof b.y !== 'number') { (p.ink || []).forEach(function (st) { for (var i = 1; i < st.length; i += 2) bottom = Math.max(bottom, st[i]); }); b.x = 0; b.y = bottom ? bottom + GAP + 8 : 0; moved = true; }
         n.style.left = b.x + 'px'; n.style.top = b.y + 'px';
         n.style.width = (b.who === 'me' ? Math.max(160, Math.min(b.w || 560, W - b.x)) : Math.max(200, W - b.x)) + 'px';
         bottom = Math.max(bottom, b.y + n.offsetHeight);
@@ -394,8 +395,8 @@
         var out = await call({ action: 'start', topic: topic, level: level() });
         var p = { id: rid('dp-'), folder: folder || '', title: out.title || topic, topic: topic, plan: out.plan, step: 0, done: false, at: Date.now(), blocks: [] };
         if (out.purpose) p.blocks.push({ id: bid(), who: 'lm', kind: 'purpose', text: out.purpose });
+        if (out.goal) p.blocks.push({ id: bid(), who: 'lm', kind: 'goal', text: out.goal });
         if (out.setting) p.blocks.push({ id: bid(), who: 'lm', kind: 'setting', text: out.setting });
-        p.blocks.push({ id: bid(), who: 'lm', kind: 'task', text: out.task });
         dv().pages.unshift(p); dv().open = p.id; save();
         waiting = false; paintTree(); paintPage();
 
@@ -410,7 +411,6 @@
     async function check() {
       var p = cur(); if (!p || waiting || p.done) return;
       var mine = p.blocks.filter(function (b) { return b.who === 'me'; });
-      if (!(p.ink && p.ink.length) && !mine.some(function (b) { return htmlText(b.html) || (b.sketch && b.sketch.strokes.length); })) { problem = 'Write or sketch something first, then press the tick.'; paintPage(); return; }
       waiting = true; problem = ''; paintPage();
       try {
         var drawn = mine.filter(function (b) { return b.sketch && b.sketch.strokes.length; }).slice(-4);
@@ -420,20 +420,15 @@
         var out = await call({ action: 'check', topic: p.topic, level: level(), plan: p.plan, step: p.step,
           blocks: p.blocks.map(function (b) { return b.who === 'me' ? { id: b.id, who: 'me', text: htmlText(b.html), sketch: !!drew[b.id] } : { id: b.id, who: 'lm', kind: b.kind, text: b.text }; }), sketches: pics });
         (out.notes || []).forEach(function (n) { var b = p.blocks.filter(function (x) { return x.id === n.block; })[0]; if (b) b.notes = [{ kind: n.kind, quote: n.quote, text: n.text }]; });
-        if (out.advance) {
-          // what LastMind writes next starts under everything on the page, their pen writing included
-          var startAt = below(p) + 32, firstNew = p.blocks.length;
-          if (out.named) p.blocks.push({ id: bid(), who: 'lm', kind: 'named', text: out.named });
-          if (out.done) { p.done = true; p.step = p.plan.length; if (out.summary) p.blocks.push({ id: bid(), who: 'lm', kind: 'summary', text: out.summary }); }
-          else {
-            p.step = Math.min(p.plan.length - 1, p.step + 1);
-            if (out.setting) p.blocks.push({ id: bid(), who: 'lm', kind: 'setting', text: out.setting });
-            p.blocks.push({ id: bid(), who: 'lm', kind: 'task', text: out.task });
-          }
-        }
-        if (out.advance && p.blocks[firstNew]) p.blocks[firstNew].y = startAt, p.blocks[firstNew].x = 0;
+        // anything LastMind adds goes under everything on the page, their pen writing included
+        var firstNew = p.blocks.length;
+        if (out.nudge) p.blocks.push({ id: bid(), who: 'lm', kind: 'nudge', text: out.nudge });
+        if (out.named) p.blocks.push({ id: bid(), who: 'lm', kind: 'named', text: out.named });
+        if (typeof out.reached === 'number') p.step = Math.max(p.step, Math.min(p.plan.length, out.reached));
+        if (out.done) { p.done = true; p.step = p.plan.length; if (out.summary) p.blocks.push({ id: bid(), who: 'lm', kind: 'summary', text: out.summary }); }
+        var added = p.blocks.length > firstNew;
         p.at = Date.now(); save(); waiting = false; paintTree(); paintPage();
-        var all = main.querySelectorAll(out.advance ? '.dv-lm.is-named, .dv-lm.is-summary' : '.dv-note'), target = out.advance ? all[all.length - 1] : all[0];
+        var all = main.querySelectorAll(added ? '.dv-lm' : '.dv-note'), target = added ? all[all.length - 1] : all[0];
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } catch (err) { waiting = false; problem = why(err); paintPage(); }
     }
