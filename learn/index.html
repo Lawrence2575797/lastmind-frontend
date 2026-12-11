@@ -7090,12 +7090,8 @@
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
 <script src="/assets/lessons/lesson.js?v=22"></script>
 <script src="/assets/papers/papers.js?v=8"></script>
-<link rel="stylesheet" href="/assets/calendar/calendar.css?v=4">
-<script src="/assets/calendar/calendar.js?v=5"></script>
 <link rel="stylesheet" href="/assets/home/home.css?v=7">
-<script src="/assets/home/home.js?v=10"></script>
-<link rel="stylesheet" href="/assets/derive/derive.css?v=7">
-<script src="/assets/derive/derive.js?v=8"></script>
+<script src="/assets/home/home.js?v=11"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -7127,10 +7123,6 @@
                     <span>LastMind</span>
                 </div>
             </div>
-
-            <nav class="sidebar-nav" aria-label="Pages">
-                <button type="button" class="sidebar-nav-btn" id="sidebarCalendarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
-            </nav>
 
             <div class="subject-rail" id="subjectRail" aria-label="Your subjects"></div>
 
@@ -10832,7 +10824,7 @@
         contentInner.classList.add('content-inner-wide');
         if (view === 'projects' || view === 'gallery') { renderLibraryHome(contentInner); return; }
         if (view === 'learn') { homeViewNext = 'learn'; renderLibraryHome(contentInner); return; }
-        if (view === 'calendar') { renderCalendarPage(contentInner); return; }
+        if (view === 'calendar') view = 'projects';   // the Calendar was removed (2026-12-11)
         if (view === 'typing-guide') { renderTypingGuidePage(contentInner); return; }
         if (view === 'criminal-trial') { if (lawDemoOpening) renderCreateTrialBuilder(contentInner); else renderCreatePage('law'); return; }
         if (view === 'chancellor') { libraryOwns('chancellor').then((ok) => { if (ok) renderChancellorBuilder(contentInner); else renderCreatePage('projects'); }); return; }
