@@ -215,7 +215,7 @@ function renderThings() {
   for (const t of things) {
     if (t.hidden) continue;
     const a0 = g.globalAlpha;
-    if (t.ghost) { g.globalAlpha = 0.07; renderThing(Object.assign({}, t, { p: 1 })); g.globalAlpha = a0; continue; }
+    if (t.ghost) { g.globalAlpha = t.kind === 'text' ? 0.03 : 0.07; renderThing(Object.assign({}, t, { p: 1 })); g.globalAlpha = a0; continue; }
     if (t.eraseX != null) {
       const b = thingBox(t);
       g.save(); g.beginPath(); g.rect(t.eraseX, b[1] - 40, b[2] - t.eraseX + 40, b[3] - b[1] + 80); g.clip(); renderThing(t); g.restore();
@@ -440,13 +440,13 @@ const sketch = (c, dur) => tween(dur, p => { c.p = p; }, lin);
 let LINES = {}, actx = null, gain = null, analyser = null, buffers = {}, current = null, muted = false;
 const NAMES = { archie: 'Archie', sarah: 'Sarah', tom: 'Tom' };
 async function loadAudio() {
-  LINES = await (await fetch('lines.json?v=1')).json();
+  LINES = await (await fetch('lines.json?v=2')).json();
   actx = new (window.AudioContext || window.webkitAudioContext)();
   gain = actx.createGain(); analyser = actx.createAnalyser(); analyser.fftSize = 512;
   gain.connect(analyser); analyser.connect(actx.destination);
   gain.gain.value = muted ? 0 : 1;
   await Promise.all(Object.keys(LINES).map(async k => {
-    try { const r = await fetch('voice/' + k + '.mp3?v=1'); buffers[k] = await actx.decodeAudioData(await r.arrayBuffer()); } catch (e) { buffers[k] = null; }
+    try { const r = await fetch('voice/' + k + '.mp3?v=2'); buffers[k] = await actx.decodeAudioData(await r.arrayBuffer()); } catch (e) { buffers[k] = null; }
   }));
 }
 function setCaption(who, text) {
@@ -463,7 +463,7 @@ function say(key) {
   const c = charOf(who);
   return new Promise(res => {
     const buf = buffers[key];
-    const finish = () => { if (current && current.key === key) current = null; if (c) c.speaking = false; if (run === RUN) res(); };
+    const finish = () => { if (current && current.key === key) current = null; if (c) c.speaking = false; if (run === RUN) wait(380).then(res); };
     if (!buf) { if (c) c.speaking = true; current = { key, c, fake: true }; tween(400 + text.split(' ').length * 330, () => {}).then(finish); return; }
     const src = actx.createBufferSource(); src.buffer = buf; src.playbackRate.value = SPEED; src.connect(gain);
     current = { key, c, src };
@@ -596,6 +596,27 @@ function render() {
   if (pencil.x < W + 250) drawPencil(pencil.x, pencil.y, tip ? lift * 0.3 : 1);
 }
 
+/* ---------- explaining words (blue pencil) ---------- */
+const label = (str, x, y, size = 62) => addText(str, x, y, size, { col: 'b' });
+function loopAround(list) {
+  let b = [1e9, 1e9, -1e9, -1e9];
+  for (const t of list) { const q = thingBox(t); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; }
+  return addStrokes([{ pts: ellipsePts((b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + 4, (b[2] - b[0]) / 2 + 22, (b[3] - b[1]) / 2 + 14, seedN, 34, 0.45), col: 'b', w: 3 }]);
+}
+async function notesUnder(eq, parts) {
+  g0.font = `${eq.weight} ${eq.size}px Caveat`;
+  const x0 = eq.x - g0.measureText(eq.str).width / 2, out = [];
+  const xs = parts.map(([a, b]) => x0 + (g0.measureText(eq.str.slice(0, a)).width + g0.measureText(eq.str.slice(0, b)).width) / 2);
+  for (let i = 0; i < parts.length; i++) {
+    const word = parts[i][2], cx = xs[i], low = i % 2 ? 46 : 0;
+    const tick = addStrokes([{ pts: linePts([cx, eq.y + 16], [cx, eq.y + 38 + low], 2), col: 'b', w: 2.6 }]);
+    const t = addText(word, cx, eq.y + 80 + low, 42, { col: 'b' });
+    out.push(tick, t);
+    await draw(tick, 160); await draw(t, 250 + word.length * 55);
+  }
+  return out;
+}
+
 /* ---------- the episode ---------- */
 const APPLE_Y = 545, APPLE_GAP = 118, APPLE_X0 = 800 - APPLE_GAP * 2.5, MID = 800;
 async function episode() {
@@ -630,7 +651,8 @@ async function episode() {
     await all(draw(a, 820), say('n' + (i + 1)));
   }
   archie.pose = 'present'; archie.look = null; archie.expr = 'happy';
-  await say('a_six');
+  const l6 = label('6 apples', (apples[0].x + apples[1].x) / 2, 448);
+  await all(say('a_six'), draw(l6, 900));
   archie.pose = 'idle'; archie.expr = 'smile';
 
   // Sarah asks for two
@@ -643,9 +665,11 @@ async function episode() {
   sarah.pose = 'idle';
   archie.talkPose = 'talk';
   archie.look = [apples[5].x, APPLE_Y];
-  await say('a_give');
+  const loop2 = loopAround([apples[4], apples[5]]);
+  const lt2 = label('take away 2', (apples[4].x + apples[5].x) / 2, 448);
+  await all(say('a_give'), (async () => { await draw(loop2, 700); await draw(lt2, 1000); })());
   archie.talkPose = null;
-  await erase([apples[4], apples[5]], 1500);
+  await erase([apples[4], apples[5], loop2], 1500);
   sarah.pose = 'hold';
   await wait(500);
   const sa = [addApple(0, 0, 16), addApple(0, 0, 16)];
@@ -653,13 +677,18 @@ async function episode() {
   await draw(sa[0], 420); await draw(sa[1], 420);
   sarah.expr = 'happy'; archie.look = null;
   await wait(500);
-  const eq1 = addText('6 – 2 = 4', MID, 722, 100);
-  archie.pose = 'point'; archie.target = [620, 690]; archie.look = [MID, 690];
-  await all(say('a_left'), (async () => { await wait(1700); await draw(eq1, 1500); })());
+  const eq1 = addText('6 – 2 = 4', 620, 715, 100);
+  archie.pose = 'point'; archie.target = [480, 690]; archie.look = [620, 690];
+  await all(say('a_left'), (async () => { await wait(1200); await draw(eq1, 1500); })());
+  await notesUnder(eq1, [[0, 1, 'had'], [2, 5, 'gave Sarah'], [8, 9, 'left']]);
+  await wait(600);
   archie.pose = 'idle'; archie.look = null;
   sarah.expr = 'smile';
   await walkTo(sarah, 1820, 0.42);
   sarah.hidden = true; sa.forEach(t => t.hidden = true);
+  await erase([l6, lt2], 1200);
+  const l4 = label('4 apples', (apples[0].x + apples[3].x) / 2, 448);
+  await draw(l4, 900);
 
   // Tom asks for one: your turn
   const tom = makeChar('tom', 1390, { p: 0, face: -1, s: 1.18, keepFace: -1, look: [800, 545] });
@@ -680,15 +709,20 @@ async function episode() {
   await say('a_right');
   archie.pose = 'idle'; archie.expr = 'smile';
   archie.look = [apples[3].x, APPLE_Y];
-  await erase([apples[3]], 1000);
+  const loop1 = loopAround([apples[3]]);
+  const lt1 = label('take away 1', 1000, 448);
+  await draw(loop1, 600); await draw(lt1, 1000);
+  await erase([apples[3], loop1], 1100);
   tom.pose = 'hold';
   await wait(450);
   const ta = addApple(0, 0, 16); tom.held = [ta]; await wait(30);
   await draw(ta, 420);
   tom.expr = 'happy';
-  const eq2 = addText('4 – 1 = 3', MID, 842, 100);
-  archie.pose = 'point'; archie.target = [620, 805]; archie.look = [MID, 805];
-  await all(say('a_write2'), (async () => { await wait(1500); await draw(eq2, 1500); })());
+  const eq2 = addText('4 – 1 = 3', 1080, 715, 100);
+  archie.pose = 'point'; archie.target = [900, 690]; archie.look = [1080, 690];
+  await all(say('a_write2'), (async () => { await wait(1200); await draw(eq2, 1500); })());
+  await notesUnder(eq2, [[0, 1, 'had'], [2, 5, 'gave Tom'], [8, 9, 'left']]);
+  await wait(600);
   archie.pose = 'idle'; archie.look = [1390, 450];
   await say('t_thanks');
   await walkTo(tom, 1820, 0.45);
