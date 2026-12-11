@@ -4147,9 +4147,18 @@
     body:not(.lm-notes) .notes-panel, body:not(.lm-notes) #notesTabBtn, body:not(.lm-notes) .dv-export, body:not(.lm-notes) [data-act="export-notes"], body:not(.lm-notes) .lx-export:not(.lx-clear):not(.lx-clear-go):not([data-no]) { display: none !important; }
     /* ─── the subjects in the sidebar: a picture for each; the main page shows the one picked ─── */
     .subject-rail { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 6px; overflow-y: auto; }
-    body:not(.lm-notes) .subject-rail { flex: 1; min-height: 0; }
-    body.lm-notes .subject-rail { max-height: 46vh; }
-    .subject-rail-h { margin: 4px 2px 0; font: 700 0.72rem Arial, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+    .subject-rail { flex: 1; min-height: 0; }
+    /* the Notes account has a switch: its notes on one side, the subjects on the other */
+    .side-switch { display: none; margin: 10px 10px 0; padding: 3px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; }
+    body.lm-notes .side-switch { display: flex; }
+    .side-switch button { flex: 1; padding: 7px 10px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 700 0.82rem Arial, sans-serif; cursor: pointer; }
+    .side-switch button[aria-pressed="true"] { background: #fff; color: #2c664b; }
+    body.lm-notes:not(.side-notes) .notes-panel { display: none !important; }
+    body.lm-notes.side-notes .subject-rail { display: none; }
+    .subject-rail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 0; }
+    .subject-rail-h { margin: 0; font: 700 0.72rem Arial, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+    .subject-rail-ctl { padding: 5px 10px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px; background: none; color: var(--text); font: 700 0.74rem Arial, sans-serif; cursor: pointer; white-space: nowrap; }
+    .subject-rail-ctl:hover, .subject-rail-ctl[aria-current="page"] { background: #fff; color: #2c664b; border-color: #fff; }
     .subject-tile { position: relative; display: block; width: 100%; height: 76px; flex: none; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.12) center / cover no-repeat; color: #fff; text-align: left; cursor: pointer; }
     .subject-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 30, 20, 0.78), rgba(10, 30, 20, 0.05) 70%); }
     .subject-tile span { position: absolute; left: 10px; right: 10px; bottom: 7px; z-index: 1; font: 700 0.92rem/1.2 Arial, sans-serif; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
@@ -4158,18 +4167,22 @@
     .subject-tile:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .subject-tile[aria-current="true"] { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
     .subject-tile.no-pic { background: #24553e; }
-    .subject-rail-edit { align-self: flex-start; padding: 6px 4px; border: 0; background: none; color: var(--text); font: 600 0.8rem Arial, sans-serif; opacity: 0.8; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
     .subject-home .lx-subject [data-back] { display: none; }
-    .subject-pick { max-width: 720px; }
-    .subject-pick h1 { margin: 0 0 6px; }
-    .subject-pick > p { margin: 0 0 18px; opacity: 0.85; }
-    .subject-pick-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
-    .subject-pick-levels button, .subject-pick-list button { padding: 9px 14px; border: 1.5px solid rgba(255, 255, 255, 0.45); border-radius: 999px; background: none; color: var(--text); font: 600 0.9rem Arial, sans-serif; cursor: pointer; }
-    .subject-pick-levels button[aria-pressed="true"], .subject-pick-list button[aria-pressed="true"] { background: #fff; color: #2c664b; border-color: #fff; }
-    .subject-pick-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
-    .subject-pick-list button small { font-weight: 400; opacity: 0.75; }
-    .subject-pick-go { padding: 12px 22px; border: 0; border-radius: 12px; background: #fff; color: #2c664b; font: 700 1rem Arial, sans-serif; cursor: pointer; }
-    .subject-pick-go:disabled { opacity: 0.5; cursor: default; }
+    .subject-ctl { max-width: 760px; margin: 0 auto; padding: 12px 0 40px; display: flex; flex-direction: column; gap: 26px; }
+    .subject-ctl h1 { margin: 0; text-align: center; }
+    .subject-ctl h2 { margin: 0 0 12px; font: 700 0.78rem Arial, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+    .subject-ctl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+    .subject-ctl-card { display: flex; flex-direction: column; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 14px; overflow: hidden; min-width: 0; }
+    .subject-ctl-pic { height: 96px; background: rgba(255, 255, 255, 0.12) center / cover no-repeat; }
+    .subject-ctl-body { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+    .subject-ctl-body div { flex: 1; min-width: 0; }
+    .subject-ctl-body b { display: block; font: 700 1rem Arial, sans-serif; }
+    .subject-ctl-body small { display: block; opacity: 0.8; font-size: 0.8rem; }
+    .subject-ctl-body button { flex: none; padding: 7px 13px; border: 1.5px solid #fff; border-radius: 999px; background: #fff; color: #2c664b; font: 700 0.82rem Arial, sans-serif; cursor: pointer; }
+    .subject-ctl-body button.is-remove, .subject-ctl-body button:disabled { background: none; color: var(--text); border-color: rgba(255, 255, 255, 0.45); }
+    .subject-ctl-body button:disabled { cursor: default; opacity: 0.7; }
+    .subject-ctl-empty { margin: 0; opacity: 0.8; }
+    .subject-ctl-done { align-self: center; padding: 11px 26px; border: 0; border-radius: 12px; background: #fff; color: #2c664b; font: 700 1rem Arial, sans-serif; cursor: pointer; }
     .sidebar-footer { flex: none; margin-top: auto; }
     .notes-panel-actions { display: flex; gap: 6px; }
     .notes-panel-actions .new-chat-btn { flex: 1; }
@@ -7124,6 +7137,7 @@
                 </div>
             </div>
 
+            <div class="side-switch" id="sideSwitch" role="group" aria-label="Show in the sidebar"><button type="button" data-side="subjects" aria-pressed="true">Subjects</button><button type="button" data-side="notes" aria-pressed="false">My notes</button></div>
             <div class="subject-rail" id="subjectRail" aria-label="Your subjects"></div>
 
             <div class="sidebar-tabs">
@@ -11114,11 +11128,10 @@
     function paintSubjectRail(store, active) {
         const rail = document.getElementById('subjectRail'); if (!rail) return;
         const h = subjectHelpers(store);
-        if (!store.subjects.length) { rail.innerHTML = ''; return; }
-        rail.innerHTML = '<p class="subject-rail-h">Your subjects</p>' + store.subjects.map((c) => {
+        rail.innerHTML = `<div class="subject-rail-top"><p class="subject-rail-h">Your subjects</p><button type="button" class="subject-rail-ctl" data-subject-edit${active === '' ? ' aria-current="page"' : ''}>Control subjects</button></div>` + store.subjects.map((c) => {
             const pic = h.picture(c);
             return `<button type="button" class="subject-tile${pic ? '' : ' no-pic'}" data-subject-pick="${escapeHtml(c)}"${pic ? ` style="background-image:${pic}"` : ''}${c === active ? ' aria-current="true"' : ''}><span>${escapeHtml(c)}<small>${escapeHtml(h.shownLevel(c) || 'Subject')}</small></span></button>`;
-        }).join('') + '<button type="button" class="subject-rail-edit" data-subject-edit>Change subjects</button>';
+        }).join('');
     }
     document.getElementById('subjectRail')?.addEventListener('click', (e) => {
         const t = e.target.closest('[data-subject-pick]');
@@ -11126,11 +11139,21 @@
         if (e.target.closest('[data-subject-edit]')) { subjectPicked = ''; subjectEditing = true; goToSimulateHome(); }
     });
     let subjectEditing = false;
+    function setSideSwitch(side) {
+        const notesSide = side === 'notes' && notesAllowed;
+        document.body.classList.toggle('side-notes', notesSide);
+        document.querySelectorAll('#sideSwitch [data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.side === (notesSide ? 'notes' : 'subjects'))));
+    }
+    document.getElementById('sideSwitch')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-side]'); if (!b) return;
+        if (b.dataset.side === 'notes') document.getElementById('notesTabBtn').click();
+        else { setSideSwitch('subjects'); goToSimulateHome(); }
+    });
     async function renderSubjectHome(contentInner) {
         const store = await tutorLoad();
         if (!contentInner.isConnected) return;
-        document.getElementById('topbarTitle').textContent = 'LastMind';
-        if (!store.subjects.length || subjectEditing) { subjectEditing = false; paintSubjectRail(store, ''); return renderSubjectPicker(contentInner, store); }
+        document.getElementById('topbarTitle').textContent = '';
+        if (!store.subjects.length || subjectEditing) { subjectEditing = false; paintSubjectRail(store, ''); return renderSubjectControl(contentInner, store); }
         const name = store.subjects.includes(subjectPicked) ? subjectPicked : store.subjects[0];
         subjectPicked = name;
         paintSubjectRail(store, name);
@@ -11148,35 +11171,48 @@
             store.active = r.dataset.made; tutorSave(); homeViewNext = 'talk'; renderHomeChat(contentInner);
         });
     }
-    // choosing a level and subjects (the order picked is the order in the sidebar; the first is the one LastMind opens on)
-    function renderSubjectPicker(contentInner, store) {
-        const LEVELS = ['GCSE', 'A-level', 'University'];
-        let level = LEVELS.includes(store.level) ? store.level : '';
-        let chosen = [...store.subjects];
-        const NAMES = TUTOR_SUBJECTS.map(([n]) => n);
+    // Control subjects: the courses LastMind offers, to add, and the student's own subjects as cards, to remove. The first of theirs opens first.
+    const OFFERED_COURSES = [
+        { name: 'Maths', level: 'GCSE', board: 'Edexcel' },
+        { name: 'Biology', level: 'GCSE', board: 'AQA' },
+        { name: 'Chemistry', level: 'GCSE', board: 'AQA' },
+        { name: 'Physics', level: 'GCSE', board: 'AQA' },
+    ];
+    function renderSubjectControl(contentInner, store) {
+        document.getElementById('topbarTitle').textContent = '';
+        const h = subjectHelpers(store);
+        const has = (c) => store.subjects.includes(c.name) && h.levelOf(c.name) === c.level;
+        const boardOf = (name) => { const c = OFFERED_COURSES.find((x) => x.name === name && x.level === h.levelOf(name)); return c ? c.board : ''; };
+        const pic = (name) => { const u = h.picture(name); return u ? ` style="background-image:${u}"` : ''; };
+        const save = () => { tutorSave(); tutorKeepProfile(); paintSubjectRail(store, ''); paint(); };
         const paint = () => {
-            const hasCourse = (n) => !!(level && TUTOR_COURSES[n] && (TUTOR_COURSES[n][level] || TUTOR_COURSES[n][(store.levels || {})[n]]));
-            const order = level ? [...NAMES.filter(hasCourse), ...NAMES.filter((n) => !hasCourse(n))] : NAMES;
-            contentInner.innerHTML = `<section class="lib-view subject-pick"><h1 class="lib-title">${store.subjects.length ? 'Your subjects' : 'Welcome to LastMind'}</h1>
-                <p>Pick your level and your subjects. The first one you pick opens first; the rest are in the sidebar.</p>
-                <div class="subject-pick-levels" role="group" aria-label="Level">${LEVELS.map((l) => `<button type="button" data-level="${l}" aria-pressed="${l === level}">${l}</button>`).join('')}</div>
-                <div class="subject-pick-list" role="group" aria-label="Subjects">${order.map((n) => `<button type="button" data-name="${escapeHtml(n)}" aria-pressed="${chosen.includes(n)}">${escapeHtml(n)}${hasCourse(n) ? '' : (level ? ' <small>(no course yet)</small>' : '')}${chosen.includes(n) ? ` <small>${chosen.indexOf(n) + 1}</small>` : ''}</button>`).join('')}</div>
-                <button type="button" class="subject-pick-go" id="subjectPickGo"${chosen.length ? '' : ' disabled'}>Save</button></section>`;
+            if (!contentInner.isConnected) return;
+            contentInner.innerHTML = `<section class="lib-view subject-ctl" aria-labelledby="subjectCtlH"><h1 class="lib-title" id="subjectCtlH">Control subjects</h1>
+                <div><h2>Courses on LastMind</h2><div class="subject-ctl-grid">${OFFERED_COURSES.map((c, i) => `<article class="subject-ctl-card"><div class="subject-ctl-pic"${pic(c.name)}></div><div class="subject-ctl-body"><div><b>${escapeHtml(c.name)}</b><small>${c.level} · ${c.board}</small></div>${has(c) ? '<button type="button" disabled>Added</button>' : `<button type="button" data-add="${i}">Add</button>`}</div></article>`).join('')}</div></div>
+                <div><h2>Your subjects</h2>${store.subjects.length ? `<div class="subject-ctl-grid">${store.subjects.map((n) => `<article class="subject-ctl-card"><div class="subject-ctl-pic"${pic(n)}></div><div class="subject-ctl-body"><div><b>${escapeHtml(n)}</b><small>${escapeHtml([h.shownLevel(n), boardOf(n)].filter(Boolean).join(' · ') || 'Subject')}</small></div><button type="button" class="is-remove" data-remove="${escapeHtml(n)}">Remove</button></div></article>`).join('')}</div>` : '<p class="subject-ctl-empty">Add a course above and it will appear here and in the sidebar.</p>'}</div>
+                ${store.subjects.length ? '<button type="button" class="subject-ctl-done" data-done>Done</button>' : ''}</section>`;
         };
         paint();
-        contentInner.onclick = async (e) => {
-            if (!contentInner.querySelector('.subject-pick')) { contentInner.onclick = null; return; }
-            const l = e.target.closest('[data-level]'); if (l) { level = l.dataset.level; paint(); return; }
-            const n = e.target.closest('[data-name]'); if (n) { const x = n.dataset.name; chosen = chosen.includes(x) ? chosen.filter((y) => y !== x) : [...chosen, x]; paint(); return; }
-            if (e.target.closest('#subjectPickGo') && chosen.length) {
-                contentInner.onclick = null;
-                if (level) store.level = level;
-                store.subjects = chosen;
-                if (store.levels) Object.keys(store.levels).forEach((k) => { if (!chosen.includes(k)) delete store.levels[k]; });
-                tutorSave(); tutorKeepProfile();
-                subjectPicked = chosen[0];
-                renderSubjectHome(contentInner);
+        contentInner.onclick = (e) => {
+            if (!contentInner.querySelector('.subject-ctl')) { contentInner.onclick = null; return; }
+            const a = e.target.closest('[data-add]');
+            if (a) {
+                const c = OFFERED_COURSES[Number(a.dataset.add)];
+                if (!store.subjects.includes(c.name)) store.subjects.push(c.name);
+                if (!store.levels || typeof store.levels !== 'object') store.levels = {};
+                store.levels[c.name] = c.level;
+                if (!store.level) store.level = c.level;
+                save(); return;
             }
+            const r = e.target.closest('[data-remove]');
+            if (r) {
+                const n = r.dataset.remove;
+                store.subjects = store.subjects.filter((x) => x !== n);
+                if (store.levels) delete store.levels[n];
+                if (store.roles) delete store.roles[n];
+                save(); return;
+            }
+            if (e.target.closest('[data-done]')) { contentInner.onclick = null; subjectPicked = store.subjects[0] || ''; renderSubjectHome(contentInner); }
         };
     }
     async function renderLearnPage() {
@@ -11309,7 +11345,7 @@
     // the LastMind button shows everywhere except the chat page itself
     {
         const main = document.getElementById('contentInner'), home = document.getElementById('homeTopbarBtn'), learn = document.getElementById('learnTopbarBtn');
-        if (main && home) new MutationObserver(() => { home.hidden = !!main.querySelector('.hm'); }).observe(main, { childList: true });
+        if (home) home.remove();   // no chatbot any more, so no LastMind button (2026-12-11)
         if (home) home.addEventListener('click', () => goToSimulateHome());
         if (learn) learn.addEventListener('click', () => { goToSimulateHome(); renderCreatePage('learn'); });
     }
@@ -19374,6 +19410,7 @@
         document.getElementById('cortexChatList').style.display = tab === 'cortex' ? 'flex' : 'none';
         document.getElementById('notesPanel').style.display = 'flex';
         if (tab !== 'notes' && notesLoaded) notesFlush();
+        if (typeof setSideSwitch === 'function') setSideSwitch(tab === 'notes' ? 'notes' : 'subjects');
         if (notesAllowed) notesEnsureLoaded().then(renderMyNotesTree);
         if (tab === 'cortex') refreshCortexChatList();
         // Real, reported request: Home (goToMainFeed) just re-opens the
