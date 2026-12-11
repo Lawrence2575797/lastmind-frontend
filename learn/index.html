@@ -4143,6 +4143,33 @@
     /* The notes list is always open in the sidebar (there is no Notes tab to press), and usage and My Account stay fixed at the bottom. */
     .sidebar-tabs { display: none !important; }
     .notes-panel { display: flex !important; }
+    /* Notes are kept to one account: the backend says which (GET /locks/balance -> notes), and body gets lm-notes */
+    body:not(.lm-notes) .notes-panel, body:not(.lm-notes) #notesTabBtn, body:not(.lm-notes) .dv-export, body:not(.lm-notes) [data-act="export-notes"], body:not(.lm-notes) .lx-export:not(.lx-clear):not(.lx-clear-go):not([data-no]) { display: none !important; }
+    /* ─── the subjects in the sidebar: a picture for each; the main page shows the one picked ─── */
+    .subject-rail { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 6px; overflow-y: auto; }
+    body:not(.lm-notes) .subject-rail { flex: 1; min-height: 0; }
+    body.lm-notes .subject-rail { max-height: 46vh; }
+    .subject-rail-h { margin: 4px 2px 0; font: 700 0.72rem Arial, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+    .subject-tile { position: relative; display: block; width: 100%; height: 76px; flex: none; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.12) center / cover no-repeat; color: #fff; text-align: left; cursor: pointer; }
+    .subject-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 30, 20, 0.78), rgba(10, 30, 20, 0.05) 70%); }
+    .subject-tile span { position: absolute; left: 10px; right: 10px; bottom: 7px; z-index: 1; font: 700 0.92rem/1.2 Arial, sans-serif; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+    .subject-tile small { display: block; font-weight: 400; font-size: 0.72rem; opacity: 0.85; }
+    .subject-tile:hover { border-color: rgba(255, 255, 255, 0.5); }
+    .subject-tile:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .subject-tile[aria-current="true"] { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
+    .subject-tile.no-pic { background: #24553e; }
+    .subject-rail-edit { align-self: flex-start; padding: 6px 4px; border: 0; background: none; color: var(--text); font: 600 0.8rem Arial, sans-serif; opacity: 0.8; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .subject-home .lx-subject [data-back] { display: none; }
+    .subject-pick { max-width: 720px; }
+    .subject-pick h1 { margin: 0 0 6px; }
+    .subject-pick > p { margin: 0 0 18px; opacity: 0.85; }
+    .subject-pick-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+    .subject-pick-levels button, .subject-pick-list button { padding: 9px 14px; border: 1.5px solid rgba(255, 255, 255, 0.45); border-radius: 999px; background: none; color: var(--text); font: 600 0.9rem Arial, sans-serif; cursor: pointer; }
+    .subject-pick-levels button[aria-pressed="true"], .subject-pick-list button[aria-pressed="true"] { background: #fff; color: #2c664b; border-color: #fff; }
+    .subject-pick-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+    .subject-pick-list button small { font-weight: 400; opacity: 0.75; }
+    .subject-pick-go { padding: 12px 22px; border: 0; border-radius: 12px; background: #fff; color: #2c664b; font: 700 1rem Arial, sans-serif; cursor: pointer; }
+    .subject-pick-go:disabled { opacity: 0.5; cursor: default; }
     .sidebar-footer { flex: none; margin-top: auto; }
     .notes-panel-actions { display: flex; gap: 6px; }
     .notes-panel-actions .new-chat-btn { flex: 1; }
@@ -7105,6 +7132,8 @@
                 <button type="button" class="sidebar-nav-btn" id="sidebarCalendarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
             </nav>
 
+            <div class="subject-rail" id="subjectRail" aria-label="Your subjects"></div>
+
             <div class="sidebar-tabs">
                 <button class="sidebar-tab-btn active" id="cortexTabBtn" type="button" hidden style="display:none;">Library</button>
                 <button class="sidebar-tab-btn" id="notesTabBtn" type="button">Notes</button>
@@ -8787,6 +8816,7 @@
 
     let folders = [];
     let isOwnerAccount = false; // set by gate(): the owner's own accounts, which keep the older features
+    let notesAllowed = false;   // set by gate(): Notes are kept to one account (the backend decides, GET /locks/balance -> notes)
     let isGuestUser = false;
 
     // Per-subject knowledge-map completion, for the sidebar's %-complete bar
@@ -11040,9 +11070,13 @@
     // the view the home page opens on next time it is drawn ('talk', 'learn' or 'derive'); otherwise the one it was last left on
     let homeViewNext = '';
     async function renderTutorChat(contentInner) {
+        if (homeViewNext !== 'talk') { homeViewNext = ''; return renderSubjectHome(contentInner); }
+        return renderHomeChat(contentInner);
+    }
+    async function renderHomeChat(contentInner) {
         if (!window.LMHome) { contentInner.innerHTML = '<p class="lib-empty">LastMind could not load. Refresh the page to try again.</p>'; return; }
         lessonsReady();
-        if (window.LMDerive) window.LMDerive.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, mathRich: (t) => nbMathInline(t), load: tutorLoad, save: () => tutorSave(), level: (store) => store.level || '', exportNotes: lessonExportToNotes });
+        if (window.LMDerive) window.LMDerive.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, mathRich: (t) => nbMathInline(t), load: tutorLoad, save: () => tutorSave(), level: (store) => store.level || '', exportNotes: notesAllowed ? lessonExportToNotes : null });
         const view = homeViewNext; homeViewNext = '';
         window.LMHome.init({
             supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor,
@@ -11070,6 +11104,88 @@
             renderLearn: (el) => renderLearn(el),
         });
         window.LMHome.render(contentInner, view ? { view } : {});
+    }
+    // ---------- the subject home: the subjects in the sidebar (a picture each), the one picked on the main page; the top subject first
+    let subjectPicked = '';
+    function subjectHelpers(store) {
+        const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
+        const levelOf = (name) => (store.levels && store.levels[name]) || store.level || '';
+        const courseOf = (name) => tutorCourseKey(name, levelOf(name)) || (PICTURE[name] ? '' : tutorCourseKey(name, 'University'));
+        const shownLevel = (name) => (!tutorCourseKey(name, levelOf(name)) && courseOf(name) ? 'University' : levelOf(name));
+        const lessonsFor = (name) => !!(courseOf(name) && window.LMLessons && window.LMLessons.has(courseOf(name)));
+        const madeFor = (name) => (store.lessons || []).filter((l) => (l.subject || '').trim().toLowerCase() === name.toLowerCase());
+        const UNI_PICTURES = ['warwick-micro', 'warwick-macro', 'warwick-maths', 'warwick-stats', 'warwick-linalg', 'warwick-finance', 'warwick-history'];
+        const UNI_FALLBACK = { 'warwick-micro': 'economics', 'warwick-macro': 'economics', 'warwick-finance': 'economics', 'warwick-history': 'history', 'warwick-maths': 'maths', 'warwick-stats': 'maths', 'warwick-linalg': 'maths' };
+        const picture = (c) => { const k = courseOf(c); if (UNI_FALLBACK[k]) return `url('/assets/create/subject-${UNI_PICTURES.includes(k) ? k : UNI_FALLBACK[k]}.jpg')`; return PICTURE[c] ? `url('/assets/create/subject-${PICTURE[c]}.jpg')` : ''; };
+        return { levelOf, courseOf, shownLevel, lessonsFor, madeFor, picture };
+    }
+    function paintSubjectRail(store, active) {
+        const rail = document.getElementById('subjectRail'); if (!rail) return;
+        const h = subjectHelpers(store);
+        if (!store.subjects.length) { rail.innerHTML = ''; return; }
+        rail.innerHTML = '<p class="subject-rail-h">Your subjects</p>' + store.subjects.map((c) => {
+            const pic = h.picture(c);
+            return `<button type="button" class="subject-tile${pic ? '' : ' no-pic'}" data-subject-pick="${escapeHtml(c)}"${pic ? ` style="background-image:${pic}"` : ''}${c === active ? ' aria-current="true"' : ''}><span>${escapeHtml(c)}<small>${escapeHtml(h.shownLevel(c) || 'Subject')}</small></span></button>`;
+        }).join('') + '<button type="button" class="subject-rail-edit" data-subject-edit>Change subjects</button>';
+    }
+    document.getElementById('subjectRail')?.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-subject-pick]');
+        if (t) { subjectPicked = t.dataset.subjectPick; goToSimulateHome(); return; }
+        if (e.target.closest('[data-subject-edit]')) { subjectPicked = ''; subjectEditing = true; goToSimulateHome(); }
+    });
+    let subjectEditing = false;
+    async function renderSubjectHome(contentInner) {
+        const store = await tutorLoad();
+        if (!contentInner.isConnected) return;
+        document.getElementById('topbarTitle').textContent = 'LastMind';
+        if (!store.subjects.length || subjectEditing) { subjectEditing = false; paintSubjectRail(store, ''); return renderSubjectPicker(contentInner, store); }
+        const name = store.subjects.includes(subjectPicked) ? subjectPicked : store.subjects[0];
+        subjectPicked = name;
+        paintSubjectRail(store, name);
+        contentInner.innerHTML = '<section class="lib-view lib-subject learn-view subject-home"></section>';
+        const view = contentInner.querySelector('.subject-home'), h = subjectHelpers(store), again = () => renderSubjectHome(contentInner);
+        if (h.lessonsFor(name)) { lessonsReady(); window.LMLessons.renderSubject(view, { subject: h.courseOf(name), title: name, onBack: again }); return; }
+        const made = h.madeFor(name);
+        view.innerHTML = `<div class="lib-head"><h1 class="lib-title">${escapeHtml(name)}</h1></div>`
+            + (made.length ? `<ol class="lx-rows">${made.map((l, i) => `<li><button type="button" class="lx-row" data-made="${escapeHtml(l.id)}"><span class="lx-row-n">${i + 1}</span><span class="lx-row-t">${escapeHtml(l.title)}</span><span class="lx-row-s">Made by LastMind</span><span class="lx-row-k"></span></button></li>`).join('')}</ol>` : '')
+            + `<div class="lib-notes"><p>LastMind doesn’t have a course for ${escapeHtml(name)} yet.</p></div>`;
+        view.addEventListener('click', (ev) => {
+            const r = ev.target.closest('[data-made]'); if (!r) return;
+            if (!Array.isArray(store.tabs)) store.tabs = [];
+            if (!store.tabs.includes(r.dataset.made)) store.tabs.push(r.dataset.made);
+            store.active = r.dataset.made; tutorSave(); homeViewNext = 'talk'; renderHomeChat(contentInner);
+        });
+    }
+    // choosing a level and subjects (the order picked is the order in the sidebar; the first is the one LastMind opens on)
+    function renderSubjectPicker(contentInner, store) {
+        const LEVELS = ['GCSE', 'A-level', 'University'];
+        let level = LEVELS.includes(store.level) ? store.level : '';
+        let chosen = [...store.subjects];
+        const NAMES = TUTOR_SUBJECTS.map(([n]) => n);
+        const paint = () => {
+            const hasCourse = (n) => !!(level && TUTOR_COURSES[n] && (TUTOR_COURSES[n][level] || TUTOR_COURSES[n][(store.levels || {})[n]]));
+            const order = level ? [...NAMES.filter(hasCourse), ...NAMES.filter((n) => !hasCourse(n))] : NAMES;
+            contentInner.innerHTML = `<section class="lib-view subject-pick"><h1 class="lib-title">${store.subjects.length ? 'Your subjects' : 'Welcome to LastMind'}</h1>
+                <p>Pick your level and your subjects. The first one you pick opens first; the rest are in the sidebar.</p>
+                <div class="subject-pick-levels" role="group" aria-label="Level">${LEVELS.map((l) => `<button type="button" data-level="${l}" aria-pressed="${l === level}">${l}</button>`).join('')}</div>
+                <div class="subject-pick-list" role="group" aria-label="Subjects">${order.map((n) => `<button type="button" data-name="${escapeHtml(n)}" aria-pressed="${chosen.includes(n)}">${escapeHtml(n)}${hasCourse(n) ? '' : (level ? ' <small>(no course yet)</small>' : '')}${chosen.includes(n) ? ` <small>${chosen.indexOf(n) + 1}</small>` : ''}</button>`).join('')}</div>
+                <button type="button" class="subject-pick-go" id="subjectPickGo"${chosen.length ? '' : ' disabled'}>Save</button></section>`;
+        };
+        paint();
+        contentInner.onclick = async (e) => {
+            if (!contentInner.querySelector('.subject-pick')) { contentInner.onclick = null; return; }
+            const l = e.target.closest('[data-level]'); if (l) { level = l.dataset.level; paint(); return; }
+            const n = e.target.closest('[data-name]'); if (n) { const x = n.dataset.name; chosen = chosen.includes(x) ? chosen.filter((y) => y !== x) : [...chosen, x]; paint(); return; }
+            if (e.target.closest('#subjectPickGo') && chosen.length) {
+                contentInner.onclick = null;
+                if (level) store.level = level;
+                store.subjects = chosen;
+                if (store.levels) Object.keys(store.levels).forEach((k) => { if (!chosen.includes(k)) delete store.levels[k]; });
+                tutorSave(); tutorKeepProfile();
+                subjectPicked = chosen[0];
+                renderSubjectHome(contentInner);
+            }
+        };
     }
     async function renderLearnPage() {
         renderCreatePage('learn');
@@ -11195,7 +11311,7 @@
     function lessonsReady() {
         if (lessonsStarted || !window.LMLessons) return;
         lessonsStarted = true;
-        window.LMLessons.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, exportNotes: lessonExportToNotes, mathInline: (t) => nbMathInline(t, { markdown: false }).replace(/\n/g, '<br>') });
+        window.LMLessons.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, exportNotes: (o) => (notesAllowed ? lessonExportToNotes(o) : Promise.reject(new Error('Notes are not available'))), mathInline: (t) => nbMathInline(t, { markdown: false }).replace(/\n/g, '<br>') });
         if (window.LMPapers) window.LMPapers.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor });
     }
     // the LastMind button shows everywhere except the chat page itself
@@ -19266,7 +19382,7 @@
         document.getElementById('cortexChatList').style.display = tab === 'cortex' ? 'flex' : 'none';
         document.getElementById('notesPanel').style.display = 'flex';
         if (tab !== 'notes' && notesLoaded) notesFlush();
-        notesEnsureLoaded().then(renderMyNotesTree);
+        if (notesAllowed) notesEnsureLoaded().then(renderMyNotesTree);
         if (tab === 'cortex') refreshCortexChatList();
         // Real, reported request: Home (goToMainFeed) just re-opens the
         // LastMind chat/dashboard when nothing else is selected (see
@@ -19318,6 +19434,7 @@
 
     // Notes: your own folders, subfolders and pages (see the Notes module near the Maths Tool). Opens the page you were last on.
     document.getElementById('notesTabBtn').addEventListener('click', async () => {
+        if (!notesAllowed) return;
         await notesEnsureLoaded();
         setSidebarTab('notes');
         const last = notesNode(notes.activeId);
@@ -25377,6 +25494,7 @@
         return true;
     }
     function notesOpenPage(id, fromNew) {
+        if (!notesAllowed) return;
         const page = notesNode(id);
         if (!page || page.type !== 'page') return;
         notesFlush();
@@ -38025,6 +38143,7 @@
         const account = isGuestUser ? null : await fetchLockBalance();
         await enteredNow;
         if (account && account.owner) openOwnerFeatures();
+        if (account && account.notes) { notesAllowed = true; document.body.classList.add('lm-notes'); notesEnsureLoaded().then(renderMyNotesTree); }
     })();
 </script>
 
