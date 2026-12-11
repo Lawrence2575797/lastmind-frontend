@@ -1,0 +1,18 @@
+{
+  "a_hello":   ["archie", "Hello! I'm Archie. Welcome to a masterclass in maths."],
+  "a_ground":  ["archie", "We're going to build maths from the ground up. And we start with something simple. Apples."],
+  "n1": ["archie", "One."], "n2": ["archie", "Two."], "n3": ["archie", "Three."],
+  "n4": ["archie", "Four."], "n5": ["archie", "Five."], "n6": ["archie", "Six."],
+  "a_six":     ["archie", "Six apples. All yours."],
+  "s_ask":     ["sarah",  "Hi! Could I have two of your apples, please?"],
+  "a_give":    ["archie", "Of course. Two apples go to Sarah."],
+  "a_left":    ["archie", "Six, take away two, leaves four. We write it like this."],
+  "t_ask":     ["tom",    "Hey! Can I have one apple?"],
+  "a_q":       ["archie", "Your turn. Tom takes one apple. How many apples will you have left?"],
+  "a_hint1":   ["archie", "Not quite. Count the apples you have now, then take one away."],
+  "a_hint2":   ["archie", "Have another look. Tom only takes one. How many stay with you?"],
+  "a_right":   ["archie", "Spot on. Three apples left."],
+  "a_write2":  ["archie", "Four, take away one, leaves three."],
+  "t_thanks":  ["tom",    "Cheers!"],
+  "a_end":     ["archie", "That's our first move: taking away. More soon."]
+}
