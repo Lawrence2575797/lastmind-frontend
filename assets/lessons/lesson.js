@@ -617,7 +617,7 @@
     }
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
     host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>'
-      + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button></div></header><div class="lx-body"></div></section>';
+      + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button><button type="button" role="tab" data-view="video">Video</button></div></header><div class="lx-body"></div></section>';
     var body = host.querySelector('.lx-body');
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
     var view = (await kv.get(key('view'))) || 'notes';
@@ -625,10 +625,21 @@
       view = v; kv.set(key('view'), v);
       host.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
       body.innerHTML = '';
-      if (v === 'notes') notesView(body, lesson, key); else practiceView(body, lesson, key);
+      if (v === 'notes') notesView(body, lesson, key); else if (v === 'video') videoView(body, lessonId); else practiceView(body, lesson, key);
     };
     host.querySelector('.lx-switch').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b && b.dataset.view !== view) show(b.dataset.view); });
     show(view);
+  }
+
+  // ---------- Video: one screen; the address comes from assets/lessons/videos.js (window.LM_VIDEOS)
+  function videoView(host, lessonId) {
+    var src = String((window.LM_VIDEOS || {})[lessonId] || ''), inner = '';
+    var yt = src.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/), vm = src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (yt) inner = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt[1] + '" title="Lesson video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+    else if (vm) inner = '<iframe src="https://player.vimeo.com/video/' + vm[1] + '" title="Lesson video" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>';
+    else if (src) inner = '<video controls playsinline preload="metadata" src="' + esc(src) + '"></video>';
+    else inner = '<svg class="lx-video-idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l7.5-4.5z"/></svg>';
+    host.innerHTML = '<div class="lx-video"><div class="lx-screen' + (src ? '' : ' is-empty') + '">' + inner + '</div></div>';
   }
 
   // ---------- Notes
