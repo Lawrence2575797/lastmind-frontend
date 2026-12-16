@@ -569,13 +569,16 @@
       if (known.has(id)) return { cls: 'known', title: 'You said you already know this' };
       return null;
     };
+    // due next: the first lesson in course order not yet covered, the same one the tutor names
+    var due = null;
+    course.topics.forEach(function (t) { t.lessons.forEach(function (l) { if (!due && l.ready && !covered.has(l.id) && !known.has(l.id)) due = l.id; }); });
     // a course in learning order is numbered straight through its units
     var place = 0;
     var row = function (n, i) {
       place += 1;
       var st = stateOf(n.id);
-      return '<li><button type="button" class="lx-row' + (n.ready ? '' : ' lx-row-off') + '" data-lesson="' + esc(n.id) + '"' + (n.ready ? '' : ' disabled') + '>'
-        + '<span class="lx-row-n">' + (course.ordered ? place : i + 1) + '</span><span class="lx-row-t">' + esc(n.title) + (typeof rated[n.id] === 'number' ? ' <em class="lx-row-p" title="LastMind’s rating of your understanding">' + rated[n.id] + '%</em>' : '') + '</span><span class="lx-row-s">' + esc(n.spec.join(' · ')) + '</span>'
+      return '<li><button type="button" class="lx-row' + (n.ready ? '' : ' lx-row-off') + (n.id === due ? ' lx-row-due' : '') + '" data-lesson="' + esc(n.id) + '"' + (n.ready ? '' : ' disabled') + '>'
+        + '<span class="lx-row-n">' + (course.ordered ? place : i + 1) + '</span><span class="lx-row-t">' + esc(n.title) + (typeof rated[n.id] === 'number' ? ' <em class="lx-row-p" title="LastMind’s rating of your understanding">' + rated[n.id] + '%</em>' : '') + (n.id === due ? '<span class="lx-row-next" title="Due next">Due next</span>' : '') + '</span>'
         + (st ? '<span class="lx-row-k lx-k-' + st.cls + '" title="' + esc(st.title) + '" aria-label="' + esc(st.title) + '"></span>' : '<span class="lx-row-k"></span>') + '</button></li>';
     };
     host.innerHTML = '<section class="lx-subject"><div class="lib-head"><h1 class="lib-title">' + esc(o.title) + '</h1><button type="button" class="create-back" data-back>← Subjects</button></div>'
