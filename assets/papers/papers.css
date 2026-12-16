@@ -102,8 +102,9 @@
 .pp-ai-ink { z-index: 5; }
 .pp-boxes, .pp-ai { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .pp-ai { z-index: 5; }
-.pp-doc[data-tool="pen"] .pp-ink, .pp-doc[data-tool="arrow"] .pp-ink, .pp-doc[data-tool="line"] .pp-ink, .pp-doc[data-tool="erase"] .pp-ink { pointer-events: auto; cursor: crosshair; touch-action: none; z-index: 7; }
-.pp-doc[data-tool="erase"] .pp-ink { cursor: cell; }
+.pp-doc[data-tool="pen"] .pp-ink, .pp-doc[data-tool="arrow"] .pp-ink, .pp-doc[data-tool="line"] .pp-ink, .pp-doc[data-tool="erase"] .pp-ink { pointer-events: auto; cursor: var(--lm-cross) 16 16, crosshair; touch-action: none; z-index: 7; }
+.pp-doc[data-tool="pen"] .pp-ink { cursor: var(--lm-pencil) 3 29, crosshair; }
+.pp-doc[data-tool="erase"] .pp-ink { cursor: var(--lm-ring) 16 16, cell; }
 .pp-doc[data-tool="type"] .sheet { cursor: text; }
 .pp-doc[data-tool="type"] .sheet .fig svg:not([data-part]), .pp-doc[data-tool="type"] .sheet .foot { cursor: text; }
 .pp-nb { position: absolute; pointer-events: auto; padding: 0 6px; border: 1px solid transparent; border-radius: 5px; background: transparent; cursor: auto; }

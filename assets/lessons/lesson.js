@@ -1350,7 +1350,9 @@
   // It stands in for the button on any drawing surface (the notes and the papers): the surface gets a pen-down where the cursor is, the cursor's own
   // moves draw, and letting go of the key is the pen-up. Only with a drawing tool picked; with Read, Text or Type the spacebar is a spacebar.
   function spacePen() {
-    var SURFACES = '.lx-ink, .lx-cink, .pp-ink', spot = null, down = null, ours = false;
+    var SURFACES = '.lx-ink, .lx-cink, .pp-ink', spot = null, down = null, ours = false, tip = document.createElement('div');
+    var place = function () { tip.style.transform = 'translate(' + spot.x + 'px,' + spot.y + 'px)'; };
+    tip.className = 'lm-tip';
     var surfaceAt = function () {
       var n = spot && document.elementFromPoint(spot.x, spot.y), ink = n && n.closest ? n.closest(SURFACES) : null, holder = ink && ink.closest('[data-tool]');
       return holder && /^(pen|arrow|line|erase)$/.test(holder.dataset.tool) ? ink : null;
@@ -1360,8 +1362,8 @@
       try { to.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: spot.x, clientY: spot.y, pointerId: spot.id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerdown' ? 1 : 0 })); }
       finally { ours = false; }
     };
-    var lift = function () { if (!down) return; var ink = down; down = null; document.documentElement.classList.remove('lm-pen-down'); send('pointerup', ink); };
-    window.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') spot = { x: e.clientX, y: e.clientY, id: e.pointerId }; }, true);
+    var lift = function () { if (!down) return; var ink = down; down = null; document.documentElement.classList.remove('lm-pen-down'); tip.remove(); send('pointerup', ink); };
+    window.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') spot = { x: e.clientX, y: e.clientY, id: e.pointerId }; if (down) place(); }, true);
     // a real press while the key is held neither starts a second line nor ends this one
     ['pointerdown', 'pointerup'].forEach(function (t) { window.addEventListener(t, function (e) { if (down && !ours) { e.preventDefault(); e.stopPropagation(); } }, true); });
     window.addEventListener('keydown', function (e) {
@@ -1371,7 +1373,7 @@
       if (e.repeat || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))) return;
       var ink = surfaceAt(); if (!ink) return;
       e.preventDefault(); e.stopPropagation();
-      down = ink; document.documentElement.classList.add('lm-pen-down'); send('pointerdown', ink);
+      down = ink; document.documentElement.classList.add('lm-pen-down'); tip.dataset.tool = ink.closest('[data-tool]').dataset.tool; place(); document.body.appendChild(tip); send('pointerdown', ink);
     }, true);
     window.addEventListener('keyup', function (e) { if (e.code === 'Space' && down) { e.preventDefault(); e.stopPropagation(); lift(); } }, true);
     window.addEventListener('blur', lift);
