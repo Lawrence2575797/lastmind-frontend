@@ -4157,8 +4157,6 @@
     body.lm-notes.side-notes .subject-rail { display: none; }
     .subject-rail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 0; }
     .subject-rail-h { margin: 0; font: 700 0.72rem Arial, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
-    .subject-rail-ctl { padding: 5px 10px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px; background: none; color: var(--text); font: 700 0.74rem Arial, sans-serif; cursor: pointer; white-space: nowrap; }
-    .subject-rail-ctl:hover, .subject-rail-ctl[aria-current="page"] { background: #fff; color: #2c664b; border-color: #fff; }
     .subject-tile { position: relative; display: block; width: 100%; height: 76px; flex: none; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.12) center / cover no-repeat; color: #fff; text-align: left; cursor: pointer; }
     .subject-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 30, 20, 0.78), rgba(10, 30, 20, 0.05) 70%); }
     .subject-tile span { position: absolute; left: 10px; right: 10px; bottom: 7px; z-index: 1; font: 700 0.92rem/1.2 Arial, sans-serif; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
@@ -4168,21 +4166,6 @@
     .subject-tile[aria-current="true"] { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
     .subject-tile.no-pic { background: #24553e; }
     .subject-home .lx-subject [data-back] { display: none; }
-    .subject-ctl { max-width: 760px; margin: 0 auto; padding: 12px 0 40px; display: flex; flex-direction: column; gap: 26px; }
-    .subject-ctl h1 { margin: 0; text-align: center; }
-    .subject-ctl h2 { margin: 0 0 12px; font: 700 0.78rem Arial, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
-    .subject-ctl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
-    .subject-ctl-card { display: flex; flex-direction: column; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 14px; overflow: hidden; min-width: 0; }
-    .subject-ctl-pic { height: 96px; background: rgba(255, 255, 255, 0.12) center / cover no-repeat; }
-    .subject-ctl-body { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
-    .subject-ctl-body div { flex: 1; min-width: 0; }
-    .subject-ctl-body b { display: block; font: 700 1rem Arial, sans-serif; }
-    .subject-ctl-body small { display: block; opacity: 0.8; font-size: 0.8rem; }
-    .subject-ctl-body button { flex: none; padding: 7px 13px; border: 1.5px solid #fff; border-radius: 999px; background: #fff; color: #2c664b; font: 700 0.82rem Arial, sans-serif; cursor: pointer; }
-    .subject-ctl-body button.is-remove, .subject-ctl-body button:disabled { background: none; color: var(--text); border-color: rgba(255, 255, 255, 0.45); }
-    .subject-ctl-body button:disabled { cursor: default; opacity: 0.7; }
-    .subject-ctl-empty { margin: 0; opacity: 0.8; }
-    .subject-ctl-done { align-self: center; padding: 11px 26px; border: 0; border-radius: 12px; background: #fff; color: #2c664b; font: 700 1rem Arial, sans-serif; cursor: pointer; }
     .sidebar-footer { flex: none; margin-top: auto; }
     .notes-panel-actions { display: flex; gap: 6px; }
     .notes-panel-actions .new-chat-btn { flex: 1; }
@@ -10980,12 +10963,9 @@
     }
     // The level and subjects kept with the account (written whenever they change, on any device) are the ones Learn shows:
     // fetched fresh, so a change made elsewhere shows here even when this device's chat copy is older.
-    let tutorProfileUnsaved = 0;   // set while a change made on Control subjects is not on the account yet: the account's older list must not undo it
     async function tutorProfileFromAccount() {
-        if (tutorProfileUnsaved) return;
         try {
             const { data } = await supabaseClient.auth.getUser();
-            if (tutorProfileUnsaved) return;
             const m = (data && data.user && data.user.user_metadata) || {};
             if (!Array.isArray(m.lm_subjects) || !m.lm_subjects.length) return;
             const subjects = m.lm_subjects.slice(0, 30), level = m.lm_level || tutorStore.level || '', levels = (m.lm_subject_levels && typeof m.lm_subject_levels === 'object') ? m.lm_subject_levels : {};
@@ -11123,11 +11103,12 @@
     const OFFERED_COURSES = [
         { name: 'Maths', level: 'GCSE', board: 'Edexcel' },
     ];
-    // the student's subjects that are shown: theirs, at a level LastMind offers (store.subjects keeps the rest)
-    const shownSubjects = (store) => store.subjects.filter((n) => OFFERED_COURSES.some((c) => c.name === n && c.level === ((store.levels && store.levels[n]) || store.level || c.level)));
+    // everyone sees every course listed above, at its level, whatever subjects and levels their profile has (the profile itself is left alone)
+    const shownSubjects = () => OFFERED_COURSES.map((c) => c.name);
+    const offeredLevel = (name) => (OFFERED_COURSES.find((c) => c.name === name) || {}).level || '';
     function subjectHelpers(store) {
         const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
-        const levelOf = (name) => (store.levels && store.levels[name]) || store.level || '';
+        const levelOf = (name) => offeredLevel(name) || (store.levels && store.levels[name]) || store.level || '';
         const courseOf = (name) => tutorCourseKey(name, levelOf(name)) || (PICTURE[name] ? '' : tutorCourseKey(name, 'University'));
         const shownLevel = (name) => (!tutorCourseKey(name, levelOf(name)) && courseOf(name) ? 'University' : levelOf(name));
         const lessonsFor = (name) => !!(courseOf(name) && window.LMLessons && window.LMLessons.has(courseOf(name)));
@@ -11140,17 +11121,15 @@
     function paintSubjectRail(store, active) {
         const rail = document.getElementById('subjectRail'); if (!rail) return;
         const h = subjectHelpers(store);
-        rail.innerHTML = `<div class="subject-rail-top"><p class="subject-rail-h">Your subjects</p><button type="button" class="subject-rail-ctl" data-subject-edit${active === '' ? ' aria-current="page"' : ''}>Control subjects</button></div>` + shownSubjects(store).map((c) => {
+        rail.innerHTML = `<div class="subject-rail-top"><p class="subject-rail-h">Your subjects</p></div>` + shownSubjects().map((c) => {
             const pic = h.picture(c);
             return `<button type="button" class="subject-tile${pic ? '' : ' no-pic'}" data-subject-pick="${escapeHtml(c)}"${pic ? ` style="background-image:${pic}"` : ''}${c === active ? ' aria-current="true"' : ''}><span>${escapeHtml(c)}<small>${escapeHtml(h.shownLevel(c) || 'Subject')}</small></span></button>`;
         }).join('');
     }
     document.getElementById('subjectRail')?.addEventListener('click', (e) => {
         const t = e.target.closest('[data-subject-pick]');
-        if (t) { subjectPicked = t.dataset.subjectPick; goToSimulateHome(); return; }
-        if (e.target.closest('[data-subject-edit]')) { subjectPicked = ''; subjectEditing = true; goToSimulateHome(); }
+        if (t) { subjectPicked = t.dataset.subjectPick; goToSimulateHome(); }
     });
-    let subjectEditing = false;
     function setSideSwitch(side) {
         const notesSide = side === 'notes' && notesAllowed;
         document.body.classList.toggle('side-notes', notesSide);
@@ -11165,8 +11144,7 @@
         const store = await tutorLoad();
         if (!contentInner.isConnected) return;
         document.getElementById('topbarTitle').textContent = '';
-        const mine = shownSubjects(store);
-        if (!mine.length || subjectEditing) { subjectEditing = false; paintSubjectRail(store, ''); return renderSubjectControl(contentInner, store); }
+        const mine = shownSubjects();
         const name = mine.includes(subjectPicked) ? subjectPicked : mine[0];
         subjectPicked = name;
         paintSubjectRail(store, name);
@@ -11184,45 +11162,6 @@
             store.active = r.dataset.made; tutorSave(); homeViewNext = 'talk'; renderHomeChat(contentInner);
         });
     }
-    // Control subjects: the courses LastMind offers, to add, and the student's own subjects as cards, to remove. The first of theirs opens first.
-    function renderSubjectControl(contentInner, store) {
-        document.getElementById('topbarTitle').textContent = '';
-        const h = subjectHelpers(store);
-        const has = (c) => shownSubjects(store).includes(c.name);
-        const boardOf = (name) => { const c = OFFERED_COURSES.find((x) => x.name === name && x.level === h.levelOf(name)); return c ? c.board : ''; };
-        const pic = (name) => { const u = h.picture(name); return u ? ` style="background-image:${u}"` : ''; };
-        const save = () => { const n = ++tutorProfileUnsaved; tutorSave(); tutorKeepProfile().then((ok) => { if (ok && n === tutorProfileUnsaved) tutorProfileUnsaved = 0; }); paintSubjectRail(store, ''); paint(); };
-        const paint = () => {
-            if (!contentInner.isConnected) return;
-            const mine = shownSubjects(store);
-            contentInner.innerHTML = `<section class="lib-view subject-ctl" aria-labelledby="subjectCtlH"><h1 class="lib-title" id="subjectCtlH">Control subjects</h1>
-                <div><h2>Courses on LastMind</h2><div class="subject-ctl-grid">${OFFERED_COURSES.map((c, i) => `<article class="subject-ctl-card"><div class="subject-ctl-pic"${pic(c.name)}></div><div class="subject-ctl-body"><div><b>${escapeHtml(c.name)}</b><small>${c.level} · ${c.board}</small></div>${has(c) ? '<button type="button" disabled>Added</button>' : `<button type="button" data-add="${i}">Add</button>`}</div></article>`).join('')}</div></div>
-                <div><h2>Your subjects</h2>${mine.length ? `<div class="subject-ctl-grid">${mine.map((n) => `<article class="subject-ctl-card"><div class="subject-ctl-pic"${pic(n)}></div><div class="subject-ctl-body"><div><b>${escapeHtml(n)}</b><small>${escapeHtml([h.shownLevel(n), boardOf(n)].filter(Boolean).join(' · ') || 'Subject')}</small></div><button type="button" class="is-remove" data-remove="${escapeHtml(n)}">Remove</button></div></article>`).join('')}</div>` : '<p class="subject-ctl-empty">Add a course above and it will appear here and in the sidebar.</p>'}</div>
-                ${mine.length ? '<button type="button" class="subject-ctl-done" data-done>Done</button>' : ''}</section>`;
-        };
-        paint();
-        contentInner.onclick = (e) => {
-            if (!contentInner.querySelector('.subject-ctl')) { contentInner.onclick = null; return; }
-            const a = e.target.closest('[data-add]');
-            if (a) {
-                const c = OFFERED_COURSES[Number(a.dataset.add)];
-                if (!store.subjects.includes(c.name)) store.subjects.push(c.name);
-                if (!store.levels || typeof store.levels !== 'object') store.levels = {};
-                store.levels[c.name] = c.level;
-                if (!store.level) store.level = c.level;
-                save(); return;
-            }
-            const r = e.target.closest('[data-remove]');
-            if (r) {
-                const n = r.dataset.remove;
-                store.subjects = store.subjects.filter((x) => x !== n);
-                if (store.levels) delete store.levels[n];
-                if (store.roles) delete store.roles[n];
-                save(); return;
-            }
-            if (e.target.closest('[data-done]')) { contentInner.onclick = null; subjectPicked = shownSubjects(store)[0] || ''; renderSubjectHome(contentInner); }
-        };
-    }
     async function renderLearnPage() {
         renderCreatePage('learn');
     }
@@ -11230,17 +11169,12 @@
         host.innerHTML = '<section class="lib-view lib-subject learn-view"></section>';
         const view = host.querySelector('.learn-view'), store = await tutorLoad(), again = () => renderLearn(host);
         if (!view.isConnected) return;
-        if (!store.subjects.length) {
-            view.innerHTML = '<p class="lib-empty">Tell LastMind your level and subjects, and they will appear here.</p><p class="learn-back"><button type="button" class="btn primary" id="learnToChat">Go to LastMind</button></p>';
-            view.querySelector('#learnToChat').addEventListener('click', () => { homeViewNext = 'talk'; goToSimulateHome(); });
-            return;
-        }
         // a card for each subject, in the order on their profile (LastMind reorders it when they ask): a picture, then a white banner
-        const subjects = shownSubjects(store);
+        const subjects = shownSubjects();
         const teaching = (name) => !!(store.roles && store.roles[name] === 'teaching');
         const PICTURE = { 'Maths': 'maths', 'Further Maths': 'maths', 'Statistics': 'maths', 'Biology': 'biology', 'Chemistry': 'chemistry', 'Physics': 'physics', 'Combined Science': 'physics', 'Computer Science': 'computer-science', 'Economics': 'economics', 'Business': 'economics', 'Psychology': 'psychology', 'English Language': 'english', 'English Literature': 'english', 'History': 'history', 'Geography': 'geography', 'Spanish': 'spanish', 'Italian': 'italian' };
         // the subjects with a course of lessons (assets/lessons/<key>/course.js), by the name on their card
-        const levelOf = (name) => (store.levels && store.levels[name]) || store.level || '';
+        const levelOf = (name) => offeredLevel(name) || (store.levels && store.levels[name]) || store.level || '';
         // a university course kept under a short name ("Mathematical techniques") still opens its course
         const courseOf = (name) => tutorCourseKey(name, levelOf(name)) || (PICTURE[name] ? '' : tutorCourseKey(name, 'University'));
         const shownLevel = (name) => (!tutorCourseKey(name, levelOf(name)) && courseOf(name) ? 'University' : levelOf(name));
