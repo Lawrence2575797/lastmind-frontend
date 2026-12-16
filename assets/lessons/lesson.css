@@ -12,9 +12,10 @@
 .lx-row-p { margin-left: 8px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; font: 700 0.72rem/1.2 Arial, sans-serif; font-style: normal; letter-spacing: .04em; vertical-align: 2px; }
 .lx-row-k { grid-column: -2 / -1; width: 10px; height: 10px; border-radius: 50%; }
 .lx-k-secure { background: currentColor; } .lx-k-known { background: currentColor; opacity: .35; } .lx-k-issues { border: 2px solid currentColor; box-sizing: border-box; }
-/* due next: a white tab hanging off the left edge of the box */
-.lx-row-due { position: relative; }
-.lx-row-next { position: absolute; left: -11px; top: 50%; width: 16px; height: 30px; margin-top: -15px; border-radius: 4px; background: #fff; overflow: hidden; text-indent: 40px; white-space: nowrap; }
+/* due next: the box is filled in white, as if picked; the words are for screen readers */
+.lx-row-due { position: relative; background: #fff; color: var(--lx-deep); border-color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.14); }
+.lx-row-due .lx-row-n { opacity: 1; }
+.lx-row-next { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lx-row-off { cursor: default; opacity: .45; }
 
 /* ---- lesson header and switch */
