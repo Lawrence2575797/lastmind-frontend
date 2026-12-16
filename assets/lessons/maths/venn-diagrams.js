@@ -58,13 +58,7 @@
         'Check the regions add to the total',
         'Given $B$: the denominator is everything in $B$'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Of $30$ students, $18$ play football, $12$ play tennis and $5$ play both. A student is chosen at random. Find $P(F \\cup T)$ and $P(T \\mid F)$.' },
-      { id: 'q2', marks: 3, tex: '$\\xi = \\{1, 2, \\dots, 12\\}$. $A$ is the multiples of $3$ and $B$ is the even numbers. List $A \\cap B$, and find $n(A \\cup B)$ and $n(A\\prime)$.' },
-      { id: 'q3', marks: 3, tex: '$P(A) = 0.6$, $P(B) = 0.5$ and $P(A \\cap B) = 0.3$. Find $P(A \\cup B)$, and decide whether $A$ and $B$ are independent.' },
-      { id: 'q4', marks: 3, tex: '$40$ people were asked about pets: $22$ have a cat, $15$ have a dog and $8$ have neither. One of the cat owners is chosen at random. Find the probability they also have a dog.' },
-      { id: 'q5', marks: 2, tex: 'Shade, or describe in words, the region $(A \\cup B)\\prime$.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

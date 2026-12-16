@@ -44,14 +44,7 @@
         'Add/subtract: common denominator, brackets round numerators',
         'Equations: multiply every term by the common denominator'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Simplify fully $\\dfrac{x^2 + x - 12}{x^2 - 16}$.' },
-      { id: 'q2', marks: 3, tex: 'Simplify fully $\\dfrac{2x^2 - 7x - 15}{4x^2 - 9}$.' },
-      { id: 'q3', marks: 3, tex: 'Write $\\dfrac{2}{x - 3} - \\dfrac{1}{x + 2}$ as a single fraction in its simplest form.' },
-      { id: 'q4', marks: 3, tex: 'Simplify $\\dfrac{x^2 - 25}{2x + 6} \\div \\dfrac{x + 5}{x + 3}$.' },
-      { id: 'q5', marks: 4, tex: 'Solve $\\dfrac{3}{x - 2} - \\dfrac{2}{x + 1} = 1$.' },
-      { id: 'q6', marks: 3, tex: 'Show that $\\dfrac{1}{n} - \\dfrac{1}{n + 1} = \\dfrac{1}{n(n + 1)}$.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

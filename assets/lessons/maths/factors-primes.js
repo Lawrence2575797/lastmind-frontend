@@ -1,10 +1,9 @@
-/* Lesson: Factors, multiples and primes (Edexcel GCSE Higher, N4). Built by scripts/build-lessons.js. */
+/* Lesson: Factors, multiples, primes, HCF and LCM (Edexcel GCSE Higher, N4). Built by scripts/build-lessons.js. */
 (function (root) {
-  var G = 'green', B = 'navy', M = 'muted';
   var LESSON = {
     id: 'factors-primes',
     subject: 'maths',
-    title: 'Factors, multiples and primes',
+    title: 'Factors, multiples, primes, HCF and LCM',
     spec: ['N4'],
     blocks: [
       { id: 'a-h', type: 'h', text: 'Factors and multiples' },
@@ -30,28 +29,7 @@
         '>>and there is only one way to write it, apart from the order'] },
 
       { id: 'c-h', type: 'h', text: 'Prime factor decomposition' },
-      { id: 'c-fig', type: 'fig', geo: {
-        w: 420, h: 330, view: [0, 10, 0, 8],
-        items: [
-          { t: 'text', at: [5, 7.4], text: '360', big: true },
-          { t: 'seg', a: [4.7, 7.0], b: [3.6, 5.9], color: M }, { t: 'seg', a: [5.3, 7.0], b: [6.4, 5.9], color: M },
-          { t: 'text', at: [3.4, 5.5], text: '2', big: true, color: G }, { t: 'text', at: [6.6, 5.5], text: '180', big: true },
-          { t: 'seg', a: [6.3, 5.1], b: [5.3, 4.0], color: M }, { t: 'seg', a: [6.9, 5.1], b: [7.9, 4.0], color: M },
-          { t: 'text', at: [5.1, 3.6], text: '2', big: true, color: G }, { t: 'text', at: [8.1, 3.6], text: '90', big: true },
-          { t: 'seg', a: [7.8, 3.2], b: [6.9, 2.1], color: M }, { t: 'seg', a: [8.4, 3.2], b: [9.2, 2.1], color: M },
-          { t: 'text', at: [6.7, 1.7], text: '9', big: true }, { t: 'text', at: [9.4, 1.7], text: '10', big: true },
-          { t: 'seg', a: [6.5, 1.3], b: [6.0, 0.5], color: M }, { t: 'seg', a: [6.9, 1.3], b: [7.4, 0.5], color: M },
-          { t: 'seg', a: [9.2, 1.3], b: [8.7, 0.5], color: M }, { t: 'seg', a: [9.6, 1.3], b: [10.1, 0.5], color: M },
-          { t: 'text', at: [5.9, 0.15], text: '3', big: true, color: G }, { t: 'text', at: [7.5, 0.15], text: '3', big: true, color: G },
-          { t: 'text', at: [8.6, 0.15], text: '2', big: true, color: G }, { t: 'text', at: [10.0, 0.15], text: '5', big: true, color: G },
-        ] },
-        callouts: [
-          { at: [5.75, 7.4], lines: ['Split $360$ into any factor pair', '>$360 = 2 \\times 180$'] },
-          { at: [3.75, 5.5], lines: ['A prime is an end of a branch', '>circle it, and stop there'] },
-          { at: [9.95, 1.7], lines: ['Keep splitting every number that is not prime'] },
-          { at: [10.35, 0.15], lines: ['Multiply all the primes at the ends:', '>$$360 = 2^3 \\times 3^2 \\times 5$$'] },
-        ],
-        alt: 'A factor tree for 360: 360 splits into 2 and 180, 180 into 2 and 90, 90 into 9 and 10, 9 into 3 and 3, and 10 into 2 and 5. The primes at the ends are 2, 2, 3, 3, 2 and 5.' },
+      { id: 'c-fig', type: 'fig', geo: { w: 420, h: 330, view: [0, 10, 0, 8], items: [{ t: 'text', at: [5, 7.4], text: '360', big: true }, { t: 'seg', a: [4.7, 7], b: [3.6, 5.9], color: 'muted' }, { t: 'seg', a: [5.3, 7], b: [6.4, 5.9], color: 'muted' }, { t: 'text', at: [3.4, 5.5], text: '2', big: true, color: 'green' }, { t: 'text', at: [6.6, 5.5], text: '180', big: true }, { t: 'seg', a: [6.3, 5.1], b: [5.3, 4], color: 'muted' }, { t: 'seg', a: [6.9, 5.1], b: [7.9, 4], color: 'muted' }, { t: 'text', at: [5.1, 3.6], text: '2', big: true, color: 'green' }, { t: 'text', at: [8.1, 3.6], text: '90', big: true }, { t: 'seg', a: [7.8, 3.2], b: [6.9, 2.1], color: 'muted' }, { t: 'seg', a: [8.4, 3.2], b: [9.2, 2.1], color: 'muted' }, { t: 'text', at: [6.7, 1.7], text: '9', big: true }, { t: 'text', at: [9.4, 1.7], text: '10', big: true }, { t: 'seg', a: [6.5, 1.3], b: [6, 0.5], color: 'muted' }, { t: 'seg', a: [6.9, 1.3], b: [7.4, 0.5], color: 'muted' }, { t: 'seg', a: [9.2, 1.3], b: [8.7, 0.5], color: 'muted' }, { t: 'seg', a: [9.6, 1.3], b: [10.1, 0.5], color: 'muted' }, { t: 'text', at: [5.9, 0.15], text: '3', big: true, color: 'green' }, { t: 'text', at: [7.5, 0.15], text: '3', big: true, color: 'green' }, { t: 'text', at: [8.6, 0.15], text: '2', big: true, color: 'green' }, { t: 'text', at: [10, 0.15], text: '5', big: true, color: 'green' }] }, callouts: [{ at: [5.75, 7.4], lines: ['Split $360$ into any factor pair', '>$360 = 2 \\times 180$'] }, { at: [3.75, 5.5], lines: ['A prime is an end of a branch', '>circle it, and stop there'] }, { at: [9.95, 1.7], lines: ['Keep splitting every number that is not prime'] }, { at: [10.35, 0.15], lines: ['Multiply all the primes at the ends:', '>$$360 = 2^3 \\times 3^2 \\times 5$$'] }], alt: 'A factor tree for 360: 360 splits into 2 and 180, 180 into 2 and 90, 90 into 9 and 10, 9 into 3 and 3, and 10 into 2 and 5. The primes at the ends are 2, 2, 3, 3, 2 and 5.' },
       { id: 'c-1', type: 'p', lines: ['Write repeated primes with <b>index form</b>',
         '>$2 \\times 2 \\times 2 = 2^3$',
         '>>the power says how many times the prime is multiplied',
@@ -71,21 +49,7 @@
         '>>LCM $= 24$'] },
       { id: 'd-2', type: 'p', lines: ['For larger numbers, use the prime factor decompositions',
         '>take $90 = 2 \\times 3^2 \\times 5$ and $84 = 2^2 \\times 3 \\times 7$'] },
-      { id: 'd-fig', type: 'fig', geo: {
-        w: 470, h: 280, view: [0, 12, 0, 7],
-        items: [
-          { t: 'circle', c: [4.6, 3.4], r: 3.2, color: G, fill: 'greenSoft' },
-          { t: 'circle', c: [7.4, 3.4], r: 3.2, color: B, fill: 'none' },
-          { t: 'text', at: [2.2, 6.8], text: '90', color: G }, { t: 'text', at: [9.8, 6.8], text: '84', color: B },
-          { t: 'text', at: [2.8, 4.1], text: '3', big: true }, { t: 'text', at: [2.8, 2.6], text: '5', big: true },
-          { t: 'text', at: [6.0, 4.1], text: '2', big: true }, { t: 'text', at: [6.0, 2.6], text: '3', big: true },
-          { t: 'text', at: [9.2, 4.1], text: '2', big: true }, { t: 'text', at: [9.2, 2.6], text: '7', big: true },
-        ] },
-        callouts: [
-          { at: [6.0, 4.1], lines: ['The overlap holds the primes the two numbers share', '>HCF $= 2 \\times 3 = 6$'] },
-          { at: [9.2, 2.6], lines: ['Everything in the diagram, multiplied:', '>LCM $= 3 \\times 5 \\times 2 \\times 3 \\times 2 \\times 7 = 1260$'] },
-        ],
-        alt: 'A Venn diagram of prime factors. The circle for 90 holds 3 and 5 on its own; the overlap holds 2 and 3; the circle for 84 holds 2 and 7 on its own.' },
+      { id: 'd-fig', type: 'fig', geo: { w: 470, h: 280, view: [0, 12, 0, 7], items: [{ t: 'circle', c: [4.6, 3.4], r: 3.2, color: 'green', fill: 'greenSoft' }, { t: 'circle', c: [7.4, 3.4], r: 3.2, color: 'navy', fill: 'none' }, { t: 'text', at: [2.2, 6.8], text: '90', color: 'green' }, { t: 'text', at: [9.8, 6.8], text: '84', color: 'navy' }, { t: 'text', at: [2.8, 4.1], text: '3', big: true }, { t: 'text', at: [2.8, 2.6], text: '5', big: true }, { t: 'text', at: [6, 4.1], text: '2', big: true }, { t: 'text', at: [6, 2.6], text: '3', big: true }, { t: 'text', at: [9.2, 4.1], text: '2', big: true }, { t: 'text', at: [9.2, 2.6], text: '7', big: true }] }, callouts: [{ at: [6, 4.1], lines: ['The overlap holds the primes the two numbers share', '>HCF $= 2 \\times 3 = 6$'] }, { at: [9.2, 2.6], lines: ['Everything in the diagram, multiplied:', '>LCM $= 3 \\times 5 \\times 2 \\times 3 \\times 2 \\times 7 = 1260$'] }], alt: 'A Venn diagram of prime factors. The circle for 90 holds 3 and 5 on its own; the overlap holds 2 and 3; the circle for 84 holds 2 and 7 on its own.' },
       { id: 'd-3', type: 'p', lines: ['Without a diagram, compare the powers of each prime',
         '>HCF: the <b>lower</b> power of each prime they share',
         '>>$2^1 \\times 3^1 = 6$',
@@ -105,25 +69,16 @@
         '>LCM: higher power of every prime',
         '>>$2^3 \\times 3^2 \\times 5^2 = 1800$'] },
       { id: 'e-ex2', type: 'box', kind: 'example', title: 'A square number from a decomposition', lines: ['$360 = 2^3 \\times 3^2 \\times 5$. What is the smallest whole number to multiply by to get a square number?',
-        '>a square has every prime to an <b>even</b> power',
-        '>>$2^3$ needs one more $2$, and $5$ needs one more $5$',
-        '>>so multiply by $2 \\times 5 = 10$, giving $3600 = 60^2$'] },
+        '>a square is a number times itself, so each of its primes appears an <b>even</b> number of times',
+        '>>$2$ appears three times, so it needs one more; $5$ appears once, so it needs one more',
+        '>>$3$ already appears twice',
+        '>so multiply by $2 \\times 5 = 10$, giving $3600 = 60^2$'] },
       { id: 'k-box', type: 'box', kind: 'key', title: 'The method', ordered: true, lines: ['Prime factor decomposition: a factor tree, ending in primes, written in index form',
         'HCF: the lower power of each shared prime, multiplied',
         'LCM: the higher power of every prime that appears, multiplied',
         'Check: HCF $\\times$ LCM $=$ the product of the two numbers'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Write $240$ as a product of its prime factors. Give your answer in index form.' },
-      { id: 'q2', marks: 2, tex: 'Find the highest common factor of $72$ and $120$.' },
-      { id: 'q3', marks: 2, tex: 'Find the lowest common multiple of $36$ and $48$.' },
-      { id: 'q4', marks: 2, tex: '$A = 2^4 \\times 3^2 \\times 7$ and $B = 2^2 \\times 3^3 \\times 5$. Find the HCF of $A$ and $B$, giving your answer in index form.' },
-      { id: 'q5', marks: 2, tex: 'For the same $A$ and $B$, find the LCM of $A$ and $B$, giving your answer in index form.' },
-      { id: 'q6', marks: 3, tex: 'Buses to the airport leave every $12$ minutes. Buses to the station leave every $20$ minutes. Both leave together at 9 am. When will they next leave together?' },
-      { id: 'q7', marks: 3, tex: 'Sam has $96$ red beads and $132$ blue beads. He puts all of them into identical bags, each with the same number of red beads and the same number of blue beads. What is the greatest number of bags he can make? How many beads of each colour are in each bag?' },
-      { id: 'q8', marks: 2, tex: '$540 = 2^2 \\times 3^3 \\times 5$. Find the smallest whole number $n$ such that $540n$ is a square number.' },
-      { id: 'q9', marks: 3, tex: 'The HCF of two numbers is $6$ and their LCM is $72$. One of the numbers is $18$. Find the other number, explaining your method.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

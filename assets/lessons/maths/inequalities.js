@@ -15,7 +15,7 @@
         w: 520, h: 130, view: [-4, 6, 0, 2],
         items: [
           { t: 'seg', a: [-3.8, 0.9], b: [5.8, 0.9], color: M },
-          { t: 'tick', a: [-3, 0.9], b: [-3, 0.9] },
+          ...[-3, -2, -1, 0, 1, 2, 3, 4, 5].map(function (i) { return { t: 'seg', a: [i, 0.78], b: [i, 1.02], color: M }; }),
           { t: 'text', at: [-3, 0.3], text: '−3', color: M }, { t: 'text', at: [-2, 0.3], text: '−2', color: M }, { t: 'text', at: [-1, 0.3], text: '−1', color: M },
           { t: 'text', at: [0, 0.3], text: '0', color: M }, { t: 'text', at: [1, 0.3], text: '1', color: M }, { t: 'text', at: [2, 0.3], text: '2', color: M },
           { t: 'text', at: [3, 0.3], text: '3', color: M }, { t: 'text', at: [4, 0.3], text: '4', color: M }, { t: 'text', at: [5, 0.3], text: '5', color: M },
@@ -61,14 +61,7 @@
         'Number line: filled circle for $\\le, \\ge$; open for $<, >$',
         'Regions: solid or dashed boundary, then test a point'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Solve $5x + 2 \\ge 3x - 8$.' },
-      { id: 'q2', marks: 2, tex: 'Solve $4 - 3x < 19$.' },
-      { id: 'q3', marks: 3, tex: 'Solve $-7 \\le 3x - 1 < 11$ and list the integers that satisfy it.' },
-      { id: 'q4', marks: 3, tex: 'Find the integer values of $n$ that satisfy both $2n + 5 > 1$ and $3n - 4 \\le 8$.' },
-      { id: 'q5', marks: 4, tex: 'On a grid, show the region satisfied by $y \\ge 1$, $y < 2x$ and $x + y \\le 5$. State whether the point $(2, 2)$ lies in it.' },
-      { id: 'q6', marks: 2, tex: 'Solve $\\dfrac{x + 4}{3} > 2x - 1$.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -53,13 +53,7 @@
         'Draw it flat; use Pythagoras or trigonometry',
         'Line to plane: the angle with its shadow on the plane'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'A cuboid measures $5$ cm by $4$ cm by $3$ cm. Find the length of its longest diagonal.' },
-      { id: 'q2', marks: 3, tex: 'For the same cuboid, find the angle between the longest diagonal and the base.' },
-      { id: 'q3', marks: 3, tex: 'A cube has side $4$ cm. Find the exact length of its diagonal, and the angle the diagonal makes with the base.' },
-      { id: 'q4', marks: 4, tex: 'A square-based pyramid has base edges $6$ cm and vertical height $8$ cm, with the apex above the centre of the base. Find the angle between a triangular face and the base.' },
-      { id: 'q5', marks: 4, tex: 'A cuboid is $10$ cm long, $7$ cm wide and $4$ cm tall. A spider walks in a straight line from one bottom corner to the opposite top corner. How far is this, and at what angle to the floor?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

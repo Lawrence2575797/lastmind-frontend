@@ -78,15 +78,7 @@
         'Areas $k^2$; volumes $k^3$',
         'From areas or volumes, take the root to get $k$ first'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Triangle $P$ has sides $5$, $8$ and $10$ cm. Triangle $Q$ is similar, and its longest side is $25$ cm. Find the shortest side of $Q$.' },
-      { id: 'q2', marks: 2, tex: 'Two similar shapes have matching lengths $3$ cm and $12$ cm. The smaller has area $18$ cm². Find the area of the larger.' },
-      { id: 'q3', marks: 3, tex: 'Two similar cylinders have heights $6$ cm and $9$ cm. The smaller has volume $80$ cm³. Find the volume of the larger.' },
-      { id: 'q4', marks: 4, tex: 'Two similar solids have volumes $54$ cm³ and $250$ cm³. The smaller has surface area $36$ cm². Find the surface area of the larger.' },
-      { id: 'q5', marks: 3, tex: '$D$ is on $AB$ and $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = 3$, $AB = 9$ and $BC = 12$. Find $DE$.' },
-      { id: 'q6', marks: 3, tex: '$ABCD$ is a square. $M$ is the midpoint of $AB$ and $N$ the midpoint of $AD$. Prove that triangles $MBC$ and $NDC$ are congruent.' },
-      { id: 'q7', marks: 2, tex: 'Explain why two triangles with the same three angles need not be congruent.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -48,13 +48,7 @@
         'Write each value to at least $4$ decimal places',
         'Confirm accuracy with a sign change at the rounding bounds'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Show that $x^3 - 4x - 1 = 0$ has a solution between $x = 2$ and $x = 3$.' },
-      { id: 'q2', marks: 2, tex: 'Show that $x^3 - 4x - 1 = 0$ can be rearranged to give $x = \\sqrt[3]{4x + 1}$.' },
-      { id: 'q3', marks: 3, tex: 'Using $x_{n+1} = \\sqrt[3]{4x_n + 1}$ with $x_0 = 2$, find $x_1$, $x_2$ and $x_3$ to $4$ decimal places.' },
-      { id: 'q4', marks: 2, tex: 'Hence state the solution to $2$ decimal places and explain how you could confirm it.' },
-      { id: 'q5', marks: 3, tex: 'Show that $x^2 = 7 - \\dfrac{1}{x}$ can be rearranged to $x^3 - 7x + 1 = 0$, and use $x_{n+1} = \\sqrt{7 - \\dfrac{1}{x_n}}$ with $x_0 = 2.5$ to find $x_2$ to $3$ decimal places.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

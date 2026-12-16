@@ -46,14 +46,7 @@
         'Factorise to show the required form, e.g. $2(\\dots)$ or $4(\\dots)$',
         'State that the bracket is an integer, and conclude'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Prove that the product of two odd numbers is always odd.' },
-      { id: 'q2', marks: 3, tex: 'Prove that the sum of any three consecutive integers is a multiple of $3$.' },
-      { id: 'q3', marks: 3, tex: 'Prove that $(2n + 3)^2 - (2n - 1)^2$ is always a multiple of $8$.' },
-      { id: 'q4', marks: 2, tex: '“$n^2 + n + 41$ is always prime for every positive integer $n$.” Show that this statement is false.' },
-      { id: 'q5', marks: 4, tex: 'Prove that the sum of the squares of two consecutive odd numbers is $2$ more than a multiple of $8$.' },
-      { id: 'q6', marks: 3, tex: 'Show that $(x + 4)^2 - 3(x + 2) \\equiv x^2 + 5x + 10$.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

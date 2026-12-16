@@ -52,14 +52,7 @@
         'Part of a class: the same fraction of its frequency',
         'Axis label: frequency density'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'A class $20 < x \\le 30$ has frequency $12$. Find its frequency density.' },
-      { id: 'q2', marks: 2, tex: 'A histogram bar covers $40 < x \\le 45$ with frequency density $2.4$. How many items are in this class?' },
-      { id: 'q3', marks: 3, tex: 'Heights: $140 < h \\le 150$: $10$; $150 < h \\le 155$: $15$; $155 < h \\le 160$: $20$; $160 < h \\le 175$: $18$; $175 < h \\le 190$: $6$. Find the frequency density of each class.' },
-      { id: 'q4', marks: 3, tex: 'Using the same data, estimate how many people are between $155$ cm and $165$ cm tall.' },
-      { id: 'q5', marks: 3, tex: 'Using the same data, estimate the median height.' },
-      { id: 'q6', marks: 1, tex: 'Explain why a histogram with unequal class widths uses frequency density rather than frequency.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -47,14 +47,7 @@
         'Estimates inside the data are reliable; outside are not',
         'Correlation is not causation'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What type of correlation would you expect between the temperature outside and the number of hot drinks sold?' },
-      { id: 'q2', marks: 2, tex: 'On a scatter graph of TV hours against test score, one student watched $6.5$ hours and scored $92$. Explain why this point should be ignored when drawing a line of best fit.' },
-      { id: 'q3', marks: 2, tex: 'A line of best fit is $y = 99 - 5.7x$, where $x$ is hours of TV. Estimate the score of a student who watches $5.5$ hours.' },
-      { id: 'q4', marks: 2, tex: 'The data covers $2$ to $10$ hours of TV. Explain why using the line to estimate the score for $15$ hours may be unreliable.' },
-      { id: 'q5', marks: 1, tex: 'A study finds strong positive correlation between the number of firefighters at a fire and the damage caused. Does this mean firefighters cause damage? Explain.' },
-      { id: 'q6', marks: 2, tex: 'Interpret the gradient $-5.7$ of the line $y = 99 - 5.7x$ in context.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

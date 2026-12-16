@@ -6,6 +6,7 @@
   'use strict';
   var deps = null;              // { supabase, backend, makeEditor }
   var PAPER_W = 880;
+  var PRACTICE = false;         // the Practice tab: taken out 2026-12-16 until new questions are written; the code below is kept
   var INK = { green: '#2c664b', navy: '#1e3a8a', muted: '#8a9a91', mine: '#2c664b', ink: '#1d2a24', red: '#b4462b',
     greenSoft: '#e3efe8', navySoft: '#dfe6f3', mutedSoft: '#eef2ef', redSoft: '#f6e3dd', white: '#ffffff', none: 'none' };
 
@@ -18,7 +19,10 @@
   }
   // the notes are our own text: maths is rendered and the rest is used as written
   function mathHtml(html) {
-    return String(html).replace(/\$\$([\s\S]+?)\$\$/g, function (m, t) { return kx(t, true); }).replace(/\$([^$]+?)\$/g, function (m, t) { return kx(t, false); });
+    return String(html).replace(/\$\$([\s\S]+?)\$\$/g, function (m, t) { return kx(t, true); }).replace(/\$([^$]+?)\$([,.;:?!)]*)/g, function (m, t, p) {
+      // a comma after short maths stays with it, never at the start of the next line
+      return p && t.length < 16 ? '<span style="white-space:nowrap">' + kx(t, false) + p + '</span>' : kx(t, false) + p;
+    });
   }
   // anything LastMind or the student wrote: escaped, with its maths rendered
   function richText(raw) {
@@ -289,7 +293,7 @@
         d += (pen ? 'L' : 'M') + sx(x).toFixed(1) + ',' + sy(y).toFixed(1); pen = true;
       }
       out.push('<path d="' + d + '" fill="none" stroke="' + COLOR(c.color) + '" stroke-width="2.6" stroke-linecap="round"' + (c.dash ? ' stroke-dasharray="6 6"' : '') + '/>');
-      if (c.label) out.push(text(sx(c.labelAt), sy(c.fn(c.labelAt)), c.label, c.color, c.labelSide === 'right' ? 'e' : 'w'));
+      if (c.label) out.push(text(sx(c.labelAt), Math.max(sy(y1) + 10, sy(c.fn(c.labelAt))), c.label, c.color, c.labelSide === 'right' ? 'e' : 'w'));
     });
     (spec.tangents || []).forEach(function (t) {
       var f = spec.curves[0].fn, h = 1e-4, m = (f(t.x + h) - f(t.x - h)) / (2 * h), y = f(t.x);
@@ -565,10 +569,13 @@
       if (known.has(id)) return { cls: 'known', title: 'You said you already know this' };
       return null;
     };
+    // a course in learning order is numbered straight through its units
+    var place = 0;
     var row = function (n, i) {
+      place += 1;
       var st = stateOf(n.id);
       return '<li><button type="button" class="lx-row' + (n.ready ? '' : ' lx-row-off') + '" data-lesson="' + esc(n.id) + '"' + (n.ready ? '' : ' disabled') + '>'
-        + '<span class="lx-row-n">' + (i + 1) + '</span><span class="lx-row-t">' + esc(n.title) + (typeof rated[n.id] === 'number' ? ' <em class="lx-row-p" title="LastMind’s rating of your understanding">' + rated[n.id] + '%</em>' : '') + '</span><span class="lx-row-s">' + esc(n.spec.join(' · ')) + '</span>'
+        + '<span class="lx-row-n">' + (course.ordered ? place : i + 1) + '</span><span class="lx-row-t">' + esc(n.title) + (typeof rated[n.id] === 'number' ? ' <em class="lx-row-p" title="LastMind’s rating of your understanding">' + rated[n.id] + '%</em>' : '') + '</span><span class="lx-row-s">' + esc(n.spec.join(' · ')) + '</span>'
         + (st ? '<span class="lx-row-k lx-k-' + st.cls + '" title="' + esc(st.title) + '" aria-label="' + esc(st.title) + '"></span>' : '<span class="lx-row-k"></span>') + '</button></li>';
     };
     host.innerHTML = '<section class="lx-subject"><div class="lib-head"><h1 class="lib-title">' + esc(o.title) + '</h1><button type="button" class="create-back" data-back>← Subjects</button></div>'
@@ -607,6 +614,14 @@
       document.head.appendChild(sc);
     });
   }
+  // the lessons this one follows on from, for a course in learning order
+  function afterHtml(subject, id) {
+    var course = (window.LM_COURSES || {})[subject], titles = {}, needs = [];
+    if (!course || !course.ordered) return '';
+    course.topics.forEach(function (t) { t.lessons.forEach(function (l) { titles[l.id] = l.title; if (l.id === id) needs = l.needs || []; }); });
+    if (!needs.length) return '';
+    return '<p class="lx-after"><span>Comes after</span>' + needs.map(function (n) { return '<button type="button" data-after="' + esc(n) + '">' + esc(titles[n]) + '</button>'; }).join('') + '</p>';
+  }
   async function openLesson(host, lessonId, o) {
     host.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
     var got = await Promise.all([loadLesson(o.subject || 'maths', lessonId), ensureKatex()]), lesson = got[0], me = await uid();
@@ -616,11 +631,13 @@
       return;
     }
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
-    host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>'
-      + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button><button type="button" role="tab" data-view="video">Video</button></div></header><div class="lx-body"></div></section>';
+    host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>' + afterHtml(o.subject || 'maths', lessonId)
+      + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button>' + (PRACTICE ? '<button type="button" role="tab" data-view="practice">Practice</button>' : '') + '<button type="button" role="tab" data-view="video">Video</button></div></header><div class="lx-body"></div></section>';
     var body = host.querySelector('.lx-body');
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
+    host.querySelectorAll('[data-after]').forEach(function (b) { b.addEventListener('click', function () { openLesson(host, b.dataset.after, o); }); });
     var view = (await kv.get(key('view'))) || 'notes';
+    if (view === 'practice' && !PRACTICE) view = 'notes';
     var show = function (v) {
       view = v; kv.set(key('view'), v);
       host.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });

@@ -71,15 +71,7 @@
         'Parallel: one is a multiple of the other',
         'Collinear: parallel plus a shared point'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: '$\\mathbf{a} = \\begin{pmatrix} 3 \\\\ -1 \\end{pmatrix}$ and $\\mathbf{b} = \\begin{pmatrix} -2 \\\\ 4 \\end{pmatrix}$. Find $2\\mathbf{a} + \\mathbf{b}$ and $\\mathbf{a} - 3\\mathbf{b}$.' },
-      { id: 'q2', marks: 1, tex: '$\\overrightarrow{OA} = \\mathbf{a}$ and $\\overrightarrow{OB} = \\mathbf{b}$. Write $\\overrightarrow{AB}$ in terms of $\\mathbf{a}$ and $\\mathbf{b}$.' },
-      { id: 'q3', marks: 2, tex: 'With $\\overrightarrow{OA} = \\mathbf{a}$ and $\\overrightarrow{OB} = \\mathbf{b}$, $M$ is the midpoint of $AB$. Find $\\overrightarrow{OM}$ in its simplest form.' },
-      { id: 'q4', marks: 3, tex: '$P$ lies on $AB$ with $AP : PB = 2 : 3$. With $\\overrightarrow{OA} = \\mathbf{a}$ and $\\overrightarrow{OB} = \\mathbf{b}$, find $\\overrightarrow{OP}$.' },
-      { id: 'q5', marks: 2, tex: '$\\overrightarrow{XY} = 2\\mathbf{a} + 4\\mathbf{b}$ and $\\overrightarrow{ZW} = \\mathbf{a} + 2\\mathbf{b}$. What two facts does this tell you about $XY$ and $ZW$?' },
-      { id: 'q6', marks: 4, tex: '$\\overrightarrow{OA} = \\mathbf{a}$, $\\overrightarrow{OB} = \\mathbf{b}$ and $\\overrightarrow{OC} = 3\\mathbf{b} - 2\\mathbf{a}$. Prove that $A$, $B$ and $C$ lie on a straight line.' },
-      { id: 'q7', marks: 2, tex: 'The vectors $\\begin{pmatrix} 2 \\\\ k \\end{pmatrix}$ and $\\begin{pmatrix} 6 \\\\ 9 \\end{pmatrix}$ are parallel. Find $k$.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

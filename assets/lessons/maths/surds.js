@@ -1,6 +1,5 @@
 /* Lesson: Surds (Edexcel GCSE Higher, N8). Built by scripts/build-lessons.js. */
 (function (root) {
-  var G = 'green', B = 'navy', M = 'muted';
   var LESSON = {
     id: 'surds',
     subject: 'maths',
@@ -17,7 +16,7 @@
       { id: 'b-h', type: 'h', text: 'The two rules' },
       { id: 'b-1', type: 'p', lines: ['Roots multiply and divide like this',
         '>$$\\sqrt{a} \\times \\sqrt{b} = \\sqrt{ab}, \\qquad \\frac{\\sqrt{a}}{\\sqrt{b}} = \\sqrt{\\frac{a}{b}}$$',
-        '>>check: $\\sqrt{4} \\times \\sqrt{9} = 2 \\times 3 = 6 = \\sqrt{36}$',
+        '>>squaring $\\sqrt{a} \\times \\sqrt{b}$ gives $a \\times b$, so it must be the square root of $ab$',
         'They do <b>not</b> add like this',
         '>$\\sqrt{9} + \\sqrt{16} = 7$, but $\\sqrt{25} = 5$',
         '>>so $\\sqrt{a} + \\sqrt{b} \\neq \\sqrt{a + b}$'] },
@@ -34,7 +33,7 @@
         '>>simplify first, so that they become like terms'] },
 
       { id: 'd-h', type: 'h', text: 'Expanding brackets' },
-      { id: 'd-1', type: 'p', lines: ['Expand exactly as in algebra, then simplify each term'] },
+      { id: 'd-1', type: 'p', lines: ['Expand exactly as you would with letters, then simplify each term'] },
       { id: 'd-eq', type: 'eq', tex: '\\begin{aligned} (3 + \\sqrt{5})(2 - \\sqrt{5}) &= 6 - 3\\sqrt{5} + 2\\sqrt{5} - \\sqrt{5}\\sqrt{5} \\\\ &= 6 - \\sqrt{5} - 5 \\\\ &= 1 - \\sqrt{5} \\end{aligned}' },
       { id: 'd-2', type: 'p', lines: ['A squared bracket has three terms, not two',
         '>$$\\begin{aligned} (\\sqrt{3} + 2)^2 &= 3 + 2\\sqrt{3} + 2\\sqrt{3} + 4 \\\\ &= 7 + 4\\sqrt{3} \\end{aligned}$$'] },
@@ -49,23 +48,14 @@
       { id: 'e-ex1', type: 'box', kind: 'example', title: 'A single surd', lines: ['$$\\frac{6}{\\sqrt{3}} = \\frac{6 \\times \\sqrt{3}}{\\sqrt{3} \\times \\sqrt{3}} = \\frac{6\\sqrt{3}}{3} = 2\\sqrt{3}$$'] },
       { id: 'e-ex2', type: 'box', kind: 'example', title: 'A bracket on the bottom', lines: ['Rationalise $\\dfrac{4}{3 - \\sqrt{5}}$',
         '>multiply by the bracket with the sign changed, $3 + \\sqrt{5}$',
-        '>>' + '$$\\begin{aligned} \\frac{4}{3 - \\sqrt{5}} &= \\frac{4(3 + \\sqrt{5})}{(3 - \\sqrt{5})(3 + \\sqrt{5})} \\\\ &= \\frac{12 + 4\\sqrt{5}}{9 - 5} \\\\ &= \\frac{12 + 4\\sqrt{5}}{4} \\\\ &= 3 + \\sqrt{5} \\end{aligned}$$',
+        '>>$$\\begin{aligned} \\frac{4}{3 - \\sqrt{5}} &= \\frac{4(3 + \\sqrt{5})}{(3 - \\sqrt{5})(3 + \\sqrt{5})} \\\\ &= \\frac{12 + 4\\sqrt{5}}{9 - 5} \\\\ &= \\frac{12 + 4\\sqrt{5}}{4} \\\\ &= 3 + \\sqrt{5} \\end{aligned}$$',
         'The difference of two squares makes the bottom whole'] },
       { id: 'k-box', type: 'box', kind: 'key', title: 'The method', ordered: true, lines: ['Simplify: take out the largest square factor',
         'Add and subtract only like surds',
         'Expand brackets fully; $\\sqrt{a}\\sqrt{a} = a$',
         'Rationalise: multiply by $\\sqrt{a}$, or by the bracket with its sign changed'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Simplify $\\sqrt{75}$.' },
-      { id: 'q2', marks: 2, tex: 'Simplify $\\sqrt{48} + \\sqrt{27}$.' },
-      { id: 'q3', marks: 2, tex: 'Expand and simplify $(5 - \\sqrt{2})^2$.' },
-      { id: 'q4', marks: 2, tex: 'Rationalise the denominator of $\\dfrac{10}{\\sqrt{5}}$. Give your answer in its simplest form.' },
-      { id: 'q5', marks: 3, tex: 'Show that $\\dfrac{6}{2 + \\sqrt{2}}$ can be written as $a + b\\sqrt{2}$, where $a$ and $b$ are integers. Find $a$ and $b$.' },
-      { id: 'q6', marks: 2, tex: 'Expand and simplify $(2 + \\sqrt{3})(5 - 2\\sqrt{3})$.' },
-      { id: 'q7', marks: 3, tex: 'A rectangle has length $(4 + \\sqrt{3})$ cm and width $(4 - \\sqrt{3})$ cm. Find its area, and the length of its diagonal in the form $\\sqrt{n}$.' },
-      { id: 'q8', marks: 2, tex: 'Given that $\\sqrt{12} \\times \\sqrt{k} = 6\\sqrt{5}$, find $k$.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }
