@@ -545,5 +545,5 @@
     }).join('') + '</ol></div>';
   }
 
-  window.LMPapers = { init: function (d) { deps = d; }, open: open, rowsHtml: rowsHtml };
+  window.LMPapers = { init: function (d) { deps = d; }, open: open, rowsHtml: rowsHtml, list: function (subject) { return LIST[subject] || []; } };
 })();

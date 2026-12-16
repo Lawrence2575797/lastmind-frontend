@@ -99,6 +99,8 @@
         mem[k] = v;
         var n = latest[k] = (latest[k] || 0) + 1;
         var held = leaving || document.visibilityState === 'hidden' ? copyOut(k, v) : false;
+        // the lesson list in the sidebar shows progress, so it redraws when LastMind's records change
+        if (/:memory$/.test(k)) window.dispatchEvent(new Event('lm-progress'));
         return put(k, v).then(function (ok) {
           if (latest[k] !== n) return ok || held;
           if (ok) { copyGone(k); return true; }
@@ -556,22 +558,69 @@
   }
 
   // ---------- the lesson list
+  // from LastMind's records: a lesson is covered once it says so, and flagged while an issue in it is still open.
+  // due: the first lesson in course order not yet covered or already known, the same one the tutor names
+  function progressOf(course, memory) {
+    var m = memory || {}, covered = new Set(m.covered || []), known = new Set(m.known || []), issues = (m.issues || []).filter(function (x) { return x.status === 'open'; }), due = null;
+    course.topics.forEach(function (t) { t.lessons.forEach(function (l) { if (!due && l.ready && !covered.has(l.id) && !known.has(l.id)) due = l.id; }); });
+    return {
+      due: due, rated: m.understanding || {},
+      state: function (id) {
+        var count = issues.filter(function (x) { return x.node === id; }).length;
+        if (count) return { cls: 'issues', title: count + ' thing' + (count === 1 ? '' : 's') + ' to fix' };
+        if (covered.has(id)) return { cls: 'secure', title: 'Covered' };
+        if (known.has(id)) return { cls: 'known', title: 'You said you already know this' };
+        return null;
+      },
+    };
+  }
+  // the account's copy of the records, kept on this device when it is newer; true if anything changed
+  async function pullMemory() {
+    var ses = await session();
+    if (!ses || ses.user.is_anonymous) return false;
+    try {
+      var resp = await fetch(deps.backend + '/tutor/memory', { headers: { Authorization: 'Bearer ' + ses.access_token } });
+      var b = resp.ok ? await resp.json() : null, mine = b && b.memory;
+      if (!mine) return false;
+      if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length && !(mine.known || []).length && !(mine.calendar || []).length && !Object.keys(mine.understanding || {}).length) return false;
+      if (JSON.stringify(mine) === JSON.stringify((await kv.get(ses.user.id + ':memory')) || {})) return false;
+      await kv.set(ses.user.id + ':memory', mine);
+      return true;
+    } catch (e) { return false; /* the copy here stands */ }
+  }
+  // the lesson to open first. On a device with no records yet the account's are waited for, but not for long.
+  async function dueLesson(subject) {
+    var course = (window.LM_COURSES || {})[subject], me = await uid(), pulled = pullMemory();
+    if (!(await kv.get(me + ':memory'))) await Promise.race([pulled, new Promise(function (go) { setTimeout(go, 3000); })]);
+    return progressOf(course, await kv.get(me + ':memory')).due || course.topics[0].lessons[0].id;
+  }
+  // the same list in the sidebar: papers, then every lesson under its topic; open is what the main page is showing
+  async function renderRail(rail, o) {
+    var course = (window.LM_COURSES || {})[o.subject], progress = progressOf(course, await kv.get((await uid()) + ':memory')), place = 0;
+    var row = function (n, i) {
+      place += 1;
+      var st = progress.state(n.id), due = n.id === progress.due;
+      return '<li><button type="button" class="lr-row' + (due ? ' lr-due' : '') + '" data-lesson="' + esc(n.id) + '"' + (n.ready ? '' : ' disabled') + '><span class="lr-n">' + (course.ordered ? place : i + 1) + '</span><span class="lr-t">' + esc(n.title)
+        + (typeof progress.rated[n.id] === 'number' ? ' <em title="LastMind’s rating of your understanding">' + progress.rated[n.id] + '%</em>' : '') + (due ? '<span class="lx-row-next">Due next</span>' : '') + '</span>'
+        + (st ? '<span class="lx-row-k lx-k-' + st.cls + '" role="img" title="' + esc(st.title) + '" aria-label="' + esc(st.title) + '"></span>' : '') + '</button></li>';
+    };
+    var papers = window.LMPapers ? window.LMPapers.list(o.subject) : [], top = rail.scrollTop;
+    rail.innerHTML = (papers.length ? '<h2 class="lr-h">Practice papers</h2><ol>' + papers.map(function (p, i) { return '<li><button type="button" class="lr-row" data-paper="' + esc(p.id) + '"><span class="lr-n">' + (i + 1) + '</span><span class="lr-t">' + esc(p.title) + '<small>' + esc(p.spec) + '</small></span></button></li>'; }).join('') + '</ol>' : '')
+      + course.topics.map(function (t) { return '<h2 class="lr-h">' + esc(t.title) + '</h2><ol>' + t.lessons.map(row).join('') + '</ol>'; }).join('');
+    rail.scrollTop = top;
+    markRail(rail, o.open);
+  }
+  function markRail(rail, open) {
+    var now = null;
+    rail.querySelectorAll('.lr-row').forEach(function (b) { if (open && (b.dataset.lesson || b.dataset.paper) === open) { b.setAttribute('aria-current', 'page'); now = b; } else b.removeAttribute('aria-current'); });
+    if (!now || rail.clientWidth < 150) return;   // closed, or still opening
+    var a = now.getBoundingClientRect(), box = rail.getBoundingClientRect();
+    if (a.top < box.top || a.bottom > box.bottom) rail.scrollTop += a.top - box.top - box.height / 3;
+  }
   async function renderSubject(host, o) {
     var course = (window.LM_COURSES || {})[o.subject];
     var me = await uid(), memory = await kv.get(me + ':memory');
-    // from LastMind's records: a lesson is covered once it says so, and flagged while an issue in it is still open
-    var rated = (memory && memory.understanding) || {};
-    var covered = new Set((memory && memory.covered) || []), known = new Set((memory && memory.known) || []), issues = ((memory && memory.issues) || []).filter(function (x) { return x.status === 'open'; });
-    var stateOf = function (id) {
-      var count = issues.filter(function (x) { return x.node === id; }).length;
-      if (count) return { cls: 'issues', title: count + ' thing' + (count === 1 ? '' : 's') + ' to fix' };
-      if (covered.has(id)) return { cls: 'secure', title: 'Covered' };
-      if (known.has(id)) return { cls: 'known', title: 'You said you already know this' };
-      return null;
-    };
-    // due next: the first lesson in course order not yet covered, the same one the tutor names
-    var due = null;
-    course.topics.forEach(function (t) { t.lessons.forEach(function (l) { if (!due && l.ready && !covered.has(l.id) && !known.has(l.id)) due = l.id; }); });
+    var progress = progressOf(course, memory), rated = progress.rated, stateOf = progress.state, due = progress.due;
     // a course in learning order is numbered straight through its units
     var place = 0;
     var row = function (n, i) {
@@ -586,16 +635,7 @@
       + course.topics.map(function (t) { return '<div class="lx-topic"><h2 class="lx-topic-t">' + esc(t.title) + '</h2><ol class="lx-rows">' + t.lessons.map(row).join('') + '</ol></div>'; }).join('') + '</section>';
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
     // the account's copy of the memory, so progress shows on every device
-    if (!o.refreshed) session().then(function (ses) {
-      if (!ses || ses.user.is_anonymous) return;
-      fetch(deps.backend + '/tutor/memory', { headers: { Authorization: 'Bearer ' + ses.access_token } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
-        if (!b || !b.memory || !host.isConnected || !host.querySelector('.lx-subject')) return;
-        var mine = b.memory, had = memory || {};
-        if (!mine.notes && !(mine.issues || []).length && !(mine.covered || []).length && !(mine.known || []).length && !(mine.calendar || []).length && !Object.keys(mine.understanding || {}).length) return;
-        if (JSON.stringify(mine) === JSON.stringify(had)) return;
-        kv.set(me + ':memory', mine).then(function () { renderSubject(host, Object.assign({}, o, { refreshed: true })); });
-      }).catch(function () { /* the copy here stands */ });
-    });
+    if (!o.refreshed) pullMemory().then(function (changed) { if (changed && host.isConnected && host.querySelector('.lx-subject')) renderSubject(host, Object.assign({}, o, { refreshed: true })); });
     host.querySelector('.lx-subject').addEventListener('click', function (e) {
       var pb = e.target.closest('[data-paper]');
       if (pb) { window.LMPapers.open(host, pb.dataset.paper, { subjectTitle: o.title, onBack: function () { renderSubject(host, o); } }); return; }
@@ -626,6 +666,7 @@
     return '<p class="lx-after"><span>Comes after</span>' + needs.map(function (n) { return '<button type="button" data-after="' + esc(n) + '">' + esc(titles[n]) + '</button>'; }).join('') + '</p>';
   }
   async function openLesson(host, lessonId, o) {
+    if (o.onOpen) o.onOpen(lessonId);
     host.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
     var got = await Promise.all([loadLesson(o.subject || 'maths', lessonId), ensureKatex()]), lesson = got[0], me = await uid();
     if (!lesson) {
@@ -1316,6 +1357,7 @@
     init: function (d) { deps = d; fonts(); },
     renderSubject: renderSubject,
     openLesson: openLesson,
+    renderRail: renderRail, markRail: markRail, dueLesson: dueLesson,
     has: function (subject) { return !!(window.LM_COURSES || {})[subject]; },
     store: { get: function (k) { return kv.get(k); }, set: function (k, v) { return kv.set(k, v); } },
     memory: function (userId, value) { return value === undefined ? kv.get(userId + ':memory') : kv.set(userId + ':memory', value); },
