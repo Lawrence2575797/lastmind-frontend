@@ -201,6 +201,10 @@ mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.1
 .lx-flow .lx-h { font-size: 1.3rem; }
 .lx-flow .lx-figrow { flex-wrap: wrap; }
 .lx-tools[hidden] { display: none; }
+/* how to write without pressing: shown while the pen is picked, where there is a cursor */
+@media (hover: hover) and (pointer: fine) {
+  .lx-tools:has(.lx-tool[data-tool="pen"][aria-pressed="true"])::after { content: 'Hold space and move to write'; align-self: center; padding: 0 10px 0 4px; color: var(--lx-deep); font: 0.8rem Arial, sans-serif; white-space: nowrap; }
+}
 /* phones: the lesson takes the width the app's own padding would otherwise use */
 @media (max-width: 640px) {
   .content:has(.lx) { padding-left: 6px !important; padding-right: 6px !important; }

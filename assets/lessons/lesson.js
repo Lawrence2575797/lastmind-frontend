@@ -760,7 +760,7 @@
     }
     host.querySelector('.lx-tools').addEventListener('click', function (e) { var b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
     ink.addEventListener('pointerdown', function (e) {
-      if (toolNow === 'pen') { e.preventDefault(); ink.setPointerCapture(e.pointerId); live = { pts: [at(e).map(function (v) { return Math.round(v * 10) / 10; })] }; snap(); annot.strokes.push(live); drawInk(); return; }
+      if (toolNow === 'pen') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); try { ink.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer tracks */ } live = { pts: [at(e).map(function (v) { return Math.round(v * 10) / 10; })] }; snap(); annot.strokes.push(live); drawInk(); return; }
       if (toolNow === 'text') {
         e.preventDefault(); var p = at(e); snap(); annot.texts.push({ x: Math.max(18, Math.min(PAPER_W - 150, Math.round(p[0]))), y: Math.round(p[1] - 14), text: '' }); drawInk();
         var last = texts.lastElementChild.querySelector('.lx-note-mine'); setTool('read'); setTimeout(function () { last.focus(); }, 0); return;
@@ -782,9 +782,10 @@
     ink.addEventListener('pointermove', function (e) {
       if (rubbing) { var p1 = at(e); if (eraseAlong(annot.strokes, rubbing.last, p1, 14 / s)) drawInk(); rubbing.last = p1; return; }
       if (!live) return;
-      var p = at(e), q = live.pts[live.pts.length - 1];
-      if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5) return;
-      live.pts.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+      pointsOf(e).forEach(function (c) {
+        var p = at(c), q = live.pts[live.pts.length - 1];
+        if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= 1.5) live.pts.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+      });
       var path = ink.lastElementChild; if (path) path.setAttribute('d', pathD(live.pts));
     });
     var endStroke = function () {
@@ -1345,6 +1346,41 @@
     var ro = new ResizeObserver(function () { if (!scroller.isConnected) { ro.disconnect(); return; } placeAll(); grow(); if (boardEl.clientWidth && Math.abs(boardEl.clientWidth - boardW) > 20) drawBoards(); }); ro.observe(scroller);
   }
 
+  // ---------- writing with the spacebar: while it is held, moving the cursor writes, with nothing pressed on the touchpad or mouse.
+  // It stands in for the button on any drawing surface (the notes and the papers): the surface gets a pen-down where the cursor is, the cursor's own
+  // moves draw, and letting go of the key is the pen-up. Only with a drawing tool picked; with Read, Text or Type the spacebar is a spacebar.
+  function spacePen() {
+    var SURFACES = '.lx-ink, .lx-cink, .pp-ink', spot = null, down = null, ours = false;
+    var surfaceAt = function () {
+      var n = spot && document.elementFromPoint(spot.x, spot.y), ink = n && n.closest ? n.closest(SURFACES) : null, holder = ink && ink.closest('[data-tool]');
+      return holder && /^(pen|arrow|line|erase)$/.test(holder.dataset.tool) ? ink : null;
+    };
+    var send = function (type, to) {
+      ours = true;
+      try { to.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: spot.x, clientY: spot.y, pointerId: spot.id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerdown' ? 1 : 0 })); }
+      finally { ours = false; }
+    };
+    var lift = function () { if (!down) return; var ink = down; down = null; document.documentElement.classList.remove('lm-pen-down'); send('pointerup', ink); };
+    window.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') spot = { x: e.clientX, y: e.clientY, id: e.pointerId }; }, true);
+    // a real press while the key is held neither starts a second line nor ends this one
+    ['pointerdown', 'pointerup'].forEach(function (t) { window.addEventListener(t, function (e) { if (down && !ours) { e.preventDefault(); e.stopPropagation(); } }, true); });
+    window.addEventListener('keydown', function (e) {
+      if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (down) { e.preventDefault(); e.stopPropagation(); return; }
+      var a = document.activeElement;
+      if (e.repeat || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))) return;
+      var ink = surfaceAt(); if (!ink) return;
+      e.preventDefault(); e.stopPropagation();
+      down = ink; document.documentElement.classList.add('lm-pen-down'); send('pointerdown', ink);
+    }, true);
+    window.addEventListener('keyup', function (e) { if (e.code === 'Space' && down) { e.preventDefault(); e.stopPropagation(); lift(); } }, true);
+    window.addEventListener('blur', lift);
+    document.addEventListener('visibilitychange', lift);
+  }
+  spacePen();
+  // every point the touchpad gave since the last frame, not only the latest, so quick writing keeps its curves
+  function pointsOf(e) { var all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; return all.length ? all : [e]; }
+
   // ---------- loading the handwriting face once
   function fonts() {
     if (document.getElementById('lx-fonts')) return;
@@ -1362,7 +1398,7 @@
     store: { get: function (k) { return kv.get(k); }, set: function (k, v) { return kv.set(k, v); } },
     memory: function (userId, value) { return value === undefined ? kv.get(userId + ':memory') : kv.set(userId + ':memory', value); },
     _workText: workText,
-    _picture: picture, _inkSvg: inkSvg, _inkBox: inkBox, _eraseAlong: eraseAlong,
+    _picture: picture, _inkSvg: inkSvg, _inkBox: inkBox, _eraseAlong: eraseAlong, _pointsOf: pointsOf,
     _blockHtml: blockHtml,
     _layoutCallouts: layoutCallouts,
   };

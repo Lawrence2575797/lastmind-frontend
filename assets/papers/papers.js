@@ -329,7 +329,8 @@
       ink.addEventListener('pointerdown', function (e) {
         var p = at(sh, e).map(function (v) { return Math.round(v * 10) / 10; });
         if (toolNow === 'pen' || toolNow === 'arrow' || toolNow === 'line') {
-          e.preventDefault(); ink.setPointerCapture(e.pointerId);
+          e.preventDefault(); if (document.activeElement) document.activeElement.blur();
+          try { ink.setPointerCapture(e.pointerId); } catch (err) { /* gone */ }
           snap(); live = { s: i, pts: [p] }; if (toolNow !== 'pen') { live[toolNow] = true; live.pts.push(p.slice()); }
           st.strokes.push(live); drawInk(); return;
         }
@@ -351,7 +352,10 @@
         if (!live || live.s !== i) return;
         var p = at(sh, e), q = live.pts[live.pts.length - 1];
         if (live.arrow || live.line) { live.pts[1] = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; }
-        else { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5) return; live.pts.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]); }
+        else window.LMLessons._pointsOf(e).forEach(function (c) {
+          p = at(sh, c); q = live.pts[live.pts.length - 1];
+          if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= 1.5) live.pts.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+        });
         var path = ink.lastElementChild; if (path) path.setAttribute('d', strokeD(live));
       });
       var endStroke = function () {
