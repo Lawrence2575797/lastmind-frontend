@@ -56,6 +56,8 @@
 .pp-doc table.tb td, .pp-doc table.tb th { border: 1px solid #888; padding: 8px 18px; text-align: center; font-weight: 400; color: var(--ink); background: none; }
 .pp-doc table.tb th { font-weight: 700; text-align: left; }
 .pp-doc table.tb td.pp-cell { padding: 3px 6px; }
+.pp-doc table.pp-tight td, .pp-doc table.pp-tight th { padding: 4px 18px; }
+.pp-doc sub { font-size: .7em; }
 .pp-doc .cover .frame { border: none; padding: 0; }
 .pp-doc .cv { border: 2.5px solid var(--frame); border-radius: 14px; padding: 12px 18px 16px; font-family: Arial, Helvetica, sans-serif; }
 .pp-doc .cv h1 { font: 700 26px Arial, Helvetica, sans-serif; margin: 4px 0 8px; color: var(--ink); }

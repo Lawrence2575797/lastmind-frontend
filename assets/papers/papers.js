@@ -6,7 +6,7 @@
   var deps = null;
   var W = 820, MINE = '#2c664b', RED = '#c0392b';
   var LIST = {
-    maths: [{ id: 'maths-practice-1', title: 'Practice Paper 1', spec: 'Non-calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-1.js?v=1' }],
+    maths: [{ id: 'maths-practice-1', title: 'Practice Paper 1', spec: 'Non-calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-1.js?v=2' }, { id: 'maths-practice-2', title: 'Practice Paper 2', spec: 'Calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-2.js?v=1' }],
     biology: [{ id: 'biology-practice-1', title: 'Practice Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/biology/practice-1.js?v=1' }],
     physics: [{ id: 'physics-practice-1', title: 'Practice Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/physics/practice-1.js?v=1' }, { id: 'physics-waves', title: 'Waves topic test', spec: 'Higher · 45 marks · 50 minutes', src: '/assets/papers/physics/waves.js?v=1' }],
   };
@@ -480,7 +480,7 @@
         if (target.classList.contains('pp-plot')) put(shA, ra.x + 60, ra.y + ra.h + 4, html, false, false, ra.w - 70);
         else if (target.closest('.eqn')) put(shA, ra.x, ra.y + ra.h + 2, html, false, false, 380);
         else if (target.tagName.toLowerCase() === 'svg') put(shA, ra.x + 90, ra.y + 4, html);
-        else if (target.classList.contains('pp-ans-cell')) { var tb = rectIn(shA, target.closest('table')); put(shA, tb.x + tb.w + 18, tb.y + 8, html); }
+        else if (target.classList.contains('pp-ans-cell')) { var tb = rectIn(shA, target.closest('table, .pp-figbox')); put(shA, tb.x + tb.w + 18, tb.y + 8, html); }
         else if (paper.look && target.closest('.aq-q')) { var rq = rectIn(shA, target.closest('.ans').parentNode); put(shA, rq.x + 4, ra.y + ra.h + 3, html, false, false, rq.w - 8); }
         else if (ra.w > 400) put(shA, ra.x + 10, ra.y + ra.h + 4, html);
         else put(shA, ra.x - 12, ra.y + ra.h, html, true, true);
