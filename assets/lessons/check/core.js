@@ -36,7 +36,7 @@
 
   // ---------- reading answers
   function nums(t0) {
-    var t = String(t0).replace(/[−–]/g, '-').replace(/[£$%°]/g, ' ').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/\b[a-z]\s*=/gi, ' ').replace(/\b(or|and|then)\b|[;&]/gi, ',').replace(/-\s+(?=[\d.])/g, '-').replace(/\s*\/\s*/g, '/').replace(/(\d)\s*[a-z]+\b/gi, '$1').trim()
+    var t = String(t0).replace(/(\d*\.?\d*)\s*(π|pi\b)/gi, function (_, n) { return String((n ? Number(n) : 1) * Math.PI); }).replace(/[−–]/g, '-').replace(/[£$%°]/g, ' ').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/\b[a-z]\s*=/gi, ' ').replace(/\b(or|and|then)\b|[;&]/gi, ',').replace(/-\s+(?=[\d.])/g, '-').replace(/\s*\/\s*/g, '/').replace(/(\d)\s*[a-z]+\b/gi, '$1').trim()
       .replace(/(-?)(\d+)\s+(\d+)\/(\d+)/g, function (_, g, w, n, d) { return g + (Number(w) + Number(n) / Number(d)); });
     var out = t.split(/[\s,:]+/).filter(Boolean).map(function (b) { var m = b.match(/^([-+]?\d*\.?\d+)(?:\/(\d*\.?\d+))?$/); return m ? Number(m[1]) / Number(m[2] || 1) : NaN; });
     return out.length && out.every(isFinite) ? out : null;
@@ -103,7 +103,7 @@
     if (q.simplest && match(n, q.a, q.ord) && fr && gcd(Number(fr[1]), Number(fr[2])) > 1) return { mis: q.simplest === true ? null : q.simplest, why: 'The right size, but not in its simplest form' };
     if (match(n, q.a, q.ord) || (q.tol && n.length === 1 && q.a.length === 1 && Math.abs(n[0] - q.a[0]) <= q.tol + 1e-12)) return { ok: 1 };
     if (q.pair) { if (n.length !== 2) return { mis: null, why: 'Two numbers were needed' }; var f = pairFault(n[0], n[1], q.pair[0], q.pair[1]); return { mis: f[0], why: f[1] }; }
-    var w = q.w || {}, hit = Object.keys(w).filter(function (k) { return match(n, k.split(',').map(Number), q.ord); })[0];
+    var w = q.w || {}, hit = Object.keys(w).filter(function (k) { return match(n, nums(k.replace(/,/g, ' , ')), q.ord); })[0];
     return hit ? { mis: w[hit][0], why: w[hit][1] } : { mis: null, why: 'Wrote ' + String(v) + '. It fits no known error' };
   }
 
