@@ -6,7 +6,7 @@
   'use strict';
   var deps = null;              // { supabase, backend, makeEditor }
   var PAPER_W = 880;
-  var PRACTICE = false;         // the Practice tab: taken out 2026-12-16 until new questions are written; the code below is kept
+  var PRACTICE = false;         // the old Practice notes page: taken out 2026-12-16; the code is kept. The Practice tab now runs the lesson check (assets/lessons/check)
   var INK = { green: '#2c664b', navy: '#1e3a8a', muted: '#8a9a91', mine: '#2c664b', ink: '#1d2a24', red: '#b4462b',
     greenSoft: '#e3efe8', navySoft: '#dfe6f3', mutedSoft: '#eef2ef', redSoft: '#f6e3dd', white: '#ffffff', none: 'none' };
 
@@ -657,6 +657,56 @@
       document.head.appendChild(sc);
     });
   }
+  // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
+  var CHECK_V = '1';
+  function script(src) {
+    return new Promise(function (resolve) {
+      var sc = document.createElement('script'); sc.src = src;
+      sc.onload = function () { resolve(true); }; sc.onerror = function () { sc.remove(); resolve(false); };
+      document.head.appendChild(sc);
+    });
+  }
+  var hasCheck = function (subject, id) { var i = (window.LM_CHECK_INDEX || {})[subject]; return !!(i && i[id]); };
+  async function loadCheck(subject, id) {
+    window.LM_CHECKS = window.LM_CHECKS || {};
+    if (!window.LMCheck) { if (!window.Engine && !(await script('/assets/lessons/check/engine.js?v=' + CHECK_V))) return null; if (!(await script('/assets/lessons/check/core.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/check.js?v=' + CHECK_V))) return null; }
+    if (!window.LM_CHECKS[id] && !(await script('/assets/lessons/' + subject + '/checks/' + id + '.js?v=' + window.LM_CHECK_INDEX[subject][id]))) return null;
+    return window.LM_CHECKS[id] || null;
+  }
+  // mastery of ideas: { concept: { s: 'yes' | 'fixed' | 'no', from: lesson id, at: ms } }, in this browser and with the account
+  var mastery = {
+    key: function (me) { return me + ':mastery'; },
+    merge: function (a, b) { var o = {}; [a || {}, b || {}].forEach(function (m) { Object.keys(m).forEach(function (c) { var x = m[c]; if (x && typeof x === 'object' && (!o[c] || (x.at || 0) > (o[c].at || 0))) o[c] = x; }); }); return o; },
+    async load(me) {
+      var mine = (await kv.get(mastery.key(me))) || {}, s = await session();
+      if (!s || s.user.is_anonymous || navigator.onLine === false) return mine;
+      try {
+        var r = await fetch(deps.backend + '/tutor/mastery', { headers: { Authorization: 'Bearer ' + s.access_token } });
+        if (r.ok) { var b = await r.json(); mine = mastery.merge(mine, b && b.mastery); kv.set(mastery.key(me), mine); }
+      } catch (e) { /* offline: this browser's copy */ }
+      return mine;
+    },
+    async save(me, m) {
+      kv.set(mastery.key(me), m);
+      var s = await session(); if (!s || s.user.is_anonymous) return;
+      try { await fetch(deps.backend + '/tutor/mastery', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ mastery: m }) }); } catch (e) { /* kept here, sent next time */ }
+    },
+  };
+  async function checkView(host, lesson, key, subject) {
+    host.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
+    var me = await uid(), got = await Promise.all([loadCheck(subject, lesson.id), mastery.load(me), kv.get(key('check'))]), data = got[0], have = got[1];
+    if (!host.isConnected) return;
+    if (!data) { host.innerHTML = '<div class="lx-loading"><p class="lx-problem">The practice questions couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p></div>'; host.querySelector('[data-retry]').addEventListener('click', function () { checkView(host, lesson, key, subject); }); return; }
+    var known = {}; Object.keys(have).forEach(function (c) { if (have[c].s === 'yes' || have[c].s === 'fixed') known[c] = have[c].from; });
+    host.innerHTML = '';
+    window.LMCheck.mount(host, { data: data, known: known, events: got[2] || [],
+      save: function (ev) { kv.set(key('check'), ev); },
+      onResult: async function (res) {
+        var m = await mastery.load(me), now = Date.now();
+        Object.keys(res).forEach(function (c) { m[c] = { s: res[c], from: lesson.id, at: now }; });
+        mastery.save(me, m);
+      } });
+  }
   // the lessons this one follows on from, for a course in learning order
   function afterHtml(subject, id) {
     var course = (window.LM_COURSES || {})[subject], titles = {}, needs = [];
@@ -676,17 +726,17 @@
     }
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
     host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>' + afterHtml(o.subject || 'maths', lessonId)
-      + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button>' + (PRACTICE ? '<button type="button" role="tab" data-view="practice">Practice</button>' : '') + '<button type="button" role="tab" data-view="video">Video</button></div></header><div class="lx-body"></div></section>';
+      + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button>' + (PRACTICE || hasCheck(o.subject || 'maths', lessonId) ? '<button type="button" role="tab" data-view="practice">Practice</button>' : '') + '<button type="button" role="tab" data-view="video">Video</button></div></header><div class="lx-body"></div></section>';
     var body = host.querySelector('.lx-body');
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
     host.querySelectorAll('[data-after]').forEach(function (b) { b.addEventListener('click', function () { openLesson(host, b.dataset.after, o); }); });
     var view = (await kv.get(key('view'))) || 'notes';
-    if (view === 'practice' && !PRACTICE) view = 'notes';
+    if (view === 'practice' && !PRACTICE && !hasCheck(o.subject || 'maths', lessonId)) view = 'notes';
     var show = function (v) {
       view = v; kv.set(key('view'), v);
       host.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
       body.innerHTML = '';
-      if (v === 'notes') notesView(body, lesson, key); else if (v === 'video') videoView(body, lessonId); else practiceView(body, lesson, key);
+      if (v === 'notes') notesView(body, lesson, key); else if (v === 'video') videoView(body, lessonId); else if (hasCheck(o.subject || 'maths', lessonId)) checkView(body, lesson, key, o.subject || 'maths'); else practiceView(body, lesson, key);
     };
     host.querySelector('.lx-switch').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b && b.dataset.view !== view) show(b.dataset.view); });
     show(view);

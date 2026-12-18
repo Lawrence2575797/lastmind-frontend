@@ -1,0 +1,304 @@
+/* The lesson check: fixed rules, no probabilities, no AI. Shared by every lesson; each lesson only supplies data (assets/lessons/<subject>/checks/<id>.js).
+   It asks one question per idea, in the order the ideas build on each other, and skips an idea the student has already shown in another lesson.
+   Every wrong answer gets a second go. State is rebuilt from a list of events, so undo is "drop the last event".
+   Events: {e:'start'} {e:'step', t} {e:'answer', v} {e:'retry'} {e:'help'} {e:'guided', v} {e:'next'}
+   Lesson data: { lesson, plan: [concept id | work], C: { id: { t, lesson, main, spare, mis, probes, teach } }, Q, MIS, titles }
+     work = { work: question id, again: question id, parts: [concept ids], part: { misconception: concept }, stuck: { code: concept }, def: concept,
+              guard: [regex, message], partial: [misconception, concept], shape: [[regex, misconception]], reveal: { concept: text } }
+   Questions: pick { q, o: [[text, true] | [text, mis|null, why]] }  many { q, o: [[text, bool, mis]] }  num { q, a: [numbers], ord, w: { 'n,n': [mis, why] }, pair }
+              step { q, st, a, s: [lines], tri, goal }   Optional on any: g (quadratic graph), tab (table), svg (a picture)
+   Teaching (a misconception, or a concept's own): { t, clash, teach: [lines], g: [question, answer, why], check } */
+(function (root) {
+  var E = root.Engine || (typeof require !== 'undefined' ? require('./engine.js') : null);
+  var has = function (a, x) { return a.indexOf(x) >= 0; };
+  var clean = function (s) { return String(s).replace(/`/g, ''); };
+
+  // ---------- maths text
+  var WORDS = /^(sin|cos|tan|log|cm|mm|km|kg|mg|ml|min|hr|hrs|mph|and|or|of|to|is|the|ratio|HCF|LCM|mean|median|mode|range)$/;
+  function maths(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/(\d)-(?=\d)/g, '$1 − ').replace(/-/g, '−')
+      .replace(/[a-zA-Z]+/g, function (w) { return w.length > 1 && WORDS.test(w) ? '<span class="up">' + w + '</span>' : w.replace(/([a-zA-Z])/g, '<i>$1</i>'); })
+      .replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>').replace(/\^(−?[\d.]+|<i>.<\/i>)/g, '<sup>$1</sup>').replace(/_(\d)/g, '<sub>$1</sub>')
+      .replace(/\s*(=|≠|≤|≥|&lt;|&gt;|×|÷|±|≈)\s*/g, ' $1 ').replace(/(<\/i>|<\/sup>|\d|\)|%)([+−])(?=[\d(<√π]|\s)/g, '$1 $2 ').replace(/,\s*/g, ', ');
+  }
+  function text(s) { return String(s).replace(/`([^`]+)`/g, function (_, m) { return '<span class="mx">' + maths(m) + '</span>'; }); }
+  function graph(c, pts) {                                        // y = ax² + bx + c with numbered axes; c[3] zooms in to that height
+    var f = function (x) { return c[0] * x * x + c[1] * x + c[2]; }, v = -c[1] / (2 * c[0]), lo = Math.floor(Math.min(0, v - 3)), hi = Math.ceil(Math.max(0, v + 3)), y0 = c[3] ? -1 : Math.min(-1, Math.floor(f(v)) - 1), y1 = c[3] || Math.max(6, c[2] + 1);
+    var W = 300, H = 240, X = function (x) { return 16 + (x - lo) / (hi - lo) * (W - 32); }, Y = function (y) { return 12 + (y1 - y) / (y1 - y0) * (H - 24); }, s = '', lab = '', i;
+    for (i = lo; i <= hi; i++) s += '<path class="gl" d="M' + X(i) + ' ' + Y(y0) + 'V' + Y(y1) + '"/>', lab += (i ? '<text x="' + X(i) + '" y="' + (c[3] ? Y(y0) - 5 : Y(0) + 15) + '" text-anchor="middle">' + String(i).replace('-', '−') + '</text>' : '');
+    for (i = Math.ceil(y0); i <= y1; i++) { s += '<path class="gl" d="M' + X(lo) + ' ' + Y(i) + 'H' + X(hi) + '"/>'; if (i && (c[3] || i % 2 === 0)) lab += '<text x="' + (X(0) - 5) + '" y="' + (Y(i) + 4) + '" text-anchor="end">' + String(i).replace('-', '−') + '</text>'; }
+    s += '<path class="ax" d="M' + X(lo) + ' ' + Y(0) + 'H' + X(hi) + 'M' + X(0) + ' ' + Y(y0) + 'V' + Y(y1) + '"/>';
+    var d = ''; for (i = lo; i <= hi + 0.001; i += 0.05) if (f(i) <= y1) d += (d ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(f(i)).toFixed(1); s += '<path class="cv" d="' + d + '"/>' + lab;
+    (pts || []).forEach(function (p) { s += '<circle cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" r="5"/><text class="pt" x="' + (X(p[1]) + 9) + '" y="' + (Y(p[2]) - 8) + '">' + p[0] + '</text>'; });
+    return '<svg class="graph" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Graph of a quadratic">' + s + '</svg>';
+  }
+  function table(t) { return '<table class="vals"><tbody>' + t.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + text(String(c)) + '</td>' : '<th>' + text(String(c)) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
+
+  // ---------- reading answers
+  function nums(t0) {
+    var t = String(t0).replace(/[−–]/g, '-').replace(/[£$%°]/g, ' ').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/\b[a-z]\s*=/gi, ' ').replace(/\b(or|and|then)\b|[;&]/gi, ',').replace(/-\s+(?=[\d.])/g, '-').replace(/\s*\/\s*/g, '/').replace(/(\d)\s*[a-z]+\b/gi, '$1').trim();
+    var out = t.split(/[\s,:]+/).filter(Boolean).map(function (b) { var m = b.match(/^([-+]?\d*\.?\d+)(?:\/(\d*\.?\d+))?$/); return m ? Number(m[1]) / Number(m[2] || 1) : NaN; });
+    return out.length && out.every(isFinite) ? out : null;
+  }
+  var same = function (x, y) { return Math.abs(x - y) < 1e-9 * Math.max(1, Math.abs(y)); };
+  var match = function (n, a, ord) { if (n.length !== a.length) return false; var p = ord ? n : n.slice().sort(function (x, y) { return x - y; }), q = ord ? a : a.slice().sort(function (x, y) { return x - y; }); return p.every(function (v, i) { return same(v, q[i]); }); };
+  function pairFault(p, q, sum, prod) {
+    var P = p * q, S = p + q, flip = [[-p, -q], [-p, q], [p, -q]].some(function (f) { return f[0] * f[1] === prod && f[0] + f[1] === sum; });
+    if (P === prod && S === sum) return null;
+    if (flip) return ['M62', 'Right sizes, wrong signs'];
+    if (P === sum && S === prod) return ['M51', 'Multiplies to ' + sum + ' and adds to ' + prod + ': the jobs of the two numbers are swapped'];
+    if ((p === sum && q === prod) || (p === prod && q === sum)) return ['M52', 'The numbers from the expression were copied into the brackets'];
+    if (P === prod) return ['M60', 'Multiplies to ' + prod + ', but adds to ' + S + ' and not ' + sum];
+    if (S === sum) return ['M61', 'Adds to ' + sum + ', but multiplies to ' + P + ' and not ' + prod];
+    return [null, 'Neither the product nor the sum is right'];
+  }
+  function grade(q, v) {
+    var i, o;
+    if (q.k === 'pick') { o = q.o[v]; return o[1] === true ? { ok: 1 } : { mis: o[1] || null, why: o[2] || 'Chose ' + clean(o[0]) }; }
+    if (q.k === 'many') {
+      for (i = 0; i < q.o.length; i++) { o = q.o[i]; if (has(v, i) !== o[1]) return { mis: o[2] || null, why: (o[1] ? 'Did not tick ' : 'Ticked ') + clean(o[0]) }; }
+      return { ok: 1 };
+    }
+    var n = nums(v); if (!n) return { unread: 1 };
+    if (match(n, q.a, q.ord)) return { ok: 1 };
+    if (q.pair) { if (n.length !== 2) return { mis: null, why: 'Two numbers were needed' }; var f = pairFault(n[0], n[1], q.pair[0], q.pair[1]); return { mis: f[0], why: f[1] }; }
+    var w = q.w || {}, hit = Object.keys(w).filter(function (k) { return match(n, k.split(',').map(Number), q.ord); })[0];
+    return hit ? { mis: w[hit][0], why: w[hit][1] } : { mis: null, why: 'Wrote ' + String(v) + '. It fits no known error' };
+  }
+
+  // ---------- the writing tool inside a question
+  var BAD = /^(Those multiply|That isn’t equal|That line doesn’t follow|Try a number here)/;
+  var tidy = function (t) { return String(t).toLowerCase().replace(/[−–]/g, '-').replace(/²/g, '^2').replace(/\s+/g, ''); };
+  function brackets(t) { var m = tidy(t).match(/\(x([+-]\d+)\)\(x([+-]\d+)\)/); return m ? [Number(m[1]), Number(m[2])] : null; }
+  function calc(s, n) {
+    s = tidy(s); var i = 0;
+    function sum() { var g = 1, v; if (s[i] === '-') { g = -1; i++; } v = g * prod(); while (s[i] === '+' || s[i] === '-') { g = s[i++] === '-' ? -1 : 1; v += g * prod(); } return v; }
+    function prod() { var v = pow(); while (i < s.length && /[\dx(]/.test(s[i])) v *= pow(); return v; }
+    function pow() { var v = NaN, m; if (s[i] === '(') { i++; v = sum(); i++; } else if (s[i] === 'x') { v = n; i++; } else if ((m = s.slice(i).match(/^[\d.]+/))) { v = Number(m[0]); i += m[0].length; } else i++; if (s.substr(i, 2) === '^2') { v *= v; i += 2; } return v; }
+    var r = sum(); return i >= s.length ? r : NaN;
+  }
+  var fits = function (eqn, n) { var h = eqn.split('='); return Math.abs(calc(h[0], n) - calc(h[1], n)) < 1e-9; };
+  function fault(q, st, typed) {                                  // what a line that does not follow might mean
+    var t = tidy(typed), b = brackets(t), m, shown = E.start(st).map(function (l) { return l.w ? tidy(l.w.t) : tidy(l.l.t + '=' + l.r.t); });
+    if (b && q.tri) return pairFault(b[0], b[1], q.tri[0], q.tri[1]) || [null, 'This line does not follow'];
+    if (/divide(d)?(bothsides)?byx|^\/x|÷x/.test(t)) return ['MB0', 'Tried to divide by `x`'];
+    var two = brackets(q.st);
+    if (two && !/=/.test(q.st) && (m = t.replace(/^=/, '').match(/^x\^2([+-]\d*x)?([+-]\d+)?$/))) {
+      var mid = m[1] ? Number(m[1].replace('x', '').replace(/^([+-])$/, '$11')) : 0, end = Number(m[2] || 0), P = two[0] * two[1], S = two[0] + two[1];
+      if (!m[1]) return ['M03', 'No middle term'];
+      if (end === S && end !== P) return ['M04', 'The end number was added, not multiplied'];
+      if (end === P && has(two, mid)) return ['M03', 'Only one of the two middle products'];
+      if (Math.abs(end) === Math.abs(P)) return ['M01', 'Right sizes, wrong signs'];
+      return [null, 'This line is not equal to the one above'];
+    }
+    if ((m = t.match(/^\(?x[+-]\d+\)?=(-?\d+)/)) && Number(m[1]) !== 0 && /\)\(/.test(q.st + shown.join())) return ['M81', 'Set a bracket equal to a number that is not `0`'];
+    if (/^[a-z]=/.test(t)) {
+      var vs = nums(t.replace(/or/g, ',')) || [], eqs = shown.filter(function (s) { return /=/.test(s); }), works = function (n) { return eqs.some(function (s) { return fits(s, n); }); };
+      if (vs.length && vs.some(function (n) { return !works(n) && works(-n); })) return ['M90', 'The size is right and the sign is not'];
+      if (!/\^|\)\(/.test(q.st)) return ['M91', 'The last step does not give the right value'];
+    }
+    return [null, 'This line does not follow from the one above'];
+  }
+  function stuck(q, W) {
+    var t = W.lines.length ? W.lines[W.lines.length - 1] : tidy(q.st);
+    if (/=/.test(q.st) && /\^|\)\(/.test(q.st)) {
+      if (/^x[+-]\d+=0/.test(t)) return ['QF9', 'It stopped at the linear equations'];
+      if (/(\)\(|^x\().*=0$/.test(t)) return ['QF8', 'It stopped once the brackets were written'];
+      if (/=0$/.test(t)) return ['QF7', 'It stopped before the brackets'];
+      return ['', 'It stopped before one side was `0`'];
+    }
+    if (q.tri) return ['QF6', 'It stopped before the brackets'];
+    return ['', 'It stopped before the end'];
+  }
+  function work(q) { return { st: E.make(q.st, q.goal), steps: [], bad: [], lines: [], part: [], say: '' }; }
+  function type(q, W, typed) {
+    var raw = typed.trim(), t = raw, m; W.say = '';
+    var F = '(\\d*x\\s*[-+−]\\s*\\d+|\\d*x)', two = new RegExp('^([a-z\\s:,\'’-]*?)\\s*\\(?\\s*' + F + '\\s*\\)?\\s*(?:and|,|&|times|×|\\*)?\\s*\\(?\\s*' + F + '\\s*\\)?\\s*(?:=\\s*0)?\\s*$', 'i');
+    if ((m = t.match(two)) && (m[1].trim() === '' || /factor|bracket|split|into|write|as/i.test(m[1]))) { var f1 = m[2].replace(/\s+/g, ''), f2 = m[3].replace(/\s+/g, ''), lone = function (f) { return /^\d*x$/.test(f); }; t = lone(f1) ? f1 + '(' + f2 + ')' : lone(f2) ? f2 + '(' + f1 + ')' : '(' + f1 + ')(' + f2 + ')'; }
+    if (W.part.length && /^x\s*=\s*[-−]?[\d./]+$/i.test(t) && !has(W.part, tidy(t))) t = W.part.join(' or ') + ' or ' + t;
+    var on = W.lines[W.lines.length - 1] || '', f = t.match(/^x\s*=\s*([-−]?\d+)\s*\/\s*(\d+)$/i);
+    if (f && /\)\(/.test(on) && !W.part.length) {
+      if (fits(on, Number(tidy(f[1])) / Number(f[2]))) { W.part.push(tidy(t)); W.say = raw.replace(/-/g, '−') + ' is noted. Is that all?'; }
+      else { W.bad.push({ t: raw, f: fault(q, W.st, t) }); W.say = 'That line doesn’t follow from the one above. Try again, or press “I’m stuck”.'; }
+      return;
+    }
+    var r = E.say(W.st, t);
+    if (r.lines.length || E.question(r.st) !== E.question(W.st)) {
+      W.steps.push({ said: raw, lines: r.lines }); W.st = r.st; W.part = [];
+      r.lines.forEach(function (l) { W.lines.push(tidy(l.w ? l.w.t : l.l.t + '=' + l.r.t)); }); return;
+    }
+    if (/^That is one solution/.test(r.say) && /^x\s*=/i.test(raw)) { if (!has(W.part, tidy(raw))) W.part.push(tidy(raw)); W.say = raw.replace(/-/g, '−') + ' is noted. Is that all?'; return; }
+    if (BAD.test(r.say)) { W.bad.push({ t: raw, f: fault(q, W.st, t) }); W.say = 'That line doesn’t follow from the one above. Try again, or press “I’m stuck”.'; return; }
+    W.say = r.say;
+  }
+
+  // ---------- the rules
+  // known: { concept id: lesson id } for ideas already shown in another lesson, which are not asked again
+  function make(D, known) {
+    known = known || {};
+    var Q = D.Q, MIS = D.MIS || {}, C = D.C, ROWS = [], ROW = {}, WK = null;
+    var addRow = function (id, inWork) { if (ROW[id]) return; var c = C[id]; if (!c) throw new Error('No concept ' + id); var r = { id: id, t: c.t, lesson: c.lesson, work: !!inWork }; ROWS.push(r); ROW[id] = r; };
+    D.plan.forEach(function (p) { if (typeof p === 'string') addRow(p); else { WK = p; p.parts.forEach(function (c) { addRow(c, true); }); } });
+    var skip = function (id) { return !ROW[id].work && known[id] && known[id] !== D.lesson; };
+    var WORK = WK ? [WK.work, WK.again].filter(Boolean) : [];
+    var lesson = function (m, row) { return m && MIS[m] ? MIS[m] : C[row] && C[row].teach || MIS[C[row] && C[row].mis]; };
+
+    function blank() {
+      var rows = {}; ROWS.forEach(function (r) { rows[r.id] = { state: skip(r.id) ? 'known' : '', why: [] }; });
+      return { phase: 'idle', at: -1, n: 0, main: 0, q: null, role: null, row: null, tries: 0, off: [], W: null, rows: rows, seen: [], maybe: {}, found: [], taught: [], fixed: {}, log: [], last: null, L: null, gw: 0, after: null, probes: [], pm: null, asked: {}, alias: {} };
+    }
+    function log(S, t) { S.log.push({ t: t, n: S.n }); }
+    function ask(S, id, role, row) {
+      var q = Q[id]; S.q = id; S.role = role; S.row = row; S.tries = 0; S.off = []; S.phase = 'ask'; S.last = null; S.n++;
+      if (role === 'main') S.main++;
+      if (q.k === 'step') { S.W = work(q); S.wrong = {}; S.helped = {}; }
+      if (!has(S.seen, id)) S.seen.push(id); if (row) S.asked[row] = (S.asked[row] || 0) + 1;
+    }
+    function next(S) {
+      for (;;) {
+        S.at++; var p = D.plan[S.at];
+        if (p === undefined) { S.phase = 'done'; S.q = null; return; }
+        if (typeof p === 'string') { if (skip(p)) { log(S, C[p].t + ': already shown in ' + (D.titles[known[p]] || 'another lesson') + ', so not asked again.'); continue; } return ask(S, C[p].main, 'main', p); }
+        S.wat = 0; return ask(S, p.work, 'main', null);
+      }
+    }
+    function note(S, m, why, row) {
+      S.last = { m: m, why: why, row: row }; if (m && row && S.rows[row]) S.rows[row].m = m;
+      if (!m || !MIS[m]) { log(S, why + '. It fits no known error.'); S.last.m = null; return; }
+      if (!has(S.found, m)) S.found.push(m);
+      if (S.maybe[m]) { S.last.twice = 1; log(S, why + '. This is the second answer that fits “' + MIS[m].t + '”, so it is confirmed.'); }
+      else log(S, why + '. Possible cause: “' + MIS[m].t + '”. One answer is not proof.');
+      S.maybe[m] = (S.maybe[m] || 0) + 1;
+    }
+    function done(S, row, ok) {
+      var r = S.rows[row]; r.state = ok ? (S.fixed[row] ? 'fixed' : 'yes') : 'no';
+      log(S, C[row].t + (ok ? (S.fixed[row] ? ': shown unaided after it was taught.' : ': shown unaided.') : ': not shown unaided.'));
+    }
+    function teach(S, m, row, after) {
+      S.phase = 'teach'; S.L = { m: m, row: row }; S.gw = 0; S.after = after; S.fixed[row] = 1;
+      if (m && !has(S.taught, m)) S.taught.push(m); if (m && !has(S.found, m)) S.found.push(m);
+      log(S, 'Taught: ' + (m ? '“' + MIS[m].t + '”' : C[row].t) + '.');
+    }
+    function follow(S, row) {
+      var m = S.rows[row].m, c = [m && MIS[m] && MIS[m].check, C[row].spare].filter(function (x) { return x && Q[x] && !has(S.seen, x); })[0];
+      if (c && (S.asked[row] || 0) < 3) { log(S, 'One more question on this, to tell a slip from a cause.'); return ask(S, c, 'follow', row); }
+      done(S, row, false); next(S);
+    }
+    function method(S) { return stuck(Q[S.q], S.W)[0]; }
+    var partOf = function (S) { return S.row || (WK.stuck || {})[method(S)] || WK.def || WK.parts[0]; };
+    function finishWork(S) {
+      var k = WORK.indexOf(S.q); S.phase = 'marked';
+      WK.parts.forEach(function (row) {
+        var r = S.rows[row], ok = !S.wrong[row] && !S.helped[row];
+        if (k === 1 && r.state !== 'again') return;
+        if (ok) done(S, row, true); else if (k === 0 && WK.again) { r.state = 'again'; log(S, C[row].t + ': needed help or a second go, so one more will be asked.'); } else done(S, row, false);
+      });
+    }
+    function rowWork(S) {
+      var row = S.row; S.phase = 'marked';
+      if (!S.wrong[row] && !S.helped[row]) return done(S, row, true);
+      var c = C[row].spare; if (c && !has(S.seen, c)) { S.queue = c; log(S, 'Finished with a second go or with help, so one more like it will be asked.'); return; }
+      done(S, row, false);
+    }
+    function finish(S) { if (S.row) rowWork(S); else finishWork(S); }
+    function reveal(S) {
+      var q = Q[S.q], p = partOf(S), rv = WK && WK.reveal && WK.reveal[p], t = S.row ? clean(q.a) : rv || (p === (WK.def || WK.parts[0]) ? clean(q.s[0]) : clean(q.a));
+      type(q, S.W, t); S.W.say = 'That line has been written in for you.'; log(S, 'Stuck again after teaching, so the line was written in.');
+      if (E.done(S.W.st)) finish(S); else S.phase = 'ask';
+    }
+    function help(S) {
+      var q = Q[S.q], L = S.last, row;
+      if (q.k === 'step') {
+        S.back = { q: S.q, W: S.W, wrong: S.wrong, helped: S.helped, tries: S.tries, role: S.role, row: S.row };
+        if (!L && S.W.part.length && WK && WK.partial && !S.row) { var pp = WK.partial; note(S, pp[0], 'Gave one solution and stopped', pp[1]); S.helped[pp[1]] = 1; return teach(S, null, pp[1], 'work'); }
+        row = L ? L.row : partOf(S); S.helped[row] = 1;
+        if (!L) {
+          var s = stuck(q, S.W), wrote = S.W.lines[S.W.lines.length - 1] || ''; log(S, s[1] + '.');
+          var sh = (WK && !S.row && WK.shape || []).filter(function (x) { return new RegExp(x[0]).test(wrote); })[0]; if (sh) return teach(S, sh[1], row, 'work');
+        }
+        if (S.W.taught && S.W.taught[row]) return reveal(S);
+        if (L && L.m && MIS[L.m].other && MIS[L.m].check && !has(S.seen, MIS[L.m].check)) { S.probes = [MIS[L.m].check]; S.pm = L.m; S.pfail = null; log(S, 'Before teaching, one question to see whether the solving itself is the problem.'); return probe(S, row); }
+        if (L && L.m) return teach(S, L.m, row, 'work');
+        S.probes = (C[row].probes || []).filter(function (x) { return !has(S.seen, x); }); S.pm = null; S.pfail = null;
+        if (S.probes.length) log(S, 'The cause is not clear, so the step is broken into a smaller question.');
+        return probe(S, row);
+      }
+      if (S.role === 'probe') { var m = L && L.m || S.pm; return teach(S, m && !MIS[m].other ? m : null, S.prow, 'work'); }
+      row = S.row; return teach(S, L && L.m || S.rows[row].m || null, row, 'follow');
+    }
+    function probe(S, row) {
+      S.prow = row; var id = S.probes.shift();
+      if (!id) return teach(S, null, row, 'work');
+      S.n++; S.q = id; S.role = 'probe'; S.tries = 0; S.off = []; S.last = null; S.phase = 'ask'; if (!has(S.seen, id)) S.seen.push(id);
+    }
+    function probed(S, ok) {
+      var id = S.probes.shift();
+      if (id) { S.n++; S.q = id; S.tries = 0; S.off = []; S.last = null; S.phase = 'ask'; if (!has(S.seen, id)) S.seen.push(id); return; }
+      var m = S.pm;
+      if (m && MIS[m].other && ok) { S.alias[m] = MIS[m].other; log(S, 'Right, so the solving is fine. The cause is “' + MIS[MIS[m].other].t + '”.'); return teach(S, MIS[m].other, S.prow, 'work'); }
+      teach(S, S.pfail || m || null, S.prow, 'work');
+    }
+    function back(S) { var b = S.back; S.q = b.q; S.W = b.W; S.wrong = b.wrong; S.helped = b.helped; S.role = b.role; S.row = b.row; S.tries = b.tries; S.last = null; S.phase = 'ask'; }
+    function guidedOk(L, v) {
+      var a = nums(L.g[1]), n = nums(v);
+      if (a) return !!n && match(n, a, false);
+      var w = function (s) { return clean(s).toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim(); };
+      return w(v) === w(L.g[1]) || String(L.g[3] || '').split('|').some(function (x) { return x && w(v) === w(x); });
+    }
+
+    function step(S, e) {
+      var q = S.q && Q[S.q];
+      if (e.e === 'start') { if (S.phase === 'idle') { log(S, 'Started.'); next(S); } return; }
+      if (!q && e.e !== 'next' && e.e !== 'guided') return;
+      if (e.e === 'step') {
+        if (!S.W) return;
+        var raw = String(e.t || '').trim(), had = S.W.bad.length;
+        if (WK && WK.guard && !S.row && /^x\s*=/i.test(raw) && /\^2/.test(q.st) && !S.W.lines.some(function (l) { return new RegExp(WK.guard[0]).test(l); })) { S.W.say = WK.guard[1]; return; }
+        var before = partOf(S); type(q, S.W, raw);
+        if (S.W.bad.length > had) {
+          var b = S.W.bad[S.W.bad.length - 1], mm = S.alias[b.f[0]] || b.f[0], row = S.row || (WK.part || {})[mm] || before; S.W.bad.pop(); S.wrong[row] = (S.wrong[row] || 0) + 1; S.tries++;
+          S.W.say = ''; S.phase = 'wrong'; S.typed = raw; note(S, mm, 'Wrote “' + raw + '”. ' + (mm === b.f[0] ? b.f[1] : 'The signs are read off the brackets again'), row); return;
+        }
+        if (E.done(S.W.st)) finish(S); return;
+      }
+      if (e.e === 'answer') {
+        var g = grade(q, e.v); if (g.unread) { S.say = 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v;
+        if (g.ok) {
+          if (S.role === 'probe') { log(S, 'Right' + (S.tries ? ' on the second go' : '') + '.'); return probed(S, !S.tries); }
+          if (S.tries === 0) { done(S, S.row, true); return next(S); }
+          log(S, 'Right on the second go. That could be a slip, or could be elimination.'); return follow(S, S.row);
+        }
+        S.tries++; if (q.k === 'pick') S.off.push(e.v); S.phase = 'wrong';
+        if (S.role === 'probe' && !S.pfail) S.pfail = g.mis && MIS[g.mis] ? g.mis : null;
+        if (S.row && g.mis && MIS[g.mis]) S.rows[S.row].m = g.mis;
+        return note(S, g.mis || null, g.why, S.row || S.prow);
+      }
+      if (e.e === 'retry') { if (S.phase === 'wrong') { S.phase = 'ask'; S.last = null; } return; }
+      if (e.e === 'help') { if (S.phase === 'teach' || S.phase === 'marked') return; if (!S.last) log(S, q.k === 'step' ? 'Pressed “I’m stuck”.' : 'Said they were not sure.'); return help(S); }
+      if (e.e === 'guided') {
+        if (S.phase !== 'teach') return;
+        var L = lesson(S.L.m, S.L.row);
+        if (!guidedOk(L, e.v)) { S.gw++; return; }
+        if (S.after === 'work') { back(S); S.W.taught = S.W.taught || {}; S.W.taught[S.L.row] = 1; S.W.say = 'Carry on from where you were.'; return; }
+        return follow(S, S.L.row);
+      }
+      if (e.e === 'next') {
+        if (S.phase !== 'marked') return;
+        if (S.queue) { var c = S.queue; S.queue = null; return ask(S, c, 'follow', S.row); }
+        if (WK && S.q === WK.work && WK.again && WK.parts.some(function (r) { return S.rows[r].state === 'again'; })) return ask(S, WK.again, 'main', null);
+        return next(S);
+      }
+    }
+    function replay(events) { var S = blank(); events.forEach(function (e) { step(S, e); }); return S; }
+    // questions a student with no mistakes would answer, given what is already known
+    var base = D.plan.filter(function (p) { return typeof p !== 'string' || !skip(p); }).length;
+    var total = function (S) { return base + (WK && WK.again && has(S.seen, WK.again) ? 1 : 0); };
+    // what the check found, for keeping with the account: { concept: 'yes' | 'fixed' | 'no' }
+    var result = function (S) { var o = {}; ROWS.forEach(function (r) { var s = S.rows[r.id].state; if (s === 'yes' || s === 'fixed' || s === 'no') o[r.id] = s; }); return o; };
+    return { replay: replay, ROWS: ROWS, lesson: lesson, total: total, result: result, skip: skip, Q: Q, MIS: MIS, C: C };
+  }
+
+  var api = { make: make, grade: grade, nums: nums, type: type, work: work, stuck: stuck, tidy: tidy, text: text, maths: maths, graph: graph, table: table, Engine: E };
+  root.LMCheckCore = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
