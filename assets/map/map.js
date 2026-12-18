@@ -11,6 +11,7 @@
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M9 6.2v11.6l9-5.8z"/></svg>',
   };
   var calm = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var X = window.LMXmas;                                                         // Christmas (assets/season/christmas.js), in December only
   var f1 = function (n) { return Math.round(n * 10) / 10; };
 
   // where everything goes, for a page W wide: the stops in order, the stage headings and the height
@@ -79,14 +80,24 @@
       + '<button type="button" class="rm-find" hidden>Go to your lesson</button><p class="rm-say" role="status"></p></div>';
     var root = host.querySelector('.rm'), map = host.querySelector('.rm-map'), say = host.querySelector('.rm-say'), find = host.querySelector('.rm-find'), sayT = null, seen = null, inView = false;
 
+    if (X) { X.map(root); var ph = host.querySelector('#rmPapers'); if (ph) { ph.insertAdjacentHTML('afterbegin', X.art(0, 0, 0, 46)); ph.insertAdjacentHTML('beforeend', X.art(1, 0, 0, 46)); } }
+
     function stateOf(it) { return it.kind === 'end' ? (over ? 'done' : 'locked') : it.i === R.at ? 'now' : R.done[it.id] ? 'done' : it.i < R.at || R.work && R.work[it.id] ? 'open' : 'locked'; }
     function draw() {
       var W = map.clientWidth; if (!W || W === width) return; width = W;
       var P = plan(W, stages), S = P.stops, from = first && typeof o.from === 'number' && o.from < R.at && !calm() ? o.from : -1;
       S.forEach(function (s) { s.room = Math.min(s.x, W - s.x) - 18; });
-      var d = 'M' + f1(S[0].x) + ' ' + f1(S[0].y), ds = [d];
-      for (var k = 1; k < S.length; k++) { d += leg(S[k - 1], S[k], P.phone); ds.push(d); }
-      var html = '<svg class="rm-road" width="' + W + '" height="' + P.h + '" viewBox="0 0 ' + W + ' ' + P.h + '" aria-hidden="true"><g class="rm-land">' + contours(W, P.h) + '</g><path class="rm-edge" d="' + d + '"/><path class="rm-tar" d="' + d + '"/><path class="rm-lane" d="' + d + '"/><path class="rm-gone" d="' + d + '"/></svg>';
+      var d = 'M' + f1(S[0].x) + ' ' + f1(S[0].y), ds = [d], legs = [], bars = [];
+      for (var k = 1; k < S.length; k++) { var lg = leg(S[k - 1], S[k], P.phone); d += lg; ds.push(d); legs.push([S[k - 1].x, S[k - 1].y].concat(lg.slice(1).split(' ').map(Number))); }
+      if (X) bars = X.stripes(legs, 13.4);
+      var html = '<svg class="rm-road" width="' + W + '" height="' + P.h + '" viewBox="0 0 ' + W + ' ' + P.h + '" aria-hidden="true"><g class="rm-land">' + contours(W, P.h) + '</g><path class="rm-edge" d="' + d + '"/><path class="rm-tar" d="' + d + '"/><path class="rm-lane" d="' + d + '"/>' + (X ? '<path class="rm-ahead" d="' + bars.map(function (b) { return b.d; }).join('') + '"/>' : '') + '<path class="rm-gone" d="' + d + '"/>' + (X ? '<path class="rm-cane"/>' : '') + '</svg>';
+      // something in the space beside each stage name, on the side away from the road
+      if (X && !P.phone) P.heads.forEach(function (h, i) {
+        var next = S.filter(function (s) { return s.s === h.s; })[0], edge = Math.min(150, W * 0.15), mid = Math.min(330, W * 0.3), you = S[Math.min(R.at, S.length - 1)];
+        if (!i) { html += X.art(2, W / 2 - mid, h.y - 8, 76) + X.art(0, W / 2 + mid, h.y - 8, 76); return; }
+        var x = next.x < W / 2 ? W - edge : edge;
+        if (Math.abs(you.x - x) > 130 || Math.abs(you.y - h.y) > 190) html += X.art(i, x, h.y - 38, 84);      // never on top of the lesson reached
+      });
       html += P.heads.map(function (h) {
         var ls = stages[h.s].filter(function (x) { return x.kind === 'lesson'; }), n = ls.filter(function (x) { return R.done[x.id]; }).length;
         return '<div class="rm-stage' + (ls[0].i > R.at ? ' is-ahead' : '') + (h.beside ? ' by-' + h.beside : '') + '" style="top:' + f1(h.y) + 'px"><span>Stage ' + (h.s + 1) + '</span><h2>' + esc(o.topics[h.s].title) + '</h2><small>' + n + ' of ' + ls.length + '</small></div>';
@@ -94,7 +105,7 @@
       html += '<ol class="rm-stops">' + S.map(function (s) {
         var it = s.it, st = stateOf(it), words = { done: 'complete', now: 'your next lesson', open: 'not finished yet', locked: 'locked' }[st];
         var cls = 'rm-stop is-' + st + ' at-' + s.side, pos = ' style="left:' + f1(s.x) + 'px;top:' + f1(s.y) + 'px' + (P.phone ? ';--w:' + (W - 138) + 'px' : '') + '"';
-        var inner = '<span class="rm-dot">' + (it.kind === 'end' ? ICON.flag : st === 'locked' ? ICON.lock : st === 'done' ? ICON.tick : st === 'now' ? ICON.play : '<b>' + (it.i + 1) + '</b>') + '</span><span class="rm-name">' + esc(it.title) + (st === 'now' ? '<em>' + go + '</em>' : '') + '</span>';
+        var inner = '<span class="rm-dot">' + (it.kind === 'end' ? ICON.flag : st === 'locked' ? ICON.lock : st === 'done' ? ICON.tick : st === 'now' ? ICON.play : '<b>' + (it.i + 1) + '</b>') + (X && st === 'now' ? X.wreath() : '') + '</span><span class="rm-name">' + esc(it.title) + (st === 'now' ? '<em>' + go + '</em>' : '') + '</span>';
         return '<li class="' + cls + '"' + pos + '>' + (it.kind === 'end' ? '<div>' + inner + '</div>' : '<button type="button" data-i="' + it.i + '"' + (st === 'locked' ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(it.title + ', ' + words) + '">' + inner + '</button>') + '</li>';
       }).join('') + '</ol>';
       map.style.height = P.h + 'px'; map.innerHTML = html;
@@ -102,7 +113,7 @@
       // the part of the road travelled
       var gone = map.querySelector('.rm-gone'), probe = document.createElementNS('http://www.w3.org/2000/svg', 'path'), total = gone.getTotalLength();
       var far = function (i) { if (i <= 0) return 0; probe.setAttribute('d', ds[Math.min(i, ds.length - 1)]); return probe.getTotalLength(); };
-      var lay = function (len) { gone.style.strokeDasharray = len.toFixed(1) + ' ' + (total + 60).toFixed(1); gone.style.visibility = len > 1 ? '' : 'hidden'; };
+      var lay = function (len) { gone.style.strokeDasharray = len.toFixed(1) + ' ' + (total + 60).toFixed(1); gone.style.visibility = len > 1 ? '' : 'hidden'; if (X) map.querySelector('.rm-cane').setAttribute('d', bars.filter(function (b) { return b.at <= len; }).map(function (b) { return b.d; }).join('')); };
       var now = map.querySelector('.is-now') || map.querySelector('.rm-stop:last-child');
       if (from >= 0) {
         var a = far(from), b = far(R.at), t0 = null, ms = Math.min(2200, 900 + (R.at - from) * 250);

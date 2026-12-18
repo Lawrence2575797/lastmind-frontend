@@ -723,16 +723,17 @@
   }
   async function openLesson(host, lessonId, o) {
     if (o.onOpen) o.onOpen(lessonId);
-    host.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
+    host.innerHTML = '<div class="lx-loading lx-opening"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
     var got = await Promise.all([loadLesson(o.subject || 'maths', lessonId), ensureKatex()]), lesson = got[0], me = await uid();
     if (!lesson) {
-      host.innerHTML = '<div class="lx-loading"><p class="lx-problem">This lesson couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p></div>';
+      host.innerHTML = '<div class="lx-loading lx-opening"><p class="lx-problem">This lesson couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p></div>';
       host.querySelector('[data-retry]').addEventListener('click', function () { openLesson(host, lessonId, o); });
       return;
     }
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
     host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.backLabel || o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>' + afterHtml(o.subject || 'maths', lessonId)
       + (PRACTICE || hasCheck(o.subject || 'maths', lessonId) ? '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button></div>' : '') + '</header><div class="lx-body"></div></section>';
+    if (window.LMXmas) window.LMXmas.lesson(host);
     var body = host.querySelector('.lx-body');
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
     host.querySelectorAll('[data-after]').forEach(function (b) { b.addEventListener('click', function () { openLesson(host, b.dataset.after, o); }); });
@@ -779,7 +780,7 @@
       s = Math.min(MAX_S, room / Math.max(PAPER_W, Math.ceil(inkRight()) + 8, marked() ? col + 100 : 0)); pageW = room / s;
       if (!marked()) col = Math.round(Math.max(560, Math.min(900, pageW - 120)));
       content.style.width = col + 'px'; layoutCallouts(content, lesson, flow);
-      paper.style.width = pageW + 'px'; paper.style.minHeight = Math.max(0, (window.innerHeight - 190) / s) + 'px';
+      paper.style.width = pageW + 'px'; paper.style.minHeight = Math.max(0, (window.innerHeight - 300) / s) + 'px';
       paper.style.transform = 'scale(' + s + ')';
       scaleBox.style.width = room + 'px';
       scaleBox.style.height = paper.offsetHeight * s + 'px';

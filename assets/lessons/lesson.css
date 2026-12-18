@@ -359,3 +359,24 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
   .ck .mx { white-space: normal; }
 }
 .ck .mx .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .82em; line-height: 1.15; margin: 0 2px; } .ck .mx .fr > span:first-child { border-bottom: 1.3px solid currentColor; padding: 0 2px; }
+
+/* ---- a lesson is the whole screen: white from edge to edge, with nothing green round it (practice papers keep their sheets on green) */
+.content:has(> #contentInner > .learn-view > :is(.lx:not(.pp), .lx-opening)) { padding: 0 !important; background: #fff; }
+.learn-view:has(> :is(.lx:not(.pp), .lx-opening)) { max-width: none !important; padding: 0 !important; }
+#contentInner:has(> .learn-view > .lx-opening) { max-width: none !important; }
+.lx-opening { color: #2c664b; } .lx-opening .lm-loading, .lx:not(.pp) .lm-loading { color: #2c664b; }
+.lx:not(.pp) { padding: 0; color: var(--lx-ink); background: #fff; }
+.lx:not(.pp) .lx-head { padding: 20px 26px 18px; border-bottom: 1px solid var(--lx-line); }
+.lx:not(.pp) .lx-title { color: var(--lx-green); }
+.lx:not(.pp) .create-back { min-height: 44px; padding: 8px 16px; border: 1.5px solid #2c664b; border-radius: 10px; background: #fff; color: #2c664b; font-size: .9rem; }
+.lx:not(.pp) .lx-switch { background: #2c664b; border-color: #2c664b; }
+.lx:not(.pp) .lx-switch button { color: #fff; } .lx:not(.pp) .lx-switch button[aria-selected="true"] { color: #2c664b; }
+.lx:not(.pp) .lx-switch button:focus-visible { outline-color: #2c664b; outline-offset: 5px; }
+.lx:not(.pp) .lx-after button { border-color: #2c664b; color: #2c664b; } .lx:not(.pp) .lx-after button:hover { background: #eef5f1; } .lx:not(.pp) .lx-after button:focus-visible { outline-color: #2c664b; }
+.lx:not(.pp) .lx-paper { border-radius: 0; box-shadow: none; }
+.lx:not(.pp) .lx-paperwrap > .lx-tools { top: 12px; margin: 14px 0 0 26px; border: 1px solid var(--lx-line); box-shadow: 0 4px 14px rgba(20,50,36,.12); }
+.lx:not(.pp) .lx-sheet { box-shadow: none; }
+.lx:not(.pp) .lx-body:has(> .ck) { min-height: calc(100vh - 290px); background: linear-gradient(#f1c9c3, #f1c9c3) 60px 0 / 1.5px 100% no-repeat; }
+.lx:not(.pp) .ck { padding: 34px 24px 60px; } .lx:not(.pp) .ck-sheet { padding: 0; border-radius: 0; background: none; }
+@media (min-width: 821px) and (max-width: 960px) { .lx:not(.pp) .ck { margin-left: 70px; margin-right: 0; } }
+@media (max-width: 820px) { .lx:not(.pp) .lx-head { padding: 12px 14px 14px; gap: 10px; } .lx:not(.pp) .lx-body:has(> .ck) { background: none; } .lx:not(.pp) .ck { padding: 22px 18px 48px; } }
