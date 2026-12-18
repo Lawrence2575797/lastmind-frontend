@@ -4149,7 +4149,7 @@
     /* the sidebar holds the notes, so only the Notes accounts have one */
     body:not(.lm-notes) #sidebar, body:not(.lm-notes) #sidebarToggle { display: none !important; }
     .sidebar > .sidebar-header { padding: 22px 18px 18px; font: 700 1.05rem Arial, sans-serif; color: var(--text); }
-    /* the top bar: the logo on the left, Typing maths and My Account on the right */
+    /* the top bar: the logo on the left, Typing maths, Get more usage and My Account on the right */
     html:not(.embed-notes) .topbar { gap: 14px; padding: 14px 26px; }
     .topbar .sidebar-logo { flex: none; min-height: 44px; padding: 4px 8px 4px 2px; border: 0; border-radius: 8px; background: none; color: #fff; font-family: 'Lora', Georgia, serif; font-size: 1.18rem; cursor: pointer; }
     .topbar-own { flex: none; display: flex; gap: 10px; }
@@ -4164,7 +4164,11 @@
         .topbar .topbar-title { font-size: 0; }
         .topbar-own { gap: 8px; } .topbar-own-btn { width: 44px; padding: 0; } .topbar-own-btn span { display: none; }
     }
+    /* where only the icons show, what a button says appears under it */
+    body:has(#nbCanvas) .topbar .topbar-own-btn.is-said { position: relative; } body:has(#nbCanvas) .topbar .topbar-own-btn.is-said span { display: block; position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; padding: 8px 12px; border: 1px solid #2c664b; border-radius: 8px; background: #fff; color: #2c664b; }
+    @media (max-width: 768px) { .topbar-own-btn.is-said { position: relative; } .topbar .topbar-own-btn.is-said span { display: block; position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; padding: 8px 12px; border: 1px solid #2c664b; border-radius: 8px; background: #fff; color: #2c664b; } }
     @media (max-width: 600px) { body:has(#nbCanvas) .topbar .sidebar-logo span { display: none; } }
+    @media (max-width: 400px) { body.lm-notes .topbar .sidebar-logo span { display: none; } }
     @media (max-width: 360px) { .topbar .sidebar-logo { font-size: 1rem; letter-spacing: .03em; } .topbar-own { gap: 6px; } }
     .sidebar-footer { flex: none; margin-top: auto; }
     .notes-panel-actions { display: flex; gap: 6px; }
@@ -7171,7 +7175,6 @@
                 <!-- See Tutorial hidden along with the guided tour itself (see startTour's own TOUR_ENABLED flag) -
                      code/handler left fully intact, same one-line-revert pattern (drop the inline style). -->
                 <button class="manage-subscription-btn" id="seeTutorialBtn" type="button" style="display:none;">See Tutorial</button>
-                <button type="button" class="sidebar-nav-btn" id="getMoreUsageBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg><span>Get more usage</span></button>
             </div>
         </aside>
 
@@ -7464,6 +7467,7 @@
                 </div>
                 <div class="topbar-own">
                     <button type="button" class="topbar-own-btn" id="typingGuideTopbarBtn" aria-label="Typing maths" title="Typing maths"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14.5h8"/></svg><span>Typing maths</span></button>
+                    <button type="button" class="topbar-own-btn" id="getMoreUsageBtn" aria-label="Get more usage" title="Get more usage"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg><span>Get more usage</span></button>
                     <button type="button" class="topbar-own-btn" id="myAccountBtn" aria-label="My Account" title="My Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 19.5c1-3.6 3.8-5.4 7.2-5.4s6.2 1.8 7.2 5.4"/></svg><span>My Account</span></button>
                 </div>
                 <!-- Mobile-only "there's more here" hint — a fade plus a
@@ -11219,7 +11223,7 @@
         const btn = document.getElementById('getMoreUsageBtn');
         if (btn) btn.addEventListener('click', async () => {
             const label = btn.querySelector('span');
-            if (!MORE_USAGE_URL) { label.textContent = 'Coming soon'; setTimeout(() => { label.textContent = 'Get more usage'; }, 2500); return; }
+            if (!MORE_USAGE_URL) { btn.style.minWidth = btn.offsetWidth + 'px'; label.textContent = 'Coming soon'; btn.classList.add('is-said'); setTimeout(() => { label.textContent = 'Get more usage'; btn.classList.remove('is-said'); btn.style.minWidth = ''; }, 2500); return; }
             const { data: { session } } = await supabaseClient.auth.getSession();
             const url = new URL(MORE_USAGE_URL);
             if (session) url.searchParams.set('client_reference_id', session.user.id);
