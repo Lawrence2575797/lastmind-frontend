@@ -50,24 +50,11 @@
 .lx-after button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .lx-switch button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* ---- notes: paper and chat side by side */
+/* ---- notes: the paper fills the screen */
 .lx-notes, .lx-practice { display: grid; gap: 20px; align-items: start; }
-.lx-notes { grid-template-columns: minmax(0, 1fr) 380px; }
-.lx-notes:not(.lx-narrow) .lx-tools { margin-left: 16px; }
+.lx-notes { grid-template-columns: minmax(0, 1fr); }
 .lx-side { position: sticky; top: 12px; height: calc(100vh - 150px); min-height: 420px; }
-.lx-fab { display: none; }
-/* beside the notes, the chat starts level with the paper, not the toolbar above it (toolbar 46px + 12px gap), and stays level with it while scrolling */
-.lx-notes:not(.lx-narrow) .lx-side { margin-top: 58px; top: 66px; height: calc(100vh - 208px); }
-.lx-notes.lx-narrow { grid-template-columns: minmax(0, 1fr); }
-.lx-notes.lx-narrow .lx-side { display: none; position: fixed; z-index: 60; top: auto; right: 16px; bottom: 88px; width: min(400px, calc(100vw - 32px)); height: min(68vh, 620px); min-height: 0; }
-.lx-notes.lx-narrow .lx-side .lx-chat { border: 1.5px solid #2c664b; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
-.lx-notes.lx-narrow.lx-chat-open .lx-side { display: block; animation: lxIn .25s ease both; }
-.lx-notes.lx-narrow .lx-fab { display: grid; place-items: center; position: fixed; z-index: 61; right: 20px; bottom: 20px; width: 58px; height: 58px; border: 0; border-radius: 50%; background: #fff; color: var(--lx-deep); box-shadow: 0 10px 30px rgba(0,0,0,.35); cursor: pointer; }
-.lx-fab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.lx-notes.lx-chat-open .lx-fab { background: var(--lx-deep); color: #fff; }
-
 .lx-paperwrap { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-.lx-notes.lx-narrow .lx-paperwrap { align-items: center; }
 .lx-paperwrap .lx-tools { align-self: auto; }
 .lx-scale { position: relative; }
 .lx-paper { position: absolute; left: 0; top: 0; width: 880px; transform-origin: 0 0; background: #fff; color: var(--lx-ink); border-radius: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.28), 0 2px 6px rgba(0,0,0,.12);
@@ -114,7 +101,7 @@
 .lx-ai-x:hover { opacity: 1; }
 .lx-fresh { animation: lxIn .6s ease both; }
 mark.lx-ai-mark { background: linear-gradient(transparent 58%, rgba(30,58,138,.18) 58%); color: inherit; padding: 0 1px; }
-.lx-ai-ink, .lx-ink { position: absolute; left: 0; top: 0; width: 880px; height: 100%; pointer-events: none; overflow: visible; }
+.lx-ai-ink, .lx-ink { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .lx-paper[data-tool="pen"] .lx-ink, .lx-paper[data-tool="text"] .lx-ink, .lx-paper[data-tool="erase"] .lx-ink { pointer-events: all; touch-action: none; }
 /* cursors that stand out on white paper: a green pencil that writes from its tip, a bold cross and a ring */
 :root { --lm-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 29l2.2-8.2L21.5 4.5a3 3 0 0 1 4.2 0l1.8 1.8a3 3 0 0 1 0 4.2L11.2 26.8z' fill='%232c664b' stroke='%23fff' stroke-width='3.4' stroke-linejoin='round' paint-order='stroke'/%3E%3Cpath d='M3 29l1.4-5.2 3.8 3.8z' fill='%231d2a24'/%3E%3C/svg%3E"); --lm-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 4v24M4 16h24' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M16 4v24M4 16h24' stroke='%232c664b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); --lm-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='%23fff' fill-opacity='.6' stroke='%23fff' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%232c664b' stroke-width='2.4'/%3E%3C/svg%3E"); }
@@ -136,7 +123,6 @@ html.lm-pen-down, html.lm-pen-down * { cursor: none !important; }
 .lx-tool[aria-pressed="true"] { background: var(--lx-deep); color: #fff; }
 .lx-tool[data-tool="pen"][aria-pressed="true"] { background: var(--lx-mine); }
 .lx-tool:hover:not([aria-pressed="true"]) { background: #eef5f1; }
-.lx-ask { position: absolute; z-index: 4; transform: translateX(-50%); padding: 7px 12px; border: 0; border-radius: 999px; background: var(--lx-deep); color: #fff; font: 700 0.8rem Arial, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; }
 
 /* ---- chat */
 .lx-chat-log { scrollbar-width: thin; scrollbar-color: rgba(44,102,75,.45) transparent; }
@@ -339,12 +325,6 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .lx-canvas .lx-nb-question { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .lx-canvas .lx-nb-question.lx-nb-moving { cursor: grabbing; }
 
-/* ---------- Video tab: one 16:9 screen */
-.lx-video { max-width: 1100px; margin: 8px auto 40px; padding: 0 4px; }
-.lx-screen { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #0f241b; border: 1px solid rgba(255,255,255,.3); }
-.lx-screen video, .lx-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
-.lx-screen.is-empty { display: grid; place-items: center; }
-.lx-video-idle { width: 64px; height: 64px; fill: rgba(255,255,255,.25); }
 @media (max-width: 480px) { .lx-switch button { min-width: 88px; } }
 
 /* ---- the lesson check (assets/lessons/check) */

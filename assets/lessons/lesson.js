@@ -514,7 +514,7 @@
     return '';
   }
 
-  // ---------- chat (used beside the notes and in practice)
+  // ---------- chat (used in practice)
   function makeChat(host, opts) {
     var root = el('<div class="lx-chat"><div class="lx-chat-log" role="log" aria-live="polite"></div><form class="lx-chat-in"><div class="chat-box"><div class="lx-chat-ed"></div><button type="submit" class="chat-send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form></div>');
     host.appendChild(root);
@@ -658,7 +658,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '7';
+  var CHECK_V = '8';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -726,57 +726,56 @@
     }
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
     host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>' + afterHtml(o.subject || 'maths', lessonId)
-      + '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button>' + (PRACTICE || hasCheck(o.subject || 'maths', lessonId) ? '<button type="button" role="tab" data-view="practice">Practice</button>' : '') + '<button type="button" role="tab" data-view="video">Video</button></div></header><div class="lx-body"></div></section>';
+      + (PRACTICE || hasCheck(o.subject || 'maths', lessonId) ? '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button></div>' : '') + '</header><div class="lx-body"></div></section>';
     var body = host.querySelector('.lx-body');
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
     host.querySelectorAll('[data-after]').forEach(function (b) { b.addEventListener('click', function () { openLesson(host, b.dataset.after, o); }); });
     var view = (await kv.get(key('view'))) || 'notes';
+    if (view !== 'notes' && view !== 'practice') view = 'notes';   // a tab that is no longer there
     if (view === 'practice' && !PRACTICE && !hasCheck(o.subject || 'maths', lessonId)) view = 'notes';
     var show = function (v) {
       view = v; kv.set(key('view'), v);
       host.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
       body.innerHTML = '';
-      if (v === 'notes') notesView(body, lesson, key); else if (v === 'video') videoView(body, lessonId); else if (hasCheck(o.subject || 'maths', lessonId)) checkView(body, lesson, key, o.subject || 'maths'); else practiceView(body, lesson, key);
+      if (v === 'notes') notesView(body, lesson, key); else if (hasCheck(o.subject || 'maths', lessonId)) checkView(body, lesson, key, o.subject || 'maths'); else practiceView(body, lesson, key);
     };
-    host.querySelector('.lx-switch').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b && b.dataset.view !== view) show(b.dataset.view); });
+    var sw = host.querySelector('.lx-switch'); if (sw) sw.addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b && b.dataset.view !== view) show(b.dataset.view); });
     show(view);
-  }
-
-  // ---------- Video: one screen; the address comes from assets/lessons/videos.js (window.LM_VIDEOS)
-  function videoView(host, lessonId) {
-    var src = String((window.LM_VIDEOS || {})[lessonId] || ''), inner = '';
-    var yt = src.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/), vm = src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-    if (yt) inner = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt[1] + '" title="Lesson video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-    else if (vm) inner = '<iframe src="https://player.vimeo.com/video/' + vm[1] + '" title="Lesson video" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>';
-    else if (src) inner = '<video controls playsinline preload="metadata" src="' + esc(src) + '"></video>';
-    else inner = '<svg class="lx-video-idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l7.5-4.5z"/></svg>';
-    host.innerHTML = '<div class="lx-video"><div class="lx-screen' + (src ? '' : ' is-empty') + '">' + inner + '</div></div>';
   }
 
   // ---------- Notes
   async function notesView(host, lesson, key) {
     host.innerHTML = '<div class="lx-notes"><div class="lx-paperwrap"><div class="lx-tools" role="toolbar" aria-label="Annotate">'
       + tools(['read', 'pen', 'text', 'erase', 'undo']) + '<span class="lx-state" role="status"></span>'
-      + '</div><div class="lx-scale"><article class="lx-paper"><div class="lx-content">' + lesson.blocks.map(blockHtml).join('') + '</div><div class="lx-margin"></div><svg class="lx-ai-ink"></svg><svg class="lx-ink"></svg><div class="lx-texts"></div></article></div></div><aside class="lx-side"></aside></div>';
+      + '</div><div class="lx-scale"><article class="lx-paper"><div class="lx-content">' + lesson.blocks.map(blockHtml).join('') + '</div><div class="lx-margin"></div><svg class="lx-ai-ink"></svg><svg class="lx-ink"></svg><div class="lx-texts"></div></article></div></div></div>';
     var wrap = host.querySelector('.lx-paperwrap'), scaleBox = host.querySelector('.lx-scale'), paper = host.querySelector('.lx-paper');
     var content = paper.querySelector('.lx-content'), margin = paper.querySelector('.lx-margin'), aiInk = paper.querySelector('.lx-ai-ink'), ink = paper.querySelector('.lx-ink'), texts = paper.querySelector('.lx-texts');
     var annot = (await kv.get(key('annot'))) || { strokes: [], texts: [], ai: [] };
     annot.texts = (annot.texts || []).filter(function (t) { return t && String(t.text || '').trim(); });
     annot.strokes = annot.strokes || []; annot.ai = annot.ai || [];
-    var undo = [], save = keeper(key('annot'), function () { return annot; }, host.querySelector('.lx-state'));
+    var undo = [], col = 560, kept = keeper(key('annot'), function () { return annot; }, host.querySelector('.lx-state'));
+    var marked = function () { return annot.strokes.length || annot.texts.length || annot.ai.length; };
+    var save = function () { if (marked()) annot.col = col; else delete annot.col; kept(); };
     var snap = function () { undo.push(JSON.stringify(annot)); if (undo.length > 60) undo.shift(); };
 
-    // the page keeps one layout at every width, scaled to fit, so annotations always stay where they were put
+    // the page fills the screen: a wider one gives larger words (up to MAX_S), then longer lines, then blank page on the right to write on.
+    // Once something is written on the page its line length is kept (annot.col; 560 for pages written on before this), so it always stays where
+    // it was put, and the page is never narrower than what is on it.
     // on a phone the page is too narrow to scale: the notes reflow, LastMind's notes sit under what they are about, and the pen is put away
-    var s = 1, flow = null;
+    var s = 1, flow = null, pageW = PAPER_W, MAX_S = 1.3;
+    function inkRight() { return annot.strokes.reduce(function (m, k) { return k.pts.reduce(function (n, p) { return Math.max(n, p[0]); }, m); }, annot.texts.reduce(function (m, t) { return Math.max(m, t.x + (t.w || 0)); }, 0)); }
     function fit() {
       var f = wrap.clientWidth < 620;
       if (f !== flow) { flow = f; paper.classList.toggle('lx-flow', f); host.querySelector('.lx-tools').hidden = f; if (f) setTool('read'); renderAi(); }
-      layoutCallouts(content, lesson, flow);
-      if (flow) { s = 1; paper.style.transform = 'none'; scaleBox.style.width = '100%'; scaleBox.style.height = 'auto'; return; }
-      s = Math.min(1, (wrap.clientWidth - 2) / PAPER_W);
+      if (flow) { content.style.width = ''; layoutCallouts(content, lesson, flow); s = 1; paper.style.width = ''; paper.style.transform = 'none'; scaleBox.style.width = '100%'; scaleBox.style.height = 'auto'; return; }
+      var room = wrap.clientWidth;
+      if (marked()) col = annot.col || 560;
+      s = Math.min(MAX_S, room / Math.max(PAPER_W, Math.ceil(inkRight()) + 8, marked() ? col + 100 : 0)); pageW = room / s;
+      if (!marked()) col = Math.round(Math.max(560, Math.min(900, pageW - 120)));
+      content.style.width = col + 'px'; layoutCallouts(content, lesson, flow);
+      paper.style.width = pageW + 'px'; paper.style.minHeight = Math.max(0, (window.innerHeight - 190) / s) + 'px';
       paper.style.transform = 'scale(' + s + ')';
-      scaleBox.style.width = PAPER_W * s + 'px';
+      scaleBox.style.width = room + 'px';
       scaleBox.style.height = paper.offsetHeight * s + 'px';
       layoutAi();
     }
@@ -785,11 +784,11 @@
     // the student's ink and their boxes of writing
     function placeText(box, t) { box.style.left = t.x + 'px'; box.style.top = t.y + 'px'; box.style.width = t.w + 'px'; }
     function drawInk() {
-      ink.setAttribute('viewBox', '0 0 ' + PAPER_W + ' ' + paper.offsetHeight);
+      ink.setAttribute('viewBox', '0 0 ' + pageW + ' ' + paper.offsetHeight);
       ink.innerHTML = annot.strokes.map(strokePath).join('');
       texts.innerHTML = '';
       annot.texts.forEach(function (t) {
-        t.w = t.w || Math.max(120, Math.min(260, PAPER_W - t.x - 16));
+        t.w = t.w || Math.max(120, Math.min(260, pageW - t.x - 16));
         var box = el('<div class="lx-mine"><span class="lx-nb-grip" title="Drag to move" aria-label="Drag to move">⠿</span><button type="button" class="lx-nb-del" aria-label="Delete" title="Delete">×</button><div class="lx-note-mine" contenteditable="true" spellcheck="true"></div>' + CORNERS + '</div>');
         var txt = box.querySelector('.lx-note-mine'); box._t = t; placeText(box, t); txt.textContent = t.text;
         txt.addEventListener('input', function () { t.text = txt.innerText.replace(/\n$/, ''); save(); });
@@ -812,7 +811,7 @@
     ink.addEventListener('pointerdown', function (e) {
       if (toolNow === 'pen') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); try { ink.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer tracks */ } live = { pts: [at(e).map(function (v) { return Math.round(v * 10) / 10; })] }; snap(); annot.strokes.push(live); drawInk(); return; }
       if (toolNow === 'text') {
-        e.preventDefault(); var p = at(e); snap(); annot.texts.push({ x: Math.max(18, Math.min(PAPER_W - 150, Math.round(p[0]))), y: Math.round(p[1] - 14), text: '' }); drawInk();
+        e.preventDefault(); var p = at(e); snap(); annot.texts.push({ x: Math.max(18, Math.min(pageW - 150, Math.round(p[0]))), y: Math.round(p[1] - 14), text: '' }); drawInk();
         var last = texts.lastElementChild.querySelector('.lx-note-mine'); setTool('read'); setTimeout(function () { last.focus(); }, 0); return;
       }
       if (toolNow === 'erase') {
@@ -851,8 +850,8 @@
       if (!grip && !rs) return;
       e.preventDefault(); snap();
       follow(e, grip || rs, function (dx, dy) {
-        if (grip) { t.x = Math.round(Math.max(18, Math.min(PAPER_W - 60, x + dx / s))); t.y = Math.round(Math.max(0, Math.min(paper.offsetHeight - 30, y + dy / s))); }
-        else { var r = resized(rs.dataset.corner, x, w, dx / s, 18, PAPER_W - 8, 60); t.x = r.x; t.w = r.w; }
+        if (grip) { t.x = Math.round(Math.max(18, Math.min(pageW - 60, x + dx / s))); t.y = Math.round(Math.max(0, Math.min(paper.offsetHeight - 30, y + dy / s))); }
+        else { var r = resized(rs.dataset.corner, x, w, dx / s, 18, pageW - 8, 60); t.x = r.x; t.w = r.w; }
         placeText(box, t);
       }, save);
     });
@@ -897,59 +896,15 @@
         var cx = 652, cy = top + 18;
         arrows.push('<path d="M' + cx + ',' + cy + ' C' + (cx - 26) + ',' + cy + ' ' + (tx + 30) + ',' + ty + ' ' + tx + ',' + ty + '" fill="none" stroke="' + INK.navy + '" stroke-width="1.8" marker-end="url(#lxai)"/>');
       });
-      aiInk.setAttribute('viewBox', '0 0 ' + PAPER_W + ' ' + paper.offsetHeight);
+      aiInk.setAttribute('viewBox', '0 0 ' + pageW + ' ' + paper.offsetHeight);
       aiInk.innerHTML = '<defs><marker id="lxai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9" fill="none" stroke="' + INK.navy + '" stroke-width="1.8"/></marker></defs>' + arrows.join('');
-      ink.setAttribute('viewBox', '0 0 ' + PAPER_W + ' ' + paper.offsetHeight);
+      ink.setAttribute('viewBox', '0 0 ' + pageW + ' ' + paper.offsetHeight);
       scaleBox.style.height = paper.offsetHeight * s + 'px';
     }
     margin.addEventListener('click', function (e) { var x = e.target.closest('.lx-ai-x'); if (!x) return; snap(); annot.ai.splice(Number(x.dataset.i), 1); save(); renderAi(); });
 
-    // asking about a passage: select it and press Ask
-    var ask = el('<button type="button" class="lx-ask" hidden>Ask LastMind</button>'); wrap.appendChild(ask);
-    var picked = '';
-    content.addEventListener('mouseup', function () {
-      setTimeout(function () {
-        var sel = window.getSelection(), t = sel ? String(sel).trim() : '';
-        if (toolNow !== 'read' || t.length < 3 || !content.contains(sel.anchorNode)) { ask.hidden = true; return; }
-        picked = t.slice(0, 400); var r = sel.getRangeAt(0).getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-        ask.style.left = (r.left - wr.left + r.width / 2) + 'px'; ask.style.top = (r.top - wr.top - 40 + wrap.scrollTop) + 'px'; ask.hidden = false;
-      }, 0);
-    });
-    document.addEventListener('mousedown', function hide(e) { if (!host.isConnected) { document.removeEventListener('mousedown', hide); return; } if (e.target !== ask) ask.hidden = true; });
-    ask.addEventListener('click', function () { ask.hidden = true; chat.prefill('“' + esc(picked) + '” '); });
-
-    // the chat beside the notes
-    var log = (await kv.get(key('notes-chat'))) || [];
-    var chat = makeChat(host.querySelector('.lx-side'), { onSend: function (text) { log.push({ who: 'me', text: text }); go(); }, onRetry: function () { go(); }, lesson: lesson });
-    chat.set(log);
-    async function go() {
-      chat.set(log); chat.busy(true); kv.set(key('notes-chat'), log);
-      var r = await askTutor({ lessonId: lesson.id, view: 'notes', messages: log.slice(-14).map(function (m) { return { role: m.who === 'lm' ? 'assistant' : 'user', content: m.text }; }) });
-      chat.busy(false);
-      if (r.problem) { chat.problem(r.problem); return; }
-      said(log, r);
-      kv.set(key('notes-chat'), log); chat.set(log);
-      var added = (r.notes || []).filter(function (n) { return n && n.block && n.text && lesson.blocks.some(function (b) { return b.id === n.block; }); });
-      if (added.length) {
-        snap(); added.forEach(function (n) { annot.ai.push({ block: n.block, highlight: String(n.highlight || '').slice(0, 120), text: String(n.text).slice(0, 600), fresh: true }); });
-        if (annot.ai.length > 40) annot.ai.splice(0, annot.ai.length - 40);
-        save(); renderAi();
-        var first = content.querySelector('[data-block="' + CSS.escape(added[0].block) + '"]'); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-
-    // when the paper and the chat cannot both fit at a readable size, the paper keeps the width and the chat opens from a button
-    var notesEl = host.querySelector('.lx-notes');
-    var fab = el('<button type="button" class="lx-fab" aria-label="Talk to LastMind" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>');
-    notesEl.appendChild(fab);
-    fab.addEventListener('click', function () { var open = !notesEl.classList.contains('lx-chat-open'); notesEl.classList.toggle('lx-chat-open', open); fab.setAttribute('aria-expanded', String(open)); });
-    var narrowNow = null;
-    function arrange() {
-      var narrow = notesEl.clientWidth < PAPER_W * 0.75 + 400;
-      if (narrow !== narrowNow) { narrowNow = narrow; notesEl.classList.toggle('lx-narrow', narrow); if (!narrow) notesEl.classList.remove('lx-chat-open'); }
-    }
-    setTool('read'); drawInk(); renderAi(); arrange();
-    var ro = new ResizeObserver(function () { if (!wrap.isConnected) { ro.disconnect(); return; } arrange(); fit(); }); ro.observe(wrap); ro.observe(notesEl);
+    setTool('read'); drawInk(); renderAi();
+    var ro = new ResizeObserver(function () { if (!wrap.isConnected) { ro.disconnect(); return; } fit(); }); ro.observe(wrap);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (host.isConnected) fit(); });
     fit();
   }

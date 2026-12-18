@@ -7,8 +7,9 @@
   var line = function (l) { var c = l.ans ? ' ans' : ''; return l.w ? '<div class="w' + c + '">' + l.w.h + '</div>' : '<div class="l' + c + '">' + l.l.h + '</div><div class="e' + c + '">=</div><div class="r' + c + '">' + l.r.h + '</div>'; };
 
   function mount(host, o) {
-    var D = o.data, X = K.make(D, o.known), Q = D.Q, ev = (o.events || []).slice(), draft = {}, flash = '', S, why = false, uid = 'ck' + Math.random().toString(36).slice(2, 7);
-    try { S = X.replay(ev); } catch (e) { ev = []; S = X.replay(ev); }
+    var D = o.data, X = K.make(D, o.known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', S, why = false, uid = 'ck' + Math.random().toString(36).slice(2, 7);
+    if (!ev.length) ev = FRESH.slice();                             // the first question shows straight away
+    try { S = X.replay(ev); } catch (e) { ev = FRESH.slice(); S = X.replay(ev); }
     host.innerHTML = '<div class="ck"><div class="ck-sheet"></div><label class="ck-why"><input type="checkbox"> Show what the check decided, and why</label><ol class="ck-log" hidden></ol></div>';
     var sheet = host.querySelector('.ck-sheet'), box = function () { return sheet.querySelector('.ck-in'); };
     var reported = S.phase === 'done';
@@ -27,14 +28,9 @@
 
     function paint() {
       var q = S.q && Q[S.q], h = '', top = '';
-      if (S.phase === 'idle') {
-        var n = X.total(S), skipped = X.ROWS.filter(function (r) { return S.rows[r.id].state === 'known'; });
-        h = '<p class="ask">Check this lesson</p><p>' + (n === 1 ? 'One question' : n + ' questions') + ', one for each idea, in the order they build on each other. A wrong answer gets a second go, or you can ask to be shown.</p>'
-          + (skipped.length ? '<p class="ck-soft">Not asked, because you have already shown ' + (skipped.length === 1 ? 'it' : 'them') + ' in other lessons: ' + skipped.map(function (r) { return T(r.t); }).join('; ') + '.</p>' : '')
-          + '<div class="row"><button class="b" type="button" data-do="start">Start</button></div>';
-      } else if (S.phase === 'done') h = result();
+      if (S.phase === 'done') h = result();
       else {
-        top = '<div class="top"><span>' + (S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span><button type="button" data-do="undo">Undo</button></div>';
+        top = '<div class="top"><span>' + (S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (ev.length > 1 ? '<button type="button" data-do="undo">Undo</button>' : '') + '</div>';
         h = flash ? '<p class="flash" role="status">' + flash + '</p>' : '';
         if (S.phase === 'teach') h += teach();
         else {
@@ -43,10 +39,15 @@
           if (S.phase === 'wrong') h += wrong(q);
           else if (S.phase === 'marked') h += '<div class="box"><p><b>Right</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else h += form(q);
+          if (ev.length === 1) h += skipped();
         }
       }
       sheet.innerHTML = top + h; restore(); logs();
-      var f = box() || sheet.querySelector('[data-do=next]') || sheet.querySelector('.box button'); if (f && ev.length) f.focus({ preventScroll: true });
+      var f = box() || sheet.querySelector('[data-do=next]') || sheet.querySelector('.box button'); if (f && ev.length > 1) f.focus({ preventScroll: true });
+    }
+    function skipped() {
+      var k = X.ROWS.filter(function (r) { return S.rows[r.id].state === 'known'; });
+      return k.length ? '<p class="ck-soft">Not asked, because you have already shown ' + (k.length === 1 ? 'it' : 'them') + ' in other lessons: ' + k.map(function (r) { return T(r.t); }).join('; ') + '.</p>' : '';
     }
     function form(q) {
       var f = '', again = S.tries ? 'Have another go.' : '';
@@ -72,7 +73,7 @@
         var c = st === 'known' ? ' in ' + esc(D.titles[o.known[r.id]] || 'another lesson') : m && st !== 'yes' ? '. ' + (st === 'fixed' ? 'Was: ' : 'Likely cause: ') + T(m.t) : '';
         return '<li><span class="dot ' + st + '">' + (st === 'yes' || st === 'fixed' || st === 'known' ? tick : st === 'no' ? cross : '') + '</span><span>' + T(r.t) + '<small>' + said[st] + c + '</small></span></li>';
       }).join('');
-      return '<p class="ask" style="margin-bottom:4px">What it found</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.</p><ul class="res">' + rows + '</ul><div class="row"><button class="b" type="button" data-do="reset">Start again</button><button class="b o" type="button" data-do="undo">Undo</button></div>';
+      return '<p class="ask" style="margin-bottom:4px">What it found</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.</p><ul class="res">' + rows + '</ul><div class="row"><button class="b" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
     function logs() {
       var L = host.querySelector('.ck-log'); L.hidden = !why || !S.log.length;
@@ -92,9 +93,9 @@
     });
     host.querySelector('.ck').addEventListener('click', function (e) {
       var b = e.target.closest('[data-do]'); if (!b) return; var d = b.dataset.do;
-      if (d === 'undo') { ev.pop(); draft = {}; flash = ''; S = X.replay(ev); o.save(ev); paint(); }
-      else if (d === 'reset') { ev = []; draft = {}; flash = ''; reported = false; S = X.replay(ev); o.save(ev); paint(); toTop(); }
-      else if (d === 'start') push({ e: 'start' }); else if (d === 'next') { push({ e: 'next' }); toTop(); }
+      if (d === 'undo') { if (ev.length < 2) return; ev.pop(); draft = {}; flash = ''; S = X.replay(ev); o.save(ev); paint(); }
+      else if (d === 'reset') { ev = FRESH.slice(); draft = {}; flash = ''; reported = false; S = X.replay(ev); o.save(ev); paint(); toTop(); }
+      else if (d === 'next') { push({ e: 'next' }); toTop(); }
       else if (d === 'retry') push({ e: 'retry' }); else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
     host.querySelector('.ck-why input').addEventListener('change', function () { why = this.checked; logs(); });
