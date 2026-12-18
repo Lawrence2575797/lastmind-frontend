@@ -53,11 +53,11 @@
       if (q.k === 'step') return '<form data-f="step" autocomplete="off"><label class="lab" for="' + uid + 'b">' + esc(E.question(S.W.st) || 'Next line') + '</label><input class="ck-in" id="' + uid + 'b" type="text" maxlength="120" autocapitalize="off" spellcheck="false" enterkeyhint="done"><div class="row"><button class="b">Write it</button><button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
-      if (q.k === 'num') f = '<label class="lab" for="' + uid + 'b">Your answer</label><input class="ck-in" id="' + uid + 'b" type="text" inputmode="text" maxlength="60" autocapitalize="off" spellcheck="false" enterkeyhint="done">' + (q.unit ? ' <span class="ck-unit">' + T(q.unit) + '</span>' : '');
+      if (q.k === 'num' || q.k === 'expr') f = '<label class="lab" for="' + uid + 'b">Your answer</label><input class="ck-in" id="' + uid + 'b" type="text" inputmode="text" maxlength="60" autocapitalize="off" spellcheck="false" enterkeyhint="done">' + (q.unit ? ' <span class="ck-unit">' + T(q.unit) + '</span>' : '');
       return '<form data-f="answer" autocomplete="off">' + f + '<div class="row"><button class="b">Answer</button><button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say || again) + '</p></form>';
     }
     function wrong(q) {
-      var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' ? '<p>You wrote ' + esc(g).replace(/-/g, '−') + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
+      var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>You wrote ' + (q.k === 'expr' ? T('`' + g + '`') : esc(g).replace(/-/g, '−')) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
       var t = q.k === 'step' ? 'That line doesn’t follow from the one above.' : 'Not right.';
       var tr = '<button class="b' + (twice ? ' o' : '') + '" type="button" data-do="retry">Try again</button>', sh = '<button class="b' + (twice ? '' : ' o') + '" type="button" data-do="help">Show me</button>';
       return '<div class="box" role="status">' + a + '<p><b>' + t + '</b></p>' + (twice ? '<p>The same mistake as last time.</p>' : '') + '<div class="row">' + (twice ? sh + tr : tr + sh) + '</div></div>';
@@ -86,7 +86,7 @@
       e.preventDefault(); var f = e.target, q = Q[S.q], b = box(), text = b ? b.value.trim() : '', on = [].slice.call(f.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return Number(x.value); }), v;
       if (f.dataset.f === 'step') { if (text) { var n = S.W.steps.length + S.W.part.length; push({ e: 'step', t: text }); if (S.phase === 'ask' && S.W.steps.length + S.W.part.length === n && box()) { box().value = text; box().select(); } } return; }
       if (f.dataset.f === 'guided') { if (text) { push({ e: 'guided', v: text }); toTop(); } return; }
-      v = q.k === 'num' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
+      v = q.k === 'num' || q.k === 'expr' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : 'Type an answer first.'; return; }
       push({ e: 'answer', v: v }); toTop();
     });

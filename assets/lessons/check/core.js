@@ -53,7 +53,45 @@
     if (S === sum) return ['M61', 'Adds to ' + sum + ', but multiplies to ' + P + ' and not ' + prod];
     return [null, 'Neither the product nor the sum is right'];
   }
+  // an expression typed by a student, worked out for given values of its letters; NaN if it can't be read
+  function evalExpr(src, vars) {
+    var s = String(src).replace(/[−–]/g, '-').replace(/[×·*]/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/\s+/g, '').replace(/sqrt/gi, '√').replace(/pi/gi, 'π'), i = 0, bad = false;
+    function sum() { var v = term(); while (s[i] === '+' || s[i] === '-') { var g = s[i++]; var t = term(); v = g === '+' ? v + t : v - t; } return v; }
+    function term() { var v = unary(); for (;;) { if (s[i] === '*') { i++; v *= unary(); } else if (s[i] === '/') { i++; v /= unary(); } else if (i < s.length && /[\da-z(.√π]/i.test(s[i])) v *= power(); else return v; } }
+    function unary() { if (s[i] === '-') { i++; return -unary(); } if (s[i] === '+') { i++; return unary(); } return power(); }
+    function power() { var b = atom(); if (s[i] === '^') { i++; var e = s[i] === '(' ? atom() : s[i] === '-' ? (i++, -atom()) : atom(); return Math.pow(b, e); } return b; }
+    function atom() {
+      var m;
+      if (s[i] === '(') { i++; var v = sum(); if (s[i] !== ')') bad = true; i++; return v; }
+      if (s[i] === '√') { i++; return Math.sqrt(power()); }
+      if (s[i] === 'π') { i++; return Math.PI; }
+      if ((m = s.slice(i).match(/^\d*\.?\d+/))) { i += m[0].length; return Number(m[0]); }
+      if (/[a-z]/i.test(s[i] || '')) { var c = s[i++]; if (!(c in vars)) bad = true; return vars[c]; }
+      bad = true; i++; return NaN;
+    }
+    if (!s) return NaN; var r = sum(); return bad || i < s.length ? NaN : r;
+  }
+  var SAMPLE = [[1.37, 0.61, 2.13], [2.29, 1.73, 0.47], [0.83, 3.11, 1.57]];
+  function equiv(x, y) {
+    var ls = (String(x) + String(y)).match(/[a-z]/gi) || [], L = ls.filter(function (c, k) { return ls.indexOf(c) === k; });
+    return SAMPLE.every(function (row, r) { var v = {}; L.forEach(function (c, k) { v[c] = row[k % 3] + k * 0.31 + r * 0.07; }); var p = evalExpr(x, v), q = evalExpr(y, v); return isFinite(p) && isFinite(q) && Math.abs(p - q) < 1e-7 * Math.max(1, Math.abs(q)); });
+  }
+  var terms = function (t) { var d = 0, n = 1, s = String(t).replace(/\s+/g, '').replace(/^[-+]/, ''); for (var k = 0; k < s.length; k++) { if (s[k] === '(') d++; else if (s[k] === ')') d--; else if (!d && (s[k] === '+' || s[k] === '-' || s[k] === '−') && !/[*/^(]/.test(s[k - 1])) n++; } return n; };
+  function gradeExpr(q, v) {
+    var t = String(v).replace(/^[a-z]\s*=\s*/i, ''), probe = {}; (t.match(/[a-z]/gi) || []).forEach(function (c) { probe[c] = 1.1 + 0.37 * (c.charCodeAt(0) % 13); });
+    if (!isFinite(evalExpr(t, probe))) return { unread: 1 };
+    if (equiv(t, q.a)) {
+      if (q.form === 'expanded' && /\(/.test(t)) return { mis: q.formMis || null, why: 'Equal, but the brackets are still there' };
+      if (q.form === 'factorised' && !/\(/.test(t)) return { mis: q.formMis || null, why: 'Equal, but not factorised' };
+      if (q.form === 'factorised' && q.full && !q.full.some(function (f) { return t.replace(/\s+/g, '').indexOf(f) >= 0; })) return { mis: q.formMis || null, why: 'Equal, but not fully factorised' };
+      if ((q.form === 'simplified' || q.form === 'expanded') && terms(t) > terms(q.a)) return { mis: q.formMis || null, why: 'Equal, but like terms are not collected' };
+      return { ok: 1 };
+    }
+    var w = q.w || {}, hit = Object.keys(w).filter(function (k) { return equiv(t, k); })[0];
+    return hit ? { mis: w[hit][0], why: w[hit][1] } : { mis: null, why: 'Wrote ' + t + '. It fits no known error' };
+  }
   function grade(q, v) {
+    if (q.k === 'expr') return gradeExpr(q, v);
     var i, o;
     if (q.k === 'pick') { o = q.o[v]; return o[1] === true ? { ok: 1 } : { mis: o[1] || null, why: o[2] || 'Chose ' + clean(o[0]) }; }
     if (q.k === 'many') {
@@ -265,7 +303,7 @@
         if (E.done(S.W.st)) finish(S); return;
       }
       if (e.e === 'answer') {
-        var g = grade(q, e.v); if (g.unread) { S.say = 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v;
+        var g = grade(q, e.v); if (g.unread) { S.say = q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v;
         if (g.ok) {
           if (S.role === 'probe') { log(S, 'Right' + (S.tries ? ' on the second go' : '') + '.'); return probed(S, !S.tries); }
           if (S.tries === 0) { done(S, S.row, true); return next(S); }
@@ -301,7 +339,7 @@
     return { replay: replay, ROWS: ROWS, lesson: lesson, total: total, result: result, skip: skip, Q: Q, MIS: MIS, C: C };
   }
 
-  var api = { make: make, grade: grade, nums: nums, type: type, work: work, stuck: stuck, tidy: tidy, text: text, maths: maths, graph: graph, table: table, Engine: E };
+  var api = { make: make, grade: grade, equiv: equiv, evalExpr: evalExpr, nums: nums, type: type, work: work, stuck: stuck, tidy: tidy, text: text, maths: maths, graph: graph, table: table, Engine: E };
   root.LMCheckCore = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
