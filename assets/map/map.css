@@ -89,13 +89,9 @@
 @media (prefers-reduced-motion: reduce) { .rm *, .rm *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 900px) { .learn-view:has(> .rm) { overflow-x: clip; } }
 
-/* a review that is due is the one thing on the map in blue */
-.rm { --due: #2a62b8; }
-.is-due .rm-dot { background: var(--due); color: #fff; border-color: #fff; box-shadow: 0 0 0 4px var(--due), 0 10px 24px rgba(0,0,0,.28); }
-.is-due .rm-name em { background: var(--due); color: #fff; }
-.rm-due { margin-left: 8px; min-height: 32px; padding: 4px 14px; border: 0; border-radius: 99px; background: var(--due); color: #fff; font: 700 .92rem Arial, sans-serif; cursor: pointer; } .rm-due:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-/* shown in the starting test, without doing the lesson */
-.rm-name small { display: block; margin-top: 4px; font: 400 .84rem Arial, sans-serif; opacity: .85; }
 .rm-n { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-left: 10px; padding: 0 7px; box-sizing: border-box; border-radius: 99px; background: #fff; color: #2c664b; font: 700 .88rem Arial, sans-serif; }
 @media (max-width: 640px) { .rm-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .rm-acts .rm-b { width: 100%; padding-left: 10px; padding-right: 10px; text-align: center; justify-content: center; } .rm-acts [data-test] { grid-column: 1 / -1; } }
-.rm .rm-stop.is-due .rm-name em { background: var(--due) !important; color: #fff !important; }
+/* when a lesson comes back for review, under its title: quiet until it is due */
+.rm-name small { display: block; margin-top: 5px; font: 400 .86rem/1.3 Arial, sans-serif; color: #c3d3cb; }
+.has-review .rm-name small { color: #fff; font-weight: 700; }
+.rm-due { padding: 6px 0; margin: -6px 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 700; cursor: pointer; } .rm-due:hover { text-decoration: underline; text-underline-offset: 3px; } .rm-due:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }

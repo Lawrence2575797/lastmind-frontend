@@ -3,6 +3,7 @@
      idea            { s: 'yes' | 'fixed' | 'no', from: lesson id or 'test', at: ms, c: confidence 0-100, n: times asked directly }
      'lesson.<id>'   { s: 'yes', from, at, r: reviews passed in a row, d: when the next review is due }
      'test.start'    { s: 'yes', from: 'start', at }
+     'test.<id>'     { s: 'yes', from, at, d } the review of a lesson known from the starting test, put off until d
    how an idea was answered: 'first' | 'second' (right after Try again: that is fine, it is not a gap) | 'taught' (right after being shown) | 'no' */
 (function (root) {
   var DAY = 864e5, KNOWN = 55, WEAK = 60, EVERY = [2, 7, 21, 60];
@@ -29,6 +30,12 @@
   function finished(from, t) { return { s: 'yes', from: from, at: t, r: 0, d: t + EVERY[0] * DAY }; }
   // a review passed moves the next one further away; one that needed help brings it back to two days
   function reviewed(old, ok, from, t) { var r = ok ? Math.min((old && old.r || 0) + 1, EVERY.length - 1) : 0; return { s: 'yes', from: old && old.from || from, at: t, r: r, d: t + EVERY[r] * DAY }; }
+  // an idea used by a harder question that was right: as fresh as today, and no surer than it was
+  function refreshed(old, t) { return { s: old.s, from: old.from, at: t, c: Math.round(now(old, t)), n: Math.max(1, old.n || 0) }; }
+  // a review the student would rather not do now comes back in two days, on the step it was at
+  function skipped(m, id, t) { var ch = {}, x = m['lesson.' + id], d = t + EVERY[0] * DAY; if (x) ch['lesson.' + id] = { s: 'yes', from: x.from, at: t, r: x.r || 0, d: d }; else ch['test.' + id] = { s: 'yes', from: 'test', at: t, d: d }; return ch; }
+  // confidence in a whole lesson: the average of its ideas
+  function level(m, ids, t) { return ids.length ? Math.round(ids.reduce(function (n, c) { return n + (now(m[c], t) || 0); }, 0) / ids.length) : 0; }
   function dueAt(x) { return x ? x.d || (x.at || 0) + EVERY[0] * DAY : null; }
   function days(x, t) { return Math.max(1, Math.round((dueAt(x) - t) / DAY)); }
 
@@ -36,25 +43,26 @@
      known: every idea of the lesson is already there without doing it. open: which lessons can be opened. With the starting test done, a lesson opens once each lesson it
      builds on is done, or at least half there, or is itself needed by a lesson that is: getting the harder thing right says the easier one is in place. */
   function course(list, ideas, m, was, t) {
-    var done = {}, known = {}, due = {}, open = {}, ready = {}, tested = !!m['test.start'], far = 0, at = 0, level = {};
+    var done = {}, known = {}, due = {}, open = {}, next = {}, ready = {}, tested = !!m['test.start'], far = 0, at = 0, half = {};
     list.forEach(function (l, i) {
       var own = ideas[l.id] || [], have = own.filter(function (c) { var v = now(m[c], t); return v !== null && v >= KNOWN && m[c].s !== 'no'; }).length;
-      level[l.id] = own.length ? have / own.length : 0;
+      half[l.id] = own.length ? have / own.length : 0;
       if (m['lesson.' + l.id]) { done[l.id] = true; far = i + 1; } else if (was && was[l.id]) done[l.id] = true;
       else if (tested && own.length && have === own.length) known[l.id] = true;
-      var x = m['lesson.' + l.id], d = x ? dueAt(x) : known[l.id] ? m['test.start'].at + EVERY[1] * DAY : null;
+      var x = m['lesson.' + l.id], d = x ? dueAt(x) : known[l.id] ? (m['test.' + l.id] || {}).d || m['test.start'].at + EVERY[1] * DAY : null;
+      if (d !== null) next[l.id] = d;
       if (d !== null && d <= t) due[l.id] = d;
     });
     while (at < list.length && (done[list[at].id] || known[list[at].id])) at++;
     if (!tested) at = Math.max(at, far);
     if (tested) {
-      for (var i = list.length - 1; i >= 0; i--) { var l = list[i]; if (done[l.id] || known[l.id] || level[l.id] >= .5) ready[l.id] = true; if (ready[l.id]) (l.needs || []).forEach(function (n) { ready[n] = true; }); }
+      for (var i = list.length - 1; i >= 0; i--) { var l = list[i]; if (done[l.id] || known[l.id] || half[l.id] >= .5) ready[l.id] = true; if (ready[l.id]) (l.needs || []).forEach(function (n) { ready[n] = true; }); }
       list.forEach(function (l, i) { if (i < far || i <= at || done[l.id] || (l.needs || []).every(function (n) { return ready[n]; })) open[l.id] = true; });
     } else list.forEach(function (l, i) { if (i <= at) open[l.id] = true; });
-    return { done: done, known: known, due: due, open: open, at: at, tested: tested, level: level };
+    return { done: done, known: known, due: due, next: next, open: open, at: at, tested: tested };
   }
   function weak(m, t) { return Object.keys(m).filter(isIdea).map(function (c) { return { id: c, c: now(m[c], t), m: m[c] }; }).filter(function (x) { return x.c < WEAK; }).sort(function (a, b) { return a.c - b.c || (a.m.at || 0) - (b.m.at || 0); }); }
 
-  var api = { isIdea: isIdea, now: now, lesson: lesson, recall: recall, finished: finished, reviewed: reviewed, dueAt: dueAt, days: days, course: course, weak: weak, KNOWN: KNOWN, WEAK: WEAK, EVERY: EVERY, DAY: DAY };
+  var api = { isIdea: isIdea, now: now, lesson: lesson, recall: recall, finished: finished, reviewed: reviewed, refreshed: refreshed, skipped: skipped, level: level, dueAt: dueAt, days: days, course: course, weak: weak, KNOWN: KNOWN, WEAK: WEAK, EVERY: EVERY, DAY: DAY };
   root.LMSure = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

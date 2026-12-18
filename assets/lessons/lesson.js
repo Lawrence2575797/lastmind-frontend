@@ -604,7 +604,7 @@
       var a = await kv.get(me + ':' + id + ':annot'), c = await kv.get(me + ':' + id + ':check'), ev = c && c.ev || c;
       if (a && ((a.strokes || []).length || (a.texts || []).length) || Array.isArray(ev) && ev.length > 1) work[id] = true;
     }));
-    return { done: C.done, known: C.known, due: C.due, open: C.open, tested: C.tested, weak: window.LMSure.weak(have, Date.now()).length, at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
+    return { done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: C.tested, weak: window.LMSure.weak(have, Date.now()).length, at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
   }
   // the lesson to open first. On a device with no records yet the account's are waited for, but not for long.
   async function dueLesson(subject) {
@@ -653,7 +653,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '18';
+  var CHECK_V = '19';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -828,33 +828,59 @@
     go(run.part >= n && state().phase === 'done' ? n : run.ev.length < 2 && !run.part ? first : Math.min(run.part || 0, reach(), n - 1));
   }
   var inDays = function (d) { return d === 1 ? '1 day' : d + ' days'; };
-  // some questions on their own, away from the notes: a review that is due, or one idea from the weak points page
+  // some questions on their own: a review, or one idea from the weak points page. ids: idea ids, or an entry of the plan worked line by line. x.notes: the notes are beside them
   function questions(host, D, ids, x) {
     var C = Object.assign({}, D.C), have = x.have, Sure = window.LMSure;
-    ids = ids.filter(function (c) { return C[c] && (C[c].main || C[c].spare); });
+    ids = ids.filter(function (c) { return typeof c !== 'string' || C[c] && (C[c].main || C[c].spare); });
     // not the question asked last time, when there are two
-    ids.forEach(function (c) { var a = C[c]; if (!a.main || a.spare && (have[c] && have[c].n || 0) % 2) C[c] = Object.assign({}, a, { main: a.spare, spare: a.main }); });
+    ids.forEach(function (c) { var a = C[c]; if (a && (!a.main || a.spare && (have[c] && have[c].n || 0) % 2)) C[c] = Object.assign({}, a, { main: a.spare, spare: a.main }); });
     var data = Object.assign({}, D, { plan: ids, C: C, second: true }), ev = [{ e: 'start' }], ok = true;
     window.LMCheck.mount(host, { data: data, known: {}, events: ev, save: function () {}, onMap: x.done, makeEditor: deps && deps.makeEditor, sure: function (c) { return Sure.now(have[c]); },
-      onIdeas: function (d) { var now = Date.now(), ch = {}; Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; ch[c] = have[c] = Sure.recall(have[c], d[c].how, x.lesson, now); }); keepMastery(x.me, ch); },
+      onIdeas: function (d) { var now = Date.now(), ch = {}; Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; ch[c] = have[c] = x.notes ? Sure.lesson(have[c], d[c].how, d[c].pick, have[c] && have[c].from || x.lesson, now) : Sure.recall(have[c], d[c].how, x.lesson, now); }); keepMastery(x.me, ch); },
       onResult: function () { if (x.end) x.end(ok); return Promise.resolve(); }, again: async function () { return {}; },
       part: { from: 0, to: ids.length - 1, last: true, noUndo: true, label: x.label, note: x.note, next: x.done, again: function () {} } });
     return ids.length;
   }
-  // a lesson that is due again: up to five of its questions, the least sure ones, with the notes put away
+  // A lesson that is due again. Confidence in it at 60% or under: the notes for the ideas that have slipped, each with its questions. Above that: no notes, and only the
+  // questions the lesson leads up to (<subject>/key.js), with anything in it that has slipped; getting those right refreshes the ideas underneath them.
   async function reviewView(host, lesson, subject, o, me) {
-    var got = await Promise.all([loadCheck(subject, lesson.id), loadFlow(subject), kv.get(mastery.key(me))]), F = got[0] && got[1] && window.LMFlow(lesson, got[0]), have = got[2] || {}, Sure = window.LMSure, k = doneKey(lesson.id), next = null;
+    var got = await Promise.all([loadCheck(subject, lesson.id), loadFlow(subject), kv.get(mastery.key(me)), (window.LM_KEY || {})[subject] || script('/assets/lessons/' + subject + '/key.js?v=' + CHECK_V)]), F = got[0] && got[1] && window.LMFlow(lesson, got[0]);
     if (!F) return false;
-    var plan = []; F.data.plan.forEach(function (p) { plan = plan.concat(typeof p === 'string' ? [p] : p.parts); });
-    var ids = plan.filter(function (c) { return F.data.C[c].main || F.data.C[c].spare; }).sort(function (a, b) { return (Sure.now(have[a]) || 0) - (Sure.now(have[b]) || 0); }).slice(0, 5); ids.sort(function (a, b) { return plan.indexOf(a) - plan.indexOf(b); });
-    if (!ids.length) return false;
-    host.innerHTML = '<section class="lx lx-lesson"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>Review: ' + esc(lesson.title) + '</h1></div><span class="lx-where"><button type="button" class="create-back" data-full>Open the lesson</button></span></header><div class="lx-stage"><div class="lx-part"><div class="lx-ask lx-alone"></div></div></div></section>';
+    var have = got[2] || {}, Sure = window.LMSure, k = doneKey(lesson.id), C = F.data.C, plan = F.data.plan, next = null, allOk = true, all = ideasOf(subject)[lesson.id] || [];
+    var slipped = function (c) { return (Sure.now(have[c]) || 0) <= Sure.WEAK; }, level = function () { return Sure.level(have, all); };
+    var withNotes = level() <= Sure.WEAK, steps = [];
+    var weakIn = function (p) { return typeof p === 'string' ? slipped(p) : p.parts.some(slipped); };
+    if (withNotes) F.parts.forEach(function (p) { var ids = p.to >= p.from ? plan.slice(p.from, p.to + 1).filter(weakIn) : []; if (ids.length) steps.push({ p: p, ids: ids }); });
+    else {
+      var key = ((window.LM_KEY || {})[subject] || {})[lesson.id] || [], ids = plan.filter(function (p) { return key.indexOf(typeof p === 'string' ? p : 'work') >= 0; });
+      if (!ids.length) ids = plan.slice(-3);
+      plan.filter(function (p) { return ids.indexOf(p) < 0 && weakIn(p); }).slice(0, Math.max(0, 5 - ids.length)).forEach(function (p) { ids.push(p); });
+      ids.sort(function (a, b) { return plan.indexOf(a) - plan.indexOf(b); }); steps.push({ ids: ids });
+    }
+    if (!steps.length) return false;
+    host.innerHTML = '<section class="lx lx-lesson"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>Review: ' + esc(lesson.title) + '</h1></div><span class="lx-where"><button type="button" data-skip>Skip for now</button><button type="button" data-full>Open the lesson</button></span></header><div class="lx-stage"></div></section>';
     if (window.LMXmas) window.LMXmas.lesson(host);
     host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); });
     host.querySelector('[data-full]').addEventListener('click', function () { openLesson(host, lesson.id, Object.assign({}, o, { full: true })); });
-    questions(host.querySelector('.lx-ask'), F.data, ids, { have: have, me: me, lesson: lesson.id, label: 'Finish review', done: function () { o.onBack(); },
-      end: function (ok) { next = have[k] = Sure.reviewed(have[k], ok, lesson.id, Date.now()); var ch = {}; ch[k] = next; keepMastery(me, ch, true); },
-      note: function () { return next ? (next.r ? 'Still with you. ' : 'Some of this had slipped, so it comes back sooner. ') + 'Next review in ' + inDays(Sure.days(next, Date.now())) + '.' : ''; } });
+    host.querySelector('[data-skip]').addEventListener('click', function () { var ch = Sure.skipped(have, lesson.id, Date.now()); keepMastery(me, ch, true).then(function () { o.onBack(); }); });
+    var stage = host.querySelector('.lx-stage');
+    function step(i) {
+      var s = steps[i], last = i === steps.length - 1, page = el('<div class="lx-part"></div>'); stage.innerHTML = ''; stage.appendChild(page);
+      if (steps.length > 1) host.querySelector('.lx-way h1').textContent = 'Review: ' + lesson.title + ', ' + (i + 1) + ' of ' + steps.length;
+      if (s.p) { var read = el('<div class="lx-read"></div>'); page.appendChild(read); notesView(read, Object.assign({}, lesson, { blocks: s.p.blocks }), function (n) { return me + ':' + lesson.id + ':' + n + ':' + s.p.id; }, true); }
+      var ask = el('<div class="lx-ask' + (s.p ? '' : ' lx-alone') + '"></div>'); page.appendChild(ask);
+      questions(ask, F.data, s.ids, { have: have, me: me, lesson: lesson.id, notes: withNotes, label: last ? 'Finish review' : 'Continue', done: function () { if (last) o.onBack(); else step(i + 1); },
+        end: function (ok) {
+          if (!ok) allOk = false; if (!last || next) return;
+          host.querySelector('[data-skip]').hidden = true;
+          var now = Date.now(), ch = {}; next = ch[k] = have[k] = Sure.reviewed(have[k], allOk && !withNotes, lesson.id, now);
+          if (allOk && !withNotes) all.forEach(function (c) { if (have[c] && have[c].s !== 'no' && have[c].at < now - 36e5) ch[c] = have[c] = Sure.refreshed(have[c], now); });
+          keepMastery(me, ch, true);
+        },
+        note: function () { if (!next) return ''; var d = inDays(Sure.days(next, Date.now())); return withNotes ? 'Next review in ' + d + (level() > Sure.WEAK ? ', with just the questions.' : '.') : (allOk ? 'Still with you. ' : 'Some of this had slipped, so it comes back sooner. ') + 'Next review in ' + d + '.'; } });
+      host.scrollIntoView({ block: 'start' });
+    }
+    step(0);
     return true;
   }
   // the questions of one idea, for the weak points page: what is asked next, and a place to ask it
