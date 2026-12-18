@@ -330,7 +330,8 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck-in { width: 100%; max-width: 420px; min-height: 46px; padding: 8px 12px; border: 1.6px solid var(--green); border-radius: 10px; font: 1.1rem var(--serif); color: var(--ink); background: #fff; }
 .ck-unit { font-family: var(--serif); }
 .ck .msg { min-height: 1.5em; margin: 12px 0 0; color: var(--soft); }
-.ck .flash { margin: 0 0 12px; color: var(--green); font-weight: 700; }
+.ck .flash { margin: 0 0 22px; color: var(--green); font: 600 1.12rem/1.45 var(--serif); animation: ckSay .5s ease both; }
+@keyframes ckSay { from { opacity: 0; transform: translateY(6px); } } @media (prefers-reduced-motion: reduce) { .ck .flash { animation: none; } }
 .ck .box { margin: 18px 0 0; padding: 16px 18px; border: 1.6px solid var(--green); border-radius: 10px; }
 .ck .box p { margin: 0; } .ck .box p + p { margin-top: 6px; } .ck .box b { color: var(--green); font: 700 1.1rem var(--serif); }
 .ck .struck { grid-column: 2 / -1; color: #8a9a93; text-decoration: line-through 1px; font: 1.25rem/1.2 var(--serif); padding: 4px 0; }
