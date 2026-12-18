@@ -381,3 +381,15 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .lx:not(.pp) .ck { padding: 34px 24px 60px; } .lx:not(.pp) .ck-sheet { padding: 0; border-radius: 0; background: none; }
 @media (min-width: 821px) and (max-width: 960px) { .lx:not(.pp) .ck { margin-left: 70px; margin-right: 0; } }
 @media (max-width: 820px) { .lx:not(.pp) .lx-head { padding: 12px 14px 14px; gap: 10px; } .lx:not(.pp) .lx-body:has(> .ck) { background: none; } .lx:not(.pp) .ck { padding: 22px 18px 48px; } }
+/* the answer box in practice: the notes' maths keyboard */
+.ck .ck-box { max-width: 420px; } .ck .ck-box .math-shortcut-wrap { margin: 0; }
+.ck .ck-box .ck-in { --text: var(--ink); --accent: var(--green); min-height: 50px; padding: 8px 12px; border: 1.6px solid var(--green) !important; border-radius: 10px; background: #fff !important; color: var(--ink) !important; caret-color: var(--green); font: 1.2rem/1.6 var(--serif) !important; white-space: pre-wrap; overflow-wrap: anywhere; resize: none; outline: none; cursor: text; }
+.ck .ck-box .ck-in:focus { box-shadow: 0 0 0 2px rgba(44, 102, 75, .28); }
+.ck .ck-box .math-shortcut-editor * { color: inherit !important; font-family: inherit !important; }
+.ck .ck-box .math-shortcut-editor .frac { font-size: .92em; }
+.ck .ck-box .math-shortcut-editor .mx-cell { border-bottom-color: rgba(44, 102, 75, .35); }
+.ck .ck-line { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 10px; } .ck .ck-line .lab { flex: 0 0 100%; } .ck .ck-line .ck-box { flex: 1 1 0; min-width: 0; } .ck .ck-line .ck-unit { line-height: 50px; } .ck .ck-line.pre .ck-unit { order: 0; } .ck .ck-line.pre .ck-box { order: 1; }
+.ck .ck-keys { display: none; gap: 8px; margin-top: 10px; }
+.ck .ck-keys button { flex: 1; min-width: 0; height: 46px; padding: 0; border: 1.4px solid var(--green); border-radius: 10px; background: #fff; color: var(--green); font: 1.1rem/1 var(--serif); } .ck .ck-keys button:active { background: var(--green); color: #fff; }
+.ck .box .fr, .ck .said .fr, .ck .struck .fr, .ck .ck-keys .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .15em; font-size: .88em; line-height: 1.15; } .ck .box .fr > span:first-child, .ck .said .fr > span:first-child, .ck .struck .fr > span:first-child, .ck .ck-keys .fr > span:first-child { border-bottom: 1.3px solid currentColor; padding: 0 .2em 1px; }
+@media (hover: none) and (pointer: coarse) { .ck .ck-keys { display: flex; } }

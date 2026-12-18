@@ -7072,7 +7072,7 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
-<link rel="stylesheet" href="/assets/lessons/lesson.css?v=31">
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=32">
 <link rel="stylesheet" href="/assets/map/map.css?v=1">
 <link rel="stylesheet" href="/assets/season/christmas.css?v=1">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=10">
@@ -7090,7 +7090,7 @@
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=39"></script>
+<script src="/assets/lessons/lesson.js?v=40"></script>
 <script src="/assets/season/christmas.js?v=1"></script>
 <script src="/assets/map/map.js?v=2"></script>
 <script src="/assets/papers/papers.js?v=12"></script>
@@ -21079,6 +21079,9 @@
             // or the final word on its parent line.
             let lineRoot = caretHost && caretHost.closest ? caretHost.closest('.nb-arrow-step, .nb-plain-line, li, p, h1, h2, h3, div') : null;
             if (!lineRoot || lineRoot === editor || !editor.contains(lineRoot)) lineRoot = editor;
+            // inside a root, the fraction stays inside it; inside a power it does only where the box asks for that (a fractional power)
+            const inZone = caretHost && caretHost.closest ? caretHost.closest(opts.fracPower ? '.root-radicand, sup' : '.root-radicand') : null;
+            if (inZone && lineRoot.contains(inZone)) lineRoot = inZone;
             const before = document.createRange();
             before.selectNodeContents(lineRoot); before.setEnd(caret.startContainer, caret.startOffset);
             const text = before.toString();
@@ -21096,6 +21099,16 @@
             if (!startNode) return null;
             const tokenRange = document.createRange();
             tokenRange.setStart(startNode, startOffset); tokenRange.setEnd(caret.startContainer, caret.startOffset);
+            // a term that ends in a finished root (2√5) goes on top whole: never split the root itself
+            let root = startNode.parentNode && startNode.parentNode.closest ? startNode.parentNode.closest('.root') : null;
+            if (root && lineRoot.contains(root) && root !== lineRoot && !root.contains(caret.startContainer)) {
+                tokenRange.setStartBefore(root);
+                for (let p = root.previousSibling; p && p.nodeType === 3; p = p.previousSibling) {
+                    const tail = p.textContent.match(/[0-9A-Za-zΑ-ω.\u200b]*$/)[0];
+                    if (tail.replace(/\u200b/g, '')) tokenRange.setStart(p, p.textContent.length - tail.length);
+                    if (tail.length < p.textContent.length) break;
+                }
+            }
             return { range: tokenRange };
         }
         function makeFraction(numContent) {
@@ -21863,7 +21876,7 @@
                     insertStyledSymbol('≈'); return;
                 }
             }
-            if (ev.key === '~' && (!auto || (lineBeforeCaret() && mathsContext()))) {
+            if (ev.key === '~' && (!auto || opts.answer || (lineBeforeCaret() && mathsContext()))) {   // opts.answer: a practice answer box, where ~ is always a root
                 ev.preventDefault();
                 const capsOn = ev.getModifierState && ev.getModifierState('CapsLock');
                 if (capsOn) insertRootWithIndex(); else insertSquareRoot();

@@ -656,7 +656,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '12';
+  var CHECK_V = '13';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -711,7 +711,7 @@
     window.LMCheck.mount(host, { data: data, known: run.known, events: run.ev,
       save: function (ev, known) { kv.set(key('check'), { ev: ev, known: known }); },
       again: async function (own) { return knownFrom((await kv.get(mastery.key(me))) || {}, own); },
-      onResult: store, onMap: o && o.backLabel ? o.onBack : null });
+      onResult: store, onMap: o && o.backLabel ? o.onBack : null, makeEditor: deps && deps.makeEditor });
   }
   // the lessons this one follows on from, for a course in learning order
   function afterHtml(subject, id) {

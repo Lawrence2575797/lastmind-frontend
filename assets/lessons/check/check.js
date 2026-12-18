@@ -22,12 +22,47 @@
   };
   var pick = function (k, n) { return SAY[k][n % SAY[k].length]; };
 
+  // What is in the maths editor, as the line of text the marking reads: 11/12, x^2, √6, (x+3)/4, 2 1/2.
+  function read(node, expr) {
+    var A = '\u0001', Z = '\u0002';
+    function kids(n) { return n ? [].map.call(n.childNodes, one).join('') : ''; }
+    var plain = function (t) { return t.split(A).join('').split(Z).join('').trim(); };
+    function one(n) {
+      if (n.nodeType === 3) return n.textContent.replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
+      if (n.nodeType !== 1) return '';
+      var c = n.classList, a, b;
+      if (n.tagName === 'BR') return ' ';
+      if (c.contains('frac')) {
+        a = plain(kids(n.querySelector('.frac-num'))); b = plain(kids(n.querySelector('.frac-den'))); if (!a && !b) return '';
+        if (/[,=;]|\b(and|or)\b/i.test(b)) return a + '/' + b;         // carried on typing in the bottom of the fraction: 1/2, 3/4
+        if (/.[-+−–,=]/.test(a)) a = '(' + a + ')';
+        if (!/^(\d*\.?\d+|[a-zπ]|√\d+)$/i.test(b)) b = '(' + b + ')';
+        return A + a + '/' + b + Z;
+      }
+      if (n.tagName === 'SUP') { a = plain(kids(n)); return a ? '^' + (/^(\d+|[a-z])$/i.test(a) ? a : '(' + a + ')') : ''; }
+      if (n.tagName === 'SUB') { a = plain(kids(n)); return a ? '_' + a : ''; }
+      if (c.contains('root-n')) { a = plain(kids(n.querySelector('.root-index'))); return (a ? '^(' + a + ')' : '') + '√'; }
+      if (c.contains('root')) { a = plain(kids(n.querySelector('.root-radicand'))); return a ? '√' + (/^(\d+|[a-zπ])$/i.test(a) ? a : '(' + a + ')') : '√'; }
+      if (c.contains('mx')) return [].map.call(n.querySelectorAll('.mx-cell'), function (x) { return plain(kids(x)); }).join(', ');
+      return kids(n);
+    }
+    var t = kids(node);
+    t = t.replace(/(\d+)\s*\u0001(\d+\/\d+)\u0002/g, expr ? '($1+$2)' : '$1 $2');                    // a whole number and a fraction
+    return t.replace(/([÷/^]\s*)\u0001([^\u0001\u0002]*)\u0002/g, '$1($2)').replace(/\u0001([^\u0001\u0002]*)\u0002(?=\s*[\d^])/g, '($1)').replace(/[\u0001\u0002]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  // a typed line shown back with its powers and fractions drawn
+  var nice = function (s) {
+    return esc(s).replace(/-/g, '−').replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>').replace(/\^(\d+|[a-z])/gi, '<sup>$1</sup>')
+      .replace(/(^|[^\w)>])(\d*[a-zπ]?|\([^()]+\))\/(\d+|[a-z]\b|\([^()]+\))/gi, function (m, p, a, b) { var un = function (x) { return x.replace(/^\((.*)\)$/, '$1'); }; return a ? p + '<span class="fr"><span>' + un(a) + '</span><span>' + un(b) + '</span></span>' : m; });
+  };
+  var KEYS = [['^', 'x<sup>2</sup>', 'Power'], ['/', '<span class="fr"><span>a</span><span>b</span></span>', 'Fraction'], ['~', '√', 'Square root'], ['π', 'π', 'Pi'], ['ArrowRight', '→', 'Move out of the power, fraction or root']];
+
   function mount(host, o) {
     var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', S, uid = 'ck' + Math.random().toString(36).slice(2, 7);
     if (!ev.length) ev = FRESH.slice();                             // the first question shows straight away
     try { S = X.replay(ev); } catch (e) { ev = FRESH.slice(); S = X.replay(ev); }
     host.innerHTML = '<div class="ck"><div class="ck-sheet"></div></div>';
-    var sheet = host.querySelector('.ck-sheet'), box = function () { return sheet.querySelector('.ck-in'); };
+    var sheet = host.querySelector('.ck-sheet'), field = null, box = function () { return field; };
     var reported = S.phase === 'done', kept = null;
     if (reported) kept = o.onResult({});                            // finished on an earlier visit: make sure the lesson counts as done
 
@@ -55,11 +90,48 @@
       paint();
     }
     function working(q, W, wrongLine) {
-      return '<div class="work">' + E.start(E.make(q.st, q.goal)).map(line).join('') + W.steps.map(function (s) { return '<div class="gap"></div><div class="said">' + esc(s.said) + '</div>' + s.lines.map(line).join(''); }).join('') + W.part.map(function (p) { return '<div class="gap"></div><div class="said">' + esc(p).replace(/-/g, '−').replace('=', ' = ') + '</div>'; }).join('') + (wrongLine ? '<div class="gap"></div><div class="struck">' + esc(wrongLine).replace(/-/g, '−') + '</div>' : '') + '</div>';
+      return '<div class="work">' + E.start(E.make(q.st, q.goal)).map(line).join('') + W.steps.map(function (s) { return '<div class="gap"></div><div class="said">' + nice(s.said) + '</div>' + s.lines.map(line).join(''); }).join('') + W.part.map(function (p) { return '<div class="gap"></div><div class="said">' + esc(p).replace(/-/g, '−').replace('=', ' = ') + '</div>'; }).join('') + (wrongLine ? '<div class="gap"></div><div class="struck">' + nice(wrongLine) + '</div>' : '') + '</div>';
     }
     var opts = function (q, type) { return q.o.map(function (x, i) { return '<label class="opt"><input type="' + type + '" name="' + uid + '" value="' + i + '"' + (S.off.indexOf(i) >= 0 ? ' disabled' : '') + '><span>' + T(x[0]) + '</span></label>'; }).join(''); };
     var prompt = function (q) { return '<p class="ask">' + T(q.q) + (q.k === 'step' ? '' : '') + '</p>' + (q.svg || '') + (q.g ? K.graph(q.g, q.lab) : '') + (q.tab ? K.table(q.tab) : ''); };
 
+    // the answer box: the same maths keyboard as the notes
+    var spot = function (label, id) { return '<div class="lab" id="' + uid + 'l">' + label + '</div><div class="ck-box"' + (id ? ' data-k="' + id + '"' : '') + '></div>'; };
+    function setBox() {
+      var at = sheet.querySelector('.ck-box'); field = null; if (!at) return;
+      var q = Q[S.q], form = at.closest('form'), expr = S.phase !== 'teach' && q.k === 'expr';
+      if (!o.makeEditor) {
+        var i = document.createElement('input'); i.className = 'ck-in'; i.type = 'text'; i.maxLength = 120; i.spellcheck = false; i.autocapitalize = 'off'; i.setAttribute('aria-labelledby', uid + 'l'); at.appendChild(i);
+        field = { text: function () { return i.value.trim(); }, get: function () { return i.value; }, set: function (v) { i.value = v; }, focus: function () { i.focus({ preventScroll: true }); } }; return;
+      }
+      var ed = o.makeEditor(' ', { hideShortcutHint: true, answer: true, fracPower: expr && /\^\(\d+\/\d+\)/.test(q.a) }), e = ed.container.querySelector('.math-shortcut-editor');
+      e.classList.add('ck-in'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('enterkeyhint', 'done');
+      e.setAttribute('role', 'textbox'); e.setAttribute('aria-labelledby', uid + 'l');
+      at.appendChild(ed.container);
+      // capital letters the answer itself uses are typed with Shift as usual, not as Greek
+      var caps = String(S.phase === 'teach' ? X.lesson(S.L.m, S.L.row).g[1] : q.a || '').match(/[A-Z]/g) || [];
+      at.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && !ev.isComposing) { var s = window.getSelection(), n = s.rangeCount && s.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); form.requestSubmit(); }
+        else if (ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && caps.indexOf(ev.key) >= 0) { ev.preventDefault(); ev.stopPropagation(); document.execCommand('insertText', false, ev.key); }
+      }, true);
+      // phone keyboards send no key press for these, only the text: treat it as the key
+      var within = false, hit = function (k) { if (e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) && k.length === 1) { within = true; document.execCommand('insertText', false, k); within = false; } };
+      at.addEventListener('beforeinput', function (ev) { if (within || !ev.cancelable || ev.isComposing || ev.inputType !== 'insertText' || !/^[/^~]$/.test(ev.data || '')) return; ev.preventDefault(); ev.stopPropagation(); hit(ev.data); }, true);
+      var keys = document.createElement('div'); keys.className = 'ck-keys';
+      keys.innerHTML = KEYS.map(function (k, i) { return '<button type="button" data-k="' + i + '" aria-label="' + k[2] + '">' + k[1] + '</button>'; }).join('');
+      keys.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
+      keys.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+      keys.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button'); if (!b) return; var k = KEYS[b.dataset.k][0];
+        if (!e.contains(document.activeElement)) field.focus();
+        hit(k);
+      });
+      at.appendChild(keys);
+      ed.onChange(function () { if (field && field.ed === ed) draft.box = ed.getHtml(); });
+      field = { ed: ed, text: function () { return read(e, expr); }, get: function () { return ed.getHtml(); }, set: function (v) { ed.setHtml(v); }, focus: function () {
+        e.focus({ preventScroll: true }); var s = window.getSelection(), r = document.createRange(); r.selectNodeContents(e); r.collapse(false); s.removeAllRanges(); s.addRange(r);
+      } };
+    }
     function paint() {
       var q = S.q && Q[S.q], h = '', top = '';
       if (S.phase === 'done') h = result();
@@ -76,7 +148,7 @@
           if (ev.length === 1) h += skipped();
         }
       }
-      sheet.innerHTML = top + h; restore();
+      sheet.innerHTML = top + h; setBox(); restore();
       var f = box() || sheet.querySelector('[data-do=next]') || sheet.querySelector('.box button'); if (f && ev.length > 1) f.focus({ preventScroll: true });
     }
     function skipped() {
@@ -85,21 +157,21 @@
     }
     function form(q) {
       var f = '', again = S.tries ? 'Take your time.' : '';
-      if (q.k === 'step') return '<form data-f="step" autocomplete="off"><label class="lab" for="' + uid + 'b">' + esc(E.question(S.W.st) || 'Next line') + '</label><input class="ck-in" id="' + uid + 'b" type="text" maxlength="120" autocapitalize="off" spellcheck="false" enterkeyhint="done"><div class="row"><button class="b">Write it</button><button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
+      if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + spot(esc(E.question(S.W.st) || 'Next line')) + '<div class="row"><button class="b">Write it</button><button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
-      if (q.k === 'num' || q.k === 'expr') f = '<label class="lab" for="' + uid + 'b">Your answer</label><input class="ck-in" id="' + uid + 'b" type="text" inputmode="text" maxlength="60" autocapitalize="off" spellcheck="false" enterkeyhint="done">' + (q.unit ? ' <span class="ck-unit">' + T(q.unit) + '</span>' : '');
+      if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Your answer') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>';
       return '<form data-f="answer" autocomplete="off">' + f + '<div class="row"><button class="b">Answer</button><button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say || again) + '</p></form>';
     }
     function wrong(q) {
-      var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>You wrote ' + (q.k === 'expr' ? T('`' + g + '`') : esc(g).replace(/-/g, '−')) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
+      var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>You wrote ' + (q.k === 'expr' ? T('`' + g + '`') : nice(g)) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
       var t = twice ? pick('twice', S.n) : pick(q.k === 'step' ? 'line' : 'wrong', S.n + (S.tries || 1) - 1);
       var tr = '<button class="b' + (twice ? ' o' : '') + '" type="button" data-do="retry">Try again</button>', sh = '<button class="b' + (twice ? '' : ' o') + '" type="button" data-do="help">Show me</button>';
       return '<div class="box" role="status">' + a + '<p><b>' + t + '</b></p>' + '<div class="row">' + (twice ? sh + tr : tr + sh) + '</div></div>';
     }
     function teach() {
       var L = X.lesson(S.L.m, S.L.row);
-      return '<div class="teach"><p class="ask">' + T(L.clash) + '</p><form data-f="guided" autocomplete="off"><label class="lab" for="' + uid + 'b">' + T(L.g[0]) + '</label><input class="ck-in" id="' + uid + 'b" type="text" maxlength="60" autocapitalize="off" spellcheck="false"><div class="row"><button class="b">Check</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have a read of the explanation below, then try again.' : '') + '</p></form><details' + (S.gw ? ' open' : '') + '><summary>Explain it</summary><ul>' + L.teach.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ul></details></div>';
+      return '<div class="teach"><p class="ask">' + T(L.clash) + '</p><form data-f="guided" autocomplete="off">' + spot(T(L.g[0])) + '<div class="row"><button class="b">Check</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have a read of the explanation below, then try again.' : '') + '</p></form><details' + (S.gw ? ' open' : '') + '><summary>Explain it</summary><ul>' + L.teach.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ul></details></div>';
     }
     function result() {
       var rows = X.ROWS.map(function (r) {
@@ -110,17 +182,19 @@
       var left = X.ROWS.filter(function (r) { var s = S.rows[r.id].state; return s !== 'yes' && s !== 'fixed' && s !== 'known'; }).length;
       return '<p class="ask" style="margin-bottom:4px">' + (left ? (left < 3 ? 'So close. ' : 'Good effort. ') + (left === 1 ? 'Just one idea' : left + ' ideas') + ' left to show.' : 'You did it. Lesson complete!') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.' + (left ? ' Come back to what’s left when you’re ready.' : ' You’ve shown every idea in this lesson, and that’s something to be proud of.') + '</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to the map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
-    function restore() { var b = box(); if (b && draft.box) b.value = draft.box; if (draft.on) sheet.querySelectorAll('input[name="' + uid + '"]').forEach(function (x) { x.checked = draft.on.indexOf(x.value) >= 0; }); }
+    function restore() { var b = box(); if (b && draft.box) b.set(draft.box); if (draft.on) sheet.querySelectorAll('input[name="' + uid + '"]').forEach(function (x) { x.checked = draft.on.indexOf(x.value) >= 0; }); }
+    // an answer that couldn’t be read stays in the box to be put right
+    function put(v) { if (box() && v) { draft.box = v; box().set(v); box().focus(); } }
     function toTop() { if (sheet.getBoundingClientRect().top < 0) sheet.scrollIntoView({ block: 'start' }); }
 
-    sheet.addEventListener('input', function () { var b = box(); draft = { box: b ? b.value : '', on: [].slice.call(sheet.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return x.value; }) }; });
+    sheet.addEventListener('input', function () { var b = box(); draft = { box: b ? b.get() : '', on: [].slice.call(sheet.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return x.value; }) }; });
     sheet.addEventListener('submit', function (e) {
-      e.preventDefault(); var f = e.target, q = Q[S.q], b = box(), text = b ? b.value.trim() : '', on = [].slice.call(f.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return Number(x.value); }), v;
-      if (f.dataset.f === 'step') { if (text) { var n = S.W.steps.length + S.W.part.length; push({ e: 'step', t: text }); if (S.phase === 'ask' && S.W.steps.length + S.W.part.length === n && box()) { box().value = text; box().select(); } } return; }
-      if (f.dataset.f === 'guided') { if (text) { push({ e: 'guided', v: text }); toTop(); } return; }
+      e.preventDefault(); var f = e.target, q = Q[S.q], b = box(), text = b ? b.text() : '', held = b ? b.get() : '', had = S.q, on = [].slice.call(f.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return Number(x.value); }), v;
+      if (f.dataset.f === 'step') { if (text) { var n = S.W.steps.length + S.W.part.length; push({ e: 'step', t: text }); if (S.phase === 'ask' && S.W && S.W.steps.length + S.W.part.length === n) put(held); } return; }
+      if (f.dataset.f === 'guided') { if (text) { push({ e: 'guided', v: text }); if (S.phase === 'teach') put(held); toTop(); } return; }
       v = q.k === 'num' || q.k === 'expr' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : 'Type an answer first.'; return; }
-      push({ e: 'answer', v: v }); toTop();
+      push({ e: 'answer', v: v }); if (S.phase === 'ask' && S.q === had && S.say) put(held); toTop();
     });
     host.querySelector('.ck').addEventListener('click', function (e) {
       var b = e.target.closest('[data-do]'); if (!b) return; var d = b.dataset.do;
