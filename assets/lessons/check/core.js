@@ -19,7 +19,7 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/(\d)-(?=\d)/g, '$1 − ').replace(/-/g, '−')
       .replace(/[a-zA-Z]+/g, function (w) { return w.length > 1 && WORDS.test(w) ? '<span class="up">' + w + '</span>' : w.replace(/([a-zA-Z])/g, '<i>$1</i>'); })
       .replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>').replace(/\^(−?[\d.]+|<i>.<\/i>)/g, '<sup>$1</sup>').replace(/_(\d)/g, '<sub>$1</sub>')
-      .replace(/\s*(=|≠|≤|≥|&lt;|&gt;|×|÷|±|≈)\s*/g, ' $1 ').replace(/(<\/i>|<\/sup>|\d|\)|%)([+−])(?=[\d(<√π]|\s)/g, '$1 $2 ').replace(/,\s*/g, ', ');
+      .replace(/\s*(=|≠|≤|≥|&lt;|&gt;|×|÷|±|≈)\s*/g, ' $1 ').replace(/(<\/i>|<\/sup>|\d|\)|%)([+−])(?=[\d(<√π]|\s)/g, '$1 $2 ').replace(/,\s*/g, ', ').replace(/(\d+)\/(\d+)/g, '<span class="fr"><span>$1</span><span>$2</span></span>');
   }
   function text(s) { return String(s).replace(/`([^`]+)`/g, function (_, m) { return '<span class="mx">' + maths(m) + '</span>'; }); }
   function graph(c, pts) {                                        // y = ax² + bx + c with numbered axes; c[3] zooms in to that height
@@ -36,7 +36,8 @@
 
   // ---------- reading answers
   function nums(t0) {
-    var t = String(t0).replace(/[−–]/g, '-').replace(/[£$%°]/g, ' ').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/\b[a-z]\s*=/gi, ' ').replace(/\b(or|and|then)\b|[;&]/gi, ',').replace(/-\s+(?=[\d.])/g, '-').replace(/\s*\/\s*/g, '/').replace(/(\d)\s*[a-z]+\b/gi, '$1').trim();
+    var t = String(t0).replace(/[−–]/g, '-').replace(/[£$%°]/g, ' ').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/\b[a-z]\s*=/gi, ' ').replace(/\b(or|and|then)\b|[;&]/gi, ',').replace(/-\s+(?=[\d.])/g, '-').replace(/\s*\/\s*/g, '/').replace(/(\d)\s*[a-z]+\b/gi, '$1').trim()
+      .replace(/(-?)(\d+)\s+(\d+)\/(\d+)/g, function (_, g, w, n, d) { return g + (Number(w) + Number(n) / Number(d)); });
     var out = t.split(/[\s,:]+/).filter(Boolean).map(function (b) { var m = b.match(/^([-+]?\d*\.?\d+)(?:\/(\d*\.?\d+))?$/); return m ? Number(m[1]) / Number(m[2] || 1) : NaN; });
     return out.length && out.every(isFinite) ? out : null;
   }
@@ -60,7 +61,9 @@
       return { ok: 1 };
     }
     var n = nums(v); if (!n) return { unread: 1 };
-    if (match(n, q.a, q.ord)) return { ok: 1 };
+    var gcd = function (x, y) { return y ? gcd(y, x % y) : x; }, fr = String(v).match(/(\d+)\s*\/\s*(\d+)/);
+    if (q.simplest && match(n, q.a, q.ord) && fr && gcd(Number(fr[1]), Number(fr[2])) > 1) return { mis: q.simplest === true ? null : q.simplest, why: 'The right size, but not in its simplest form' };
+    if (match(n, q.a, q.ord) || (q.tol && n.length === 1 && q.a.length === 1 && Math.abs(n[0] - q.a[0]) <= q.tol + 1e-12)) return { ok: 1 };
     if (q.pair) { if (n.length !== 2) return { mis: null, why: 'Two numbers were needed' }; var f = pairFault(n[0], n[1], q.pair[0], q.pair[1]); return { mis: f[0], why: f[1] }; }
     var w = q.w || {}, hit = Object.keys(w).filter(function (k) { return match(n, k.split(',').map(Number), q.ord); })[0];
     return hit ? { mis: w[hit][0], why: w[hit][1] } : { mis: null, why: 'Wrote ' + String(v) + '. It fits no known error' };
@@ -240,8 +243,8 @@
     }
     function back(S) { var b = S.back; S.q = b.q; S.W = b.W; S.wrong = b.wrong; S.helped = b.helped; S.role = b.role; S.row = b.row; S.tries = b.tries; S.last = null; S.phase = 'ask'; }
     function guidedOk(L, v) {
-      var a = nums(L.g[1]), n = nums(v);
-      if (a) return !!n && match(n, a, false);
+      var alts = [L.g[1]].concat(String(L.g[3] || '').split('|').filter(Boolean)), n = nums(v);
+      if (nums(L.g[1])) return !!n && alts.some(function (x) { var a = nums(x); return a && match(n, a, false); });
       var w = function (s) { return clean(s).toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim(); };
       return w(v) === w(L.g[1]) || String(L.g[3] || '').split('|').some(function (x) { return x && w(v) === w(x); });
     }

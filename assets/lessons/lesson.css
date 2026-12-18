@@ -398,3 +398,4 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
   .ck .work { grid-template-columns: auto auto minmax(0, 1fr); column-gap: 8px; } .ck .said { grid-column: 1 / -1; padding: 6px 0 2px; } .ck .l { grid-column: 1; } .ck .e { grid-column: 2; } .ck .r { grid-column: 3; } .ck .w { grid-column: 1 / -1; } .ck .l, .ck .e, .ck .r, .ck .w { font-size: 1.15rem; min-height: 40px; }
   .ck .mx { white-space: normal; }
 }
+.ck .mx .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .82em; line-height: 1.15; margin: 0 2px; } .ck .mx .fr > span:first-child { border-bottom: 1.3px solid currentColor; padding: 0 2px; }
