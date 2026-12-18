@@ -38112,10 +38112,25 @@
 
         // Everyone has the same account. The older features are kept to the owner's accounts, which the backend (never the browser) decides.
         const enteredNow = enterOnce();
-        const account = isGuestUser ? null : await fetchLockBalance();
+        const openNotes = () => { if (notesAllowed) return; notesAllowed = true; document.body.classList.add('lm-notes'); notesEnsureLoaded().then(renderMyNotesTree); };
+        // The backend can be asleep or down, and the notes must not vanish with it: its last answer for this account is remembered here, and until it
+        // has answered once, notes already kept on this device for this account are enough. Its next answer always replaces this.
+        const notesUid = !isGuestUser && supabaseSession && supabaseSession.user ? supabaseSession.user.id : null, notesAnswerKey = 'lastmind-notes-account:' + notesUid;
+        let remembered = null, notesHere = false;
+        try { remembered = notesUid && localStorage.getItem(notesAnswerKey); const d = notesUid && JSON.parse(localStorage.getItem(NOTES_KEY + ':' + notesUid) || 'null'); notesHere = !!(d && Array.isArray(d.nodes) && d.nodes.length); } catch (_) { /* storage blocked: wait for the backend */ }
         await enteredNow;
-        if (account && account.owner) openOwnerFeatures();
-        if (account && account.notes) { notesAllowed = true; document.body.classList.add('lm-notes'); notesEnsureLoaded().then(renderMyNotesTree); }
+        if (remembered === '1') openNotes();
+        for (let i = 0; notesUid && i < 40; i++) {
+            const account = await fetchLockBalance();
+            if (account) {
+                try { localStorage.setItem(notesAnswerKey, account.notes ? '1' : '0'); } catch (_) { /* asked again next time */ }
+                if (account.owner) openOwnerFeatures();
+                if (account.notes) openNotes(); else if (notesAllowed) { notesAllowed = false; document.body.classList.remove('lm-notes'); }
+                break;
+            }
+            if (remembered === null && notesHere) openNotes();
+            await new Promise((r) => setTimeout(r, Math.min(60000, 5000 * (i + 1))));
+        }
     })();
 </script>
 
