@@ -185,7 +185,7 @@
       var ids = []; D.plan.slice(P.from, P.to + 1).forEach(function (p) { ids = ids.concat(typeof p === 'string' ? [p] : p.parts); });
       var rows = X.ROWS.filter(function (r) { return ids.indexOf(r.id) >= 0; });
       return (flash ? '<p class="flash" role="status">' + flash.replace(' Last one now.', '') + '</p>' : '') + (rows.length ? '<ul class="res">' + rows.map(row).join('') + '</ul>' : '')
-        + '<div class="row"><button class="b" type="button" data-do="on">' + (P.last ? 'Finish lesson' : 'Continue') + '</button>' + (P.last && o.onMap ? '<button class="b o" type="button" data-do="map">Back to map</button>' : '')
+        + '<div class="row"><button class="b" type="button" data-do="on">' + (P.last ? 'Finish lesson' : 'Continue') + '</button>'
         + (canUndo() ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
     function skipped() {
