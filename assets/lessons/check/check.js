@@ -3,7 +3,7 @@
   var K = window.LMCheckCore, T = K.text, E = K.Engine;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var tick = '<svg viewBox="0 0 12 12"><path d="M2 6.5 5 9.5 10 3"/></svg>', cross = '<svg viewBox="0 0 12 12"><path d="M3 3 9 9M9 3 3 9"/></svg>';
-  var said = { yes: 'Mastered', fixed: 'Mastered, after it was taught', no: 'Not mastered yet', known: 'Already shown', '': 'Not assessed' };
+  var said = { yes: 'Right first time', second: 'Right on your second go', fixed: 'Learned here', no: 'Not there yet', known: 'Already shown', '': 'Not assessed' };
   var line = function (l) { var c = l.ans ? ' ans' : ''; return l.w ? '<div class="w' + c + '">' + l.w.h + '</div>' : '<div class="l' + c + '">' + l.l.h + '</div><div class="e' + c + '">=</div><div class="r' + c + '">' + l.r.h + '</div>'; };
 
   // what LastMind says back, as a person would. Each list is gone through in turn, so the same words never come twice running;
@@ -70,7 +70,8 @@
     var sheet = host.querySelector('.ck-sheet'), field = null, box = function () { return field; };
     // in a lesson (o.part) the questions come a part at a time: from..to are the part's places in the plan, and what follows is the next part
     var P = o.part, inPart = function (s) { return !P || (s.phase !== 'done' && s.at >= P.from && s.at <= P.to); }, opened = true;
-    var canUndo = function () { return ev.length > 1 && (!P || P.finish || P.to >= P.from && X.replay(ev.slice(0, -1)).at >= P.from && X.replay(ev.slice(0, -1)).at <= P.to); };
+    var sure = function (c) { var v = o.sure ? o.sure(c) : null; return v === null || v === undefined ? '' : '<span class="ck-sure"><i><b style="width:' + v + '%"></b></i>' + v + '% confidence</span>'; };
+    var canUndo = function () { return ev.length > 1 && !(P && P.noUndo) && (!P || P.finish || P.to >= P.from && X.replay(ev.slice(0, -1)).at >= P.from && X.replay(ev.slice(0, -1)).at <= P.to); };
     var reported = S.phase === 'done', kept = null;
     if (reported) kept = o.onResult({});                            // finished on an earlier visit: make sure the lesson counts as done
 
@@ -94,6 +95,7 @@
     function push(e) {
       var was = S; ev.push(e); draft = {}; S = X.replay(ev); o.save(ev, known);
       flash = reply(e, was); if (S.phase !== 'teach' || was.phase !== 'teach') tried = false;
+      if (o.onIdeas) { var a = X.how(was), b = X.how(S), d = {}, any = 0; Object.keys(b).forEach(function (c) { if (!a[c] || a[c].how !== b[c].how) { d[c] = b[c]; any = 1; } }); if (any) o.onIdeas(d); }
       if (S.phase === 'done' && !reported) { reported = true; kept = o.onResult(X.result(S)); }
       paint();
     }
@@ -164,7 +166,7 @@
       if (P && !P.finish && !inPart(S)) h = gate();
       else if (S.phase === 'done') h = result();
       else {
-        top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + '</div>';
+        top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (S.row && S.phase !== 'teach' ? sure(S.row) : '') + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + '</div>';
         h = flash ? '<p class="flash" role="status">' + flash + '</p>' : '';
         if (S.phase === 'teach') h += teach();
         else {
@@ -184,8 +186,8 @@
     function gate() {
       var ids = []; D.plan.slice(P.from, P.to + 1).forEach(function (p) { ids = ids.concat(typeof p === 'string' ? [p] : p.parts); });
       var rows = X.ROWS.filter(function (r) { return ids.indexOf(r.id) >= 0; });
-      return (flash ? '<p class="flash" role="status">' + flash.replace(' Last one now.', '') + '</p>' : '') + (rows.length ? '<ul class="res">' + rows.map(row).join('') + '</ul>' : '')
-        + '<div class="row"><button class="b" type="button" data-do="on">' + (P.last ? 'Finish lesson' : 'Continue') + '</button>'
+      return (flash ? '<p class="flash" role="status">' + flash.replace(' Last one now.', '') + '</p>' : '') + (P.note ? '<p class="ck-soft">' + esc(P.note()) + '</p>' : '') + (rows.length ? '<ul class="res">' + rows.map(row).join('') + '</ul>' : '')
+        + '<div class="row"><button class="b" type="button" data-do="on">' + (P.label || (P.last ? 'Finish lesson' : 'Continue')) + '</button>'
         + (canUndo() ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
     function skipped() {
@@ -222,12 +224,12 @@
     function row(r) {
       var R = S.rows[r.id], st = R.state === 'pending' || R.state === 'again' ? '' : R.state, m = R.m && D.MIS[R.m];
       var c = st === 'known' ? known[r.id] === 'here' ? '' : ' in ' + esc(D.titles[known[r.id]] || 'another lesson') : m && st !== 'yes' ? '. ' + (st === 'fixed' ? 'Was: ' : 'Likely cause: ') + T(m.t) : '';
-      return '<li><span class="dot ' + st + '">' + (st === 'yes' || st === 'fixed' || st === 'known' ? tick : st === 'no' ? cross : '') + '</span><span>' + T(r.t) + '<small>' + said[st] + c + '</small></span></li>';
+      return '<li><span class="dot ' + st + '">' + (st === 'yes' || st === 'fixed' || st === 'known' ? tick : st === 'no' ? cross : '') + '</span><span>' + T(r.t) + '<small>' + (st === 'yes' && R.go2 ? said.second : said[st]) + c + '</small>' + sure(r.id) + '</span></li>';
     }
     function result() {
       var rows = X.ROWS.map(row).join('');
       var left = X.ROWS.filter(function (r) { var s = S.rows[r.id].state; return s !== 'yes' && s !== 'fixed' && s !== 'known'; }).length;
-      return '<p class="ask" style="margin-bottom:4px">' + (left ? (left < 3 ? 'So close. ' : 'Good effort. ') + (left === 1 ? 'Just one idea' : left + ' ideas') + ' left to show.' : 'You did it. Lesson complete!') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.' + (left ? ' Come back to what’s left when you’re ready.' : ' You’ve shown every idea in this lesson, and that’s something to be proud of.') + '</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
+      return '<p class="ask" style="margin-bottom:4px">' + (left ? (left < 3 ? 'So close. ' : 'Good effort. ') + (left === 1 ? 'Just one idea' : left + ' ideas') + ' left to show.' : 'You did it. Lesson complete!') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.' + (left ? ' Come back to what’s left when you’re ready.' : ' You’ve shown every idea in this lesson, and that’s something to be proud of.' + (o.after ? ' ' + esc(o.after()) : '')) + '</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
     function restore() { var b = box(); if (b && draft.box) b.set(draft.box); if (draft.on) sheet.querySelectorAll('input[name="' + uid + '"]').forEach(function (x) { x.checked = draft.on.indexOf(x.value) >= 0; }); }
     // long working: keep the box and buttons, or what was said about the line, on the screen
@@ -263,5 +265,5 @@
     });
     paint();
   }
-  window.LMCheck = { mount: mount };
+  window.LMCheck = { mount: mount, read: read, text: T };
 })();

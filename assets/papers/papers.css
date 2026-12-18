@@ -209,3 +209,14 @@
 .pp-aqa .nuc-b { display: inline-flex; flex-direction: column; gap: 6px; }
 .pp-aqa .nuc-b .pp-ans { width: 64px; }
 .pp-aqa .nuc-k { display: inline-flex; flex-direction: column; justify-content: space-around; gap: 14px; font-size: 13px; }
+
+/* the starting test: the same printed paper, shorter pages, and a narrower sheet on a phone */
+.pp-start .frame { min-height: 0; }
+.pp-start .st-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; border-bottom: 2px solid #111; padding-bottom: 14px; }
+.pp-start .st-head h1 { margin: 0; font: 700 19px/1.3 Arial, Helvetica, sans-serif; color: #111; } .pp-start .st-head h2 { margin: 4px 0 0; font: 700 34px/1.1 Arial, Helvetica, sans-serif; color: #111; }
+.pp-start .st-how { margin: 14px 0 22px; padding-left: 20px; font-size: 16px; list-style: disc; } .pp-start .st-how li { margin: 4px 0; }
+.pp-two { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.pp-finish.pp-skip { background: none; color: inherit; border: 1.5px solid currentColor; }
+.pp-doc.pp-narrow, .pp-narrow .sheet { width: 440px; } .pp-narrow .sheet, .pp-narrow .sheet.l, .pp-narrow .sheet.r { padding: 12px; } .pp-narrow .strip { display: none; }
+.pp-narrow .frame { padding: 18px 14px 14px; } .pp-narrow .total { margin-right: 46px; } .pp-narrow .st-head { gap: 10px; } .pp-narrow .st-head h1 { font-size: 16px; } .pp-narrow .st-head h2 { font-size: 28px; } .pp-narrow .q { grid-template-columns: 26px 1fr; }
+.pp-start .strip span { white-space: nowrap; } .pp-start .sheet:last-child .strip span:nth-child(n+3) { display: none; }

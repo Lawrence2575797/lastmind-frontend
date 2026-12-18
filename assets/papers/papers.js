@@ -19,6 +19,9 @@
   async function session() { try { var r = await deps.supabase.auth.getSession(); return r.data && r.data.session; } catch (e) { return null; } }
   async function uid() { var s = await session(); return s && s.user ? s.user.id : 'guest'; }
 
+  // a test marked on the page by rule (paper.local), opened from its own button rather than listed with the papers
+  var TESTS = { 'maths-start': { id: 'maths-start', title: 'Starting test', src: '/assets/papers/maths/start.js?v=1' } };
+
   function load(entry) {
     if ((window.LM_PAPERS || {})[entry.id]) return Promise.resolve(window.LM_PAPERS[entry.id]);
     return new Promise(function (resolve) {
@@ -28,7 +31,7 @@
       document.head.appendChild(sc);
     });
   }
-  function entryOf(id) { var f = null; Object.keys(LIST).forEach(function (k) { LIST[k].forEach(function (p) { if (p.id === id) f = p; }); }); return f; }
+  function entryOf(id) { var f = TESTS[id] || null; Object.keys(LIST).forEach(function (k) { LIST[k].forEach(function (p) { if (p.id === id) f = p; }); }); return f; }
 
   // ---------- marking
   async function mark(payload) {
@@ -68,9 +71,12 @@
       host.querySelector('[data-retry]').addEventListener('click', function () { open(host, id, o); });
       return;
     }
+    var ready = !paper.local || await window.LMLessons.ready();
     var KEY = me + ':paper:' + id;
     var st = (await store().get(KEY)) || {};
     st.answers = st.answers || {}; st.bars = st.bars || {}; st.plots = st.plots || {}; st.boxes = st.boxes || []; st.strokes = st.strokes || []; st.marking = st.marking || null;
+    // a short test is set out narrower on a phone, so its words stay readable; the papers keep one layout everywhere
+    var W = paper.local ? (st.w = st.w || (host.clientWidth < 620 ? 440 : 820)) : 820;
     // every change is kept on this device straight away (a moment after the last keystroke, and at once when the page is left)
     var saveT = null;
     var saveNow = function () { clearTimeout(saveT); saveT = null; return store().set(KEY, st); };
@@ -91,7 +97,7 @@
     function tool(t) { return '<button type="button" class="lx-tool pp-tool" data-tool="' + t + '" title="' + HELP[t] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg><span>' + NAME[t] + '</span></button>'; }
     host.innerHTML = '<section class="lx pp"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.backLabel || o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(paper.title) + '</h1><div class="pp-clear-wrap"><button type="button" class="create-back" data-clear>Clear paper</button></div></header>'
       + '<div class="pp-bar-top"><div class="lx-tools pp-tools" role="toolbar" aria-label="Write on the paper">' + ['type', 'pen', 'line', 'arrow', 'erase', 'undo'].map(tool).join('')
-      + '</div><button type="button" class="pp-pill" aria-label="Show the tools"></button></div><div class="pp-scroll"><div class="pp-scale"><div class="pp-doc ' + esc(paper.look || '') + '" data-tool="type">'
+      + '</div><button type="button" class="pp-pill" aria-label="Show the tools"></button></div><div class="pp-scroll"><div class="pp-scale"><div class="pp-doc ' + esc([paper.look || '', paper.cls || '', W < 820 ? 'pp-narrow' : ''].join(' ').trim()) + '" data-tool="type">'
       + paper.sheets.map(function (h, i) { return h.replace('<section class="sheet', '<section data-s="' + i + '" class="sheet'); }).join('')
       + '</div></div></div><div class="pp-end"></div></section>';
     host.querySelector('[data-back]').addEventListener('click', function () { saveNow(); o.onBack(); });
@@ -141,14 +147,15 @@
     var at = function (sh, e) { var r = sh.getBoundingClientRect(); return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
     // an element's place on its sheet, in the sheet's own units
     var rectIn = function (sh, node) { var a = sh.getBoundingClientRect(), b = node.getBoundingClientRect(); return { x: (b.left - a.left) / s, y: (b.top - a.top) / s, w: b.width / s, h: b.height / s }; };
-    var locked = function () { return !!st.marking; };
+    var locked = function () { return !!st.marking && !st.again; };            // again: the second go at a test, with the wrong answers open
 
     // ---- answer boxes
     var editors = {};
     doc.querySelectorAll('.pp-ans').forEach(function (box) {
       var k = box.dataset.part + (box.dataset.sub ? '|' + box.dataset.sub : '');
-      var ed = deps.makeEditor(' ', { hideShortcutHint: true });
+      var ed = deps.makeEditor(' ', paper.local ? { hideShortcutHint: true, answer: true } : { hideShortcutHint: true });
       box.appendChild(ed.container);
+      if (paper.local) { var en = ed.container.querySelector('.math-shortcut-editor'); en.setAttribute('role', 'textbox'); en.setAttribute('aria-label', 'Answer to question ' + k); en.spellcheck = false; en.setAttribute('autocapitalize', 'off'); en.setAttribute('autocorrect', 'off'); }
       ed.setHtml(st.answers[k] || '');
       ed.onChange(function () { st.answers[k] = ed.getHtml(); save(); });
       editors[k] = { ed: ed, node: box };
@@ -498,11 +505,13 @@
       var lock = locked();
       doc.classList.toggle('pp-marked', lock);
       doc.querySelectorAll('.math-shortcut-editor').forEach(function (n) { n.contentEditable = lock ? 'false' : 'true'; });
+      if (st.again) Object.keys(editors).forEach(function (k) { if (st.first[k] && st.first[k].ok) editors[k].node.querySelector('.math-shortcut-editor').contentEditable = 'false'; });
       doc.querySelectorAll('.pp-lines textarea').forEach(function (n) { n.readOnly = lock; });
     }
 
     // ---- finishing
     function showEnd(msg) {
+      if (paper.local) return testEnd(msg);
       if (st.marking) {
         end.innerHTML = '<div class="pp-summary"><strong>' + esc(st.marking.total) + ' / ' + esc(st.marking.max) + '</strong>' + esc(st.marking.summary || '') + '</div>'
           + '<div class="pp-sure" data-restart><button type="button" data-ask>Start the paper again</button></div>';
@@ -522,6 +531,54 @@
         end.querySelector('[data-go]').addEventListener('click', submit);
       });
     }
+    // ---- a test marked here: two goes at each question, then what it says about the student (assets/map/learner.js)
+    function answerOf(q) { return window.LMCheck.read(editors[q.part].node.querySelector('.math-shortcut-editor'), q.q.k === 'expr'); }
+    function markTest(second) {
+      var out = {}, odd = [];
+      paper.questions.forEach(function (q) {
+        if (second && st.first[q.part].ok) return;
+        var v = answerOf(q); if (q.pct && /^[\d.]+\s*%$/.test(v)) v = String(parseFloat(v) / 100);
+        var g = v ? window.LMCheckCore.grade(q.q, v) : { blank: 1 };
+        if (g.unread) odd.push(q.part);
+        out[q.part] = { v: v, ok: !!g.ok, blank: !!g.blank };
+      });
+      if (!odd.length) return out;
+      testEnd((odd.length === 1 ? 'The answer to question ' + odd[0] : 'The answers to questions ' + odd.join(', ')) + ' couldn’t be read. Write just the answer in the box.');
+      return null;
+    }
+    function showMarks() {
+      var res = paper.questions.map(function (q) { var a = st.second && st.second[q.part] || st.first[q.part]; return { q: q.part, part: q.part, awarded: a.ok ? 1 : 0, max: 1, a: a }; });
+      st.marking = { results: res.map(function (r) { return { q: r.q, part: r.part, awarded: r.awarded, max: 1 }; }), total: res.filter(function (r) { return r.awarded; }).length, max: paper.total, summary: '',
+        notes: res.map(function (r) { return { target: 'answer:' + r.part, mark: r.awarded ? 'tick' : r.a.blank ? '' : 'cross', text: r.awarded ? '' : r.a.blank ? 'left blank' : 'have another go' }; }) };
+      saveNow(); setLocked(); drawMarking();
+    }
+    function finishTest() { st.again = false; saveNow(); window.LMLearner.finish(host, paper, st, o, saveNow); }
+    function testEnd(msg) {
+      if (!ready) {
+        end.innerHTML = '<p class="pp-msg">The test couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p>';
+        end.querySelector('[data-retry]').addEventListener('click', function () { saveNow(); open(host, id, o); }); return;
+      }
+      var say = msg ? '<p class="pp-msg" role="status">' + msg + '</p>' : '';
+      if (st.again) {
+        var left = paper.total - st.marking.total;
+        end.innerHTML = '<div class="pp-summary"><strong>' + st.marking.total + ' / ' + paper.total + '</strong>Have a second go at the ' + (left === 1 ? 'one' : left) + ' left. Right on a second go is fine: it won’t count as a weak point.</div><div class="pp-two"><button type="button" class="pp-finish" data-go>Check my second go</button><button type="button" class="pp-finish pp-skip" data-skip>Finish now</button></div>' + say;
+        end.querySelector('[data-go]').addEventListener('click', function () { var r = markTest(true); if (!r) return; st.second = r; finishTest(); });
+        end.querySelector('[data-skip]').addEventListener('click', finishTest);
+        return;
+      }
+      end.innerHTML = '<button type="button" class="pp-finish">Finish test</button>' + say;
+      end.querySelector('.pp-finish').addEventListener('click', function () {
+        var r = markTest(false); if (!r) return;
+        var blank = paper.questions.filter(function (q) { return r[q.part].blank; }).length;
+        if (blank && !st.sure) {                                                                // once only: a page may have been missed
+          st.sure = true; return testEnd((blank === 1 ? 'One question is' : blank + ' questions are') + ' blank. Press Finish test again if that’s how you want to leave it.');
+        }
+        st.first = r; st.again = true; showMarks();
+        if (st.marking.total === paper.total) return finishTest();
+        testEnd(); var bad = paper.questions.filter(function (q) { return !r[q.part].ok; })[0];
+        editors[bad.part].node.closest('.q').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
     async function submit() {
       end.innerHTML = '<span class="lm-loading" role="status" aria-label="Marking"><i></i><i></i><i></i></span><p class="pp-msg">Marking your paper…</p>';
       var c = collect(), ink = await inkPictures();
@@ -537,6 +594,13 @@
     setTool('type');
     drawBoxes(); fit(); drawInk(); drawMarking(); showEnd();
     requestAnimationFrame(function () { if (st.at > 0 && sheets[st.at]) sheets[st.at].scrollIntoView({ block: 'start' }); base = pageY(); });
+    // Enter in a test goes on to the next answer box
+    if (paper.local) doc.addEventListener('keydown', function (e) {
+      var b = e.key === 'Enter' && !e.isComposing && e.target.closest('.pp-ans'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var ks = paper.questions.map(function (q) { return q.part; }), nx = editors[ks[ks.indexOf(b.dataset.part) + 1]];
+      if (nx) { var t = nx.node.querySelector('.math-shortcut-editor'); t.focus(); t.scrollIntoView({ block: 'center' }); } else e.target.blur();
+    }, true);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (host.isConnected) { fit(); drawMarking(); } });
     var ro = new ResizeObserver(function () { if (!scroll.isConnected) { ro.disconnect(); return; } fit(); }); ro.observe(scroll);
   }
@@ -549,5 +613,5 @@
     }).join('') + '</ol></div>';
   }
 
-  window.LMPapers = { init: function (d) { deps = d; }, open: open, rowsHtml: rowsHtml, list: function (subject) { return LIST[subject] || []; } };
+  window.LMPapers = { init: function (d) { deps = d; }, open: open, has: function (id) { return !!entryOf(id); }, rowsHtml: rowsHtml, list: function (subject) { return LIST[subject] || []; } };
 })();

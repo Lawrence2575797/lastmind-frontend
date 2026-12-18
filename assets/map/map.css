@@ -88,3 +88,14 @@
 .at-r .rm-name em { margin-left: 0; } .at-l .rm-name em { margin-right: 0; }
 @media (prefers-reduced-motion: reduce) { .rm *, .rm *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 900px) { .learn-view:has(> .rm) { overflow-x: clip; } }
+
+/* a review that is due is the one thing on the map in blue */
+.rm { --due: #2a62b8; }
+.is-due .rm-dot { background: var(--due); color: #fff; border-color: #fff; box-shadow: 0 0 0 4px var(--due), 0 10px 24px rgba(0,0,0,.28); }
+.is-due .rm-name em { background: var(--due); color: #fff; }
+.rm-due { margin-left: 8px; min-height: 32px; padding: 4px 14px; border: 0; border-radius: 99px; background: var(--due); color: #fff; font: 700 .92rem Arial, sans-serif; cursor: pointer; } .rm-due:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* shown in the starting test, without doing the lesson */
+.rm-name small { display: block; margin-top: 4px; font: 400 .84rem Arial, sans-serif; opacity: .85; }
+.rm-n { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-left: 10px; padding: 0 7px; box-sizing: border-box; border-radius: 99px; background: #fff; color: #2c664b; font: 700 .88rem Arial, sans-serif; }
+@media (max-width: 640px) { .rm-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .rm-acts .rm-b { width: 100%; padding-left: 10px; padding-right: 10px; text-align: center; justify-content: center; } .rm-acts [data-test] { grid-column: 1 / -1; } }
+.rm .rm-stop.is-due .rm-name em { background: var(--due) !important; color: #fff !important; }

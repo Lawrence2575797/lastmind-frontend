@@ -1,13 +1,15 @@
-/* The home page: the course as a road. LMMap.render(host, { title, topics, papers, road, from, onLesson(id), onPaper(id) })
-   road = { done: { id: true }, at: index of the lesson reached, work: { id: true } further on but already written in, started }   (LMLessons.road in lesson.js works it out)
+/* The home page: the course as a road. LMMap.render(host, { title, topics, papers, test, road, from, onLesson(id), onPaper(id), onWeak() })
+   road = { done: { id: true }, at: index of the lesson reached, known: { id: true } shown in the starting test, due: { id: when } waiting for a review,
+            open: { id: true } can be opened, tested: starting test done, weak: how many weak points, work: { id: true } further on but already written in, started }   (LMLessons.road in lesson.js works it out)
    from = the index the road was at when the map was last shown: the road is then drawn on from there, and the next lesson opens as it arrives.
-   Everything up to the lesson reached can be opened; everything after it is locked, unless the student already has work in it. Practice papers are past the finish and always open. */
+   Everything up to the lesson reached can be opened. After it a lesson is locked, unless the student has work in it or the starting test shows they are ready for it (check/sure.js). Practice papers are past the finish and always open. */
 (function () {
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ICON = {
     lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
     tick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.3 4.3 8.7-9.3"/></svg>',
     flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 21V4M6.5 5h11l-2.6 3.8 2.6 3.8h-11"/></svg>',
+    again: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.8 12.600a6.900 6.900 0 1 1-1.900-5.300"/><path d="M18.900 3.800v4.200h-4.200"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M9 6.2v11.6l9-5.8z"/></svg>',
   };
   var calm = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -70,11 +72,12 @@
     var over = R.at >= flat.length, doneCount = flat.filter(function (x) { return R.done[x.id]; }).length;
     stages[stages.length - 1].push({ kind: 'end', title: 'Course complete', i: flat.length });
     var here = flat[Math.min(R.at, flat.length - 1)], go = over ? '' : (R.started ? 'Continue' : 'Start');
+    var known = R.known || {}, due = R.due || {}, knownCount = flat.filter(function (x) { return known[x.id]; }).length, dueCount = flat.filter(function (x) { return due[x.id]; }).length;
     var papers = o.papers || [], first = true, width = 0;
 
-    host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id"><h1>' + esc(o.title) + '</h1><p>' + doneCount + ' of ' + flat.length + ' lessons complete</p>'
+    host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id"><h1>' + esc(o.title) + '</h1><p>' + doneCount + ' of ' + flat.length + ' lessons complete' + (knownCount ? ', ' + knownCount + ' already known' : '') + (dueCount ? ' <button type="button" class="rm-due" data-due>' + dueCount + (dueCount === 1 ? ' review' : ' reviews') + ' due</button>' : '') + '</p>'
       + '<div class="rm-bar" role="progressbar" aria-label="Lessons complete" aria-valuemin="0" aria-valuemax="' + flat.length + '" aria-valuenow="' + doneCount + '"><i style="width:' + (doneCount / flat.length * 100) + '%"></i></div></div>'
-      + '<div class="rm-acts">' + (go ? '<button type="button" class="rm-b" data-go>' + go + '<span>' + esc(here.title) + '</span></button>' : '') + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + '</div></header>'
+      + '<div class="rm-acts">' + (o.test && !R.tested ? '<button type="button" class="rm-b" data-test>Starting test<span>10 questions to find your level</span></button>' : '') + '<button type="button" class="rm-b rm-o" data-weak>Weak points' + (R.weak ? '<i class="rm-n">' + R.weak + '</i>' : '') + '</button>' + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + '</div></header>'
       + '<div class="rm-map"></div>'
       + (papers.length ? '<section class="rm-papers" aria-labelledby="rmPapers"><h2 id="rmPapers">Practice papers</h2><div>' + papers.map(function (p) { return '<button type="button" data-paper="' + esc(p.id) + '"><b>' + esc(p.title) + '</b><span>' + esc(p.spec) + '</span></button>'; }).join('') + '</div></section>' : '')
       + '<button type="button" class="rm-find" hidden>Go to your lesson</button><p class="rm-say" role="status"></p></div>';
@@ -82,7 +85,7 @@
 
     if (X) { X.map(root); var ph = host.querySelector('#rmPapers'); if (ph) { ph.insertAdjacentHTML('afterbegin', X.art(0, 0, 0, 46)); ph.insertAdjacentHTML('beforeend', X.art(1, 0, 0, 46)); } }
 
-    function stateOf(it) { return it.kind === 'end' ? (over ? 'done' : 'locked') : it.i === R.at ? 'now' : R.done[it.id] ? 'done' : it.i < R.at || R.work && R.work[it.id] ? 'open' : 'locked'; }
+    function stateOf(it) { return it.kind === 'end' ? (over ? 'done' : 'locked') : it.i === R.at ? 'now' : due[it.id] ? 'due' : R.done[it.id] ? 'done' : known[it.id] ? 'known' : (R.open ? R.open[it.id] : it.i < R.at) || R.work && R.work[it.id] ? 'open' : 'locked'; }
     function draw() {
       var W = map.clientWidth; if (!W || W === width) return; width = W;
       var P = plan(W, stages), S = P.stops, from = first && typeof o.from === 'number' && o.from < R.at && !calm() ? o.from : -1;
@@ -99,13 +102,13 @@
         if (Math.abs(you.x - x) > 130 || Math.abs(you.y - h.y) > 190) html += X.art(i, x, h.y - 38, 84);      // never on top of the lesson reached
       });
       html += P.heads.map(function (h) {
-        var ls = stages[h.s].filter(function (x) { return x.kind === 'lesson'; }), n = ls.filter(function (x) { return R.done[x.id]; }).length;
-        return '<div class="rm-stage' + (ls[0].i > R.at ? ' is-ahead' : '') + (h.beside ? ' by-' + h.beside : '') + '" style="top:' + f1(h.y) + 'px"><span>Stage ' + (h.s + 1) + '</span><h2>' + esc(o.topics[h.s].title) + '</h2><small>' + n + ' of ' + ls.length + '</small></div>';
+        var ls = stages[h.s].filter(function (x) { return x.kind === 'lesson'; }), n = ls.filter(function (x) { return R.done[x.id] || known[x.id]; }).length;
+        return '<div class="rm-stage' + (ls[0].i > R.at && ls.every(function (x) { return stateOf(x) === 'locked'; }) ? ' is-ahead' : '') + (h.beside ? ' by-' + h.beside : '') + '" style="top:' + f1(h.y) + 'px"><span>Stage ' + (h.s + 1) + '</span><h2>' + esc(o.topics[h.s].title) + '</h2><small>' + n + ' of ' + ls.length + '</small></div>';
       }).join('');
       html += '<ol class="rm-stops">' + S.map(function (s) {
-        var it = s.it, st = stateOf(it), words = { done: 'complete', now: 'your next lesson', open: 'not finished yet', locked: 'locked' }[st];
+        var it = s.it, st = stateOf(it), words = { done: 'complete', now: 'your next lesson', open: 'open', due: 'review due', known: 'already known, from your starting test', locked: 'locked' }[st];
         var cls = 'rm-stop is-' + st + ' at-' + s.side, pos = ' style="left:' + f1(s.x) + 'px;top:' + f1(s.y) + 'px' + (P.phone ? ';--w:' + (W - 138) + 'px' : '') + '"';
-        var inner = '<span class="rm-dot">' + (it.kind === 'end' ? ICON.flag : st === 'locked' ? ICON.lock : st === 'done' ? ICON.tick : st === 'now' ? ICON.play : '<b>' + (it.i + 1) + '</b>') + (X && st === 'now' ? X.wreath() : '') + '</span><span class="rm-name">' + esc(it.title) + (st === 'now' ? '<em>' + go + '</em>' : '') + '</span>';
+        var inner = '<span class="rm-dot">' + (it.kind === 'end' ? ICON.flag : st === 'locked' ? ICON.lock : st === 'done' || st === 'known' ? ICON.tick : st === 'due' ? ICON.again : st === 'now' ? ICON.play : '<b>' + (it.i + 1) + '</b>') + (X && st === 'now' ? X.wreath() : '') + '</span><span class="rm-name">' + esc(it.title) + (st === 'now' ? '<em>' + go + '</em>' : st === 'due' ? '<em>Review due</em>' : st === 'known' ? '<small>Already known</small>' : '') + '</span>';
         return '<li class="' + cls + '"' + pos + '>' + (it.kind === 'end' ? '<div>' + inner + '</div>' : '<button type="button" data-i="' + it.i + '"' + (st === 'locked' ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(it.title + ', ' + words) + '">' + inner + '</button>') + '</li>';
       }).join('') + '</ol>';
       map.style.height = P.h + 'px'; map.innerHTML = html;
@@ -139,13 +142,15 @@
     root.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.paper) return o.onPaper(b.dataset.paper);
-      if (b.hasAttribute('data-go')) return o.onLesson(here.id);
+      if (b.hasAttribute('data-test')) return o.onPaper(o.test);
+      if (b.hasAttribute('data-weak')) return o.onWeak();
       var bring = function (box, btn) { box.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); btn.focus({ preventScroll: true }); };
       if (b.hasAttribute('data-papers')) { var p = root.querySelector('.rm-papers'); bring(p, p.querySelector('button')); return; }
+      if (b.hasAttribute('data-due')) { var dq = map.querySelector('.is-due button'); if (dq) bring(dq, dq); return; }
       if (b === find) { var n = map.querySelector('.is-now button'); bring(n, n); return; }
       if (b.dataset.i === undefined) return;
       var it = flat[Number(b.dataset.i)];
-      if (stateOf(it) === 'locked') { var li = b.parentNode; li.classList.remove('no'); void li.offsetWidth; li.classList.add('no'); tell('Locked. Your next lesson is ' + here.title + '.'); return; }
+      if (stateOf(it) === 'locked') { var li = b.parentNode; li.classList.remove('no'); void li.offsetWidth; li.classList.add('no'); tell(R.tested ? 'Locked until you’ve done the lessons it builds on. Next up: ' + here.title + '.' : 'Locked. Your next lesson is ' + here.title + '.'); return; }
       o.onLesson(it.id);
     });
     draw();

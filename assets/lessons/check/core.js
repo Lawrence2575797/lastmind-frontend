@@ -1,6 +1,7 @@
 /* The lesson check: fixed rules, no probabilities, no AI. Shared by every lesson; each lesson only supplies data (assets/lessons/<subject>/checks/<id>.js).
    It asks one question per idea, in the order the ideas build on each other, and skips an idea the student has already shown in another lesson.
    Every wrong answer gets a second go. State is rebuilt from a list of events, so undo is "drop the last event".
+   D.second: right after Try again counts as shown (since 2026-12-18); without it, one more question was asked.
    Events: {e:'start'} {e:'step', t} {e:'answer', v} {e:'retry'} {e:'help'} {e:'guided', v} {e:'next'}
    Lesson data: { lesson, plan: [concept id | work], C: { id: { t, lesson, main, spare, mis, probes, teach } }, Q, MIS, titles }
      work = { work: question id, again: question id, parts: [concept ids], part: { misconception: concept }, stuck: { code: concept }, def: concept,
@@ -229,6 +230,7 @@
       log(S, 'Taught: ' + (m ? '“' + MIS[m].t + '”' : C[row].t) + '.');
     }
     function follow(S, row) {
+      S.rows[row].go2 = 1;
       var m = S.rows[row].m, c = [m && MIS[m] && MIS[m].check, C[row].spare].filter(function (x) { return x && Q[x] && !has(S.seen, x); })[0];
       if (c && (S.asked[row] || 0) < 3) { log(S, 'One more question on this, to tell a slip from a cause.'); return ask(S, c, 'follow', row); }
       done(S, row, false); next(S);
@@ -238,14 +240,15 @@
     function finishWork(S) {
       var k = WORK.indexOf(S.q); S.phase = 'marked';
       WK.parts.forEach(function (row) {
-        var r = S.rows[row], ok = !S.wrong[row] && !S.helped[row];
+        var r = S.rows[row], ok = (!S.wrong[row] || D.second && S.wrong[row] === 1) && !S.helped[row]; if (S.wrong[row] || k === 1) r.go2 = 1;
         if (k === 1 && r.state !== 'again') return;
         if (ok) done(S, row, true); else if (k === 0 && WK.again) { r.state = 'again'; log(S, C[row].t + ': needed help or a second go, so one more will be asked.'); } else done(S, row, false);
       });
     }
     function rowWork(S) {
       var row = S.row; S.phase = 'marked';
-      if (!S.wrong[row] && !S.helped[row]) return done(S, row, true);
+      if (S.wrong[row]) S.rows[row].go2 = 1;
+      if ((!S.wrong[row] || D.second && S.wrong[row] === 1) && !S.helped[row]) return done(S, row, true);
       var c = C[row].spare; if (c && !has(S.seen, c)) { S.queue = c; log(S, 'Finished with a second go or with help, so one more like it will be asked.'); return; }
       done(S, row, false);
     }
@@ -329,6 +332,7 @@
         if (g.ok) {
           if (S.role === 'probe') { log(S, 'Right' + (S.tries ? ' on the second go' : '') + '.'); return probed(S, !S.tries); }
           if (S.tries === 0) { done(S, S.row, true); return next(S); }
+          if (D.second && S.tries === 1) { S.rows[S.row].go2 = 1; log(S, 'Right on the second go, which is fine.'); done(S, S.row, true); return next(S); }
           log(S, 'Right on the second go. That could be a slip, or could be elimination.'); return follow(S, S.row);
         }
         S.tries++; if (q.k === 'pick') S.off.push(e.v); S.phase = 'wrong';
@@ -363,7 +367,9 @@
     var total = function (S) { return base + (WK && WK.again && has(S.seen, WK.again) ? 1 : 0); };
     // what the check found, for keeping with the account: { concept: 'yes' | 'fixed' | 'no' }
     var result = function (S) { var o = {}; ROWS.forEach(function (r) { var s = S.rows[r.id].state; if (s === 'yes' || s === 'fixed' || s === 'no') o[r.id] = s; }); return o; };
-    return { replay: replay, ROWS: ROWS, lesson: lesson, total: total, result: result, skip: skip, Q: Q, MIS: MIS, C: C };
+    // how each idea was shown: 'first' go, 'second' go, 'taught' first, or 'no'; pick: by choosing from a list
+    var how = function (S) { var o = {}, s = result(S); Object.keys(s).forEach(function (c) { var q = Q[C[c].main]; o[c] = { how: s[c] === 'no' ? 'no' : s[c] === 'fixed' ? 'taught' : S.rows[c].go2 ? 'second' : 'first', pick: !!(q && q.o) }; }); return o; };
+    return { how: how, replay: replay, ROWS: ROWS, lesson: lesson, total: total, result: result, skip: skip, Q: Q, MIS: MIS, C: C };
   }
 
   var LN = function () { return root.LMLines || (typeof require !== 'undefined' ? require('./lines.js') : null); };
