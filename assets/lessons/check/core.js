@@ -81,6 +81,12 @@
     var t = String(v).replace(/^[a-z]\s*=\s*/i, ''), probe = {}; (t.match(/[a-z]/gi) || []).forEach(function (c) { probe[c] = 1.1 + 0.37 * (c.charCodeAt(0) % 13); });
     if (!isFinite(evalExpr(t, probe))) return { unread: 1 };
     if (equiv(t, q.a)) {
+      if (q.form === 'surd') {
+        var roots = (t.replace(/sqrt\s*\(?\s*(\d+)\s*\)?/gi, '√$1').match(/√\s*\(?\s*\d+/g) || []).map(function (r) { return Number(r.replace(/\D/g, '')); });
+        if (roots.some(function (n) { for (var k = 2; k * k <= n; k++) if (n % (k * k) === 0) return true; return false; })) return { mis: q.formMis || null, why: 'Equal, but the surd can be simplified' };
+        if (/\/\s*\(?[^)]*(√|sqrt)/i.test(t)) return { mis: q.formMis || null, why: 'Equal, but there is still a surd in the denominator' };
+        if (terms(t) > terms(q.a)) return { mis: q.formMis || null, why: 'Equal, but like terms are not collected' };
+      }
       if (q.form === 'expanded' && /\(/.test(t)) return { mis: q.formMis || null, why: 'Equal, but the brackets are still there' };
       if (q.form === 'factorised' && !/\(/.test(t)) return { mis: q.formMis || null, why: 'Equal, but not factorised' };
       if (q.form === 'factorised' && q.full && !q.full.some(function (f) { return t.replace(/\s+/g, '').indexOf(f) >= 0; })) return { mis: q.formMis || null, why: 'Equal, but not fully factorised' };
@@ -98,7 +104,7 @@
       for (i = 0; i < q.o.length; i++) { o = q.o[i]; if (has(v, i) !== o[1]) return { mis: o[2] || null, why: (o[1] ? 'Did not tick ' : 'Ticked ') + clean(o[0]) }; }
       return { ok: 1 };
     }
-    var n = nums(v); if (!n) return { unread: 1 };
+    var n = nums(q.a.length > 1 ? String(v).replace(/,/g, ', ') : v); if (!n) return { unread: 1 };
     var gcd = function (x, y) { return y ? gcd(y, x % y) : x; }, fr = String(v).match(/(\d+)\s*\/\s*(\d+)/);
     if (q.simplest && match(n, q.a, q.ord) && fr && gcd(Number(fr[1]), Number(fr[2])) > 1) return { mis: q.simplest === true ? null : q.simplest, why: 'The right size, but not in its simplest form' };
     if (match(n, q.a, q.ord) || (q.tol && n.length === 1 && q.a.length === 1 && Math.abs(n[0] - q.a[0]) <= q.tol + 1e-12)) return { ok: 1 };
