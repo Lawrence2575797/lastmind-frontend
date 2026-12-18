@@ -18,6 +18,8 @@
     twice: ['This one has caught you again, and that’s okay. Shall we look at it together?', 'Same snag as before. It happens to everyone, so let’s sort it out together.'],
     line: ['Hmm, that line doesn’t follow from the one above. Easily done, so have another look.', 'Something slipped in that line. Check it against the one above.'],
     done: ['All the way to the end. That was a lot to hold in your head, and you did it.', 'Every line follows. That’s lovely work.'],
+    follows: ['Yes, that follows. What comes next?', 'Good, that’s true. Keep going.', 'That works. What’s the next line?'],
+    written: ['Okay, that’s down. What comes next?', 'Got it. Where does that take you?', 'That’s written down. Keep going.'],
     doneAgain: ['You got to the end, even after it got tricky. That takes real patience.', 'You stuck with it, and you got there. Well done.'],
   };
   var pick = function (k, n) { return SAY[k][n % SAY[k].length]; };
@@ -50,15 +52,18 @@
     t = t.replace(/(\d+)\s*\u0001(\d+\/\d+)\u0002/g, expr ? '($1+$2)' : '$1 $2');                    // a whole number and a fraction
     return t.replace(/([÷/^]\s*)\u0001([^\u0001\u0002]*)\u0002/g, '$1($2)').replace(/\u0001([^\u0001\u0002]*)\u0002(?=\s*[\d^])/g, '($1)').replace(/[\u0001\u0002]/g, '').replace(/\s+/g, ' ').trim();
   }
-  // a typed line shown back with its powers and fractions drawn
-  var nice = function (s) {
-    return esc(s).replace(/-/g, '−').replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>').replace(/\^(\d+|[a-z])/gi, '<sup>$1</sup>')
-      .replace(/(^|[^\w)>])(\d*[a-zπ]?|\([^()]+\))\/(\d+|[a-z]\b|\([^()]+\))/gi, function (m, p, a, b) { var un = function (x) { return x.replace(/^\((.*)\)$/, '$1'); }; return a ? p + '<span class="fr"><span>' + un(a) + '</span><span>' + un(b) + '</span></span>' : m; });
+  // a typed line shown back as maths: powers, fractions, spacing, and single letters in italics (it)
+  var nice = function (s, it) {
+    var h = esc(s).replace(/\*/g, '×').replace(/-/g, '−').replace(/\s*([=×÷+≈])\s*/g, ' $1 ').replace(/([\w)²³πθ°%])\s*−\s*/g, '$1 − ').replace(/√\((\d+|[a-z])\)/gi, '√$1')
+      .replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>').replace(/\^(−?\d+|[a-z])/gi, '<sup>$1</sup>');
+    var top = '(?:√?\\d+(?:\\.\\d+)?(?:<sup>[^<]*</sup>)?[a-zπ]?|\\d*[a-zπ]|\\((?:[^()]|\\([^()]*\\))+\\))', un = function (x) { return /^\((?:[^()]|\([^()]*\))*\)$/.test(x) && !/^\([^()]*\)\(/.test(x) ? x.slice(1, -1).trim() : x; };
+    h = h.replace(new RegExp('(^|[^\\w)>√])(' + top + ')/(' + top + ')', 'gi'), function (m, p, a, b) { return p + '<span class="fr"><span>' + un(a) + '</span><span>' + un(b) + '</span></span>'; });
+    return it ? h.split(/(<[^>]+>|&\w+;)/).map(function (x, i) { return i % 2 ? x : x.replace(/(^|[^a-zA-Z])([a-zA-Z])(?![a-zA-Z])/g, '$1<i>$2</i>'); }).join('') : h;
   };
   var KEYS = [['^', 'x<sup>2</sup>', 'Power'], ['/', '<span class="fr"><span>a</span><span>b</span></span>', 'Fraction'], ['~', '√', 'Square root'], ['π', 'π', 'Pi'], ['ArrowRight', '→', 'Move out of the power, fraction or root']];
 
   function mount(host, o) {
-    var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', S, uid = 'ck' + Math.random().toString(36).slice(2, 7);
+    var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', tried = false, S, uid = 'ck' + Math.random().toString(36).slice(2, 7);
     if (!ev.length) ev = FRESH.slice();                             // the first question shows straight away
     try { S = X.replay(ev); } catch (e) { ev = FRESH.slice(); S = X.replay(ev); }
     host.innerHTML = '<div class="ck"><div class="ck-sheet"></div></div>';
@@ -69,14 +74,14 @@
     // how many questions in a row have been right first time
     function streak() {
       var n = 0, a = X.replay(ev.slice(0, 1));
-      for (var i = 1; i < ev.length; i++) { var b = X.replay(ev.slice(0, i + 1)); if (b.phase === 'wrong' || ev[i].e === 'help') n = 0; else if (ev[i].e === 'answer' && !a.tries && b.n !== a.n) n++; a = b; }
+      for (var i = 1; i < ev.length; i++) { var b = X.replay(ev.slice(0, i + 1)); if (b.phase === 'wrong' || ev[i].e === 'help') n = 0; else if (/^(answer|line)$/.test(ev[i].e) && !a.tries && b.n !== a.n) n++; a = b; }
       return n;
     }
     function reply(e, was) {
       var last = S.phase === 'ask' && S.role === 'main' && was.role !== 'probe' && S.main > 1 && S.main === X.total(S) ? ' Last one now.' : '';
       if (e.e === 'help') return S.phase === 'teach' ? pick('stuck', S.n) : S.role === 'probe' && was.role !== 'probe' ? 'That’s okay. Let’s start with a smaller piece of it.' : '';
       if (e.e === 'guided') return S.phase !== 'teach' ? pick('taught', S.n) : '';
-      if (e.e !== 'answer' || S.phase === 'wrong' || was.n === S.n) return '';
+      if (!/^(answer|line)$/.test(e.e) || S.phase === 'wrong' || was.n === S.n) return '';
       if (S.role === 'follow' && was.q !== S.q && was.tries) return 'You got there, well done. Try one more like it, so it really sticks.';
       if (was.role === 'probe') return pick(was.tries ? 'again' : 'small', S.n);
       if (was.tries) return pick('again', S.n) + last;
@@ -85,13 +90,14 @@
     }
     function push(e) {
       var was = S; ev.push(e); draft = {}; S = X.replay(ev); o.save(ev, known);
-      flash = reply(e, was);
+      flash = reply(e, was); if (S.phase !== 'teach' || was.phase !== 'teach') tried = false;
       if (S.phase === 'done' && !reported) { reported = true; kept = o.onResult(X.result(S)); }
       paint();
     }
     function working(q, W, wrongLine) {
       return '<div class="work">' + E.start(E.make(q.st, q.goal)).map(line).join('') + W.steps.map(function (s) { return '<div class="gap"></div><div class="said">' + nice(s.said) + '</div>' + s.lines.map(line).join(''); }).join('') + W.part.map(function (p) { return '<div class="gap"></div><div class="said">' + esc(p).replace(/-/g, '−').replace('=', ' = ') + '</div>'; }).join('') + (wrongLine ? '<div class="gap"></div><div class="struck">' + nice(wrongLine) + '</div>' : '') + '</div>';
     }
+    var lined = function (q) { return q.k === 'num' || q.k === 'expr'; };                  // answered a line of working at a time
     var opts = function (q, type) { return q.o.map(function (x, i) { return '<label class="opt"><input type="' + type + '" name="' + uid + '" value="' + i + '"' + (S.off.indexOf(i) >= 0 ? ' disabled' : '') + '><span>' + T(x[0]) + '</span></label>'; }).join(''); };
     var prompt = function (q) { return '<p class="ask">' + T(q.q) + (q.k === 'step' ? '' : '') + '</p>' + (q.svg || '') + (q.g ? K.graph(q.g, q.lab) : '') + (q.tab ? K.table(q.tab) : ''); };
 
@@ -99,7 +105,7 @@
     var spot = function (label, id) { return '<div class="lab" id="' + uid + 'l">' + label + '</div><div class="ck-box"' + (id ? ' data-k="' + id + '"' : '') + '></div>'; };
     function setBox() {
       var at = sheet.querySelector('.ck-box'); field = null; if (!at) return;
-      var q = Q[S.q], form = at.closest('form'), expr = S.phase !== 'teach' && q.k === 'expr';
+      var q = Q[S.q], form = at.closest('form'), expr = S.phase !== 'teach' && !!q && q.k === 'expr';
       if (!o.makeEditor) {
         var i = document.createElement('input'); i.className = 'ck-in'; i.type = 'text'; i.maxLength = 120; i.spellcheck = false; i.autocapitalize = 'off'; i.setAttribute('aria-labelledby', uid + 'l'); at.appendChild(i);
         field = { text: function () { return i.value.trim(); }, get: function () { return i.value; }, set: function (v) { i.value = v; }, focus: function () { i.focus({ preventScroll: true }); } }; return;
@@ -136,12 +142,13 @@
       var q = S.q && Q[S.q], h = '', top = '';
       if (S.phase === 'done') h = result();
       else {
-        top = '<div class="top"><span>' + (S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (ev.length > 1 ? '<button type="button" data-do="undo">Undo</button>' : '') + '</div>';
+        top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (ev.length > 1 ? '<button type="button" data-do="undo">Undo</button>' : '') + '</div>';
         h = flash ? '<p class="flash" role="status">' + flash + '</p>' : '';
         if (S.phase === 'teach') h += teach();
         else {
           h += prompt(q);
           if (q.k === 'step') h += working(q, S.W, S.phase === 'wrong' ? S.typed : '');
+          if (lined(q)) h += sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '');
           if (S.phase === 'wrong') h += wrong(q);
           else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else h += form(q);
@@ -149,7 +156,7 @@
         }
       }
       sheet.innerHTML = top + h; setBox(); restore();
-      var f = box() || sheet.querySelector('[data-do=next]') || sheet.querySelector('.box button'); if (f && ev.length > 1) f.focus({ preventScroll: true });
+      var f = box() || sheet.querySelector('[data-do=next], [data-do=try]') || sheet.querySelector('.box button'); if (f && ev.length > 1) f.focus({ preventScroll: true });
     }
     function skipped() {
       var k = X.ROWS.filter(function (r) { return S.rows[r.id].state === 'known' && known[r.id] !== 'here'; });
@@ -160,19 +167,27 @@
       if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + spot(esc(E.question(S.W.st) || 'Next line')) + '<div class="row"><button class="b">Write it</button><button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
-      if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Your answer') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>';
-      return '<form data-f="answer" autocomplete="off">' + f + '<div class="row"><button class="b">Answer</button><button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say || again) + '</p></form>';
+      if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line of working') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>';
+      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button><button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(lined(q) ? (S.lines.length || S.say ? '' : again) : S.say || again) + '</p></form>';
     }
     function wrong(q) {
       var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>You wrote ' + (q.k === 'expr' ? T('`' + g + '`') : nice(g)) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
-      var t = twice ? pick('twice', S.n) : pick(q.k === 'step' ? 'line' : 'wrong', S.n + (S.tries || 1) - 1);
+      var t = twice ? pick('twice', S.n) : pick(q.k === 'step' || lined(q) && S.lines.length ? 'line' : 'wrong', S.n + (S.tries || 1) - 1);
       var tr = '<button class="b' + (twice ? ' o' : '') + '" type="button" data-do="retry">Try again</button>', sh = '<button class="b' + (twice ? '' : ' o') + '" type="button" data-do="help">Show me</button>';
       return '<div class="box" role="status">' + a + '<p><b>' + t + '</b></p>' + '<div class="row">' + (twice ? sh + tr : tr + sh) + '</div></div>';
     }
+    // when something hasn’t clicked: first their own question with how it works, then one question to try, never both at once
     function teach() {
-      var L = X.lesson(S.L.m, S.L.row);
-      return '<div class="teach"><p class="ask">' + T(L.clash) + '</p><form data-f="guided" autocomplete="off">' + spot(T(L.g[0])) + '<div class="row"><button class="b">Check</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have a read of the explanation below, then try again.' : '') + '</p></form><details' + (S.gw ? ' open' : '') + '><summary>Explain it</summary><ul>' + L.teach.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ul></details></div>';
+      var L = X.lesson(S.L.m, S.L.row), own = Q[S.after === 'work' && S.back ? S.back.q : S.q];
+      if (!tried) return '<div class="teach">' + prompt(own) + '<p class="how">Here’s how it works</p><ul class="steps">' + L.teach.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ul><div class="row"><button class="b" type="button" data-do="try">I’m ready to try one</button></div></div>';
+      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + sofar(S.gl) + nudge() + '<form data-f="guided" autocomplete="off">' + spot('Next line of working') + '<div class="row"><button class="b">Write it</button><button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form></div>';
     }
+    // the working written so far, starting from the question’s own expression
+    function sofar(a, src, struck) {
+      if (!a.length && !struck) return '';
+      return '<div class="wk">' + (src ? '<div class="wl">' + nice(src, 1) + '</div>' : '') + a.map(function (l) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl">' + nice(l.t, 1) + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + '</div>';
+    }
+    function nudge() { var t = S.say || (S.tell === 'ok' ? pick('follows', S.lines.length + S.gl.length) : S.tell === 'on' ? pick('written', S.lines.length + S.gl.length) : S.tell) || ''; return t ? '<p class="nudge" role="status">' + esc(t) + '</p>' : ''; }
     function result() {
       var rows = X.ROWS.map(function (r) {
         var R = S.rows[r.id], st = R.state === 'pending' || R.state === 'again' ? '' : R.state, m = R.m && D.MIS[R.m];
@@ -183,6 +198,8 @@
       return '<p class="ask" style="margin-bottom:4px">' + (left ? (left < 3 ? 'So close. ' : 'Good effort. ') + (left === 1 ? 'Just one idea' : left + ' ideas') + ' left to show.' : 'You did it. Lesson complete!') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.' + (left ? ' Come back to what’s left when you’re ready.' : ' You’ve shown every idea in this lesson, and that’s something to be proud of.') + '</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to the map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
     function restore() { var b = box(); if (b && draft.box) b.set(draft.box); if (draft.on) sheet.querySelectorAll('input[name="' + uid + '"]').forEach(function (x) { x.checked = draft.on.indexOf(x.value) >= 0; }); }
+    // long working: keep the box and buttons, or what was said about the line, on the screen
+    function seen() { var x = sheet.querySelector('.box') || sheet.querySelector('form'); if (x && x.getBoundingClientRect().bottom > innerHeight - 12) x.scrollIntoView({ block: 'end' }); }
     // an answer that couldn’t be read stays in the box to be put right
     function put(v) { if (box() && v) { draft.box = v; box().set(v); box().focus(); } }
     function toTop() { if (sheet.getBoundingClientRect().top < 0) sheet.scrollIntoView({ block: 'start' }); }
@@ -191,7 +208,11 @@
     sheet.addEventListener('submit', function (e) {
       e.preventDefault(); var f = e.target, q = Q[S.q], b = box(), text = b ? b.text() : '', held = b ? b.get() : '', had = S.q, on = [].slice.call(f.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return Number(x.value); }), v;
       if (f.dataset.f === 'step') { if (text) { var n = S.W.steps.length + S.W.part.length; push({ e: 'step', t: text }); if (S.phase === 'ask' && S.W && S.W.steps.length + S.W.part.length === n) put(held); } return; }
-      if (f.dataset.f === 'guided') { if (text) { push({ e: 'guided', v: text }); if (S.phase === 'teach') put(held); toTop(); } return; }
+      if (f.dataset.f === 'guided') { if (text) { push({ e: 'guided', v: text, w: 1 }); if (S.phase === 'teach' && (S.say ? !/^Good idea/.test(S.say) : !S.tell)) put(held); toTop(); } return; }
+      if (f.dataset.f === 'line') {
+        if (!text) { f.querySelector('.msg').textContent = 'Write the next line first.'; return; }
+        push({ e: 'line', t: text }); if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say)) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
+      }
       v = q.k === 'num' || q.k === 'expr' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : 'Type an answer first.'; return; }
       push({ e: 'answer', v: v }); if (S.phase === 'ask' && S.q === had && S.say) put(held); toTop();
@@ -201,6 +222,7 @@
       if (d === 'undo') { if (ev.length < 2) return; ev.pop(); draft = {}; flash = ''; S = X.replay(ev); o.save(ev, known); paint(); }
       else if (d === 'reset' || d === 'left') Promise.resolve(kept).then(function () { return o.again(d === 'left'); }).then(function (k) { known = k; X = K.make(D, known); ev = FRESH.slice(); draft = {}; flash = ''; reported = false; S = X.replay(ev); o.save(ev, known); paint(); toTop(); });
       else if (d === 'map') Promise.resolve(kept).then(o.onMap);
+      else if (d === 'try' || d === 'how') { tried = d === 'try'; flash = ''; draft = {}; paint(); toTop(); if (box()) box().focus(); }
       else if (d === 'next') { push({ e: 'next' }); toTop(); }
       else if (d === 'retry') push({ e: 'retry' }); else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });

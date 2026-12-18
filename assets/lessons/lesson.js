@@ -656,7 +656,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '13';
+  var CHECK_V = '14';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -667,7 +667,7 @@
   var hasCheck = function (subject, id) { var i = (window.LM_CHECK_INDEX || {})[subject]; return !!(i && i[id]); };
   async function loadCheck(subject, id) {
     window.LM_CHECKS = window.LM_CHECKS || {};
-    if (!window.LMCheck) { if (!window.Engine && !(await script('/assets/lessons/check/engine.js?v=' + CHECK_V))) return null; if (!(await script('/assets/lessons/check/core.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/check.js?v=' + CHECK_V))) return null; }
+    if (!window.LMCheck) { if (!window.Engine && !(await script('/assets/lessons/check/engine.js?v=' + CHECK_V))) return null; if (!(await script('/assets/lessons/check/core.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/lines.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/check.js?v=' + CHECK_V))) return null; }
     if (!window.LM_CHECKS[id] && !(await script('/assets/lessons/' + subject + '/checks/' + id + '.js?v=' + window.LM_CHECK_INDEX[subject][id]))) return null;
     return window.LM_CHECKS[id] || null;
   }
