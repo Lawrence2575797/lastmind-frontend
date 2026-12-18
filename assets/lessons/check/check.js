@@ -68,6 +68,9 @@
     try { S = X.replay(ev); } catch (e) { ev = FRESH.slice(); S = X.replay(ev); }
     host.innerHTML = '<div class="ck"><div class="ck-sheet"></div></div>';
     var sheet = host.querySelector('.ck-sheet'), field = null, box = function () { return field; };
+    // in a lesson (o.part) the questions come a part at a time: from..to are the part's places in the plan, and what follows is the next part
+    var P = o.part, inPart = function (s) { return !P || (s.phase !== 'done' && s.at >= P.from && s.at <= P.to); }, opened = true;
+    var canUndo = function () { return ev.length > 1 && (!P || P.finish || P.to >= P.from && X.replay(ev.slice(0, -1)).at >= P.from && X.replay(ev.slice(0, -1)).at <= P.to); };
     var reported = S.phase === 'done', kept = null;
     if (reported) kept = o.onResult({});                            // finished on an earlier visit: make sure the lesson counts as done
 
@@ -158,9 +161,10 @@
     var freeBtn = '<button class="b o" type="button" data-do="free">Write it all myself</button>';
     function paint() {
       var q = S.q && Q[S.q], h = '', top = '';
-      if (S.phase === 'done') h = result();
+      if (P && !P.finish && !inPart(S)) h = gate();
+      else if (S.phase === 'done') h = result();
       else {
-        top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (ev.length > 1 ? '<button type="button" data-do="undo">Undo</button>' : '') + '</div>';
+        top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + '</div>';
         h = flash ? '<p class="flash" role="status">' + flash + '</p>' : '';
         if (S.phase === 'teach') h += teach();
         else {
@@ -170,11 +174,19 @@
           if (S.phase === 'wrong') h += wrong(q);
           else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else h += form(q);
-          if (ev.length === 1) h += skipped();
+          if (ev.length === 1 && !P) h += skipped();
         }
       }
       sheet.innerHTML = top + h; setBox(); restore();
-      var f = box() || sheet.querySelector('[data-do=next], [data-do=try]') || sheet.querySelector('.box button'); if (f && ev.length > 1) f.focus({ preventScroll: true });
+      var f = box() || sheet.querySelector('[data-do=next], [data-do=try]') || sheet.querySelector('.box button'); if (f && ev.length > 1 && !(P && opened)) f.focus({ preventScroll: true }); opened = false;
+    }
+    // the end of a part
+    function gate() {
+      var ids = []; D.plan.slice(P.from, P.to + 1).forEach(function (p) { ids = ids.concat(typeof p === 'string' ? [p] : p.parts); });
+      var rows = X.ROWS.filter(function (r) { return ids.indexOf(r.id) >= 0; });
+      return (flash ? '<p class="flash" role="status">' + flash.replace(' Last one now.', '') + '</p>' : '') + (rows.length ? '<ul class="res">' + rows.map(row).join('') + '</ul>' : '')
+        + '<div class="row"><button class="b" type="button" data-do="on">' + (P.last ? 'Finish lesson' : 'Continue') + '</button>' + (P.last && o.onMap ? '<button class="b o" type="button" data-do="map">Back to map</button>' : '')
+        + (canUndo() ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
     function skipped() {
       var k = X.ROWS.filter(function (r) { return S.rows[r.id].state === 'known' && known[r.id] !== 'here'; });
@@ -207,21 +219,22 @@
       return '<div class="wk">' + (src ? '<div class="wl">' + nice(src, 1) + '</div>' : '') + a.map(function (l) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl">' + nice(l.t, 1) + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + '</div>';
     }
     function nudge() { var t = S.say || (S.tell === 'ok' ? pick('follows', S.lines.length + S.gl.length) : S.tell === 'on' ? pick('written', S.lines.length + S.gl.length) : S.tell) || ''; return t ? '<p class="nudge" role="status">' + esc(t) + '</p>' : ''; }
+    function row(r) {
+      var R = S.rows[r.id], st = R.state === 'pending' || R.state === 'again' ? '' : R.state, m = R.m && D.MIS[R.m];
+      var c = st === 'known' ? known[r.id] === 'here' ? '' : ' in ' + esc(D.titles[known[r.id]] || 'another lesson') : m && st !== 'yes' ? '. ' + (st === 'fixed' ? 'Was: ' : 'Likely cause: ') + T(m.t) : '';
+      return '<li><span class="dot ' + st + '">' + (st === 'yes' || st === 'fixed' || st === 'known' ? tick : st === 'no' ? cross : '') + '</span><span>' + T(r.t) + '<small>' + said[st] + c + '</small></span></li>';
+    }
     function result() {
-      var rows = X.ROWS.map(function (r) {
-        var R = S.rows[r.id], st = R.state === 'pending' || R.state === 'again' ? '' : R.state, m = R.m && D.MIS[R.m];
-        var c = st === 'known' ? known[r.id] === 'here' ? '' : ' in ' + esc(D.titles[known[r.id]] || 'another lesson') : m && st !== 'yes' ? '. ' + (st === 'fixed' ? 'Was: ' : 'Likely cause: ') + T(m.t) : '';
-        return '<li><span class="dot ' + st + '">' + (st === 'yes' || st === 'fixed' || st === 'known' ? tick : st === 'no' ? cross : '') + '</span><span>' + T(r.t) + '<small>' + said[st] + c + '</small></span></li>';
-      }).join('');
+      var rows = X.ROWS.map(row).join('');
       var left = X.ROWS.filter(function (r) { var s = S.rows[r.id].state; return s !== 'yes' && s !== 'fixed' && s !== 'known'; }).length;
-      return '<p class="ask" style="margin-bottom:4px">' + (left ? (left < 3 ? 'So close. ' : 'Good effort. ') + (left === 1 ? 'Just one idea' : left + ' ideas') + ' left to show.' : 'You did it. Lesson complete!') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.' + (left ? ' Come back to what’s left when you’re ready.' : ' You’ve shown every idea in this lesson, and that’s something to be proud of.') + '</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to the map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
+      return '<p class="ask" style="margin-bottom:4px">' + (left ? (left < 3 ? 'So close. ' : 'Good effort. ') + (left === 1 ? 'Just one idea' : left + ' ideas') + ' left to show.' : 'You did it. Lesson complete!') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.' + (left ? ' Come back to what’s left when you’re ready.' : ' You’ve shown every idea in this lesson, and that’s something to be proud of.') + '</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
     function restore() { var b = box(); if (b && draft.box) b.set(draft.box); if (draft.on) sheet.querySelectorAll('input[name="' + uid + '"]').forEach(function (x) { x.checked = draft.on.indexOf(x.value) >= 0; }); }
     // long working: keep the box and buttons, or what was said about the line, on the screen
     function seen() { var x = sheet.querySelector('.box') || sheet.querySelector('form'); if (x && x.getBoundingClientRect().bottom > innerHeight - 12) x.scrollIntoView({ block: 'end' }); }
     // an answer that couldn’t be read stays in the box to be put right
     function put(v) { if (box() && v) { draft.box = v; box().set(v); box().focus(); } }
-    function toTop() { if (sheet.getBoundingClientRect().top < 0) sheet.scrollIntoView({ block: 'start' }); }
+    function toTop() { if (sheet.getBoundingClientRect().top < (P ? 80 : 0)) sheet.scrollIntoView({ block: 'start' }); }
 
     sheet.addEventListener('input', function () { var b = box(); draft = { box: b ? b.get() : '', on: [].slice.call(sheet.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return x.value; }) }; });
     sheet.addEventListener('submit', function (e) {
@@ -239,8 +252,9 @@
     });
     host.querySelector('.ck').addEventListener('click', function (e) {
       var b = e.target.closest('[data-do]'); if (!b) return; var d = b.dataset.do;
-      if (d === 'undo') { if (ev.length < 2) return; ev.pop(); draft = {}; flash = ''; S = X.replay(ev); o.save(ev, known); paint(); }
-      else if (d === 'reset' || d === 'left') Promise.resolve(kept).then(function () { return o.again(d === 'left'); }).then(function (k) { known = k; X = K.make(D, known); ev = FRESH.slice(); draft = {}; flash = ''; reported = false; S = X.replay(ev); o.save(ev, known); paint(); toTop(); });
+      if (d === 'undo') { if (ev.length < 2) return; ev.pop(); draft = {}; flash = ''; S = X.replay(ev); o.save(ev, known); if (P && P.finish) return P.again(S.at); paint(); }
+      else if (d === 'on') P.next();
+      else if (d === 'reset' || d === 'left') Promise.resolve(kept).then(function () { return o.again(d === 'left'); }).then(function (k) { known = k; X = K.make(D, known); ev = FRESH.slice(); draft = {}; flash = ''; reported = false; S = X.replay(ev); o.save(ev, known); if (P) return P.again(d === 'left' ? S.at : -1); paint(); toTop(); });
       else if (d === 'map') Promise.resolve(kept).then(o.onMap);
       else if (d === 'try' || d === 'how') { tried = d === 'try'; flash = ''; draft = {}; paint(); toTop(); if (box()) box().focus(); }
       else if (d === 'next') { push({ e: 'next' }); toTop(); }

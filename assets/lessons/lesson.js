@@ -607,7 +607,7 @@
       var a = await kv.get(me + ':' + id + ':annot'), c = await kv.get(me + ':' + id + ':check'), ev = c && c.ev || c;
       if (a && ((a.strokes || []).length || (a.texts || []).length) || Array.isArray(ev) && ev.length > 1) work[id] = true;
     }));
-    return { done: done, at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check'))), known: !!(Object.keys(have).length || Object.keys(m).length) };
+    return { done: done, at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), known: !!(Object.keys(have).length || Object.keys(m).length) };
   }
   // the lesson to open first. On a device with no records yet the account's are waited for, but not for long.
   async function dueLesson(subject) {
@@ -656,7 +656,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '15';
+  var CHECK_V = '16';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -671,6 +671,7 @@
     if (!window.LM_CHECKS[id] && !(await script('/assets/lessons/' + subject + '/checks/' + id + '.js?v=' + window.LM_CHECK_INDEX[subject][id]))) return null;
     return window.LM_CHECKS[id] || null;
   }
+  var loadFlow = function (subject) { return window.LMFlow ? Promise.resolve(true) : script('/assets/lessons/' + subject + '/flow.js?v=' + CHECK_V); };
   // mastery of ideas: { concept: { s: 'yes' | 'fixed' | 'no', from: lesson id, at: ms } }, in this browser and with the account
   var mastery = {
     key: function (me) { return me + ':mastery'; },
@@ -690,29 +691,6 @@
       try { await fetch(deps.backend + '/tutor/mastery', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ mastery: m }) }); } catch (e) { /* kept here, sent next time */ }
     },
   };
-  async function checkView(host, lesson, key, subject, o) {
-    host.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
-    var me = await uid(), got = await Promise.all([loadCheck(subject, lesson.id), mastery.load(me), kv.get(key('check'))]), data = got[0], have = got[1];
-    if (!host.isConnected) return;
-    if (!data) { host.innerHTML = '<div class="lx-loading"><p class="lx-problem">The practice questions couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p></div>'; host.querySelector('[data-retry]').addEventListener('click', function () { checkView(host, lesson, key, subject, o); }); return; }
-    // the ideas not asked are fixed when a run starts and kept with its answers, so the answers always replay the same way.
-    // own: also leave out the ideas already shown in this lesson, to practise only what is left
-    var knownFrom = function (m, own) { var k = {}; Object.keys(m).forEach(function (c) { if (!/^lesson\./.test(c) && (m[c].s === 'yes' || m[c].s === 'fixed') && (own || m[c].from !== lesson.id)) k[c] = m[c].from === lesson.id ? 'here' : m[c].from; }); return k; };
-    var kept = got[2], run = kept && kept.ev ? kept : { ev: Array.isArray(kept) ? kept : [], known: knownFrom(have) };
-    var ideas = []; data.plan.forEach(function (p) { ideas = ideas.concat(typeof p === 'string' ? [p] : p.parts); });
-    var store = async function (res) {
-      var m = (await kv.get(mastery.key(me))) || {}, now = Date.now();
-      Object.keys(res).forEach(function (c) { m[c] = { s: res[c], from: lesson.id, at: now }; });
-      if (!m[doneKey(lesson.id)] && ideas.every(function (c) { return m[c] && m[c].s !== 'no'; })) m[doneKey(lesson.id)] = { s: 'yes', from: lesson.id, at: now };
-      await kv.set(mastery.key(me), m);
-      mastery.save(me, m);
-    };
-    host.innerHTML = '';
-    window.LMCheck.mount(host, { data: data, known: run.known, events: run.ev,
-      save: function (ev, known) { kv.set(key('check'), { ev: ev, known: known }); },
-      again: async function (own) { return knownFrom((await kv.get(mastery.key(me))) || {}, own); },
-      onResult: store, onMap: o && o.backLabel ? o.onBack : null, makeEditor: deps && deps.makeEditor });
-  }
   // the lessons this one follows on from, for a course in learning order
   function afterHtml(subject, id) {
     var course = (window.LM_COURSES || {})[subject], titles = {}, needs = [];
@@ -731,30 +709,97 @@
       return;
     }
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
+    if (hasCheck(o.subject || 'maths', lessonId)) return flowView(host, lesson, key, o.subject || 'maths', o, me);
     host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.backLabel || o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>' + afterHtml(o.subject || 'maths', lessonId)
-      + (PRACTICE || hasCheck(o.subject || 'maths', lessonId) ? '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button></div>' : '') + '</header><div class="lx-body"></div></section>';
+      + (PRACTICE ? '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button></div>' : '') + '</header><div class="lx-body"></div></section>';
     if (window.LMXmas) window.LMXmas.lesson(host);
     var body = host.querySelector('.lx-body');
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
     host.querySelectorAll('[data-after]').forEach(function (b) { b.addEventListener('click', function () { openLesson(host, b.dataset.after, o); }); });
     var view = (await kv.get(key('view'))) || 'notes';
     if (view !== 'notes' && view !== 'practice') view = 'notes';   // a tab that is no longer there
-    if (view === 'practice' && !PRACTICE && !hasCheck(o.subject || 'maths', lessonId)) view = 'notes';
+    if (view === 'practice' && !PRACTICE) view = 'notes';
     var show = function (v) {
       view = v; kv.set(key('view'), v);
       host.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
       body.innerHTML = '';
-      if (v === 'notes') notesView(body, lesson, key); else if (hasCheck(o.subject || 'maths', lessonId)) checkView(body, lesson, key, o.subject || 'maths', o); else practiceView(body, lesson, key);
+      if (v === 'notes') notesView(body, lesson, key); else practiceView(body, lesson, key);
     };
     var sw = host.querySelector('.lx-switch'); if (sw) sw.addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b && b.dataset.view !== view) show(b.dataset.view); });
     show(view);
   }
 
+  // ---------- a lesson with questions: a few notes, then the questions on them, then the next part (the plan is in <subject>/flow.js)
+  async function flowView(host, lesson, key, subject, o, me) {
+    var got = await Promise.all([loadCheck(subject, lesson.id), loadFlow(subject), mastery.load(me), kv.get(key('flow')), kv.get(key('annot'))]), F = got[0] && got[1] && window.LMFlow(lesson, got[0]), have = got[2];
+    if (!F) {
+      host.innerHTML = '<div class="lx-loading lx-opening"><p class="lx-problem">This lesson couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p></div>';
+      host.querySelector('[data-retry]').addEventListener('click', function () { openLesson(host, lesson.id, o); }); return;
+    }
+    var D = F.data, parts = F.parts, n = parts.length, old = got[4];
+    // the ideas not asked are fixed when a run starts and kept with its answers, so the answers always replay the same way.
+    // own: also leave out the ideas already shown in this lesson, to practise only what is left
+    var knownFrom = function (m, own) { var k = {}; Object.keys(m).forEach(function (c) { if (!/^lesson\./.test(c) && (m[c].s === 'yes' || m[c].s === 'fixed') && (own || m[c].from !== lesson.id)) k[c] = m[c].from === lesson.id ? 'here' : m[c].from; }); return k; };
+    // a run belongs to the order of its questions: if the order has changed since, it starts again
+    var sign = D.plan.map(function (p) { return typeof p === 'string' ? D.C[p].main : p.work; }).join(), run = got[3] && got[3].sign === sign ? got[3] : { ev: [{ e: 'start' }], known: knownFrom(have), part: 0, sign: sign };
+    var save = function () { kv.set(key('flow'), run); }, state = function () { try { return window.LMCheckCore.make(D, run.known).replay(run.ev); } catch (e) { run.ev = [{ e: 'start' }]; return window.LMCheckCore.make(D, run.known).replay(run.ev); } };
+    var ideas = []; D.plan.forEach(function (p) { ideas = ideas.concat(typeof p === 'string' ? [p] : p.parts); });
+    var store = async function (res) {
+      var m = (await kv.get(mastery.key(me))) || {}, now = Date.now();
+      Object.keys(res).forEach(function (c) { m[c] = { s: res[c], from: lesson.id, at: now }; });
+      if (!m[doneKey(lesson.id)] && ideas.every(function (c) { return m[c] && m[c].s !== 'no'; })) m[doneKey(lesson.id)] = { s: 'yes', from: lesson.id, at: now };
+      await kv.set(mastery.key(me), m);
+      mastery.save(me, m);
+    };
+    // how far the questions have got: a part opens once every question before it is done
+    function reach() { var s = state(), at = s.phase === 'done' ? D.plan.length : s.at, i = 0; while (i < n && at > parts[i].to) i++; return i; }
+    host.innerHTML = '<section class="lx lx-lesson"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>' + esc(lesson.title) + '</h1><div class="lx-dots" role="group" aria-label="Parts of this lesson">'
+      + parts.map(function (p, i) { return '<button type="button" data-part="' + i + '" title="' + esc(p.title) + '" aria-label="Part ' + (i + 1) + ': ' + esc(p.title) + '"><i></i></button>'; }).join('') + '</div></div><span class="lx-where"></span></header><div class="lx-stage"></div></section>';
+    if (window.LMXmas) window.LMXmas.lesson(host);
+    var stage = host.querySelector('.lx-stage'), bar = host.querySelector('.lx-bar');
+    var back = function () { o.onBack(); };
+    host.querySelector('[data-back]').addEventListener('click', back);
+    bar.addEventListener('click', function (e) { var b = e.target.closest('[data-part]'); if (b) go(Number(b.dataset.part)); });
+    function marks() {
+      var r = reach(), all = state().phase === 'done' && run.part === n;
+      bar.querySelectorAll('[data-part]').forEach(function (b, i) { b.disabled = i > r; b.classList.toggle('is-done', all || i < run.part || (i < r && parts[i].to >= parts[i].from)); if (i === run.part) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      bar.querySelector('.lx-where').textContent = run.part < n ? 'Part ' + (run.part + 1) + ' of ' + n : 'Finished';
+    }
+    function go(i) {
+      run.part = i; save(); marks(); stage.innerHTML = '';
+      var p = parts[i], page = el('<div class="lx-part"></div>'); stage.appendChild(page);
+      if (p) {
+        if (i === 0) {
+          page.insertAdjacentHTML('beforeend', afterHtml(subject, lesson.id));
+          page.querySelectorAll('[data-after]').forEach(function (b) { b.addEventListener('click', function () { openLesson(host, b.dataset.after, o); }); });
+          if (old && ((old.strokes || []).length || (old.texts || []).length || (old.ai || []).length)) { var w = el('<p class="lx-after"><button type="button">Open the page you wrote on before</button></p>'); page.appendChild(w); w.querySelector('button').addEventListener('click', earlier); }
+        }
+        var read = el('<div class="lx-read"></div>'); page.appendChild(read);
+        notesView(read, Object.assign({}, lesson, { blocks: p.blocks }), function (k) { return key(k + ':' + p.id); }, true);
+      }
+      var ask = el('<div class="lx-ask"></div>'); page.appendChild(ask);
+      window.LMCheck.mount(ask, { data: D, known: run.known, events: run.ev, onResult: store, onMap: back, makeEditor: deps && deps.makeEditor,
+        save: function (ev, known) { run.ev = ev; run.known = known; save(); marks(); },
+        again: async function (own) { return knownFrom((await kv.get(mastery.key(me))) || {}, own); },
+        part: { from: p ? p.from : 0, to: p ? p.to : -1, last: i === n - 1, finish: !p, next: function () { go(i + 1); },
+          again: function (at) { var k = 0; if (at >= 0) while (k < n - 1 && parts[k].to < at) k++; go(k); } } });
+      host.scrollIntoView({ block: 'start' });
+    }
+    // what was written on the notes when they were one long page stays where it was put
+    function earlier() {
+      stage.innerHTML = ''; var b = el('<p class="lx-after"><button type="button">Back to the lesson</button></p>'), page = el('<div class="lx-body"></div>'); stage.appendChild(b); stage.appendChild(page);
+      b.querySelector('button').addEventListener('click', async function () { old = await kv.get(key('annot')); go(run.part); }); notesView(page, lesson, key);
+    }
+    run.ev.length || run.ev.push({ e: 'start' });
+    go(run.part >= n && state().phase === 'done' ? n : Math.min(run.part || 0, reach(), n - 1));
+  }
+
   // ---------- Notes
-  async function notesView(host, lesson, key) {
+  // wide: a part of a lesson, laid out across the whole page
+  async function notesView(host, lesson, key, wide) {
     host.innerHTML = '<div class="lx-notes"><div class="lx-paperwrap"><div class="lx-tools" role="toolbar" aria-label="Annotate">'
       + tools(['read', 'pen', 'text', 'erase', 'undo']) + '<span class="lx-state" role="status"></span>'
-      + '</div><div class="lx-scale"><article class="lx-paper"><div class="lx-content">' + lesson.blocks.map(blockHtml).join('') + '</div><div class="lx-margin"></div><svg class="lx-ai-ink"></svg><svg class="lx-ink"></svg><div class="lx-texts"></div></article></div></div></div>';
+      + '</div><div class="lx-scale"><article class="lx-paper' + (wide ? ' lx-wide' : '') + '"><div class="lx-content">' + lesson.blocks.map(blockHtml).join('') + '</div><div class="lx-margin"></div><svg class="lx-ai-ink"></svg><svg class="lx-ink"></svg><div class="lx-texts"></div></article></div></div></div>';
     var wrap = host.querySelector('.lx-paperwrap'), scaleBox = host.querySelector('.lx-scale'), paper = host.querySelector('.lx-paper');
     var content = paper.querySelector('.lx-content'), margin = paper.querySelector('.lx-margin'), aiInk = paper.querySelector('.lx-ai-ink'), ink = paper.querySelector('.lx-ink'), texts = paper.querySelector('.lx-texts');
     var annot = (await kv.get(key('annot'))) || { strokes: [], texts: [], ai: [] };
@@ -762,20 +807,29 @@
     annot.strokes = annot.strokes || []; annot.ai = annot.ai || [];
     var undo = [], col = 560, kept = keeper(key('annot'), function () { return annot; }, host.querySelector('.lx-state'));
     var marked = function () { return annot.strokes.length || annot.texts.length || annot.ai.length; };
-    var save = function () { if (marked()) annot.col = col; else delete annot.col; kept(); };
+    var save = function () { if (marked()) { annot.col = col; if (wide) { annot.pw = pageW; annot.gx = gx; } } else { delete annot.col; delete annot.pw; delete annot.gx; } kept(); };
     var snap = function () { undo.push(JSON.stringify(annot)); if (undo.length > 60) undo.shift(); };
 
     // the page fills the screen: a wider one gives larger words (up to MAX_S), then longer lines, then blank page on the right to write on.
     // Once something is written on the page its line length is kept (annot.col; 560 for pages written on before this), so it always stays where
     // it was put, and the page is never narrower than what is on it.
     // on a phone the page is too narrow to scale: the notes reflow, LastMind's notes sit under what they are about, and the pen is put away
-    var s = 1, flow = null, pageW = PAPER_W, MAX_S = 1.3;
+    var s = 1, flow = null, pageW = PAPER_W, MAX_S = 1.3, gx = 64;
     function inkRight() { return annot.strokes.reduce(function (m, k) { return k.pts.reduce(function (n, p) { return Math.max(n, p[0]); }, m); }, annot.texts.reduce(function (m, t) { return Math.max(m, t.x + (t.w || 0)); }, 0)); }
+    function units() { return content.querySelectorAll(':scope > .lx-p > .lx-tree > li, :scope > .lx-box, :scope > .lx-figb, :scope > .lx-eqb').length; }
     function fit() {
-      var f = wrap.clientWidth < 620;
+      var f = wrap.clientWidth < 620 || !!(wide && marked() && annot.pw && wrap.clientWidth / annot.pw < .7);
       if (f !== flow) { flow = f; paper.classList.toggle('lx-flow', f); host.querySelector('.lx-tools').hidden = f; if (f) setTool('read'); renderAi(); }
-      if (flow) { content.style.width = ''; layoutCallouts(content, lesson, flow); s = 1; paper.style.width = ''; paper.style.transform = 'none'; scaleBox.style.width = '100%'; scaleBox.style.height = 'auto'; return; }
+      if (flow) { content.style.width = content.style.paddingLeft = content.style.paddingRight = ''; content.classList.remove('lx-two');
+        content.querySelectorAll('.lx-line .katex').forEach(function (k) { k.style.fontSize = ''; var over = k.getBoundingClientRect().right - k.closest('.lx-line').getBoundingClientRect().right, w = k.offsetWidth; if (over > 1 && w > over) k.style.fontSize = Math.floor(121 * (w - over) / w) / 100 - .01 + 'em'; });
+        layoutCallouts(content, lesson, flow); s = 1; paper.style.width = ''; paper.style.transform = 'none'; scaleBox.style.width = '100%'; scaleBox.style.height = 'auto'; return; }
       var room = wrap.clientWidth;
+      if (wide) {                                                  // the page is as wide as the screen; once written on it keeps its width, so the writing stays in place
+        s = marked() && annot.pw ? room / annot.pw : Math.min(1.3, Math.max(1.1, room / 1300), room / 860); pageW = room / s; col = Math.floor(pageW);
+        gx = marked() && annot.gx ? annot.gx : Math.round(parseFloat(getComputedStyle(host).getPropertyValue('padding-left')) / s) || 24; content.style.paddingLeft = content.style.paddingRight = gx + 'px';
+        content.style.width = col + 'px'; var one = units() < 2, lines = content.querySelectorAll('.lx-tree li').length; content.classList.toggle('lx-two', col >= 860 && (!one || lines > 3) && !content.querySelector(':scope > .lx-box:only-child')); content.classList.toggle('lx-split', one); layoutCallouts(content, lesson, flow);
+        paper.style.width = pageW + 'px'; paper.style.transform = 'scale(' + s + ')'; scaleBox.style.width = room + 'px'; scaleBox.style.height = paper.offsetHeight * s + 'px'; layoutAi(); return;
+      }
       if (marked()) col = annot.col || 560;
       s = Math.min(MAX_S, room / Math.max(PAPER_W, Math.ceil(inkRight()) + 8, marked() ? col + 100 : 0)); pageW = room / s;
       if (!marked()) col = Math.round(Math.max(560, Math.min(900, pageW - 120)));

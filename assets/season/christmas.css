@@ -36,8 +36,9 @@
 
 /* ---- lessons: a garland over the page and a candy cane for the margin; the words are left alone */
 .xmas .lx > .xm-hang { position: relative; margin: 0 0 -6px; }
-.xmas .lx:not(.pp) .lx-paper:not(.lx-flow), .xmas .lx:not(.pp) .lx-body:has(> .ck) { background: var(--cane) 41px 0 / 7px 100% no-repeat; }
+.xmas .lx:not(.pp) .lx-paper:not(.lx-flow):not(.lx-wide), .xmas .lx:not(.pp) .lx-body:has(> .ck) { background: var(--cane) 41px 0 / 7px 100% no-repeat; }
 .xmas .lx:not(.pp) .lx-body:has(> .ck) { background-position: 53px 0; background-size: 9px 100%; }
+.xmas .lx-dots .is-done i { background: var(--cane); }
 /* laid over the space under a heading, so nothing on the page moves and writing stays where it was put */
 .xmas .lx .lx-h { position: relative; }
 .xmas .lx .lx-h::after { content: ""; position: absolute; left: 0; bottom: -8px; width: 64px; height: 5px; border-radius: 99px; background: var(--cane); }

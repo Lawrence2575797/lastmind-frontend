@@ -408,3 +408,38 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .ck-fill > .fr { display: inline-flex; flex-direction: column; align-items: center; margin: 0 4px; } .ck .ck-fill > .fr > span { padding: 5px 4px; } .ck .ck-fill > .fr > span:first-child { align-self: stretch; text-align: center; border-bottom: 1.6px solid currentColor; }
 .ck .ck-fill sup { align-self: flex-start; font-size: .7em; }
 @media (max-width: 480px) { .ck .ck-fill { font-size: 1.15rem; gap: 8px 2px; } .ck .ck-gap .ck-in { min-width: 1.9em; padding: 4px 5px; font-size: 1.05rem !important; } .ck .ck-fill > .fr { margin: 0; white-space: nowrap; } .ck .ck-fill > .fr > span { padding: 5px 0; } .ck .ck-fill { overflow-x: auto; padding: 3px; margin-left: -3px; } }
+
+/* ---- a lesson in parts: notes across the page, then the questions on them */
+.lx-lesson { --gut: clamp(18px, 4.2vw, 84px); min-height: 100vh; }
+.lx-bar { position: sticky; top: 0; z-index: 6; display: grid; grid-template-columns: 1fr minmax(0, 620px) 1fr; align-items: center; gap: 20px; padding: 12px var(--gut); background: #fff; border-bottom: 1px solid var(--lx-line); }
+.lx-bar .create-back { justify-self: start; } .lx-where { justify-self: end; color: #55675f; font: .92rem Arial, sans-serif; white-space: nowrap; }
+.lx-way { min-width: 0; text-align: center; } .lx-way h1 { margin: 0 0 4px; color: var(--lx-green); font: 700 1.16rem/1.25 'Lora', Georgia, serif; }
+.lx-dots { display: flex; gap: 5px; } .lx-dots button { flex: 1; min-width: 0; height: 24px; padding: 8px 0; border: 0; background: none; cursor: pointer; } .lx-dots button:disabled { cursor: default; }
+.lx-dots i { display: block; height: 8px; box-sizing: border-box; border: 1.5px solid var(--lx-green); border-radius: 99px; background: #fff; transition: background-color .4s; }
+.lx-dots button:disabled i { border-color: #b9cbc2; } .lx-dots .is-done i { background: var(--lx-green); } .lx-dots [aria-current] i { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--lx-green); }
+.lx-dots button:focus-visible { outline: 2px solid var(--lx-green); outline-offset: 1px; border-radius: 6px; }
+.lx-part { animation: lxPart .45s ease both; } @keyframes lxPart { from { opacity: 0; transform: translateY(10px); } } @media (prefers-reduced-motion: reduce) { .lx-part { animation: none; } }
+.lx:not(.pp) .lx-part > .lx-after, .lx-stage > .lx-after { justify-content: flex-start; margin: 0; padding: 18px var(--gut) 0; }
+.lx-read { position: relative; padding: 0 var(--gut); } .lx-read > .lx-notes { margin: 0 calc(-1 * var(--gut)); }
+.lx-read .lx-notes { display: block; }
+.lx:not(.pp) .lx-read .lx-paperwrap > .lx-tools { position: absolute; right: var(--gut); top: 18px; z-index: 4; margin: 0; }
+.lx-read .lx-tools .lx-state:empty { display: none; }
+.lx-paper.lx-wide { background-image: none; }
+.lx-wide .lx-content { box-sizing: border-box; padding: 34px 24px 26px; }
+.lx-lesson .lx-paperwrap { width: 100%; container-type: inline-size; }
+.lx-wide .lx-h { font-size: 1.75rem; break-after: avoid; } .lx-wide .lx-h:first-child { column-span: all; margin: 0 0 26px; padding-right: 300px; }
+.lx-wide .lx-two { column-count: 2; column-gap: 64px; column-rule: 1px solid var(--lx-line); }
+.lx-wide .lx-tree > li, .lx-wide .lx-figb, .lx-wide .lx-eqb, .lx-wide .lx-box { break-inside: avoid; }
+.lx-wide .lx-split .lx-tree li:has(.lx-sub), .lx-wide .lx-split .lx-box { break-inside: auto; } .lx-wide .lx-split .lx-tree li:not(:has(.lx-sub)) { break-inside: avoid; } .lx-wide .lx-sub { padding-top: 4px; }
+.lx-wide:not(.lx-flow) .lx-figb:has(.lx-callfig) { column-span: all; margin: 14px 0 24px; } .lx-wide:not(.lx-flow) .lx-callfig { width: min(100%, 1080px); margin: 0 auto; }
+.lx-wide:not(.lx-flow) .lx-content > .lx-box:first-child { margin-top: 48px; }
+@container (min-width: 860px) { .lx-wide:not(.lx-flow) .lx-content > .lx-box:only-child .lx-tree:not(.lx-sub) { column-count: 2; column-gap: 64px; } }
+.lx-ask .ck-sheet { scroll-margin-top: 92px; }
+.lx-wide .lx-box { margin-top: 0; background: #fff; border: 1.5px solid var(--lx-green); } .lx-wide .lx-box-t { letter-spacing: .04em; text-transform: none; font-size: .9rem; }
+.lx-wide.lx-flow .lx-h:first-child { padding-right: 0; margin-bottom: 14px; } .lx-wide.lx-flow .lx-content { padding: 22px var(--gut) 12px; }
+.lx-ask { padding: 0 var(--gut) 72px; } .lx-ask::before { content: ''; display: block; border-top: 2px solid var(--lx-green); }
+.lx:not(.pp) .lx-ask .ck { max-width: none; margin: 0; padding: 26px 0 0; }
+.lx-ask .ck .ask { font-size: 1.5rem; } .lx-ask .ck .top { justify-content: flex-start; gap: 22px; } .lx-ask .ck .res:not(:has(> li:nth-child(4))) { max-width: 860px; }
+@media (min-width: 900px) { .lx-ask .ck .res:has(> li:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; } .lx-ask .ck fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } .lx-ask .ck legend { grid-column: 1 / -1; } .lx-ask .ck .opt { min-height: 60px; font-size: 1.08rem; } }
+@media (max-width: 820px) { .lx-bar { grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; padding: 8px var(--gut); } .lx-where { display: none; } .lx-way h1 { font-size: 1.02rem; text-align: left; } .lx-dots { gap: 3px; } .lx-ask .ck .ask { font-size: 1.28rem; } }
+@media (max-height: 480px) { .lx-bar { position: static; } }
