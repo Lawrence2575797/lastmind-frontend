@@ -400,3 +400,11 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .box, .ck form { scroll-margin-bottom: 20px; }
 .ck .nudge { margin: 0 0 14px; color: var(--green); font: 600 1.05rem/1.45 var(--serif); }
 .ck .teach .how { margin: 18px 0 6px; font-weight: 700; } .ck .teach .steps { margin: 0 0 22px; padding: 0; list-style: none; } .ck .teach .steps li { margin: 0; padding: 9px 0 9px 26px; position: relative; font-size: 1.05rem; line-height: 1.6; } .ck .teach .steps li::before { content: '→'; position: absolute; left: 0; color: var(--green); }
+/* a step set out with gaps to fill in */
+.ck .ck-fill { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 4px; margin: 4px 0 6px; font: 1.35rem/1.5 var(--serif); color: var(--ink); white-space: pre-wrap; }
+.ck .ck-gap { display: inline-block; vertical-align: middle; } .ck .ck-gap .math-shortcut-wrap { display: inline-block; margin: 0; }
+.ck .ck-gap .ck-in { --text: var(--ink); --accent: var(--green); display: inline-block; width: auto !important; min-width: 2.5em; max-width: 9em; min-height: 44px; padding: 4px 9px; border: 1.6px solid var(--green) !important; border-radius: 9px; background: #fff !important; color: var(--ink) !important; caret-color: var(--green); font: 1.2rem/1.7 var(--serif) !important; text-align: center; white-space: nowrap; resize: none; outline: none; cursor: text; }
+.ck .ck-gap .ck-in:focus { box-shadow: 0 0 0 2px rgba(44, 102, 75, .28); } .ck .ck-gap .math-shortcut-editor * { color: inherit !important; font-family: inherit !important; }
+.ck .ck-fill > .fr { display: inline-flex; flex-direction: column; align-items: center; margin: 0 4px; } .ck .ck-fill > .fr > span { padding: 5px 4px; } .ck .ck-fill > .fr > span:first-child { align-self: stretch; text-align: center; border-bottom: 1.6px solid currentColor; }
+.ck .ck-fill sup { align-self: flex-start; font-size: .7em; }
+@media (max-width: 480px) { .ck .ck-fill { font-size: 1.15rem; gap: 8px 2px; } .ck .ck-gap .ck-in { min-width: 1.9em; padding: 4px 5px; font-size: 1.05rem !important; } .ck .ck-fill > .fr { margin: 0; white-space: nowrap; } .ck .ck-fill > .fr > span { padding: 5px 0; } .ck .ck-fill { overflow-x: auto; padding: 3px; margin-left: -3px; } }

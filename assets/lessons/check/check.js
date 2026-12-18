@@ -56,14 +56,14 @@
   var nice = function (s, it) {
     var h = esc(s).replace(/\*/g, '×').replace(/-/g, '−').replace(/\s*([=×÷+≈])\s*/g, ' $1 ').replace(/([\w)²³πθ°%])\s*−\s*/g, '$1 − ').replace(/√\((\d+|[a-z])\)/gi, '√$1')
       .replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>').replace(/\^(−?\d+|[a-z])/gi, '<sup>$1</sup>');
-    var top = '(?:√?\\d+(?:\\.\\d+)?(?:<sup>[^<]*</sup>)?[a-zπ]?|\\d*[a-zπ]|\\((?:[^()]|\\([^()]*\\))+\\))', un = function (x) { return /^\((?:[^()]|\([^()]*\))*\)$/.test(x) && !/^\([^()]*\)\(/.test(x) ? x.slice(1, -1).trim() : x; };
+    var top = '(?:√?\\d+(?:\\.\\d+)?(?:<sup>[^<]*</sup>)?[a-zπ]?|\\d*[a-zπ]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))+\\))', un = function (x) { return /^\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)$/.test(x) && !/^\([^()]*\)\(/.test(x) ? x.slice(1, -1).trim() : x; };
     h = h.replace(new RegExp('(^|[^\\w)>√])(' + top + ')/(' + top + ')', 'gi'), function (m, p, a, b) { return p + '<span class="fr"><span>' + un(a) + '</span><span>' + un(b) + '</span></span>'; });
     return it ? h.split(/(<[^>]+>|&\w+;)/).map(function (x, i) { return i % 2 ? x : x.replace(/(^|[^a-zA-Z])([a-zA-Z])(?![a-zA-Z])/g, '$1<i>$2</i>'); }).join('') : h;
   };
   var KEYS = [['^', 'x<sup>2</sup>', 'Power'], ['/', '<span class="fr"><span>a</span><span>b</span></span>', 'Fraction'], ['~', '√', 'Square root'], ['π', 'π', 'Pi'], ['ArrowRight', '→', 'Move out of the power, fraction or root']];
 
   function mount(host, o) {
-    var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', tried = false, S, uid = 'ck' + Math.random().toString(36).slice(2, 7);
+    var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', tried = false, slip = null, S, uid = 'ck' + Math.random().toString(36).slice(2, 7);
     if (!ev.length) ev = FRESH.slice();                             // the first question shows straight away
     try { S = X.replay(ev); } catch (e) { ev = FRESH.slice(); S = X.replay(ev); }
     host.innerHTML = '<div class="ck"><div class="ck-sheet"></div></div>';
@@ -104,40 +104,58 @@
     // the answer box: the same maths keyboard as the notes
     var spot = function (label, id) { return '<div class="lab" id="' + uid + 'l">' + label + '</div><div class="ck-box"' + (id ? ' data-k="' + id + '"' : '') + '></div>'; };
     function setBox() {
-      var at = sheet.querySelector('.ck-box'); field = null; if (!at) return;
-      var q = Q[S.q], form = at.closest('form'), expr = S.phase !== 'teach' && !!q && q.k === 'expr';
-      if (!o.makeEditor) {
-        var i = document.createElement('input'); i.className = 'ck-in'; i.type = 'text'; i.maxLength = 120; i.spellcheck = false; i.autocapitalize = 'off'; i.setAttribute('aria-labelledby', uid + 'l'); at.appendChild(i);
-        field = { text: function () { return i.value.trim(); }, get: function () { return i.value; }, set: function (v) { i.value = v; }, focus: function () { i.focus({ preventScroll: true }); } }; return;
-      }
-      var ed = o.makeEditor(' ', { hideShortcutHint: true, answer: true, fracPower: expr && /\^\(\d+\/\d+\)/.test(q.a) }), e = ed.container.querySelector('.math-shortcut-editor');
-      e.classList.add('ck-in'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('enterkeyhint', 'done');
-      e.setAttribute('role', 'textbox'); e.setAttribute('aria-labelledby', uid + 'l');
-      at.appendChild(ed.container);
-      // capital letters the answer itself uses are typed with Shift as usual, not as Greek
+      var ats = [].slice.call(sheet.querySelectorAll('.ck-box, .ck-gap')); field = null; if (!ats.length) return;
+      var q = Q[S.q], form = ats[0].closest('form'), gap = ats[0].className === 'ck-gap', expr = S.phase !== 'teach' && !!q && (gap || q.k === 'expr'), now = null;
       var caps = String(S.phase === 'teach' ? X.lesson(S.L.m, S.L.row).g[1] : q.a || '').match(/[A-Z]/g) || [];
-      at.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' && !ev.isComposing) { var s = window.getSelection(), n = s.rangeCount && s.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); form.requestSubmit(); }
-        else if (ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && caps.indexOf(ev.key) >= 0) { ev.preventDefault(); ev.stopPropagation(); document.execCommand('insertText', false, ev.key); }
-      }, true);
-      // phone keyboards send no key press for these, only the text: treat it as the key
-      var within = false, hit = function (k) { if (e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) && k.length === 1) { within = true; document.execCommand('insertText', false, k); within = false; } };
-      at.addEventListener('beforeinput', function (ev) { if (within || !ev.cancelable || ev.isComposing || ev.inputType !== 'insertText' || !/^[/^~]$/.test(ev.data || '')) return; ev.preventDefault(); ev.stopPropagation(); hit(ev.data); }, true);
-      var keys = document.createElement('div'); keys.className = 'ck-keys';
-      keys.innerHTML = KEYS.map(function (k, i) { return '<button type="button" data-k="' + i + '" aria-label="' + k[2] + '">' + k[1] + '</button>'; }).join('');
-      keys.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
-      keys.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
-      keys.addEventListener('click', function (ev) {
-        var b = ev.target.closest('button'); if (!b) return; var k = KEYS[b.dataset.k][0];
-        if (!e.contains(document.activeElement)) field.focus();
-        hit(k);
-      });
-      at.appendChild(keys);
-      ed.onChange(function () { if (field && field.ed === ed) draft.box = ed.getHtml(); });
-      field = { ed: ed, text: function () { return read(e, expr); }, get: function () { return ed.getHtml(); }, set: function (v) { ed.setHtml(v); }, focus: function () {
-        e.focus({ preventScroll: true }); var s = window.getSelection(), r = document.createRange(); r.selectNodeContents(e); r.collapse(false); s.removeAllRanges(); s.addRange(r);
-      } };
+      var all = ats.map(function (at, i) { return one(at, i); });
+      // Enter goes to the next empty gap, then writes the line
+      function enter(i) { var e = all.filter(function (x, j) { return j !== i && !x.text(); })[0]; if (gap && e && all[i].text()) e.focus(); else form.requestSubmit(); }
+      function one(at, i) {
+        var name = gap ? ['aria-label', 'Gap ' + (i + 1) + ' of ' + ats.length] : ['aria-labelledby', uid + 'l'], me;
+        if (!o.makeEditor) {
+          var x = document.createElement('input'); x.className = 'ck-in'; x.type = 'text'; x.maxLength = 120; x.spellcheck = false; x.autocapitalize = 'off'; x.setAttribute(name[0], name[1]); at.appendChild(x);
+          x.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enter(i); } });
+          return { text: function () { return x.value.trim(); }, get: function () { return x.value; }, set: function (v) { x.value = v; }, focus: function () { x.focus({ preventScroll: true }); } };
+        }
+        var ed = o.makeEditor(' ', { hideShortcutHint: true, answer: true, fracPower: expr && !!q && /\^\(\d+\/\d+\)/.test(q.a) }), e = ed.container.querySelector('.math-shortcut-editor');
+        e.classList.add('ck-in'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('enterkeyhint', gap && i < ats.length - 1 ? 'next' : 'done');
+        e.setAttribute('role', 'textbox'); e.setAttribute(name[0], name[1]);
+        at.appendChild(ed.container);
+        // capital letters the answer itself uses are typed with Shift as usual, not as Greek
+        at.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' && !ev.isComposing) { var s = window.getSelection(), n = s.rangeCount && s.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); enter(i); }
+          else if (ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && caps.indexOf(ev.key) >= 0) { ev.preventDefault(); ev.stopPropagation(); document.execCommand('insertText', false, ev.key); }
+        }, true);
+        // phone keyboards send no key press for these, only the text: treat it as the key
+        var within = false;
+        at.addEventListener('beforeinput', function (ev) { if (within || !ev.cancelable || ev.isComposing || ev.inputType !== 'insertText' || !/^[/^~]$/.test(ev.data || '')) return; ev.preventDefault(); ev.stopPropagation(); me.hit(ev.data); }, true);
+        e.addEventListener('focus', function () { now = me; });
+        ed.onChange(function () { if (field && all.indexOf(me) >= 0) draft.box = field.get(); });
+        me = { el: e, text: function () { return read(e, expr); }, get: function () { return ed.getHtml(); }, set: function (v) { ed.setHtml(v); },
+          hit: function (k) { if (e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) && k.length === 1) { within = true; document.execCommand('insertText', false, k); within = false; } },
+          focus: function () { e.focus({ preventScroll: true }); var s = window.getSelection(), r = document.createRange(); r.selectNodeContents(e); r.collapse(false); s.removeAllRanges(); s.addRange(r); } };
+        return me;
+      }
+      if (o.makeEditor) {
+        var keys = document.createElement('div'); keys.className = 'ck-keys';
+        keys.innerHTML = KEYS.map(function (k, i) { return '<button type="button" data-k="' + i + '" aria-label="' + k[2] + '">' + k[1] + '</button>'; }).join('');
+        keys.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
+        keys.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+        keys.addEventListener('click', function (ev) { var b = ev.target.closest('button'), on = now || all[0]; if (!b) return; if (!on.el.contains(document.activeElement)) on.focus(); on.hit(KEYS[b.dataset.k][0]); });
+        (gap ? sheet.querySelector('.ck-fill') : ats[0]).insertAdjacentElement(gap ? 'afterend' : 'beforeend', keys);
+      }
+      field = !gap ? all[0] : {
+        vals: function () { return all.map(function (x) { return x.text(); }); },
+        text: function () { var v = this.vals(); return v.every(Boolean) ? window.LMLines.fill(S.form.t, v) : ''; },
+        get: function () { return all.map(function (x) { return x.get(); }); }, set: function (v) { if (Array.isArray(v)) v.forEach(function (x, i) { if (all[i]) all[i].set(x); }); },
+        focus: function () { (all.filter(function (x) { return !x.text(); })[0] || all[0]).focus(); } };
     }
+    // a step set out for the student, with gaps to fill in
+    function gapped() {
+      var n = 0, h = nice(S.form.t.replace(/[□⊞]/g, function (g) { n++; return (g === '⊞' ? ' ' : '') + (90000 + n); }), 1).replace(/900\d\d/g, '<span class="ck-gap"></span>');
+      return '<div class="lab">Fill in the gaps' + (/⊞/.test(S.form.t) ? ', with a + or − where there’s no sign' : '') + '</div><div class="ck-fill">' + h + '</div>';
+    }
+    var freeBtn = '<button class="b o" type="button" data-do="free">Write it all myself</button>';
     function paint() {
       var q = S.q && Q[S.q], h = '', top = '';
       if (S.phase === 'done') h = result();
@@ -164,11 +182,12 @@
     }
     function form(q) {
       var f = '', again = S.tries ? 'Take your time.' : '';
-      if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + spot(esc(E.question(S.W.st) || 'Next line')) + '<div class="row"><button class="b">Write it</button><button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
+      if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + (S.form ? gapped() : spot(esc(E.question(S.W.st) || 'Next line'))) + '<div class="row"><button class="b">Write it</button>' + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
-      if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line of working') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>';
-      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button><button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(lined(q) ? (S.lines.length || S.say ? '' : again) : S.say || again) + '</p></form>';
+      if (lined(q) && S.form) f = gapped();
+      else if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line of working') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>';
+      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(lined(q) ? (S.lines.length || S.say || S.form ? '' : again || 'You can write the line, or say the step and it will be set out for you.') : S.say || again) + '</p></form>';
     }
     function wrong(q) {
       var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>You wrote ' + (q.k === 'expr' ? T('`' + g + '`') : nice(g)) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
@@ -180,7 +199,7 @@
     function teach() {
       var L = X.lesson(S.L.m, S.L.row), own = Q[S.after === 'work' && S.back ? S.back.q : S.q];
       if (!tried) return '<div class="teach">' + prompt(own) + '<p class="how">Here’s how it works</p><ul class="steps">' + L.teach.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ul><div class="row"><button class="b" type="button" data-do="try">I’m ready to try one</button></div></div>';
-      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + sofar(S.gl) + nudge() + '<form data-f="guided" autocomplete="off">' + spot('Next line of working') + '<div class="row"><button class="b">Write it</button><button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form></div>';
+      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + sofar(S.gl) + nudge() + '<form data-f="guided" autocomplete="off">' + (S.form ? gapped() : spot('Next line of working')) + '<div class="row"><button class="b">Write it</button>' + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form></div>';
     }
     // the working written so far, starting from the question’s own expression
     function sofar(a, src, struck) {
@@ -206,12 +225,13 @@
 
     sheet.addEventListener('input', function () { var b = box(); draft = { box: b ? b.get() : '', on: [].slice.call(sheet.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return x.value; }) }; });
     sheet.addEventListener('submit', function (e) {
-      e.preventDefault(); var f = e.target, q = Q[S.q], b = box(), text = b ? b.text() : '', held = b ? b.get() : '', had = S.q, on = [].slice.call(f.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return Number(x.value); }), v;
-      if (f.dataset.f === 'step') { if (text) { var n = S.W.steps.length + S.W.part.length; push({ e: 'step', t: text }); if (S.phase === 'ask' && S.W && S.W.steps.length + S.W.part.length === n) put(held); } return; }
-      if (f.dataset.f === 'guided') { if (text) { push({ e: 'guided', v: text, w: 1 }); if (S.phase === 'teach' && (S.say ? !/^Good idea/.test(S.say) : !S.tell)) put(held); toTop(); } return; }
+      e.preventDefault(); if (S.form && box() && !box().text()) { e.target.querySelector('.msg').textContent = 'Fill in every gap first.'; box().focus(); return; }
+      var f = e.target, q = Q[S.q], b = box(), text = b ? b.text() : '', held = b ? b.get() : '', had = S.q, gap = !!S.form, vals = gap && b && b.vals ? b.vals() : null, sent = function (e) { if (vals) e.f = vals; return e; }, on = [].slice.call(f.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return Number(x.value); }), v;
+      if (f.dataset.f === 'step') { if (text) { var n = S.W.steps.length + S.W.part.length; push({ e: 'step', t: text, g: 1 }); if (S.phase === 'wrong' && gap) slip = held; if (S.phase === 'ask' && !!S.form === gap && S.W && S.W.steps.length + S.W.part.length === n) put(held); } return; }
+      if (f.dataset.f === 'guided') { if (text) { push(sent({ e: 'guided', v: text, w: 1, g: 1 })); if (S.phase === 'teach' && (S.say ? !/^Good idea/.test(S.say) : !S.tell) && !!S.form === gap) put(held); toTop(); } return; }
       if (f.dataset.f === 'line') {
         if (!text) { f.querySelector('.msg').textContent = 'Write the next line first.'; return; }
-        push({ e: 'line', t: text }); if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say)) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
+        push(sent({ e: 'line', t: text, g: 1 })); if (S.phase === 'wrong' && gap) slip = held; if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say) && !!S.form === gap) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
       }
       v = q.k === 'num' || q.k === 'expr' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : 'Type an answer first.'; return; }
@@ -224,7 +244,8 @@
       else if (d === 'map') Promise.resolve(kept).then(o.onMap);
       else if (d === 'try' || d === 'how') { tried = d === 'try'; flash = ''; draft = {}; paint(); toTop(); if (box()) box().focus(); }
       else if (d === 'next') { push({ e: 'next' }); toTop(); }
-      else if (d === 'retry') push({ e: 'retry' }); else if (d === 'help') { push({ e: 'help' }); toTop(); }
+      else if (d === 'free') push({ e: 'free' });
+      else if (d === 'retry') { push({ e: 'retry' }); if (S.form && slip) put(slip); slip = null; } else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
     paint();
   }
