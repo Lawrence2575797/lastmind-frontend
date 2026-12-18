@@ -81,6 +81,7 @@
     var t = String(v).replace(/^[a-z]\s*=\s*/i, ''), probe = {}; (t.match(/[a-z]/gi) || []).forEach(function (c) { probe[c] = 1.1 + 0.37 * (c.charCodeAt(0) % 13); });
     if (!isFinite(evalExpr(t, probe))) return { unread: 1 };
     if (equiv(t, q.a)) {
+      if (q.form === 'square' && (!/\)\s*(\^\s*2|²)/.test(t) || terms(t) > terms(q.a))) return { mis: q.formMis || null, why: 'Equal, but not written as a completed square' };
       if (q.form === 'surd') {
         var roots = (t.replace(/sqrt\s*\(?\s*(\d+)\s*\)?/gi, '√$1').match(/√\s*\(?\s*\d+/g) || []).map(function (r) { return Number(r.replace(/\D/g, '')); });
         if (roots.some(function (n) { for (var k = 2; k * k <= n; k++) if (n % (k * k) === 0) return true; return false; })) return { mis: q.formMis || null, why: 'Equal, but the surd can be simplified' };
