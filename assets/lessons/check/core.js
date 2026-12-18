@@ -82,6 +82,7 @@
     if (!isFinite(evalExpr(t, probe))) return { unread: 1 };
     if (equiv(t, q.a)) {
       if (q.form === 'square' && (!/\)\s*(\^\s*2|²)/.test(t) || terms(t) > terms(q.a))) return { mis: q.formMis || null, why: 'Equal, but not written as a completed square' };
+      if (q.form === 'single') { var cnt = function (u, re) { return (String(u).match(re) || []).length; }; if (cnt(t, /\//g) > cnt(q.a, /\//g) || cnt(t, /[a-z]/gi) > cnt(q.a, /[a-z]/gi)) return { mis: q.formMis || null, why: 'Equal, but not simplified to a single fraction' }; }
       if (q.form === 'surd') {
         var roots = (t.replace(/sqrt\s*\(?\s*(\d+)\s*\)?/gi, '√$1').match(/√\s*\(?\s*\d+/g) || []).map(function (r) { return Number(r.replace(/\D/g, '')); });
         if (roots.some(function (n) { for (var k = 2; k * k <= n; k++) if (n % (k * k) === 0) return true; return false; })) return { mis: q.formMis || null, why: 'Equal, but the surd can be simplified' };
