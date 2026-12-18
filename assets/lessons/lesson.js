@@ -99,7 +99,7 @@
         mem[k] = v;
         var n = latest[k] = (latest[k] || 0) + 1;
         var held = leaving || document.visibilityState === 'hidden' ? copyOut(k, v) : false;
-        // the lesson list in the sidebar shows progress, so it redraws when LastMind's records change
+        // a page showing progress can redraw when LastMind's records change
         if (/:memory$/.test(k)) window.dispatchEvent(new Event('lm-progress'));
         return put(k, v).then(function (ok) {
           if (latest[k] !== n) return ok || held;
@@ -588,34 +588,32 @@
       return true;
     } catch (e) { return false; /* the copy here stands */ }
   }
+  // how far along the road the student is (the map on the home page, assets/map/map.js). A lesson is done when every idea in its practice has been shown
+  // (kept with the mastery of ideas as 'lesson.<id>'), or when LastMind's older records say it was covered or already known.
+  // at: the first lesson not done, or one past the furthest lesson done in practice. fresh: ask the account too (another device may be further on).
+  var doneKey = function (id) { return 'lesson.' + id; };
+  async function road(subject, fresh) {
+    var course = (window.LM_COURSES || {})[subject], me = await uid();
+    if (fresh) await Promise.race([Promise.all([pullMemory(), mastery.load(me)]), new Promise(function (go) { setTimeout(go, 6000); })]);
+    var m = (await kv.get(me + ':memory')) || {}, have = (await kv.get(mastery.key(me))) || {}, ids = [], done = {}, at = 0, far = 0;
+    course.topics.forEach(function (t) { t.lessons.forEach(function (l) { ids.push(l.id); }); });
+    ids.forEach(function (id, i) { if (have[doneKey(id)]) { done[id] = true; far = i + 1; } });
+    (m.covered || []).concat(m.known || []).forEach(function (id) { if (ids.indexOf(id) >= 0) done[id] = true; });
+    while (at < ids.length && done[ids[at]]) at++;
+    at = Math.max(at, far);
+    // a lesson further on that already has the student's own work in it stays open, so nothing they wrote is locked away
+    var work = {};
+    await Promise.all(ids.slice(at + 1).map(async function (id) {
+      var a = await kv.get(me + ':' + id + ':annot'), c = await kv.get(me + ':' + id + ':check'), ev = c && c.ev || c;
+      if (a && ((a.strokes || []).length || (a.texts || []).length) || Array.isArray(ev) && ev.length > 1) work[id] = true;
+    }));
+    return { done: done, at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check'))), known: !!(Object.keys(have).length || Object.keys(m).length) };
+  }
   // the lesson to open first. On a device with no records yet the account's are waited for, but not for long.
   async function dueLesson(subject) {
     var course = (window.LM_COURSES || {})[subject], me = await uid(), pulled = pullMemory();
     if (!(await kv.get(me + ':memory'))) await Promise.race([pulled, new Promise(function (go) { setTimeout(go, 3000); })]);
     return progressOf(course, await kv.get(me + ':memory')).due || course.topics[0].lessons[0].id;
-  }
-  // the same list in the sidebar: papers, then every lesson under its topic; open is what the main page is showing
-  async function renderRail(rail, o) {
-    var course = (window.LM_COURSES || {})[o.subject], progress = progressOf(course, await kv.get((await uid()) + ':memory')), place = 0;
-    var row = function (n, i) {
-      place += 1;
-      var st = progress.state(n.id), due = n.id === progress.due;
-      return '<li><button type="button" class="lr-row' + (due ? ' lr-due' : '') + '" data-lesson="' + esc(n.id) + '"' + (n.ready ? '' : ' disabled') + '><span class="lr-n">' + (course.ordered ? place : i + 1) + '</span><span class="lr-t">' + esc(n.title)
-        + (typeof progress.rated[n.id] === 'number' ? ' <em title="LastMind’s rating of your understanding">' + progress.rated[n.id] + '%</em>' : '') + (due ? '<span class="lx-row-next">Due next</span>' : '') + '</span>'
-        + (st ? '<span class="lx-row-k lx-k-' + st.cls + '" role="img" title="' + esc(st.title) + '" aria-label="' + esc(st.title) + '"></span>' : '') + '</button></li>';
-    };
-    var papers = window.LMPapers ? window.LMPapers.list(o.subject) : [], top = rail.scrollTop;
-    rail.innerHTML = (papers.length ? '<h2 class="lr-h">Practice papers</h2><ol>' + papers.map(function (p, i) { return '<li><button type="button" class="lr-row" data-paper="' + esc(p.id) + '"><span class="lr-n">' + (i + 1) + '</span><span class="lr-t">' + esc(p.title) + '<small>' + esc(p.spec) + '</small></span></button></li>'; }).join('') + '</ol>' : '')
-      + course.topics.map(function (t) { return '<h2 class="lr-h">' + esc(t.title) + '</h2><ol>' + t.lessons.map(row).join('') + '</ol>'; }).join('');
-    rail.scrollTop = top;
-    markRail(rail, o.open);
-  }
-  function markRail(rail, open) {
-    var now = null;
-    rail.querySelectorAll('.lr-row').forEach(function (b) { if (open && (b.dataset.lesson || b.dataset.paper) === open) { b.setAttribute('aria-current', 'page'); now = b; } else b.removeAttribute('aria-current'); });
-    if (!now || rail.clientWidth < 150) return;   // closed, or still opening
-    var a = now.getBoundingClientRect(), box = rail.getBoundingClientRect();
-    if (a.top < box.top || a.bottom > box.bottom) rail.scrollTop += a.top - box.top - box.height / 3;
   }
   async function renderSubject(host, o) {
     var course = (window.LM_COURSES || {})[o.subject];
@@ -658,7 +656,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '8';
+  var CHECK_V = '9';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -692,20 +690,28 @@
       try { await fetch(deps.backend + '/tutor/mastery', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ mastery: m }) }); } catch (e) { /* kept here, sent next time */ }
     },
   };
-  async function checkView(host, lesson, key, subject) {
+  async function checkView(host, lesson, key, subject, o) {
     host.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
     var me = await uid(), got = await Promise.all([loadCheck(subject, lesson.id), mastery.load(me), kv.get(key('check'))]), data = got[0], have = got[1];
     if (!host.isConnected) return;
-    if (!data) { host.innerHTML = '<div class="lx-loading"><p class="lx-problem">The practice questions couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p></div>'; host.querySelector('[data-retry]').addEventListener('click', function () { checkView(host, lesson, key, subject); }); return; }
-    var known = {}; Object.keys(have).forEach(function (c) { if (have[c].s === 'yes' || have[c].s === 'fixed') known[c] = have[c].from; });
+    if (!data) { host.innerHTML = '<div class="lx-loading"><p class="lx-problem">The practice questions couldn’t load. Check your internet connection, then <button type="button" data-retry>try again</button>.</p></div>'; host.querySelector('[data-retry]').addEventListener('click', function () { checkView(host, lesson, key, subject, o); }); return; }
+    // the ideas not asked are fixed when a run starts and kept with its answers, so the answers always replay the same way.
+    // own: also leave out the ideas already shown in this lesson, to practise only what is left
+    var knownFrom = function (m, own) { var k = {}; Object.keys(m).forEach(function (c) { if (!/^lesson\./.test(c) && (m[c].s === 'yes' || m[c].s === 'fixed') && (own || m[c].from !== lesson.id)) k[c] = m[c].from === lesson.id ? 'here' : m[c].from; }); return k; };
+    var kept = got[2], run = kept && kept.ev ? kept : { ev: Array.isArray(kept) ? kept : [], known: knownFrom(have) };
+    var ideas = []; data.plan.forEach(function (p) { ideas = ideas.concat(typeof p === 'string' ? [p] : p.parts); });
+    var store = async function (res) {
+      var m = (await kv.get(mastery.key(me))) || {}, now = Date.now();
+      Object.keys(res).forEach(function (c) { m[c] = { s: res[c], from: lesson.id, at: now }; });
+      if (!m[doneKey(lesson.id)] && ideas.every(function (c) { return m[c] && m[c].s !== 'no'; })) m[doneKey(lesson.id)] = { s: 'yes', from: lesson.id, at: now };
+      await kv.set(mastery.key(me), m);
+      mastery.save(me, m);
+    };
     host.innerHTML = '';
-    window.LMCheck.mount(host, { data: data, known: known, events: got[2] || [],
-      save: function (ev) { kv.set(key('check'), ev); },
-      onResult: async function (res) {
-        var m = await mastery.load(me), now = Date.now();
-        Object.keys(res).forEach(function (c) { m[c] = { s: res[c], from: lesson.id, at: now }; });
-        mastery.save(me, m);
-      } });
+    window.LMCheck.mount(host, { data: data, known: run.known, events: run.ev,
+      save: function (ev, known) { kv.set(key('check'), { ev: ev, known: known }); },
+      again: async function (own) { return knownFrom((await kv.get(mastery.key(me))) || {}, own); },
+      onResult: store, onMap: o && o.backLabel ? o.onBack : null });
   }
   // the lessons this one follows on from, for a course in learning order
   function afterHtml(subject, id) {
@@ -725,7 +731,7 @@
       return;
     }
     var key = function (k) { return me + ':' + lessonId + ':' + k; };
-    host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>' + afterHtml(o.subject || 'maths', lessonId)
+    host.innerHTML = '<section class="lx"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.backLabel || o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(lesson.title) + '</h1>' + afterHtml(o.subject || 'maths', lessonId)
       + (PRACTICE || hasCheck(o.subject || 'maths', lessonId) ? '<div class="lx-switch" role="tablist"><button type="button" role="tab" data-view="notes">Notes</button><button type="button" role="tab" data-view="practice">Practice</button></div>' : '') + '</header><div class="lx-body"></div></section>';
     var body = host.querySelector('.lx-body');
     host.querySelector('[data-back]').addEventListener('click', o.onBack);
@@ -737,7 +743,7 @@
       view = v; kv.set(key('view'), v);
       host.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
       body.innerHTML = '';
-      if (v === 'notes') notesView(body, lesson, key); else if (hasCheck(o.subject || 'maths', lessonId)) checkView(body, lesson, key, o.subject || 'maths'); else practiceView(body, lesson, key);
+      if (v === 'notes') notesView(body, lesson, key); else if (hasCheck(o.subject || 'maths', lessonId)) checkView(body, lesson, key, o.subject || 'maths', o); else practiceView(body, lesson, key);
     };
     var sw = host.querySelector('.lx-switch'); if (sw) sw.addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b && b.dataset.view !== view) show(b.dataset.view); });
     show(view);
@@ -1400,7 +1406,7 @@
     init: function (d) { deps = d; fonts(); },
     renderSubject: renderSubject,
     openLesson: openLesson,
-    renderRail: renderRail, markRail: markRail, dueLesson: dueLesson,
+    road: road, dueLesson: dueLesson,
     has: function (subject) { return !!(window.LM_COURSES || {})[subject]; },
     store: { get: function (k) { return kv.get(k); }, set: function (k, v) { return kv.set(k, v); } },
     memory: function (userId, value) { return value === undefined ? kv.get(userId + ':memory') : kv.set(userId + ':memory', value); },

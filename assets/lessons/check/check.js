@@ -7,17 +7,18 @@
   var line = function (l) { var c = l.ans ? ' ans' : ''; return l.w ? '<div class="w' + c + '">' + l.w.h + '</div>' : '<div class="l' + c + '">' + l.l.h + '</div><div class="e' + c + '">=</div><div class="r' + c + '">' + l.r.h + '</div>'; };
 
   function mount(host, o) {
-    var D = o.data, X = K.make(D, o.known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', S, why = false, uid = 'ck' + Math.random().toString(36).slice(2, 7);
+    var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', S, why = false, uid = 'ck' + Math.random().toString(36).slice(2, 7);
     if (!ev.length) ev = FRESH.slice();                             // the first question shows straight away
     try { S = X.replay(ev); } catch (e) { ev = FRESH.slice(); S = X.replay(ev); }
     host.innerHTML = '<div class="ck"><div class="ck-sheet"></div><label class="ck-why"><input type="checkbox"> Show what the check decided, and why</label><ol class="ck-log" hidden></ol></div>';
     var sheet = host.querySelector('.ck-sheet'), box = function () { return sheet.querySelector('.ck-in'); };
-    var reported = S.phase === 'done';
+    var reported = S.phase === 'done', kept = null;
+    if (reported) kept = o.onResult({});                            // finished on an earlier visit: make sure the lesson counts as done
 
     function push(e) {
-      var was = S; ev.push(e); draft = {}; S = X.replay(ev); o.save(ev);
+      var was = S; ev.push(e); draft = {}; S = X.replay(ev); o.save(ev, known);
       flash = e.e === 'answer' && S.phase !== 'wrong' && was.n !== S.n ? (S.role === 'follow' && was.q !== S.q && was.tries ? 'Right. One more on this, to be sure.' : 'Right.') : e.e === 'guided' && S.phase !== 'teach' ? 'Right. Back to the question.' : '';
-      if (S.phase === 'done' && !reported) { reported = true; o.onResult(X.result(S)); }
+      if (S.phase === 'done' && !reported) { reported = true; kept = o.onResult(X.result(S)); }
       paint();
     }
     function working(q, W, wrongLine) {
@@ -46,7 +47,7 @@
       var f = box() || sheet.querySelector('[data-do=next]') || sheet.querySelector('.box button'); if (f && ev.length > 1) f.focus({ preventScroll: true });
     }
     function skipped() {
-      var k = X.ROWS.filter(function (r) { return S.rows[r.id].state === 'known'; });
+      var k = X.ROWS.filter(function (r) { return S.rows[r.id].state === 'known' && known[r.id] !== 'here'; });
       return k.length ? '<p class="ck-soft">Not asked, because you have already shown ' + (k.length === 1 ? 'it' : 'them') + ' in other lessons: ' + k.map(function (r) { return T(r.t); }).join('; ') + '.</p>' : '';
     }
     function form(q) {
@@ -70,10 +71,11 @@
     function result() {
       var rows = X.ROWS.map(function (r) {
         var R = S.rows[r.id], st = R.state === 'pending' || R.state === 'again' ? '' : R.state, m = R.m && D.MIS[R.m];
-        var c = st === 'known' ? ' in ' + esc(D.titles[o.known[r.id]] || 'another lesson') : m && st !== 'yes' ? '. ' + (st === 'fixed' ? 'Was: ' : 'Likely cause: ') + T(m.t) : '';
+        var c = st === 'known' ? known[r.id] === 'here' ? '' : ' in ' + esc(D.titles[known[r.id]] || 'another lesson') : m && st !== 'yes' ? '. ' + (st === 'fixed' ? 'Was: ' : 'Likely cause: ') + T(m.t) : '';
         return '<li><span class="dot ' + st + '">' + (st === 'yes' || st === 'fixed' || st === 'known' ? tick : st === 'no' ? cross : '') + '</span><span>' + T(r.t) + '<small>' + said[st] + c + '</small></span></li>';
       }).join('');
-      return '<p class="ask" style="margin-bottom:4px">What it found</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.</p><ul class="res">' + rows + '</ul><div class="row"><button class="b" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
+      var left = X.ROWS.filter(function (r) { var s = S.rows[r.id].state; return s !== 'yes' && s !== 'fixed' && s !== 'known'; }).length;
+      return '<p class="ask" style="margin-bottom:4px">' + (left ? (left === 1 ? 'One idea' : left + ' ideas') + ' left to show' : 'Lesson complete') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to the map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
     }
     function logs() {
       var L = host.querySelector('.ck-log'); L.hidden = !why || !S.log.length;
@@ -93,8 +95,9 @@
     });
     host.querySelector('.ck').addEventListener('click', function (e) {
       var b = e.target.closest('[data-do]'); if (!b) return; var d = b.dataset.do;
-      if (d === 'undo') { if (ev.length < 2) return; ev.pop(); draft = {}; flash = ''; S = X.replay(ev); o.save(ev); paint(); }
-      else if (d === 'reset') { ev = FRESH.slice(); draft = {}; flash = ''; reported = false; S = X.replay(ev); o.save(ev); paint(); toTop(); }
+      if (d === 'undo') { if (ev.length < 2) return; ev.pop(); draft = {}; flash = ''; S = X.replay(ev); o.save(ev, known); paint(); }
+      else if (d === 'reset' || d === 'left') Promise.resolve(kept).then(function () { return o.again(d === 'left'); }).then(function (k) { known = k; X = K.make(D, known); ev = FRESH.slice(); draft = {}; flash = ''; reported = false; S = X.replay(ev); o.save(ev, known); paint(); toTop(); });
+      else if (d === 'map') Promise.resolve(kept).then(o.onMap);
       else if (d === 'next') { push({ e: 'next' }); toTop(); }
       else if (d === 'retry') push({ e: 'retry' }); else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });

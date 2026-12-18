@@ -1,0 +1,144 @@
+/* The home page: the course as a road. LMMap.render(host, { title, topics, papers, road, from, onLesson(id), onPaper(id) })
+   road = { done: { id: true }, at: index of the lesson reached, work: { id: true } further on but already written in, started }   (LMLessons.road in lesson.js works it out)
+   from = the index the road was at when the map was last shown: the road is then drawn on from there, and the next lesson opens as it arrives.
+   Everything up to the lesson reached can be opened; everything after it is locked, unless the student already has work in it. Practice papers are past the finish and always open. */
+(function () {
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var ICON = {
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.3 4.3 8.7-9.3"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 21V4M6.5 5h11l-2.6 3.8 2.6 3.8h-11"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M9 6.2v11.6l9-5.8z"/></svg>',
+  };
+  var calm = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var f1 = function (n) { return Math.round(n * 10) / 10; };
+
+  // where everything goes, for a page W wide: the stops in order, the stage headings and the height
+  function plan(W, stages) {
+    var stops = [], heads = [], y = 0, right = false;
+    if (W < 640) {
+      var side = 0;
+      stages.forEach(function (st, s) {
+        if (s) side = 1 - side;                                                     // a new stage starts on the side the last one ended, with its heading beside the road
+        heads.push({ y: y, s: s, beside: s ? (side ? 'l' : 'r') : '' }); y += 124;
+        st.forEach(function (it) { stops.push({ it: it, s: s, x: side ? W - 62 : 62, y: y, side: side ? 'l' : 'r' }); side = 1 - side; y += 136; });
+        y -= 48;
+      });
+      return { stops: stops, heads: heads, h: y + 10, phone: true };
+    }
+    var m = Math.min(170, W * 0.17), most = Math.max(2, Math.min(5, Math.floor((W - 2 * m) / 200) + 1));
+    stages.forEach(function (st, s) {
+      heads.push({ y: y, s: s }); y += 128;
+      // rows of even length, each running edge to edge so the road always turns at the side
+      var rows = Math.ceil(st.length / most), left = st.length, i = 0;
+      for (var r = 0; r < rows; r++) {
+        var n = Math.ceil(left / (rows - r)); left -= n;
+        for (var k = 0; k < n; k++, i++) {
+          var f = n === 1 ? 0.5 : k / (n - 1), wave = n > 2 && k > 0 && k < n - 1 ? (k % 2 ? 13 : -13) : 0;
+          stops.push({ it: st[i], s: s, x: m + (right ? 1 - f : f) * (W - 2 * m), y: y + wave, side: 'b', row: s + '.' + r, dir: right ? -1 : 1 });
+        }
+        right = !right; y += 206;
+      }
+      y -= 60;
+    });
+    return { stops: stops, heads: heads, h: y, phone: false };
+  }
+  // the road from one stop to the next
+  function leg(a, b, phone) {
+    if (phone) { var d = (b.y - a.y) * 0.55; return 'C' + [a.x, a.y + d, b.x, b.y - d, b.x, b.y].map(f1).join(' '); }
+    if (a.row === b.row) { var h = (b.x - a.x) * 0.45; return 'C' + [a.x + h, a.y, b.x - h, b.y, b.x, b.y].map(f1).join(' '); }
+    var out = a.dir * Math.min(176, a.room * 1.28);                              // out round the side and back in
+    return 'C' + [a.x + out, a.y, b.x + out, b.y, b.x, b.y].map(f1).join(' ');
+  }
+  // faint contour lines behind the road
+  function contours(W, H) {
+    var s = '', n = Math.max(2, Math.round(H / 620));
+    for (var b = 0; b < n; b++) {
+      var cx = b % 2 ? W * 0.8 : W * 0.22, cy = (b + 0.5) * H / n, seed = b * 1.7;
+      for (var r = 1; r <= 7; r++) {
+        var p = '';
+        for (var a = 0; a <= 48; a++) { var t = a / 48 * Math.PI * 2, R = r * 46 * (1 + 0.16 * Math.sin(2 * t + seed) + 0.09 * Math.sin(3 * t + seed * 2 + r * 0.22)); p += (a ? 'L' : 'M') + f1(cx + R * 1.35 * Math.cos(t)) + ' ' + f1(cy + R * Math.sin(t)); }
+        s += '<path d="' + p + 'Z"/>';
+      }
+    }
+    return s;
+  }
+
+  function render(host, o) {
+    var R = o.road, flat = [], stages = o.topics.map(function (t) { return t.lessons.map(function (l) { var x = { kind: 'lesson', id: l.id, title: l.title, i: flat.length }; flat.push(x); return x; }); });
+    var over = R.at >= flat.length, doneCount = flat.filter(function (x) { return R.done[x.id]; }).length;
+    stages[stages.length - 1].push({ kind: 'end', title: 'Course complete', i: flat.length });
+    var here = flat[Math.min(R.at, flat.length - 1)], go = over ? '' : (R.started ? 'Continue' : 'Start');
+    var papers = o.papers || [], first = true, width = 0;
+
+    host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id"><h1>' + esc(o.title) + '</h1><p>' + doneCount + ' of ' + flat.length + ' lessons complete</p>'
+      + '<div class="rm-bar" role="progressbar" aria-label="Lessons complete" aria-valuemin="0" aria-valuemax="' + flat.length + '" aria-valuenow="' + doneCount + '"><i style="width:' + (doneCount / flat.length * 100) + '%"></i></div></div>'
+      + '<div class="rm-acts">' + (go ? '<button type="button" class="rm-b" data-go>' + go + '<span>' + esc(here.title) + '</span></button>' : '') + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + '</div></header>'
+      + '<div class="rm-map"></div>'
+      + (papers.length ? '<section class="rm-papers" aria-labelledby="rmPapers"><h2 id="rmPapers">Practice papers</h2><div>' + papers.map(function (p) { return '<button type="button" data-paper="' + esc(p.id) + '"><b>' + esc(p.title) + '</b><span>' + esc(p.spec) + '</span></button>'; }).join('') + '</div></section>' : '')
+      + '<button type="button" class="rm-find" hidden>Go to your lesson</button><p class="rm-say" role="status"></p></div>';
+    var root = host.querySelector('.rm'), map = host.querySelector('.rm-map'), say = host.querySelector('.rm-say'), find = host.querySelector('.rm-find'), sayT = null, seen = null, inView = false;
+
+    function stateOf(it) { return it.kind === 'end' ? (over ? 'done' : 'locked') : it.i === R.at ? 'now' : R.done[it.id] ? 'done' : it.i < R.at || R.work && R.work[it.id] ? 'open' : 'locked'; }
+    function draw() {
+      var W = map.clientWidth; if (!W || W === width) return; width = W;
+      var P = plan(W, stages), S = P.stops, from = first && typeof o.from === 'number' && o.from < R.at && !calm() ? o.from : -1;
+      S.forEach(function (s) { s.room = Math.min(s.x, W - s.x) - 18; });
+      var d = 'M' + f1(S[0].x) + ' ' + f1(S[0].y), ds = [d];
+      for (var k = 1; k < S.length; k++) { d += leg(S[k - 1], S[k], P.phone); ds.push(d); }
+      var html = '<svg class="rm-road" width="' + W + '" height="' + P.h + '" viewBox="0 0 ' + W + ' ' + P.h + '" aria-hidden="true"><g class="rm-land">' + contours(W, P.h) + '</g><path class="rm-edge" d="' + d + '"/><path class="rm-tar" d="' + d + '"/><path class="rm-lane" d="' + d + '"/><path class="rm-gone" d="' + d + '"/></svg>';
+      html += P.heads.map(function (h) {
+        var ls = stages[h.s].filter(function (x) { return x.kind === 'lesson'; }), n = ls.filter(function (x) { return R.done[x.id]; }).length;
+        return '<div class="rm-stage' + (ls[0].i > R.at ? ' is-ahead' : '') + (h.beside ? ' by-' + h.beside : '') + '" style="top:' + f1(h.y) + 'px"><span>Stage ' + (h.s + 1) + '</span><h2>' + esc(o.topics[h.s].title) + '</h2><small>' + n + ' of ' + ls.length + '</small></div>';
+      }).join('');
+      html += '<ol class="rm-stops">' + S.map(function (s) {
+        var it = s.it, st = stateOf(it), words = { done: 'complete', now: 'your next lesson', open: 'not finished yet', locked: 'locked' }[st];
+        var cls = 'rm-stop is-' + st + ' at-' + s.side, pos = ' style="left:' + f1(s.x) + 'px;top:' + f1(s.y) + 'px' + (P.phone ? ';--w:' + (W - 138) + 'px' : '') + '"';
+        var inner = '<span class="rm-dot">' + (it.kind === 'end' ? ICON.flag : st === 'locked' ? ICON.lock : st === 'done' ? ICON.tick : st === 'now' ? ICON.play : '<b>' + (it.i + 1) + '</b>') + '</span><span class="rm-name">' + esc(it.title) + (st === 'now' ? '<em>' + go + '</em>' : '') + '</span>';
+        return '<li class="' + cls + '"' + pos + '>' + (it.kind === 'end' ? '<div>' + inner + '</div>' : '<button type="button" data-i="' + it.i + '"' + (st === 'locked' ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(it.title + ', ' + words) + '">' + inner + '</button>') + '</li>';
+      }).join('') + '</ol>';
+      map.style.height = P.h + 'px'; map.innerHTML = html;
+
+      // the part of the road travelled
+      var gone = map.querySelector('.rm-gone'), probe = document.createElementNS('http://www.w3.org/2000/svg', 'path'), total = gone.getTotalLength();
+      var far = function (i) { if (i <= 0) return 0; probe.setAttribute('d', ds[Math.min(i, ds.length - 1)]); return probe.getTotalLength(); };
+      var lay = function (len) { gone.style.strokeDasharray = len.toFixed(1) + ' ' + (total + 60).toFixed(1); gone.style.visibility = len > 1 ? '' : 'hidden'; };
+      var now = map.querySelector('.is-now') || map.querySelector('.rm-stop:last-child');
+      if (from >= 0) {
+        var a = far(from), b = far(R.at), t0 = null, ms = Math.min(2200, 900 + (R.at - from) * 250);
+        lay(a); now.classList.add('is-coming');
+        var step = function (t) {
+          if (!gone.isConnected) return;
+          if (t0 === null) t0 = t;
+          var q = Math.min(1, Math.max(0, t - t0 - 350) / ms), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+          lay(a + (b - a) * e);
+          if (q < 1) requestAnimationFrame(step); else { now.classList.remove('is-coming'); now.classList.add('is-here'); }
+        };
+        requestAnimationFrame(step);
+      } else lay(far(R.at));
+
+      // a button back to the lesson reached, while it is off the screen
+      if (seen) seen.disconnect();
+      if (window.IntersectionObserver && !over) { seen = new IntersectionObserver(function (es) { inView = find.hidden = es[es.length - 1].isIntersecting; }, { threshold: 0.2 }); seen.observe(now.firstElementChild); }
+      if (first ? R.at > 2 : inView) now.firstElementChild.scrollIntoView({ block: 'center' });
+      first = false;
+    }
+    function tell(t) { say.textContent = t; say.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(function () { say.classList.remove('on'); }, 3200); }
+
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.paper) return o.onPaper(b.dataset.paper);
+      if (b.hasAttribute('data-go')) return o.onLesson(here.id);
+      var bring = function (box, btn) { box.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); btn.focus({ preventScroll: true }); };
+      if (b.hasAttribute('data-papers')) { var p = root.querySelector('.rm-papers'); bring(p, p.querySelector('button')); return; }
+      if (b === find) { var n = map.querySelector('.is-now button'); bring(n, n); return; }
+      if (b.dataset.i === undefined) return;
+      var it = flat[Number(b.dataset.i)];
+      if (stateOf(it) === 'locked') { var li = b.parentNode; li.classList.remove('no'); void li.offsetWidth; li.classList.add('no'); tell('Locked. Your next lesson is ' + here.title + '.'); return; }
+      o.onLesson(it.id);
+    });
+    draw();
+    var ro = new ResizeObserver(function () { if (!map.isConnected) { ro.disconnect(); if (seen) seen.disconnect(); return; } draw(); }); ro.observe(map);
+  }
+  window.LMMap = { render: render };
+})();

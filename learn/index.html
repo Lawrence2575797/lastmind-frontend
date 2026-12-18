@@ -4145,18 +4145,13 @@
     .notes-panel { display: flex !important; }
     /* Notes are kept to one account: the backend says which (GET /locks/balance -> notes), and body gets lm-notes */
     body:not(.lm-notes) .notes-panel, body:not(.lm-notes) #notesTabBtn, body:not(.lm-notes) .dv-export, body:not(.lm-notes) [data-act="export-notes"], body:not(.lm-notes) .lx-export:not(.lx-clear):not(.lx-clear-go):not([data-no]) { display: none !important; }
-    /* ─── the lessons in the sidebar; the main page shows the one picked ─── */
-    .subject-rail { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 6px; overflow-y: auto; }
-    .sidebar > .subject-rail { flex: 1 1 0; min-height: 180px; }
+    /* ─── the lessons are on the map on the main page (assets/map) ─── */
     /* the Notes account has a switch: its notes on one side, the lessons on the other */
     .side-switch { display: none; margin: 10px 10px 0; padding: 3px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; }
     body.lm-notes .side-switch { display: flex; }
     .side-switch button { flex: 1; padding: 7px 10px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 700 0.82rem Arial, sans-serif; cursor: pointer; }
     .side-switch button[aria-pressed="true"] { background: #fff; color: #2c664b; }
     body.lm-notes:not(.side-notes) .notes-panel { display: none !important; }
-    body.lm-notes.side-notes .subject-rail { display: none; }
-    /* the lesson list is always beside the page, so there is nothing to go back to */
-    .subject-home .lx-head [data-back] { display: none; }
     .sidebar-footer { flex: none; margin-top: auto; }
     .notes-panel-actions { display: flex; gap: 6px; }
     .notes-panel-actions .new-chat-btn { flex: 1; }
@@ -7063,7 +7058,8 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
-<link rel="stylesheet" href="/assets/lessons/lesson.css?v=27">
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=28">
+<link rel="stylesheet" href="/assets/map/map.css?v=1">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=10">
 <script src="/assets/lessons/maths/course.js?v=edc7d6fb"></script>
 <script src="/assets/lessons/maths/checks/index.js?v=3d35d4fc"></script>
@@ -7079,7 +7075,8 @@
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=34"></script>
+<script src="/assets/lessons/lesson.js?v=35"></script>
+<script src="/assets/map/map.js?v=1"></script>
 <script src="/assets/papers/papers.js?v=12"></script>
 <link rel="stylesheet" href="/assets/home/home.css?v=7">
 <script src="/assets/home/home.js?v=11"></script>
@@ -7109,14 +7106,13 @@
                      button, not a real <button> (which would need its own
                      reset against .sidebar-logo's flex/gap
                      styling). -->
-                <div class="sidebar-logo" id="sidebarLogoBtn" role="button" tabindex="0" title="Go to your next lesson" style="cursor:pointer;">
+                <div class="sidebar-logo" id="sidebarLogoBtn" role="button" tabindex="0" title="Go to the map" style="cursor:pointer;">
                     <img class="sidebar-logo-icon" src="/icons/lastmind-logo-light.png" alt="LastMind" width="24" height="24" />
                     <span>LastMind</span>
                 </div>
             </div>
 
             <div class="side-switch" id="sideSwitch" role="group" aria-label="Show in the sidebar"><button type="button" data-side="subjects" aria-pressed="true">Lessons</button><button type="button" data-side="notes" aria-pressed="false">My notes</button></div>
-            <nav class="subject-rail lesson-rail" id="subjectRail" aria-label="Lessons"></nav>
 
             <div class="sidebar-tabs">
                 <button class="sidebar-tab-btn active" id="cortexTabBtn" type="button" hidden style="display:none;">Library</button>
@@ -11089,8 +11085,10 @@
         });
         window.LMHome.render(contentInner, view ? { view } : {});
     }
-    // ---------- the home: the lesson list in the sidebar, the lesson picked on the main page; it starts on the lesson due next
-    let lessonPicked = '';   // the lesson or paper open now: coming back from another page opens it again
+    // ---------- the home: the course as a road (assets/map/map.js). A lesson or paper opens in its place, with a button back to the map.
+    let lessonPicked = '';   // the lesson or paper open now, '' on the map: coming back from another page opens it again
+    let roadAt = null;       // where the road had got to when the map was last shown, so it can be drawn on from there
+    let homeLeaving = false, homeAsked = false;
     // The courses LastMind shows, on every account. Since 2026-12-16 that is GCSE Maths only: the other courses' lessons and practice papers are still in
     // assets/lessons and assets/papers, and what students have saved in them is kept, but nothing not listed here appears. To show one again, add its line back:
     //   { name: 'Biology', level: 'GCSE', board: 'AQA' }, { name: 'Chemistry', level: 'GCSE', board: 'AQA' }, { name: 'Physics', level: 'GCSE', board: 'AQA' }
@@ -11101,20 +11099,6 @@
     const shownSubjects = () => OFFERED_COURSES.map((c) => c.name);
     const offeredLevel = (name) => (OFFERED_COURSES.find((c) => c.name === name) || {}).level || '';
     const railSubject = () => { const c = OFFERED_COURSES[0]; return { key: tutorCourseKey(c.name, c.level), title: c.name }; };
-    function paintLessonRail() {
-        const rail = document.getElementById('subjectRail');
-        if (rail && window.LMLessons) window.LMLessons.renderRail(rail, { subject: railSubject().key, get open() { return lessonPicked; } });
-    }
-    window.addEventListener('lm-progress', paintLessonRail);
-    // opening the sidebar brings the open lesson into view once it is at its full width
-    document.getElementById('sidebar').addEventListener('transitionend', (e) => {
-        if (e.propertyName === 'width' && e.target.id === 'sidebar' && !e.target.classList.contains('collapsed')) window.LMLessons?.markRail(document.getElementById('subjectRail'), lessonPicked);
-    });
-    document.getElementById('subjectRail')?.addEventListener('click', (e) => {
-        const b = e.target.closest('.lr-row'); if (!b || b.disabled) return;
-        lessonPicked = b.dataset.lesson || b.dataset.paper;
-        goToSimulateHome();
-    });
     function setSideSwitch(side) {
         const notesSide = side === 'notes' && notesAllowed;
         document.body.classList.toggle('side-notes', notesSide);
@@ -11123,7 +11107,7 @@
     document.getElementById('sideSwitch')?.addEventListener('click', (e) => {
         const b = e.target.closest('[data-side]'); if (!b) return;
         if (b.dataset.side === 'notes') document.getElementById('notesTabBtn').click();
-        else { setSideSwitch('subjects'); goToSimulateHome(); }
+        else { setSideSwitch('subjects'); lessonPicked = ''; goToSimulateHome(); }
     });
     async function renderSubjectHome(contentInner) {
         document.getElementById('topbarTitle').textContent = '';
@@ -11131,21 +11115,31 @@
         if (!window.LMLessons || !window.LMLessons.has(key)) { contentInner.innerHTML = '<p class="lib-empty">The lessons could not load. Refresh the page to try again.</p>'; return; }
         lessonsReady();
         // a paper being left keeps what was just written on it
-        const leaving = contentInner.querySelector('.subject-home .pp [data-back]'); if (leaving) leaving.click();
+        const leaving = contentInner.querySelector('.subject-home .pp [data-back]'); if (leaving) { homeLeaving = true; leaving.click(); homeLeaving = false; }
         // each lesson opens in a section of its own, so one still loading can never land on top of the next
         contentInner.innerHTML = '<section class="lib-view lib-subject learn-view subject-home"></section>';
         contentInner.scrollTop = 0;
         const view = contentInner.querySelector('.subject-home');
-        if (!lessonPicked) {
-            paintLessonRail();
-            const due = await window.LMLessons.dueLesson(key);
-            if (!view.isConnected) return;
-            lessonPicked = due;
+        const open = (id) => { lessonPicked = id; renderSubjectHome(contentInner); };
+        if (lessonPicked) {
+            const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; } };
+            if (window.LMPapers && window.LMPapers.list(key).some((p) => p.id === lessonPicked)) window.LMPapers.open(view, lessonPicked, o);
+            else window.LMLessons.openLesson(view, lessonPicked, o);
+            return;
         }
-        paintLessonRail();
-        const o = { subject: key, subjectTitle: title, onBack: () => {}, onOpen: (id) => { lessonPicked = id; window.LMLessons.markRail(document.getElementById('subjectRail'), id); } };
-        if (window.LMPapers && window.LMPapers.list(key).some((p) => p.id === lessonPicked)) window.LMPapers.open(view, lessonPicked, o);
-        else window.LMLessons.openLesson(view, lessonPicked, o);
+        const draw = (road) => {
+            window.LMMap.render(view, { title: 'GCSE ' + title, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], road, from: roadAt, onLesson: open, onPaper: open });
+            roadAt = road.at;
+        };
+        view.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
+        // drawn from this device straight away, then again if the account is further on (asked once a session); with nothing on this device the account is waited for
+        const ask = !homeAsked; homeAsked = true;
+        const road = await window.LMLessons.road(key, false);
+        if (!view.isConnected) return;
+        if (road.known || !ask) draw(road);
+        if (!ask) return;
+        const newer = await window.LMLessons.road(key, true);
+        if (view.isConnected && (!road.known || newer.at !== road.at || Object.keys(newer.done).length !== Object.keys(road.done).length)) draw(newer);
     }
     async function renderLearnPage() {
         renderCreatePage('learn');
@@ -14086,7 +14080,7 @@
     // playing the role of a button, not a real one.
     document.getElementById('sidebarLogoBtn').addEventListener('click', () => { lessonPicked = ''; goToMainFeed(); });
     document.getElementById('sidebarLogoBtn').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToMainFeed(); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lessonPicked = ''; goToMainFeed(); }
     });
 
 
@@ -18774,7 +18768,8 @@
     // toggle button to close it already existed. One-time default only —
     // deliberately doesn't re-check on resize/rotate, so a manual toggle
     // afterward isn't fought by this.
-    if (window.innerWidth <= 768) {
+    // On a computer too: the home page is the map, which has the whole width.
+    if (!document.documentElement.classList.contains('embed-notes')) {
         document.getElementById('sidebar').classList.add('collapsed');
     }
 
@@ -37998,7 +37993,7 @@
     // MutationObserver covers lesson/map buttons that are created later.
     (function installFeatureHoverHelp() {
         const selectorHelp = new Map([
-            ['#sidebarLogoBtn', 'Return to your recommended learning feed.'],
+            ['#sidebarLogoBtn', 'Return to the map.'],
             ['#rewardsTopbarBtn', 'View your Keys, redeem backgrounds, and equip rewards you own.'],
             ['#practiceQuestionsTopbarBtn', 'Choose a lesson and generate up to three exam-style questions for it.'],
             ['#adminQueueTopbarBtn', 'Review and action overdue peer-tutoring requests.'],
