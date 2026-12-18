@@ -4140,18 +4140,32 @@
     /* ─── NOTES (sidebar tab + page canvas) ─── */
     .sidebar-tabs { display: flex; }
     .notes-panel { display: flex; flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 20px; flex-direction: column; gap: 10px; }
-    /* The notes list is always open in the sidebar (there is no Notes tab to press), and usage and My Account stay fixed at the bottom. */
+    /* The notes list is always open in the sidebar (there is no Notes tab to press), and usage stays fixed at the bottom. */
     .sidebar-tabs { display: none !important; }
     .notes-panel { display: flex !important; }
     /* Notes are kept to one account: the backend says which (GET /locks/balance -> notes), and body gets lm-notes */
     body:not(.lm-notes) .notes-panel, body:not(.lm-notes) #notesTabBtn, body:not(.lm-notes) .dv-export, body:not(.lm-notes) [data-act="export-notes"], body:not(.lm-notes) .lx-export:not(.lx-clear):not(.lx-clear-go):not([data-no]) { display: none !important; }
     /* ─── the lessons are on the map on the main page (assets/map) ─── */
-    /* the Notes account has a switch: its notes on one side, the lessons on the other */
-    .side-switch { display: none; margin: 10px 10px 0; padding: 3px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; }
-    body.lm-notes .side-switch { display: flex; }
-    .side-switch button { flex: 1; padding: 7px 10px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 700 0.82rem Arial, sans-serif; cursor: pointer; }
-    .side-switch button[aria-pressed="true"] { background: #fff; color: #2c664b; }
-    body.lm-notes:not(.side-notes) .notes-panel { display: none !important; }
+    /* the sidebar holds the notes, so only the Notes accounts have one */
+    body:not(.lm-notes) #sidebar, body:not(.lm-notes) #sidebarToggle { display: none !important; }
+    .sidebar > .sidebar-header { padding: 22px 18px 18px; font: 700 1.05rem Arial, sans-serif; color: var(--text); }
+    /* the top bar: the logo on the left, Typing maths and My Account on the right */
+    html:not(.embed-notes) .topbar { gap: 14px; padding: 14px 26px; }
+    .topbar .sidebar-logo { flex: none; min-height: 44px; padding: 4px 8px 4px 2px; border: 0; border-radius: 8px; background: none; color: #fff; font-family: 'Lora', Georgia, serif; font-size: 1.18rem; cursor: pointer; }
+    .topbar-own { flex: none; display: flex; gap: 10px; }
+    .topbar-own-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 8px 16px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 10px; background: none; color: #fff; font: 700 0.9rem Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+    .topbar-own-btn svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .topbar-own-btn:hover { background: #fff; color: #2c664b; }
+    .topbar-own-btn:focus-visible, .topbar .sidebar-logo:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    body:has(#nbCanvas) .topbar .topbar-own-btn span { display: none; }
+    body:has(#nbCanvas) .topbar .topbar-own-btn { width: 44px; padding: 0; }
+    @media (max-width: 768px) {
+        html:not(.embed-notes) .topbar { gap: 8px; padding: 8px 12px; }
+        .topbar .topbar-title { font-size: 0; }
+        .topbar-own { gap: 8px; } .topbar-own-btn { width: 44px; padding: 0; } .topbar-own-btn span { display: none; }
+    }
+    @media (max-width: 600px) { body:has(#nbCanvas) .topbar .sidebar-logo span { display: none; } }
+    @media (max-width: 360px) { .topbar .sidebar-logo { font-size: 1rem; letter-spacing: .03em; } .topbar-own { gap: 6px; } }
     .sidebar-footer { flex: none; margin-top: auto; }
     .notes-panel-actions { display: flex; gap: 6px; }
     .notes-panel-actions .new-chat-btn { flex: 1; }
@@ -7097,22 +7111,7 @@
 
         <!-- ─── SIDEBAR ─── -->
         <aside class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <!-- A consistent way back to the main feed on every page -
-                     the topbar's own dashboardTopbarBtn ("Home") is a second,
-                     equally valid entry point for the same action
-                     (goToMainFeed), not a replacement for this one.
-                     role/tabindex here since this is a div acting as a
-                     button, not a real <button> (which would need its own
-                     reset against .sidebar-logo's flex/gap
-                     styling). -->
-                <div class="sidebar-logo" id="sidebarLogoBtn" role="button" tabindex="0" title="Go to the map" style="cursor:pointer;">
-                    <img class="sidebar-logo-icon" src="/icons/lastmind-logo-light.png" alt="LastMind" width="24" height="24" />
-                    <span>LastMind</span>
-                </div>
-            </div>
-
-            <div class="side-switch" id="sideSwitch" role="group" aria-label="Show in the sidebar"><button type="button" data-side="subjects" aria-pressed="true">Lessons</button><button type="button" data-side="notes" aria-pressed="false">My notes</button></div>
+            <div class="sidebar-header">My notes</div>
 
             <div class="sidebar-tabs">
                 <button class="sidebar-tab-btn active" id="cortexTabBtn" type="button" hidden style="display:none;">Library</button>
@@ -7170,9 +7169,7 @@
                 <!-- See Tutorial hidden along with the guided tour itself (see startTour's own TOUR_ENABLED flag) -
                      code/handler left fully intact, same one-line-revert pattern (drop the inline style). -->
                 <button class="manage-subscription-btn" id="seeTutorialBtn" type="button" style="display:none;">See Tutorial</button>
-                <button type="button" class="sidebar-nav-btn" id="typingGuideTopbarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14.5h8"/></svg><span>Typing maths</span></button>
                 <button type="button" class="sidebar-nav-btn" id="getMoreUsageBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg><span>Get more usage</span></button>
-                <button class="manage-subscription-btn" id="myAccountBtn">My Account</button>
             </div>
         </aside>
 
@@ -7389,7 +7386,12 @@
         <!-- ─── MAIN ─── -->
         <main class="main">
             <div class="topbar">
-                <button class="sidebar-toggle" id="sidebarToggle" title="Toggle sidebar">☰</button>
+                <button class="sidebar-toggle" id="sidebarToggle" title="Show or hide my notes" aria-label="Show or hide my notes">☰</button>
+                <!-- the logo goes to the map from every page -->
+                <button class="sidebar-logo" id="sidebarLogoBtn" type="button" title="Go to the map">
+                    <img class="sidebar-logo-icon" src="/icons/lastmind-logo-light.png" alt="" width="26" height="26" />
+                    <span>LastMind</span>
+                </button>
                 <button class="topbar-fold-btn" id="topbarFoldBtn" type="button" title="Show or hide the buttons" aria-expanded="true">⋯</button>
                 <!-- Removed from the visible topbar by explicit product
                      decision - the sidebar logo (id="sidebarLogoBtn") is now
@@ -7457,6 +7459,10 @@
                         </div>
                     </div>
                     <button class="cortex-btn-topbar" id="adminQueueTopbarBtn" type="button" style="display:none;">Overdue Requests<span class="mt-badge" id="aqBadge" style="display:none;"></span></button>
+                </div>
+                <div class="topbar-own">
+                    <button type="button" class="topbar-own-btn" id="typingGuideTopbarBtn" aria-label="Typing maths" title="Typing maths"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14.5h8"/></svg><span>Typing maths</span></button>
+                    <button type="button" class="topbar-own-btn" id="myAccountBtn" aria-label="My Account" title="My Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 19.5c1-3.6 3.8-5.4 7.2-5.4s6.2 1.8 7.2 5.4"/></svg><span>My Account</span></button>
                 </div>
                 <!-- Mobile-only "there's more here" hint — a fade plus a
                      tap-to-scroll button, shown only when topbarActions
@@ -7774,6 +7780,9 @@
             <button class="acct-close" id="cancelAccountSettingsBtn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
         </div>
 
+        <div class="acct-row" id="accountUsageRow" hidden>
+            <div class="acct-line"><span>Usage this month</span><em id="accountUsageText" style="font-style:normal;font-size:.9rem"></em></div>
+        </div>
         <div class="acct-row">
             <div class="acct-line"><span>Password</span><button class="acct-btn" id="changePasswordBtn" type="button" aria-expanded="false" aria-controls="changePasswordFields">Change</button></div>
             <div class="acct-more" id="changePasswordFields" hidden>
@@ -11099,16 +11108,6 @@
     const shownSubjects = () => OFFERED_COURSES.map((c) => c.name);
     const offeredLevel = (name) => (OFFERED_COURSES.find((c) => c.name === name) || {}).level || '';
     const railSubject = () => { const c = OFFERED_COURSES[0]; return { key: tutorCourseKey(c.name, c.level), title: c.name }; };
-    function setSideSwitch(side) {
-        const notesSide = side === 'notes' && notesAllowed;
-        document.body.classList.toggle('side-notes', notesSide);
-        document.querySelectorAll('#sideSwitch [data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.side === (notesSide ? 'notes' : 'subjects'))));
-    }
-    document.getElementById('sideSwitch')?.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-side]'); if (!b) return;
-        if (b.dataset.side === 'notes') document.getElementById('notesTabBtn').click();
-        else { setSideSwitch('subjects'); lessonPicked = ''; goToSimulateHome(); }
-    });
     async function renderSubjectHome(contentInner) {
         document.getElementById('topbarTitle').textContent = '';
         const { key, title } = railSubject();
@@ -14079,9 +14078,6 @@
     // own comment in the HTML) - keyboard-activatable too since it's a div
     // playing the role of a button, not a real one.
     document.getElementById('sidebarLogoBtn').addEventListener('click', () => { lessonPicked = ''; goToMainFeed(); });
-    document.getElementById('sidebarLogoBtn').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lessonPicked = ''; goToMainFeed(); }
-    });
 
 
     async function prFetch(path) {
@@ -18552,6 +18548,7 @@
     function refreshSidebarUsageBar(data) {
         const bar = document.getElementById('sidebarUsageBar');
         if (!bar) { console.warn('sidebarUsageBar element not found'); return; }
+        document.getElementById('accountUsageRow').hidden = !data || !data.allotment;
         if (!data || !data.allotment) {
             bar.style.display = 'none';
             return;
@@ -18561,7 +18558,7 @@
         const used = Math.max(0, data.allotment - data.balance);
         const pct = Math.min(100, Math.round((used / data.allotment) * 100));
         const overBudget = data.balance < 0;
-        document.getElementById('sidebarUsageBarText').textContent = `${remaining.toLocaleString('en-GB')} LM tokens left`;
+        document.getElementById('sidebarUsageBarText').textContent = document.getElementById('accountUsageText').textContent = `${remaining.toLocaleString('en-GB')} LM tokens left`;
         const fill = document.getElementById('sidebarUsageBarFill');
         fill.style.width = `${pct}%`;
         fill.classList.toggle('over-budget', overBudget);
@@ -19338,7 +19335,6 @@
         document.getElementById('cortexChatList').style.display = tab === 'cortex' ? 'flex' : 'none';
         document.getElementById('notesPanel').style.display = 'flex';
         if (tab !== 'notes' && notesLoaded) notesFlush();
-        if (typeof setSideSwitch === 'function') setSideSwitch(tab === 'notes' ? 'notes' : 'subjects');
         if (notesAllowed) notesEnsureLoaded().then(renderMyNotesTree);
         if (tab === 'cortex') refreshCortexChatList();
         // Real, reported request: Home (goToMainFeed) just re-opens the
@@ -28680,7 +28676,7 @@
     // untouched - the sidebar is never collapsed there in the first
     // place, so both of these are no-ops.
     function sfOpenSidebarOnMobile() {
-        if (!sfIsMobileViewport()) return;
+        if (!sfIsMobileViewport() || !document.body.classList.contains('lm-notes')) return;
         document.getElementById('sidebar').classList.remove('collapsed');
     }
     function sfCloseSidebarOnMobile() {
