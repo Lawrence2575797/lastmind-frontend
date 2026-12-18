@@ -340,8 +340,6 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .dot { display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border: 1.6px dashed #8fa69b; border-radius: 50%; }
 .ck .dot svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ck .dot.yes, .ck .dot.fixed { border: 0; background: var(--green); color: #fff; } .ck .dot.no { border: 2px solid var(--green); color: var(--green); } .ck .dot.known { border: 1.6px solid var(--green); color: var(--green); }
-.ck-why { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; font-size: .92rem; cursor: pointer; color: #fff; } .ck-why input { width: 18px; height: 18px; accent-color: #fff; }
-.ck-log { margin: 6px 0 0; padding: 14px 22px; background: #fff; color: var(--ink); border-radius: 8px; list-style: none; } .ck-log li { padding: 7px 0; border-top: 1px solid var(--line); font-size: .92rem; } .ck-log li:first-child { border: 0; } .ck-log small { color: var(--soft); }
 .ck .work { display: grid; grid-template-columns: minmax(0, 12rem) auto auto minmax(0, 1fr); column-gap: 12px; align-items: center; margin-bottom: 18px; }
 .ck .said { grid-column: 1; align-self: center; color: var(--green); font: 700 .95rem/1.4 var(--sans); overflow-wrap: anywhere; padding-right: 10px; }
 .ck .l, .ck .e, .ck .r, .ck .w { min-height: 46px; padding: 5px 0; display: flex; align-items: center; font: 1.4rem/1.2 var(--serif); white-space: nowrap; }
