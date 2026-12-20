@@ -223,6 +223,13 @@
     }).replace(/(^|[^\d.])1(?=[a-z])/g, '$1');
   }
 
+  // "1% = 3.5" in "Find 4% of £350": the % stands for that share of the amount in the question, so it is a line of working, not an equation of plain numbers
+  function percentOf(q, h, n) {
+    if (h.length !== 2 || !/^\d*\.?\d+\s*%$/.test(h[0]) || /%/.test(h[1]) || !n[0]) return false;
+    var base = n[1] / n[0], amounts = String(q.q).replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/\d*\.?\d+\s*%/g, ' ').match(/\d*\.?\d+/g) || [];
+    return amounts.some(function (a) { return same(+a, base); });
+  }
+
   // ---------- what to do with what was typed
   // o.gaps: an instruction may come back as { form } to fill in; o.form and o.vals: what was filled in
   function next(q, lines, typed, K, o) {
@@ -258,7 +265,7 @@
       if (!L.length) {
         n = h.map(function (x) { return value(K, x); });
         if (h.length < 2 || !n.every(isFinite)) return /\d/.test(raw) ? (ge.ok ? { done: end, line: { t: raw, said: said, ok: 1 } } : line(0)) : { say: 'That couldn’t be read. Check how it is written.' };
-        if (!n.every(function (x, i) { return !i || close(n[i - 1], x, h[i - 1], h[i], /≈/.test(raw)); })) return no(ge.mis, 'The two sides of “' + raw + '” are not equal');
+        if (!n.every(function (x, i) { return !i || close(n[i - 1], x, h[i - 1], h[i], /≈/.test(raw)); }) && !percentOf(q, h, n)) return no(ge.mis, 'The two sides of “' + raw + '” are not equal');
         return ge.ok ? { done: end, line: { t: raw, said: said, ok: 1 } } : (function () { var r = line(s.calc ? same(n[0], s.target) : 0, last(n)), k = !s.calc && !ops(end) && known(last(n)); if (k) { r.mis = k.mis; r.tell = 'That’s worked out. Is it what the question is asking for?'; } return r; })();
       }
       if (q.k === 'expr' && !s.eq) {                               // 3(2x-5)=6x-15
