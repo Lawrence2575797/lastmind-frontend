@@ -63,7 +63,7 @@ a{color:var(--ink)}
     <div class="field" id="passwordField"><label for="password" id="passwordLabel">Password</label>
       <span class="peek"><input id="password" type="password" autocomplete="new-password"><button type="button" id="peek" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div>
     <label id="codeField">Code from your email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
-    <label id="dobField">Date of birth<input id="dob" type="date" autocomplete="bday"></label>
+    <label id="dobField">Date of birth<input id="dob" type="text" inputmode="numeric" autocomplete="bday" placeholder="DD/MM/YYYY" maxlength="10"></label>
     <label class="agree" id="agreeField"><input id="agree" type="checkbox"><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
     <button type="submit" id="submit">Sign up</button>
     <p id="wrong" role="alert" hidden>Your email or password is incorrect.</p>
@@ -103,6 +103,19 @@ a{color:var(--ink)}
 
   const say = (text, bad) => { $('status').textContent = text || ''; $('status').className = bad ? 'bad' : ''; };
   const underAge = () => { try { return !!localStorage.getItem(UNDER); } catch (e) { return false; } };
+  // the date of birth is typed as DD/MM/YYYY (the slashes go in as they type); this gives YYYY-MM-DD, or '' if it is not a real date
+  function dobIso(text) {
+    const m = /^(\d{1,2})[\/.\-\s](\d{1,2})[\/.\-\s](\d{4})$/.exec(String(text).trim());
+    if (!m) return '';
+    const d = +m[1], mo = +m[2], y = +m[3], t = new Date(y, mo - 1, d);
+    if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== d) return '';
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  }
+  $('dob').addEventListener('input', (e) => {
+    if (e.inputType && e.inputType.startsWith('delete')) return;
+    const n = e.target.value.replace(/\D/g, '').slice(0, 8);
+    e.target.value = n.length > 4 ? n.slice(0, 2) + '/' + n.slice(2, 4) + '/' + n.slice(4) : n.length > 2 ? n.slice(0, 2) + '/' + n.slice(2) : n;
+  });
   function ageOf(iso) {
     const d = new Date(iso + 'T00:00:00'), now = new Date();
     if (!iso || Number.isNaN(d.getTime()) || d > now || d.getFullYear() < 1900) return null;
@@ -181,7 +194,7 @@ a{color:var(--ink)}
 
   // what was typed, checked; returns null (and says why) if something is missing
   function read() {
-    const need = LOOK[mode].show, v = { name: $('name').value.trim(), email: $('email').value.trim(), password: $('password').value, dob: $('dob').value };
+    const need = LOOK[mode].show, v = { name: $('name').value.trim(), email: $('email').value.trim(), password: $('password').value, dob: dobIso($('dob').value) };
     const stop = (text) => { say(text, true); return null; };
     if (need.includes('name') && !v.name) return stop('Enter your forename.');
     if (need.includes('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return stop('Enter a valid email address.');
@@ -190,7 +203,7 @@ a{color:var(--ink)}
     if (need.includes('code') && !/^\d{6,10}$/.test(v.code)) return stop('Enter the code from the email.');
     if (need.includes('dob')) {
       const age = ageOf(v.dob);
-      if (age === null) return stop('Enter your date of birth.');
+      if (age === null) return stop('Type your date of birth as day/month/year, like 25/03/2009.');
       if (age < MIN_AGE) { try { localStorage.setItem(UNDER, '1'); } catch (e) { /* private window */ } tooYoung(); return null; }
     }
     if (need.includes('agree') && !$('agree').checked) return stop('Please agree to the Terms and Privacy Policy.');
