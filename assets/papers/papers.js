@@ -6,9 +6,9 @@
   var deps = null;
   var W = 820, MINE = '#2c664b', RED = '#c0392b';
   var LIST = {
-    maths: [{ id: 'maths-practice-1', title: 'Practise Paper 1', spec: 'Non-calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-1.js?v=2' }, { id: 'maths-practice-2', title: 'Practise Paper 2', spec: 'Calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-2.js?v=1' }, { id: 'maths-practice-3', title: 'Practise Paper 3', spec: 'Calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-3.js?v=1' }],
-    biology: [{ id: 'biology-practice-1', title: 'Practise Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/biology/practice-1.js?v=1' }],
-    physics: [{ id: 'physics-practice-1', title: 'Practise Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/physics/practice-1.js?v=1' }, { id: 'physics-waves', title: 'Waves topic test', spec: 'Higher · 45 marks · 50 minutes', src: '/assets/papers/physics/waves.js?v=1' }],
+    maths: [{ id: 'maths-practice-1', title: 'Practice Paper 1', spec: 'Non-calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-1.js?v=2' }, { id: 'maths-practice-2', title: 'Practice Paper 2', spec: 'Calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-2.js?v=1' }, { id: 'maths-practice-3', title: 'Practice Paper 3', spec: 'Calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-3.js?v=1' }],
+    biology: [{ id: 'biology-practice-1', title: 'Practice Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/biology/practice-1.js?v=1' }],
+    physics: [{ id: 'physics-practice-1', title: 'Practice Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/physics/practice-1.js?v=1' }, { id: 'physics-waves', title: 'Waves topic test', spec: 'Higher · 45 marks · 50 minutes', src: '/assets/papers/physics/waves.js?v=1' }],
   };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -608,7 +608,7 @@
   // the rows for a subject's papers, in the lesson list's own style
   function rowsHtml(subject) {
     var list = LIST[subject]; if (!list || !list.length) return '';
-    return '<div class="lx-topic"><h2 class="lx-topic-t">Practise papers</h2><ol class="lx-rows">' + list.map(function (p, i) {
+    return '<div class="lx-topic"><h2 class="lx-topic-t">Practice papers</h2><ol class="lx-rows">' + list.map(function (p, i) {
       return '<li><button type="button" class="lx-row" data-paper="' + esc(p.id) + '"><span class="lx-row-n">' + (i + 1) + '</span><span class="lx-row-t">' + esc(p.title) + '</span><span class="lx-row-s">' + esc(p.spec) + '</span><span class="lx-row-k"></span></button></li>';
     }).join('') + '</ol></div>';
   }

@@ -1,4 +1,4 @@
-/* Practise questions: single questions by stage, no steps. LMBank.open(host, o): the stages, then the questions of one stage a question at a time.
+/* Practice questions: single questions by stage, no steps. LMBank.open(host, o): the stages, then the questions of one stage a question at a time.
    o = { subject, onBack, ... } as for a lesson. Answering here does not change what the map or the reviews think you know. */
 (function () {
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -9,7 +9,7 @@
 
   function open(host, o) {
     var list = topics(o);
-    host.innerHTML = page('Practise questions', '<div class="bk-cards">' + list.map(function (t, i) {
+    host.innerHTML = page('Practice questions', '<div class="bk-cards">' + list.map(function (t, i) {
       return '<button type="button" class="bk-card" data-stage="' + i + '"><small>Stage ' + (i + 1) + '</small><b>' + esc(t.title) + '</b></button>';
     }).join('') + '</div>');
     if (window.LMXmas) window.LMXmas.lesson(host);
@@ -35,17 +35,17 @@
 
   async function stage(host, o, i) {
     var t = topics(o)[i], title = 'Stage ' + (i + 1) + ': ' + t.title, again = function () { open(host, o); };
-    host.innerHTML = page(title, '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>', '← Practise questions');
+    host.innerHTML = page(title, '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>', '← Practice questions');
     host.querySelector('[data-back]').addEventListener('click', again);
     var pool = []; try { pool = await load(o, t); } catch (e) { pool = []; }
     if (!pool.length) {
-      host.innerHTML = page(title, '<p class="ck-soft">The questions couldn’t load. Check your internet connection and try again.</p><div class="row"><button class="b" type="button" data-retry>Try again</button></div>', '← Practise questions');
+      host.innerHTML = page(title, '<p class="ck-soft">The questions couldn’t load. Check your internet connection and try again.</p><div class="row"><button class="b" type="button" data-retry>Try again</button></div>', '← Practice questions');
       host.querySelector('[data-back]').addEventListener('click', again); host.querySelector('[data-retry]').addEventListener('click', function () { stage(host, o, i); }); return;
     }
     var left = shuffle(pool), seen = [], at = -1, right = 0, counted = {}, last = null;
     var show = function () {
       var x = seen[at];
-      host.innerHTML = page(title, '<div class="bk-nav"><button type="button" class="b o" data-prev' + (at ? '' : ' disabled') + '>← Previous</button><span>Question ' + (at + 1) + '</span><button type="button" class="b o" data-skip>Skip →</button></div><div class="bk-q"></div>', '← Practise questions');
+      host.innerHTML = page(title, '<div class="bk-nav"><button type="button" class="b o" data-prev' + (at ? '' : ' disabled') + '>← Previous</button><span>Question ' + (at + 1) + '</span><button type="button" class="b o" data-skip>Skip →</button></div><div class="bk-q"></div>', '← Practice questions');
       if (window.LMXmas) window.LMXmas.lesson(host);
       host.querySelector('[data-back]').addEventListener('click', again);
       host.querySelector('[data-prev]').addEventListener('click', function () { if (at > 0) { at--; show(); } });
