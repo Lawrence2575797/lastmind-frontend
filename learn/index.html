@@ -38113,6 +38113,28 @@
         }
         if (isGuestUser) document.getElementById('loginTopbarBtn').style.display = '';
 
+        // One page, one account. If the sign-in changes while this page is open (logged in as someone else on the account page or in another tab,
+        // signed out elsewhere, or the app coming back to the front), everything it has drawn belongs to the previous account, so it starts again
+        // as whoever is signed in now.
+        const pageUserId = supabaseSession && supabaseSession.user ? supabaseSession.user.id : null;
+        let switching = false;
+        const restartAsNewUser = () => { if (switching) return; switching = true; location.reload(); };
+        supabaseClient.auth.onAuthStateChange((event, ses) => {
+            if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
+            if ((ses && ses.user ? ses.user.id : null) !== pageUserId) restartAsNewUser();
+        });
+        const checkSameUser = async () => {
+            if (switching || document.visibilityState === 'hidden') return;
+            try {
+                const { data } = await supabaseClient.auth.getSession();
+                const now = data && data.session && data.session.user ? data.session.user.id : null;
+                if (now !== pageUserId) restartAsNewUser();
+            } catch (_) { /* cannot tell: stay as we are */ }
+        };
+        document.addEventListener('visibilitychange', checkSameUser);
+        window.addEventListener('pageshow', checkSameUser);
+        window.addEventListener('focus', checkSameUser);
+
         // Everyone has the same account. The older features are kept to the owner's accounts, which the backend (never the browser) decides.
         const enteredNow = enterOnce();
         const openNotes = () => { if (notesAllowed) return; notesAllowed = true; document.body.classList.add('lm-notes'); notesEnsureLoaded().then(renderMyNotesTree); };
