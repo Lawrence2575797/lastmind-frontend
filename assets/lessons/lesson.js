@@ -224,6 +224,7 @@
 
   // ---------- the tutor
   async function askTutor(payload) {
+    return { problem: 'failed' };   // there is no AI chat on the site any more (2026-12-20): nothing is sent anywhere
     var s = await session();
     if (!s || s.user.is_anonymous) return { problem: 'signin' };
     payload.memory = await kv.get(s.user.id + ':memory');
