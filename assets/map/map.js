@@ -76,7 +76,7 @@
 
     host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id"><h1>' + esc(o.title) + '</h1><p>' + doneCount + ' of ' + flat.length + ' lessons complete' + (knownCount ? ', ' + knownCount + ' already known' : '') + (dueCount ? ', <button type="button" class="rm-due" data-due>' + dueCount + (dueCount === 1 ? ' review' : ' reviews') + ' due</button>' : '') + '</p>'
       + '<div class="rm-bar" role="progressbar" aria-label="Lessons complete" aria-valuemin="0" aria-valuemax="' + flat.length + '" aria-valuenow="' + doneCount + '"><i style="width:' + (doneCount / flat.length * 100) + '%"></i></div></div>'
-      + '<div class="rm-acts">' + (o.test && !R.tested ? '<button type="button" class="rm-b" data-test>Starting test<span>10 questions to find your level</span></button>' : '') + '<button type="button" class="rm-b rm-o" data-weak>Weak points' + (R.weak ? '<i class="rm-n">' + R.weak + '</i>' : '') + '</button>' + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + '</div></header>'
+      + '<div class="rm-acts">' + (o.test && !R.tested ? '<button type="button" class="rm-b" data-test>Starting test<span>10 questions to find your level</span></button>' : '') + '<button type="button" class="rm-b rm-o" data-weak>Weak points' + (R.weak ? '<i class="rm-n">' + R.weak + '</i>' : '') + '</button>' + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + (o.onBank ? '<button type="button" class="rm-b rm-o" data-bank>Practice questions</button>' : '') + '</div></header>'
       + '<div class="rm-map"></div>'
       + (papers.length ? '<section class="rm-papers" aria-labelledby="rmPapers"><h2 id="rmPapers">Practice papers</h2><div>' + papers.map(function (p) { return '<button type="button" data-paper="' + esc(p.id) + '"><b>' + esc(p.title) + '</b><span>' + esc(p.spec) + '</span></button>'; }).join('') + '</div></section>' : '')
       + '<button type="button" class="rm-find" hidden>Go to your lesson</button><p class="rm-say" role="status"></p></div>';
@@ -150,6 +150,7 @@
       if (b.dataset.paper) return o.onPaper(b.dataset.paper);
       if (b.hasAttribute('data-test')) return o.onPaper(o.test);
       if (b.hasAttribute('data-weak')) return o.onWeak();
+      if (b.hasAttribute('data-bank')) return o.onBank();
       var bring = function (box, btn) { box.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); btn.focus({ preventScroll: true }); };
       if (b.hasAttribute('data-papers')) { var p = root.querySelector('.rm-papers'); bring(p, p.querySelector('button')); return; }
       if (b.hasAttribute('data-due')) { var dq = map.querySelector('.has-review button'); if (dq) bring(dq, dq); return; }

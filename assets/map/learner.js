@@ -64,7 +64,7 @@
       host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); }); host.querySelector('[data-retry]').addEventListener('click', function () { weak(host, o, shown); }); return;
     }
     // the question that will come up: not the one asked last time, when there are two
-    var asked = function (x) { var d = sets[of[x.id].id], C = d && d.data.C[x.id], q; if (!C) return null; q = !C.main || C.spare && (m[x.id].n || 0) % 2 ? C.spare : C.main; return { t: C.t, q: q && d.data.Q[q] }; };
+    var asked = function (x) { var d = sets[of[x.id].id], C = d && d.data.C[x.id], q; if (!C) return null; q = (L().askOrder(C, m[x.id].n || 0) || [])[0]; return { t: C.t, q: q && d.data.Q[q] }; };
     host.innerHTML = page('Weak points', rows.length
       ? '<p class="ck-soft lr-say">These are the questions LastMind is least sure you can do yet. Get one right and it leaves this list. If you don’t use it for a while, it can come back.</p><ul class="lr-list">' + now.map(function (x, i) {
           var a = asked(x), l = of[x.id], can = road.open[l.id] || road.done[l.id] || road.known[l.id]; if (!a) return '';

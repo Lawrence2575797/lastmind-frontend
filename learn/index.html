@@ -7081,7 +7081,7 @@
 <link rel="stylesheet" href="/assets/season/christmas.css?v=2">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=11">
 <script src="/assets/lessons/maths/course.js?v=edc7d6fb"></script>
-<script src="/assets/lessons/maths/checks/index.js?v=8163228c"></script>
+<script src="/assets/lessons/maths/checks/index.js?v=d0ba8b04"></script>
 <script src="/assets/lessons/warwick-stats/course.js?v=1a711ff4"></script>
 <script src="/assets/lessons/warwick-micro/course.js?v=17408e4c"></script>
 <script src="/assets/lessons/warwick-maths/course.js?v=7bd9ca03"></script>
@@ -7094,11 +7094,12 @@
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=46"></script>
+<script src="/assets/lessons/lesson.js?v=47"></script>
 <script src="/assets/season/christmas.js?v=1"></script>
 <script src="/assets/lessons/check/sure.js?v=2"></script>
-<script src="/assets/map/learner.js?v=1"></script>
-<script src="/assets/map/map.js?v=4"></script>
+<script src="/assets/map/learner.js?v=2"></script>
+<script src="/assets/map/bank.js?v=1"></script>
+<script src="/assets/map/map.js?v=5"></script>
 <script src="/assets/papers/papers.js?v=13"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
@@ -11096,12 +11097,13 @@
         if (lessonPicked) {
             const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; } };
             if (lessonPicked === 'weak-points') window.LMLearner.weak(view, o);
+            else if (lessonPicked === 'question-bank' && window.LMBank) window.LMBank.open(view, o);
             else if (window.LMPapers && window.LMPapers.has(lessonPicked)) window.LMPapers.open(view, lessonPicked, o);
             else window.LMLessons.openLesson(view, lessonPicked, o);
             return;
         }
         const draw = (road) => {
-            window.LMMap.render(view, { title: 'GCSE ' + title, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: key === 'maths' ? 'maths-start' : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points') });
+            window.LMMap.render(view, { title: 'GCSE ' + title, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: key === 'maths' ? 'maths-start' : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onBank: window.LMBank ? () => open('question-bank') : null });
             roadAt = road.at;
         };
         view.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';

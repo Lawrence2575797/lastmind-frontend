@@ -829,15 +829,23 @@
     go(run.part >= n && state().phase === 'done' ? n : run.ev.length < 2 && !run.part ? first : Math.min(run.part || 0, reach(), n - 1));
   }
   var inDays = function (d) { return d === 1 ? '1 day' : d + ' days'; };
+  // which question an idea asks in a review: its review questions first (the lesson never asked them), then the lesson's own, so a review is not the lesson again.
+  // n: how many times the idea has been seen. Returns [the one to ask, a different one for after a slip], or null when the idea has no questions.
+  function askOrder(a, n) {
+    var p = [].concat(a.rev || [], a.spare || [], a.main || []).filter(function (q, i, all) { return q && all.indexOf(q) === i; });
+    if (!p.length) return null;
+    var i = Math.max(0, n - 1) % p.length;
+    return [p[i], p[(i + 1) % p.length]];
+  }
   // some questions on their own: a review, or one idea from the weak points page. ids: idea ids, or an entry of the plan worked line by line. x.notes: the notes are beside them
   function questions(host, D, ids, x) {
     var C = Object.assign({}, D.C), have = x.have, Sure = window.LMSure;
     ids = ids.filter(function (c) { return typeof c !== 'string' || C[c] && (C[c].main || C[c].spare); });
     // not the question asked last time, when there are two
-    ids.forEach(function (c) { var a = C[c]; if (a && (!a.main || a.spare && (have[c] && have[c].n || 0) % 2)) C[c] = Object.assign({}, a, { main: a.spare, spare: a.main }); });
+    if (!x.fixed) ids.forEach(function (c) { var a = C[c], p = a && askOrder(a, have[c] && have[c].n || 0); if (p) C[c] = Object.assign({}, a, { main: p[0], spare: p[1] }); });
     var data = Object.assign({}, D, { plan: ids, C: C, second: true }), ev = [{ e: 'start' }], ok = true;
     window.LMCheck.mount(host, { data: data, known: {}, events: ev, save: function () {}, onMap: x.done, makeEditor: deps && deps.makeEditor, sure: function (c) { return Sure.now(have[c]); },
-      onIdeas: function (d) { var now = Date.now(), ch = {}; Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; ch[c] = have[c] = x.notes ? Sure.lesson(have[c], d[c].how, d[c].pick, have[c] && have[c].from || x.lesson, now) : Sure.recall(have[c], d[c].how, x.lesson, now); }); keepMastery(x.me, ch); },
+      onIdeas: function (d) { if (x.track === false) { Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; }); return; } var now = Date.now(), ch = {}; Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; ch[c] = have[c] = x.notes ? Sure.lesson(have[c], d[c].how, d[c].pick, have[c] && have[c].from || x.lesson, now) : Sure.recall(have[c], d[c].how, x.lesson, now); }); keepMastery(x.me, ch); },
       onResult: function () { if (x.end) x.end(ok); return Promise.resolve(); }, again: async function () { return {}; },
       part: { from: 0, to: ids.length - 1, last: true, noUndo: true, label: x.label, note: x.note, next: x.done, again: function () {} } });
     return ids.length;
@@ -1558,7 +1566,7 @@
     renderSubject: renderSubject,
     openLesson: openLesson,
     road: road, dueLesson: dueLesson,
-    ready: checkReady, ideaSet: ideaSet, questions: questions, ideasOf: ideasOf, lessonsOf: lessonsOf,
+    ready: checkReady, ideaSet: ideaSet, questions: questions, askOrder: askOrder, ideasOf: ideasOf, lessonsOf: lessonsOf,
     mastery: { get: async function () { return (await kv.get(mastery.key(await uid()))) || {}; }, put: async function (ch) { return keepMastery(await uid(), ch, true); } }, me: uid,
     has: function (subject) { return !!(window.LM_COURSES || {})[subject]; },
     store: { get: function (k) { return kv.get(k); }, set: function (k, v) { return kv.set(k, v); } },
