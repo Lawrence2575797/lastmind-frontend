@@ -107,3 +107,5 @@
 .bk-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; color: #5b6b62; font: .95rem Arial, sans-serif; }
 .bk-nav .b { min-height: 40px; padding: 6px 16px; }
 .bk-nav .b[disabled] { opacity: .4; cursor: default; }
+/* signed out: the lessons are all locked and the way in is at the top */
+.rm-acts a.rm-b { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

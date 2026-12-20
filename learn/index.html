@@ -7077,7 +7077,7 @@
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=37">
-<link rel="stylesheet" href="/assets/map/map.css?v=4">
+<link rel="stylesheet" href="/assets/map/map.css?v=5">
 <link rel="stylesheet" href="/assets/season/christmas.css?v=2">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=11">
 <script src="/assets/lessons/maths/course.js?v=edc7d6fb"></script>
@@ -7099,7 +7099,7 @@
 <script src="/assets/lessons/check/sure.js?v=2"></script>
 <script src="/assets/map/learner.js?v=3"></script>
 <script src="/assets/map/bank.js?v=3"></script>
-<script src="/assets/map/map.js?v=8"></script>
+<script src="/assets/map/map.js?v=9"></script>
 <script src="/assets/papers/papers.js?v=15"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
@@ -11093,6 +11093,12 @@
         contentInner.innerHTML = '<section class="lib-view lib-subject learn-view subject-home"></section>';
         contentInner.scrollTop = 0;
         const view = contentInner.querySelector('.subject-home');
+        // not logged in: the map is shown with every lesson locked, and the way in is at the top of it
+        if (isGuestUser) {
+            lessonPicked = '';
+            window.LMMap.render(view, { title: 'GCSE ' + title, topics: window.LM_COURSES[key].topics, papers: [], locked: true, road: null, onLesson: () => {}, onPaper: () => {}, onWeak: () => {} });
+            return;
+        }
         const open = (id) => { lessonPicked = id; renderSubjectHome(contentInner); };
         if (lessonPicked) {
             const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; } };
@@ -20306,7 +20312,7 @@
         try {
             await clearLocalData();
             await supabaseClient.auth.signOut();
-            window.location.href = '/';
+            window.location.href = '/learn/';
         } catch (err) {
             console.error('LastMind: sign out failed.', err);
             statusEl.textContent = "Couldn't sign out — try again.";
@@ -38023,10 +38029,7 @@
             try {
                 const { data, error } = await supabaseClient.auth.getSession();
                 const user = data && data.session && data.session.user;
-                if (!error && (!user || user.is_anonymous)) {
-                    window.location.replace('/account/?returnTo=' + encodeURIComponent(location.pathname + location.search));
-                    return;
-                }
+                // not logged in: no sending away to a landing or sign-up page; the map opens with its lessons locked and a Log in button at the top
                 if (user && user.email) { try { localStorage.setItem('lm-has-account', user.email); } catch (_) { /* private window */ } }
             } catch (err) { console.error('LastMind: could not check the sign-up.', err); }
         }
@@ -38064,16 +38067,10 @@
             // before the network request so its failure cannot hide login.
             isGuestUser = true;
             document.getElementById('loginTopbarBtn').style.display = '';
-            try {
-                const { data, error } = await supabaseClient.auth.signInAnonymously();
-                if (error || !data.session) throw error || new Error('anonymous session unavailable');
-                supabaseSession = data.session;
-                isGuestUser = true;
-            } catch (err) {
-                console.error('LastMind: guest session could not be created.', err);
-                await enterOnce();
-                return;
-            }
+            // no guest account is made: the map is only for looking at until they log in
+            supabaseClient.auth.onAuthStateChange((event) => { if (event === 'SIGNED_IN') location.reload(); });
+            await enterOnce();
+            return;
         } else {
             isGuestUser = supabaseSession.user?.is_anonymous === true || supabaseSession.user?.app_metadata?.provider === 'anonymous';
         }

@@ -67,24 +67,24 @@
   }
 
   function render(host, o) {
-    var R = o.road, flat = [], stages = o.topics.map(function (t) { return t.lessons.map(function (l) { var x = { kind: 'lesson', id: l.id, title: l.title, i: flat.length }; flat.push(x); return x; }); });
+    var R = o.locked ? { done: {}, known: {}, due: {}, next: {}, open: {}, work: {}, tested: true, weak: 0, at: 0, started: false } : o.road, flat = [], stages = o.topics.map(function (t) { return t.lessons.map(function (l) { var x = { kind: 'lesson', id: l.id, title: l.title, i: flat.length }; flat.push(x); return x; }); });
     var over = R.at >= flat.length, doneCount = flat.filter(function (x) { return R.done[x.id]; }).length;
     stages[stages.length - 1].push({ kind: 'end', title: 'Course complete', i: flat.length });
     var here = flat[Math.min(R.at, flat.length - 1)], go = over ? '' : (R.started ? 'Continue' : 'Start');
     var known = R.known || {}, due = R.due || {}, knownCount = flat.filter(function (x) { return known[x.id]; }).length, dueCount = flat.filter(function (x) { return due[x.id]; }).length;
-    var papers = o.papers || [], first = true, width = 0;
+    var papers = o.locked ? [] : o.papers || [], first = true, width = 0;
 
-    host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id"><h1>' + esc(o.title) + '</h1><p>' + doneCount + ' of ' + flat.length + ' lessons complete' + (knownCount ? ', ' + knownCount + ' already known' : '') + (dueCount ? ', <button type="button" class="rm-due" data-due>' + dueCount + (dueCount === 1 ? ' review' : ' reviews') + ' due</button>' : '') + '</p>'
+    host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id"><h1>' + esc(o.title) + '</h1><p>' + (o.locked ? flat.length + ' lessons. Log in to open them.' : doneCount + ' of ' + flat.length + ' lessons complete') + (!o.locked && knownCount ? ', ' + knownCount + ' already known' : '') + (!o.locked && dueCount ? ', <button type="button" class="rm-due" data-due>' + dueCount + (dueCount === 1 ? ' review' : ' reviews') + ' due</button>' : '') + '</p>'
       + '<div class="rm-bar" role="progressbar" aria-label="Lessons complete" aria-valuemin="0" aria-valuemax="' + flat.length + '" aria-valuenow="' + doneCount + '"><i style="width:' + (doneCount / flat.length * 100) + '%"></i></div></div>'
-      + '<div class="rm-acts">' + (o.test && !R.tested ? '<button type="button" class="rm-b" data-test>Starting test<span>10 questions to find your level</span></button>' : '') + '<button type="button" class="rm-b rm-o" data-weak>Weak points' + (R.weak ? '<i class="rm-n">' + R.weak + '</i>' : '') + '</button>' + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + (o.onBank ? '<button type="button" class="rm-b rm-o" data-bank>Practice questions</button>' : '') + '</div></header>'
+      + '<div class="rm-acts">' + (o.locked ? '<a class="rm-b" href="/account/?mode=login&returnTo=%2Flearn%2F" data-login>Log in</a><a class="rm-b rm-o" href="/account/?mode=signup&returnTo=%2Flearn%2F" data-login>Create an account</a>' : '') + (o.locked ? '' : o.test && !R.tested ? '<button type="button" class="rm-b" data-test>Starting test<span>10 questions to find your level</span></button>' : '') + (o.locked ? '' : '<button type="button" class="rm-b rm-o" data-weak>Weak points' + (R.weak ? '<i class="rm-n">' + R.weak + '</i>' : '') + '</button>') + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + (o.onBank && !o.locked ? '<button type="button" class="rm-b rm-o" data-bank>Practice questions</button>' : '') + '</div></header>'
       + '<div class="rm-map"></div>'
       + (papers.length ? '<section class="rm-papers" aria-labelledby="rmPapers"><h2 id="rmPapers">Practice papers</h2><div>' + papers.map(function (p) { return '<button type="button" data-paper="' + esc(p.id) + '"><b>' + esc(p.title) + '</b><span>' + esc(p.spec) + '</span></button>'; }).join('') + '</div></section>' : '')
       + '<button type="button" class="rm-find" hidden>Go to your lesson</button><p class="rm-say" role="status"></p></div>';
-    var root = host.querySelector('.rm'), map = host.querySelector('.rm-map'), say = host.querySelector('.rm-say'), find = host.querySelector('.rm-find'), sayT = null, seen = null, inView = false;
+    var root = host.querySelector('.rm'), map = host.querySelector('.rm-map'), say = host.querySelector('.rm-say'), find = host.querySelector('.rm-find'), lockedFind = o.locked && host.querySelector('.rm-find') && host.querySelector('.rm-find').remove(), sayT = null, seen = null, inView = false;
 
     if (X) { X.map(root); var ph = host.querySelector('#rmPapers'); if (ph) { ph.insertAdjacentHTML('afterbegin', X.art(0, 0, 0, 46)); ph.insertAdjacentHTML('beforeend', X.art(1, 0, 0, 46)); } }
 
-    function stateOf(it) { return it.kind === 'end' ? (over ? 'done' : 'locked') : it.i === R.at ? 'now' : R.done[it.id] ? 'done' : known[it.id] ? 'known' : (R.open ? R.open[it.id] : it.i < R.at) || R.work && R.work[it.id] ? 'open' : 'locked'; }
+    function stateOf(it) { if (o.locked) return 'locked'; return it.kind === 'end' ? (over ? 'done' : 'locked') : it.i === R.at ? 'now' : R.done[it.id] ? 'done' : known[it.id] ? 'known' : (R.open ? R.open[it.id] : it.i < R.at) || R.work && R.work[it.id] ? 'open' : 'locked'; }
     // when a lesson comes back, said under its title
     function review(it) {
       var d = R.next && R.next[it.id]; if (!d || it.i === R.at) return '';
@@ -157,7 +157,7 @@
       if (b === find) { var n = map.querySelector('.is-now button'); bring(n, n); return; }
       if (b.dataset.i === undefined) return;
       var it = flat[Number(b.dataset.i)];
-      if (stateOf(it) === 'locked') { var li = b.parentNode; li.classList.remove('no'); void li.offsetWidth; li.classList.add('no'); tell(R.tested ? 'Locked until you’ve done the lessons it builds on. Next up: ' + here.title + '.' : 'Locked. Your next lesson is ' + here.title + '.'); return; }
+      if (stateOf(it) === 'locked') { var li = b.parentNode; li.classList.remove('no'); void li.offsetWidth; li.classList.add('no'); tell(o.locked ? 'Log in to open the lessons.' : R.tested ? 'Locked until you’ve done the lessons it builds on. Next up: ' + here.title + '.' : 'Locked. Your next lesson is ' + here.title + '.'); return; }
       o.onLesson(it.id);
     });
     draw();
