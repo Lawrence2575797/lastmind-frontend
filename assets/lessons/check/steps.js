@@ -7,7 +7,8 @@
     ['sub', 'subtract', 'minus', 'take', 'takeaway', 'difference', 'differ', 'change', 'decrease', 'increase', 'loss', 'lose', 'lost', 'profit', 'gain', 'less', 'fewer', 'reduce', 'reduction', 'deduct', 'left', 'remain', 'remaining', '-', '−'],
     ['add', 'add', 'plus', 'sum', 'total', 'altogether', 'together', 'combine', 'combined', '+'],
     ['mul', 'multiply', 'multiplied', 'times', 'product', 'lot', 'double', 'triple', 'treble', 'multiplier', 'scale', '×', '*'],
-    ['div', 'divide', 'divided', 'division', 'share', 'shared', 'split', 'over', 'per', 'quotient', 'half', 'halve', 'each', '÷', '/'],
+    ['div', 'divide', 'divided', 'division', 'share', 'shared', 'split', 'over', 'per', 'quotient', 'half', 'halve', 'each', 'into', '÷', '/'],
+    ['prime', 'prime', 'primes', 'tree', 'decompose', 'decomposition'],
     ['pct', 'percent', 'percentage', '%', 'cent'],
     ['sq', 'square', 'squared', 'pythagoras', 'pythag', 'hypotenuse', '²'],
     ['root', 'root', 'sqrt', 'squareroot', '√'],
@@ -71,7 +72,9 @@
     if (/:/.test(x)) o.ratio = 1;
     if (/[\d\]□]\s*\/\s*[\d\[□]/.test(x) && /×/.test(x)) o.frac = 1;                 // a fraction of something ('7/4 × 28')
     if (/(^|[^a-z])k([^a-z]|$)|(^|[^a-z])k[a-z]/.test(x)) o.const = 1;
-    if (/:.*=.*:/.test(x)) o.mul = 1;                                   // a ratio scaled to another ('2 : 3 = 8 : 12')
+    if (/:.*=.*:/.test(x)) o.mul = 1;
+    if (/^\s*\d+\s*=\s*(\d+(\^\d+)?\s*×\s*)+\d+(\^\d+)?\s*$/.test(x.replace(/[□\s]+/g, function (m) { return /□/.test(m) ? '2' : ' '; }))) o.prime = 1;   // '24 = 2 × 2 × 2 × 3'
+    if (/÷.*=.*÷/.test(x)) { o.mul = 1; o.solve = 1; }                  // both numbers scaled ('6 ÷ 0.2 = 60 ÷ 2')                                   // a ratio scaled to another ('2 : 3 = 8 : 12')
     return o;
   }
   var blank = function (t) { return String(t).replace(/\[[^\]]*\]|\{[^}]*\}/g, ' □ '); };
@@ -103,6 +106,7 @@
     if (!g && i > 0) { var seen = {}; lines.slice(0, i).forEach(function (l) { l.replace(/\[([^\]]*)\]/g, function (x, v) { seen[v.trim()] = 1; }); });
       var reuse = false; body.replace(/\[([^\]]*)\]/g, function (x, v) { if (seen[v.trim()] && /^-?[\d.]+$/.test(v.trim())) reuse = true; });
       if (reuse && ops(full(body)).solve) put('i:subst', 1); }
+    if (b['i:prime']) { put('w:factor', 1); put('i:brk', 1); }          // a prime factor line is about factors too
     if (last) put('i:answer', 1);
     return b;
   }
@@ -110,14 +114,15 @@
   // the methods of a set-up, each as its steps (one line each)
   function plan(f) {
     var ms = Array.isArray(f) ? [f] : (f && f.m) || [];
-    return ms.map(function (lines) { return { lines: lines, steps: lines.map(function (t, i) { var m = t.split(' :: '); return { lines: [i], bag: stepBag(lines, i, i === lines.length - 1), lab: m.length > 1 ? bag(m[0]) : {}, grid: isGrid(t) }; }) }; });
+    return ms.map(function (lines) { return { lines: lines, steps: lines.map(function (t, i) { var m = t.split(' :: '); return { lines: [i], nums: bag(full(t.split(' :: ').pop())), bag: stepBag(lines, i, i === lines.length - 1), lab: m.length > 1 ? bag(m[0]) : {}, grid: isGrid(t) }; }) }; });
   }
   // do their words name what a step does? An idea of the step (divide, share, square…), or a word of its name ('one part') said as something to
   // find. A number they share with it, or its being next, is never enough on its own.
   var ACT = /\b(find|finds|work|calculate|get|do|figure|what'?s|what is|how many|need|use|collect|simplify|combine|group|round|write|list|put|order|count|convert|read|identify|look)\b/i;
   function names(said, s, part) {
     var io = 0, lw = false, k; for (k in said) { if (k[0] === 'i' && k !== 'i:answer' && k !== 'i:collect' && s.bag[k]) io += s.bag[k]; if (k[0] === 'w' && s.lab[k]) lw = true; }
-    return io >= 0.5 || (lw && ACT.test(part));
+    var allLab = Object.keys(s.lab).some(function (j) { return j[0] === 'w'; }) && Object.keys(s.lab).every(function (j) { return j[0] !== 'w' || said[j]; });   // every word of its name said
+    return io >= 0.5 || (lw && (ACT.test(part) || allLab));
   }
   // words that say what something means rather than what to work out ('for every 4 red there are 7 blue'): kept as a line of their working
   var DOING = ['add', 'sub', 'mul', 'div', 'sq', 'root', 'cube', 'pow', 'trig', 'inv', 'solve', 'brk', 'subst', 'col', 'improper'];
@@ -138,7 +143,7 @@
         if (ni < 0) return false;
         if (ni > 0 && /\b(again|repeat|same again|once more)\b/i.test(part)) { mm = mm == null ? 0 : mm; opened.push(ni); out.push(ni); return true; }
         var isLast = ni === meth.steps.length - 1, carry = /^\s*[=≈]/.test(meth.lines[ni].split(' :: ').pop());
-        if (((isLast || carry) && /work|calculat|evaluat|simplif|answer|tidy|comput|do it/i.test(part)) || (isLast && /\b(write|state|give|answer|final|both)\b/i.test(part))) { mm = mm == null ? 0 : mm; opened.push(ni); out.push(ni); return true; }
+        if (((isLast || carry) && /work|calculat|evaluat|simplif|answer|tidy|comput|do it/i.test(part)) || (isLast && /\b(write|state|give|answer|final|both|together|combine|join|put)\b/i.test(part))) { mm = mm == null ? 0 : mm; opened.push(ni); out.push(ni); return true; }
         return false;
       };
       if (!Object.keys(said).length || (Object.keys(said).length === 1 && said['i:collect']) || /\b(again|repeat)\b/i.test(part)) { if (fallback() || !/\b(again|repeat)\b/i.test(part)) return; }
@@ -151,7 +156,7 @@
           var sc = score(said, s.bag);
           if (opened.indexOf(si) >= 0) { var io = 0; for (var k in said) if (k[0] === 'i' && s.bag[k]) io += s.bag[k]; if (before.indexOf(si) >= 0 && io >= 0.5 && io > bestOld) bestOld = io; return; }
           if (sc < 0.5 || !names(said, s, part)) return; var raw = sc;
-          for (var nk in said) if (nk[0] === 'n' && !s.bag[nk]) sc -= 0.4;     // a number they said that isn't in this step
+          for (var nk in said) if (nk[0] === 'n' && !s.bag[nk] && !s.nums[nk]) sc -= 0.4;     // a number they said that isn't in this step
           sc += si === nextOpen ? (mm == null ? 1.5 : 0.5) : 0; sc -= si * 0.01 + mi * 0.001;
           if (!best || sc > best.sc) best = { sc: sc, raw: raw, m: mi, s: si };
         });
