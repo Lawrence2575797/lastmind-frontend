@@ -7065,6 +7065,17 @@
         }
     }
 
+    /* the LastMind subscription page (renderPaywall) */
+    .pw { max-width: 440px; margin: 48px auto; padding: 28px 24px; border: 2px solid #2c664b; border-radius: 14px; background: #ffffff; color: #1b2a22; display: flex; flex-direction: column; gap: 14px; }
+    .pw-title { margin: 0; font-size: 1.6rem; color: #2c664b; }
+    .pw-price { margin: 0; font-size: 1.1rem; }
+    .pw-price b { font-size: 2rem; color: #2c664b; }
+    .pw-list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; line-height: 1.4; }
+    .pw-go { align-self: flex-start; padding: 12px 28px; border: 0; border-radius: 10px; background: #2c664b; color: #ffffff; font: inherit; font-weight: 600; font-size: 1.05rem; cursor: pointer; }
+    .pw-go:disabled { opacity: .6; cursor: default; }
+    .pw-small { margin: 0; font-size: .85rem; color: #4a5a51; }
+    .pw-msg { margin: 0; min-height: 1.2em; font-size: .9rem; color: #2c664b; }
+    @media (max-width: 520px) { .pw { margin: 20px 4px; padding: 22px 18px; } }
 </style>
 
 <!-- jQuery is a MathQuill dependency (its stable release requires it) -->
@@ -7095,7 +7106,7 @@
 <script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=43c6b0b5"></script>
-<script src="/assets/lessons/lesson.js?v=61"></script>
+<script src="/assets/lessons/lesson.js?v=62"></script>
 <script src="/assets/season/christmas.js?v=1"></script>
 <script src="/assets/lessons/check/sure.js?v=2"></script>
 <script src="/assets/map/learner.js?v=4"></script>
@@ -7130,13 +7141,6 @@
 
             <div class="folder-list" id="folderList">
                 <div class="empty-hint">Ready when you are — ask LastMind to begin.</div>
-            </div>
-
-            <div class="cortex-chat-list" id="cortexChatList">
-                <button type="button" class="new-chat-btn" id="newChatBtn">+ New chat</button>
-                <div class="cortex-chat-list-items" id="cortexChatListItems">
-                    <div class="empty-hint">Your conversations will appear here.</div>
-                </div>
             </div>
 
             <div class="notes-panel" id="notesPanel">
@@ -7446,18 +7450,6 @@
                          Tutoring are both single destinations now, so they're plain buttons. Overdue Requests
                          (each independently display:none by default, only shown by their own conditional logic elsewhere)
                          moved out to sit flat here too - nothing about their own visibility logic changed. -->
-                    <!-- Async peer tutoring ("Give help"/"Ask for help") hidden from the visible UI by explicit product
-                         decision - live, founder-led tutoring is the only tutoring surface shown for now. Code/handlers left
-                         fully intact, same one-line-revert pattern as createTopbarBtn/rewardsTopbarBtn above (drop the two
-                         inline display:none). Tutoring itself is now a single plain button straight to Live tutoring rather
-                         than a dropdown, since that's the only item left in it - see wireTutoringMenu's own comment. -->
-                    <div class="specialist-tools-wrap" id="tutoringMenuWrap" style="display:none;">
-                        <div class="specialist-tools-menu" id="tutoringMenu">
-                            <button class="cortex-btn-topbar" id="liveTutoringMenuBtn" type="button">Live tutoring</button>
-                            <button class="cortex-btn-topbar" id="myTutoringTopbarBtn" type="button" style="display:none;">Give help<span class="mt-badge" id="mtBadge" style="display:none;"></span></button>
-                            <button class="cortex-btn-topbar" id="peerTutoringHubBtn" type="button" style="display:none;">Ask for help</button>
-                        </div>
-                    </div>
                     <div class="specialist-tools-wrap" id="specialistToolsWrap" style="display:none;">
                         <button class="cortex-btn-topbar" id="specialistToolsBtn" type="button" aria-expanded="false">Specialist Tools ▾</button>
                         <div class="specialist-tools-menu" id="specialistToolsMenu">
@@ -7465,7 +7457,6 @@
                             <button class="cortex-btn-topbar" id="econDiagramToolTopbarBtn" type="button">Economics Drawing Tool</button>
                         </div>
                     </div>
-                    <button class="cortex-btn-topbar" id="adminQueueTopbarBtn" type="button" style="display:none;">Overdue Requests<span class="mt-badge" id="aqBadge" style="display:none;"></span></button>
                 </div>
                 <div class="topbar-own">
                     <button type="button" class="topbar-own-btn" id="typingGuideTopbarBtn" aria-label="Typing maths" title="Typing maths"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14.5h8"/></svg><span>Typing maths</span></button>
@@ -8557,96 +8548,6 @@
             }
         }
     }
-
-    // Per-account chat-session sync - same last-write-wins/tombstone design
-    // as syncFolderToServer/reconcileFoldersWithServer above, duplicated
-    // here (rather than shared - see this file's UNIVERSITY_LEVELS comment
-    // on why) because cortex/index.html's own copy of these three functions
-    // is called from a separate page with no shared JS module, but this
-    // file needs the SAME sync behind renameChatSession/deleteChatSession
-    // below and refreshCortexChatList's own boot-time reconcile - chat
-    // sessions used to live ONLY in this browser's IndexedDB, so a rename
-    // or delete done here simply never reached another device either.
-    async function syncChatSessionToServer(session) {
-        const accessToken = await getSyncAccessToken();
-        if (!accessToken) return;
-        const resp = await fetch(`${COMPILE_BACKEND_URL}/sync/chats`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-            body: JSON.stringify({ chatId: String(session.id), data: session, updatedAt: new Date(session.updatedAt || Date.now()).toISOString() })
-        });
-        if (!resp.ok) throw new Error(`chat sync failed: ${resp.status}`);
-    }
-
-    async function deleteChatSessionFromServer(chatId) {
-        const accessToken = await getSyncAccessToken();
-        if (!accessToken) return;
-        const resp = await fetch(`${COMPILE_BACKEND_URL}/sync/chats/delete`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-            body: JSON.stringify({ chatId: String(chatId) })
-        });
-        if (!resp.ok) throw new Error(`chat delete sync failed: ${resp.status}`);
-    }
-
-    async function reconcileChatSessionsWithServer() {
-        const accessToken = await getSyncAccessToken();
-        if (!accessToken) return;
-
-        let serverSessions;
-        try {
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/sync/chats`, {
-                headers: { Authorization: `Bearer ${accessToken}` }
-            });
-            if (!resp.ok) return;
-            ({ chats: serverSessions } = await resp.json());
-        } catch (err) {
-            console.error('LastMind: could not reach chat sync — continuing with local chats only for this session.', err);
-            return;
-        }
-
-        let localSessions;
-        try {
-            localSessions = await getAuthRecord('cortexChatSessions');
-        } catch (err) {
-            localSessions = null;
-        }
-        if (!Array.isArray(localSessions)) localSessions = [];
-        const localById = new Map(localSessions.map((s) => [String(s.id), s]));
-        const serverById = new Map(serverSessions.map((s) => [String(s.chatId), s]));
-        let changed = false;
-
-        for (const { chatId, data, updatedAt, deletedAt } of serverSessions) {
-            const local = localById.get(String(chatId));
-            const serverTime = new Date(deletedAt || updatedAt).getTime();
-            if (deletedAt) {
-                if (local && (local.updatedAt || 0) < serverTime) {
-                    localSessions.splice(localSessions.indexOf(local), 1);
-                    localById.delete(String(chatId));
-                    changed = true;
-                }
-                continue;
-            }
-            if (!local || (local.updatedAt || 0) < serverTime) {
-                data.id = chatId;
-                data.updatedAt = serverTime;
-                if (local) localSessions[localSessions.indexOf(local)] = data; else localSessions.push(data);
-                localById.set(String(chatId), data);
-                changed = true;
-            }
-        }
-        if (changed) await putAuthRecord('cortexChatSessions', localSessions);
-
-        for (const local of localSessions) {
-            const server = serverById.get(String(local.id));
-            if (!server || (local.updatedAt || 0) > new Date(server.updatedAt).getTime()) {
-                await syncChatSessionToServer(local).catch((err) => console.error('LastMind: initial chat push failed — will retry at next app open.', err));
-            }
-        }
-    }
-
-
-
 
     /* ───────────────────────── Fuzzy matching ───────────────────────── */
 
@@ -10912,20 +10813,7 @@
         LIBRARY.filter((x) => x.project).forEach((x) => libraryOwns(x.project).then((yes) => { if (yes) { shown.add(x.key); paint(); } }));
         sfGetStudentName().then((name) => { const el = document.getElementById('simGreeting'); if (el) el.textContent = name ? `${sfTimeOfDayGreeting()}, ${name}.` : `${sfTimeOfDayGreeting()}.`; }).catch(() => {});
     }
-    // ─── The chat page and the Learn page ───
-    // The level and subjects are picked out of what the student writes, with the words they might use for them. Maths is the one taught first.
-    const TUTOR_LEVELS = [['GCSE', 'i?gcses?|year ?1[01]'], ['A-level', 'a[ -]?levels?|as[ -]level|year ?1[23]|sixth form'], ['KS3', 'ks ?3|year ?[789]'], ['IB', 'ib|international baccalaureate'], ['BTEC', 'btec'], ['University', 'university|uni|degree|undergraduate']];
-    const TUTOR_SUBJECTS = [
-        ['Maths', '(?<!further )(?:maths?|mathematics)'], ['Further Maths', 'further ?(?:maths?|mathematics)'], ['Statistics', 'statistics|stats'], ['Biology', 'biology|bio|triple science'], ['Chemistry', 'chemistry|chem|triple science'], ['Physics', 'physics|triple science'], ['Combined Science', 'combined science|double science'],
-        ['Computer Science', 'computer science|computing|comp ?sci'], ['Economics', 'economics|econ'], ['Business', 'business'], ['Psychology', 'psychology|psych'], ['Sociology', 'sociology'], ['English Language', 'english(?! lit)(?: language| lang)?'], ['English Literature', '(?:english )?(?:literature|lit)|english (?:language|lang) (?:and|&) (?:literature|lit)'],
-        ['History', 'history'], ['Geography', 'geography|geog'], ['Religious Studies', 'religious (?:studies|education)|rs|re studies'], ['Politics', 'politics'], ['Law', 'law'], ['French', 'french'], ['Spanish', 'spanish'], ['German', 'german'], ['Latin', 'latin'],
-        ['Art', 'art|fine art'], ['Design and Technology', 'design(?: and| &)? tech(?:nology)?|dt'], ['Drama', 'drama'], ['Music', 'music'], ['Media Studies', 'media'], ['Physical Education', 'physical education|pe'],
-    ];
-    function tutorFound(list, text) {
-        const t = String(text || '').toLowerCase(), found = [];
-        list.forEach(([name, words]) => { const m = t.match(new RegExp('\\b(?:' + words + ')\\b')); if (m) found.push({ name, at: m.index }); });
-        return found.sort((a, b) => a.at - b.at).map((x) => x.name);
-    }
+    // ─── The Learn page ───
     // the courses with lessons and the one level each is written for (the same list as the server's, routes/tutor.ts)
     // the courses with lessons, by subject and level (the same list as the server's, routes/tutor.ts): the folder in assets/lessons/
     const TUTOR_COURSES = { 'Maths': { 'GCSE': 'maths', 'A-level': 'maths-a' }, 'Biology': { 'GCSE': 'biology' }, 'Chemistry': { 'GCSE': 'chemistry' }, 'Physics': { 'GCSE': 'physics' }, 'Economics': { 'A-level': 'economics' } };
@@ -10947,7 +10835,7 @@
         let id = '';
         try { const { data: { session } } = await supabaseClient.auth.getSession(); if (session && session.user) id = ':' + session.user.id; } catch (_) { /* signed out */ }
         const key = 'lm-tutor-v2' + id;
-        if (tutorStore && key === tutorStoreKey) { await tutorPull(); await tutorProfileFromAccount(); return tutorStore; }
+        if (tutorStore && key === tutorStoreKey) { await tutorProfileFromAccount(); return tutorStore; }
         // kept in IndexedDB (assets/lessons/lesson.js), which has room when the browser's small storage is full; an older copy in localStorage is still read
         let saved = null;
         try { if (window.LMLessons) saved = await window.LMLessons.store.get(key); } catch (_) { saved = null; }
@@ -10963,7 +10851,6 @@
                 if (Array.isArray(m.lm_subjects) && m.lm_subjects.length) { tutorStore.subjects = m.lm_subjects.slice(0, 30); tutorStore.level = m.lm_level || tutorStore.level; tutorStore.levels = (m.lm_subject_levels && typeof m.lm_subject_levels === 'object') ? m.lm_subject_levels : {}; tutorStore.roles = (m.lm_subject_roles && typeof m.lm_subject_roles === 'object') ? m.lm_subject_roles : {}; }
             } catch (_) { /* this device's copy stands */ }
         }
-        await tutorPull();
         await tutorProfileFromAccount();
         return tutorStore;
     }
@@ -10981,77 +10868,11 @@
             tutorSave();
         } catch (_) { /* this device's copy stands */ }
     }
-    // The chat is kept with the account as well as on this device, so it is the same on a phone and a computer: the newer copy wins.
-    // A device that has only the opening message never sends it over a conversation held elsewhere.
-    const tutorHasTalk = (st) => !!(st && ((Array.isArray(st.chat) && st.chat.some((m) => m.who === 'me')) || (st.derive && Array.isArray(st.derive.pages) && st.derive.pages.length)));
-    async function tutorPull() {
-        if (!tutorStore) return false;
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session || session.user.is_anonymous) return false;
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/home`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-            if (!resp.ok) return false;
-            const { home } = await resp.json();
-            if (!home || !tutorHasTalk(home)) { if (tutorHasTalk(tutorStore)) tutorPush(); return false; }
-            if (tutorHasTalk(tutorStore) && (tutorStore.updatedAt || 0) >= home.updatedAt) { if ((tutorStore.updatedAt || 0) > home.updatedAt) tutorPush(); return false; }
-            tutorStore.chat = home.chat; tutorStore.level = home.level || tutorStore.level; tutorStore.subjects = home.subjects.length ? home.subjects : tutorStore.subjects;
-            tutorStore.levels = home.levels || {}; tutorStore.updatedAt = home.updatedAt;
-            tutorStore.roles = home.roles || {}; tutorStore.spaces = home.spaces || [];
-            tutorStore.lessons = home.lessons || []; tutorStore.tabs = home.tabs || []; tutorStore.active = home.active || '';
-            if (home.derive) tutorStore.derive = tutorMergeDerive(tutorStore.derive, home.derive);
-            tutorSave(true);
-            return true;
-        } catch (_) { return false; /* this device's copy stands */ }
-    }
-    // Derivation pages are never lost to a newer copy from another device: both copies are kept, page by page, the newer edit of each page winning.
-    // A page deleted on one device can come back from the other while both are open; losing work would be worse.
-    function tutorMergeDerive(mine, theirs) {
-        if (!mine || !Array.isArray(mine.pages)) return theirs;
-        if (!theirs || !Array.isArray(theirs.pages)) return mine;
-        const pages = new Map();
-        [...theirs.pages, ...mine.pages].forEach((p) => { const had = pages.get(p.id); if (!had || (Number(p.at) || 0) >= (Number(had.at) || 0)) pages.set(p.id, p); });
-        const folders = new Map();
-        [...(theirs.folders || []), ...(mine.folders || [])].forEach((f) => folders.set(f.id, f));
-        return { folders: [...folders.values()], pages: [...pages.values()].sort((a, b) => (b.at || 0) - (a.at || 0)), open: mine.open || theirs.open || '' };
-    }
-    let tutorPushTimer = null;
-    function tutorPush() {
-        clearTimeout(tutorPushTimer);
-        tutorPushTimer = setTimeout(async () => {
-            if (!tutorHasTalk(tutorStore)) return;
-            try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session || session.user.is_anonymous) return;
-                const resp = await fetch(`${COMPILE_BACKEND_URL}/tutor/home`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ home: tutorStore }) });
-                const body = await resp.json().catch(() => ({}));
-                // another device said something since: its copy is taken, and the chat shown again if it is open
-                if (resp.ok && body.ok === false && body.home && tutorHasTalk(body.home)) {
-                    Object.assign(tutorStore, { chat: body.home.chat, level: body.home.level || tutorStore.level, subjects: body.home.subjects, levels: body.home.levels || {}, roles: body.home.roles || {}, spaces: body.home.spaces || [], lessons: body.home.lessons || [], tabs: body.home.tabs || [], active: body.home.active || '', updatedAt: body.home.updatedAt }, body.home.derive ? { derive: tutorMergeDerive(tutorStore.derive, body.home.derive) } : {});
-                    tutorSave(true); document.dispatchEvent(new CustomEvent('lm-tutor-updated'));
-                }
-            } catch (_) { /* sent again with the next change */ }
-        }, 600);
-    }
     const tutorSave = (fromAccount) => {
-        if (!fromAccount) { tutorStore.updatedAt = Date.now(); tutorPush(); }
+        if (!fromAccount) tutorStore.updatedAt = Date.now();
         if (window.LMLessons) window.LMLessons.store.set(tutorStoreKey, JSON.parse(JSON.stringify(tutorStore)));
         try { localStorage.setItem(tutorStoreKey, JSON.stringify(tutorStore)); } catch (_) { /* full: the IndexedDB copy stands */ }
     };
-    // the level and subjects are kept with the account too, so Learn shows them on every device
-    async function tutorKeepProfile() {
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session || session.user.is_anonymous) return false;
-            // true only once the account holds what this page holds (the home chat shows "Added …" only then)
-            const same = (m) => JSON.stringify(m.lm_subjects || []) === JSON.stringify(tutorStore.subjects.slice(0, 30)) && (m.lm_level || '') === (tutorStore.level || '') && JSON.stringify(m.lm_subject_levels || {}) === JSON.stringify(tutorStore.levels || {}) && JSON.stringify(m.lm_subject_roles || {}) === JSON.stringify(tutorStore.roles || {});
-            if (same(session.user.user_metadata || {})) return true;
-            const { data, error } = await supabaseClient.auth.updateUser({ data: { lm_level: tutorStore.level || '', lm_subjects: tutorStore.subjects.slice(0, 30), lm_subject_levels: tutorStore.levels || {}, lm_subject_roles: tutorStore.roles || {} } });
-            if (error) throw error;
-            return same((data && data.user && data.user.user_metadata) || {});
-        } catch (err) { console.error('LastMind: the subjects could not be saved to the account.', err); return false; }
-    }
-    // the student's own date, so LastMind's "in three days" and exam countdowns are in their days
-    const tutorToday = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
     const chatTokens = (n) => (Number(n) > 0 ? `<small class="chat-tokens">${Number(n).toLocaleString('en-GB')} LM token${Number(n) === 1 ? '' : 's'}</small>` : '');
     // a lesson from a course, opened from the home page; Back returns to the home page
     function openCourseLesson(contentInner, id, onBack) {
@@ -11064,7 +10885,7 @@
     }
     // the view the home page opens on next time it is drawn ('talk', 'learn' or 'derive'); otherwise the one it was last left on
     let homeViewNext = '';
-    // There is no AI chat anywhere on the site (removed 2026-12-20): the home page is the map.
+    // the home page is the map
     async function renderTutorChat(contentInner) {
         homeViewNext = '';
         return renderSubjectHome(contentInner);
@@ -11100,6 +10921,9 @@
             window.LMMap.render(view, { title: 'GCSE ' + title, topics: window.LM_COURSES[key].topics, papers: [], locked: true, road: null, onLesson: () => {}, onPaper: () => {}, onWeak: () => {} });
             return;
         }
+        // the course needs the LastMind subscription (the server decides: the owner's accounts, or a subscription that is running)
+        if (!(await siteAccess())) { lessonPicked = ''; renderPaywall(view); return; }
+        if (!view.isConnected) return;
         const open = (id) => { lessonPicked = id; renderSubjectHome(contentInner); };
         if (lessonPicked) {
             const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; } };
@@ -11122,6 +10946,61 @@
         if (!ask) return;
         const newer = await window.LMLessons.road(key, true);
         if (view.isConnected && (!road.any || ['at', 'done', 'known', 'due', 'open', 'tested', 'weak'].some((k) => JSON.stringify(newer[k]) !== JSON.stringify(road[k])))) draw(newer);
+    }
+    // ---------- the LastMind subscription (£8.99 a month): the course, the practice papers and their marking
+    let siteAllowed = null;   // remembered for the session once it is yes
+    async function siteAccess(fresh) {
+        if (siteAllowed === true && !fresh) return true;
+        try {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session || session.user.is_anonymous) return false;
+            const r = await fetch(`${COMPILE_BACKEND_URL}/site/access${fresh ? '?fresh=1' : ''}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+            if (!r.ok) return siteAllowed !== false;   // the check itself failing never locks anyone out
+            siteAllowed = (await r.json().catch(() => ({}))).allowed === true;
+            return siteAllowed;
+        } catch (err) { return siteAllowed !== false; }
+    }
+    function renderPaywall(view) {
+        document.getElementById('topbarTitle').textContent = '';
+        view.innerHTML = `
+            <div class="pw">
+                <h1 class="pw-title">GCSE Maths</h1>
+                <p class="pw-price"><b>£8.99</b> a month</p>
+                <ul class="pw-list">
+                    <li>All 60 lessons, in order, with a question after each part</li>
+                    <li>The starting test, your weak points and spaced reviews</li>
+                    <li>Practice papers, marked like an examiner would</li>
+                </ul>
+                <button type="button" class="pw-go" data-subscribe>Subscribe</button>
+                <p class="pw-small">Cancel any time from My Account.</p>
+                <p class="pw-msg" role="status"></p>
+            </div>`;
+        const btn = view.querySelector('[data-subscribe]'), msg = view.querySelector('.pw-msg');
+        btn.addEventListener('click', async () => {
+            btn.disabled = true; msg.textContent = 'Opening the payment page…';
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (!session) { msg.textContent = 'Please log in first.'; btn.disabled = false; return; }
+                const r = await fetch(`${BACKEND_URL}/checkout/subscribe`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: '{}' });
+                const j = await r.json().catch(() => ({}));
+                if (r.ok && j.url) { window.location.href = j.url; return; }
+                msg.textContent = j.error || 'The payment page could not open. Please try again.';
+            } catch (err) { msg.textContent = 'The payment page could not open. Check your connection and try again.'; }
+            btn.disabled = false;
+        });
+    }
+    // back from Stripe with ?subscribed=cs_…: the payment is confirmed with the billing server (the webhook does the same), then the map opens
+    async function finishSubscribing() {
+        const id = new URLSearchParams(location.search).get('subscribed');
+        if (!id) return;
+        history.replaceState(null, '', location.pathname);
+        if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return;
+        try {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) return;
+            await fetch(`${BACKEND_URL}/checkout/confirm`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ sessionId: id }) });
+        } catch (err) { /* the webhook still records it */ }
+        await siteAccess(true);
     }
     async function renderLearnPage() {
         renderCreatePage('learn');
@@ -11731,7 +11610,7 @@
                 }
                 if (!host.isConnected) return;
                 if (!createLawMapCache) { host.innerHTML = '<div class="mt-empty">No Law knowledge map is available yet.</div>'; return; }
-                ptRenderMap(host, CREATE_LAW_FOLDER, createLawMapCache, picker);
+                host.innerHTML = '<div class="mt-empty">No Law knowledge map is available yet.</div>';
             } catch (err) {
                 console.error('LastMind: could not load the Law map for Create.', err);
                 if (host.isConnected) host.innerHTML = "<div class=\"mt-empty\">Couldn't load the knowledge map - try again.</div>";
@@ -18846,450 +18725,6 @@
     }, true);
 
 
-    // ─── FOUNDER TUTORING (marketing page, not the peer-tutoring system) ───
-    // A single static page pitching 1:1 tutoring with LastMind's founder -
-    // completely separate from the existing student-to-student Peer
-    // Tutoring / My Tutoring features elsewhere in this topbar. Booking
-    // itself is a placeholder until Stripe is wired up (see
-    // renderBookSessionPage's own comment) - visible to every user
-    // regardless of tier, unlike the Premium-gated Maths Tool button next
-    // to it.
-    // Both pages below render onto the burgundy --panel surface (not the
-    // plain birch --bg .btn normally sits on) - deliberately, so a plain
-    // .btn (cream text, see its own comment on assuming a dark panel
-    // behind it) is readable without needing .btn-on-content's ink-toned
-    // override the way Practice Questions' birch-background back buttons
-    // do.
-    // ─── Tutoring booking calendar ───────────────────────────────────
-    // No external calendar sync (Google/Outlook) - the founder is the
-    // only supplier, so he opens/blocks his own slots directly (see
-    // renderManageAvailabilityPage) instead of syncing a real calendar.
-    // Booking is pay-first, claim-second: a student can browse the
-    // calendar (open vs unavailable, never who booked what) before
-    // paying, but only actually claims a specific slot after Stripe
-    // redirects them back post-payment (see the ?claimSlot deep link in
-    // enterApp and renderClaimSlotPage below).
-    // ─── Week calendar grid ──────────────────────────────────────────
-    // Every day is OPEN by default within a fixed 9am-9pm hourly template
-    // (must match DAY_START_HOUR/DAY_END_HOUR/SLOT_MINUTES in the
-    // backend's tutoringSlotsService.ts) - the backend only stores
-    // EXCEPTIONS (blocked/booked), so this never needs manual per-slot
-    // creation, and blocking one week's Tuesday never touches any other
-    // week's Tuesday. weekStart is always computed as THIS device's local
-    // Monday midnight and sent as a plain ISO instant - the backend just
-    // adds fixed hour offsets to it, so no separate timezone handling is
-    // needed anywhere in this feature (single tutor, no external sync).
-    const CAL_DAY_START_HOUR = 9;
-    const CAL_DAY_END_HOUR = 21;
-
-    function getMondayOfWeek(d) {
-        const date = new Date(d);
-        const day = date.getDay();
-        const diff = (day === 0 ? -6 : 1) - day;
-        date.setDate(date.getDate() + diff);
-        date.setHours(0, 0, 0, 0);
-        return date;
-    }
-
-    function calHourLabel(h) {
-        const period = h < 12 ? 'am' : 'pm';
-        const hour12 = h % 12 === 0 ? 12 : h % 12;
-        return `${hour12}${period}`;
-    }
-
-    async function checkTutoringAdmin() {
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) return false;
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-slots/am-i-admin`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            return resp.ok;
-        } catch (err) {
-            return false;
-        }
-    }
-
-    async function fetchWeekSlots(weekStart, admin) {
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (!session) return [];
-        const path = admin ? '/tutoring-slots/week/admin' : '/tutoring-slots/week';
-        const resp = await fetch(`${COMPILE_BACKEND_URL}${path}?weekStart=${encodeURIComponent(weekStart.toISOString())}`, {
-            headers: { Authorization: `Bearer ${session.access_token}` }
-        });
-        if (!resp.ok) return [];
-        return await resp.json();
-    }
-
-    // mode: 'browse' (read-only, pre-payment) | 'admin' (founder toggles
-    // open<->blocked, or frees a booking) | 'claim' (student picks one
-    // open slot to book, via onClaimSelect(startTime, endTime)).
-    function mountWeekCalendar(container, mode, onClaimSelect) {
-        let weekStart = getMondayOfWeek(new Date());
-
-        async function renderWeek() {
-            container.innerHTML = '<div style="text-align:center; padding:24px;">Loading…</div>';
-            const slots = await fetchWeekSlots(weekStart, mode === 'admin');
-            const byKey = new Map(slots.map((s) => [s.startTime, s]));
-            const days = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getTime() + i * 86400000));
-            const weekEnd = new Date(weekStart.getTime() + 6 * 86400000);
-            const weekLabel = `${weekStart.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${weekEnd.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-
-            // Whether each day has any open future slot at all - decides
-            // what a bulk day-header click (admin only) does: block the
-            // whole day if anything's still open, otherwise reopen it.
-            // Never counts booked slots as "open" - a day full of
-            // bookings has nothing left to bulk-block anyway.
-            const dayHasOpen = days.map((d) => {
-                for (let h = CAL_DAY_START_HOUR; h < CAL_DAY_END_HOUR; h++) {
-                    const slot = byKey.get(new Date(d.getTime() + h * 3600000).toISOString());
-                    if (slot && slot.status === 'open') return true;
-                }
-                return false;
-            });
-
-            let grid = '<div style="overflow-x:auto;"><div style="display:grid; grid-template-columns:48px repeat(7, minmax(58px,1fr)); gap:3px; min-width:520px;">';
-            grid += '<div></div>';
-            days.forEach((d, dayIdx) => {
-                const dayLabel = `${escapeHtml(d.toLocaleDateString(undefined, { weekday: 'short' }))}<br><span style="font-weight:600; opacity:0.9;">${d.getDate()}</span>`;
-                if (mode === 'admin') {
-                    const action = dayHasOpen[dayIdx] ? 'blocked' : 'open';
-                    grid += `<button type="button" class="tut-cal-day-header" data-day-start="${d.toISOString()}" data-target-status="${action}" title="${action === 'blocked' ? 'Block this whole day' : 'Reopen this whole day'}" style="background:none; border:none; cursor:pointer; text-align:center; font-weight:700; font-size:0.8rem; padding:4px 2px; color:var(--accent); text-decoration:underline dotted; text-underline-offset:3px;">${dayLabel}</button>`;
-                } else {
-                    grid += `<div style="text-align:center; font-weight:700; font-size:0.8rem; padding:4px 2px; color:var(--accent);">${dayLabel}</div>`;
-                }
-            });
-            for (let h = CAL_DAY_START_HOUR; h < CAL_DAY_END_HOUR; h++) {
-                grid += `<div style="text-align:right; font-size:0.74rem; font-weight:600; padding:7px 5px 0 0; color:var(--text);">${calHourLabel(h)}</div>`;
-                days.forEach((d) => {
-                    const slotStart = new Date(d.getTime() + h * 3600000);
-                    const slotEnd = new Date(slotStart.getTime() + 60 * 60000);
-                    const key = slotStart.toISOString();
-                    const slot = byKey.get(key);
-                    let bg, color, label, clickable = false;
-                    if (!slot) {
-                        bg = 'rgba(255,255,255,0.03)'; color = 'var(--text)'; label = '';
-                    } else if (slot.status === 'open') {
-                        bg = 'rgba(140,210,160,0.28)'; color = '#eafaf0'; label = mode === 'claim' ? 'Pick' : 'Open';
-                        clickable = mode === 'admin' || mode === 'claim';
-                    } else if (slot.status === 'blocked') {
-                        bg = 'rgba(0,0,0,0.3)'; color = 'rgba(255,255,255,0.75)'; label = 'Busy';
-                        clickable = mode === 'admin';
-                    } else {
-                        bg = 'rgba(255,255,255,0.7)'; color = 'var(--panel)'; label = 'Booked';
-                        clickable = mode === 'admin';
-                    }
-                    const title = slot && slot.bookedName ? ` title="${escapeHtml(slot.bookedName)} (${escapeHtml(slot.bookedEmail || '')})"` : '';
-                    grid += `<button type="button" class="tut-cal-cell" data-start="${key}" data-end="${slotEnd.toISOString()}" data-status="${slot ? slot.status : 'past'}" ${clickable ? '' : 'disabled'}${title} style="background:${bg}; color:${color}; border:none; border-radius:5px; padding:7px 2px; font-size:0.72rem; font-weight:700; cursor:${clickable ? 'pointer' : 'default'}; min-height:34px;">${label}</button>`;
-                });
-            }
-            grid += '</div></div>';
-
-            container.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <button type="button" class="btn" id="calPrevWeek">‹ Prev</button>
-                    <span style="font-weight:700; color:var(--accent);">${escapeHtml(weekLabel)}</span>
-                    <button type="button" class="btn" id="calNextWeek">Next ›</button>
-                </div>
-                ${grid}
-            `;
-            document.getElementById('calPrevWeek').addEventListener('click', () => {
-                weekStart = new Date(weekStart.getTime() - 7 * 86400000);
-                renderWeek();
-            });
-            document.getElementById('calNextWeek').addEventListener('click', () => {
-                weekStart = new Date(weekStart.getTime() + 7 * 86400000);
-                renderWeek();
-            });
-            container.querySelectorAll('.tut-cal-day-header').forEach((btn) => {
-                btn.addEventListener('click', async () => {
-                    const dayStart = btn.dataset.dayStart;
-                    const targetStatus = btn.dataset.targetStatus;
-                    if (targetStatus === 'blocked' && !confirm('Block every open slot this day? This never touches any slot already booked.')) return;
-                    try {
-                        const { data: { session } } = await supabaseClient.auth.getSession();
-                        await fetch(`${COMPILE_BACKEND_URL}/tutoring-slots/day`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                            body: JSON.stringify({ dayStart, targetStatus })
-                        });
-                        await renderWeek();
-                    } catch (err) {
-                        console.error('LastMind: failed to bulk-update a tutoring day.', err);
-                        alert('Something went wrong — try again.');
-                    }
-                });
-            });
-            container.querySelectorAll('.tut-cal-cell:not([disabled])').forEach((btn) => {
-                btn.addEventListener('click', async () => {
-                    const startTime = btn.dataset.start;
-                    const endTime = btn.dataset.end;
-                    if (mode === 'admin') {
-                        if (btn.dataset.status === 'booked' && !confirm('This slot is booked. Free it up anyway? This removes the booking.')) return;
-                        try {
-                            const { data: { session } } = await supabaseClient.auth.getSession();
-                            await fetch(`${COMPILE_BACKEND_URL}/tutoring-slots/toggle`, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                                body: JSON.stringify({ startTime, endTime })
-                            });
-                            await renderWeek();
-                        } catch (err) {
-                            console.error('LastMind: failed to toggle a tutoring slot.', err);
-                            alert('Something went wrong — try again.');
-                        }
-                    } else if (mode === 'claim') {
-                        onClaimSelect(startTime, endTime);
-                    }
-                });
-            });
-        }
-
-        renderWeek();
-
-        // Live-refresh so a slot the founder just blocked (or another
-        // student just booked) disappears from a still-open browse/claim
-        // view without needing a manual reload - both "before paying"
-        // (mode 'browse') and "picking a slot after paying" (mode
-        // 'claim') need this, since the founder's Manage Availability
-        // changes are otherwise invisible until the next navigation.
-        // Stops itself once this container leaves the page (the check at
-        // the top of each tick) rather than leaking an interval that
-        // outlives the view that started it.
-        if (mode === 'browse' || mode === 'claim') {
-            const pollTimer = setInterval(() => {
-                if (!document.body.contains(container)) {
-                    clearInterval(pollTimer);
-                    return;
-                }
-                renderWeek();
-            }, 20000);
-        }
-    }
-
-    function formatSlotRange(startTime, endTime) {
-        const start = new Date(startTime);
-        const end = new Date(endTime);
-        const dateStr = start.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-        const startStr = start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-        const endStr = end.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-        return `${dateStr}, ${startStr} – ${endStr}`;
-    }
-
-    function renderFounderTutoringPage() {
-        stopActiveDictation();
-        stopSpeaking();
-        selectedPageId = null;
-        document.getElementById('topbarTitle').textContent = 'Tutoring';
-        const contentInner = document.getElementById('contentInner');
-        contentInner.classList.add('content-inner-wide');
-        contentInner.innerHTML = `
-            <div style="max-width:640px; margin:24px auto 48px; padding:32px; background:var(--panel); color:var(--text); border-radius:14px;">
-                <div style="display:flex; gap:8px; margin-bottom:24px;">
-                    <button type="button" class="btn" id="founderTutoringHomeBtn">Home</button>
-                    <button type="button" class="btn" id="manageAvailabilityBtn" style="display:none;">Manage availability</button>
-                </div>
-                <h1 style="font-family:'Lora', Georgia, serif; font-size:1.9rem; margin:0 0 10px; color:var(--accent); text-align:center; font-weight:700;">Tutoring from LastMind's founder</h1>
-                <p style="font-family:'Lora', Georgia, serif; font-style:italic; font-size:1.15rem; font-weight:400; margin:0 0 14px; text-align:center; color:var(--text);">This isn't just normal tutoring</p>
-                <p style="font-family:Arial,sans-serif; margin:0 0 8px; text-align:center; color:var(--text); opacity:0.95;">Don't waste your tutoring time finding out what you need to improve on, LastMind already knows.</p>
-                <p style="font-family:Arial,sans-serif; margin:14px 0 22px; text-align:center; color:var(--text); opacity:0.95;">We tutor using the inferred knowledge profile from your activity on LastMind, allowing us to target your weakest concepts with clear explanations every single time.</p>
-                <p style="font-family:Arial,sans-serif; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin:0 0 14px; text-align:center; color:var(--text); opacity:0.85;">Tutoring available in</p>
-                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:36px;">
-                    <div style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.3); border-radius:10px; padding:10px 8px; text-align:center; min-width:0; flex:1 1 90px;">
-                        <div style="font-family:'Lora', Georgia, serif; font-weight:700; color:var(--text); white-space:nowrap;">Maths</div>
-                        <div style="font-family:Arial,sans-serif; font-size:0.76rem; color:var(--text); opacity:0.9; margin-top:2px;">A-Level, GCSE</div>
-                    </div>
-                    <div style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.3); border-radius:10px; padding:10px 8px; text-align:center; min-width:0; flex:1 1 110px;">
-                        <div style="font-family:'Lora', Georgia, serif; font-weight:700; color:var(--text); white-space:nowrap; font-size:0.92rem;">Further Maths</div>
-                        <div style="font-family:Arial,sans-serif; font-size:0.76rem; color:var(--text); opacity:0.9; margin-top:2px;">A-Level, GCSE</div>
-                    </div>
-                    <div style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.3); border-radius:10px; padding:10px 8px; text-align:center; min-width:0; flex:1 1 90px;">
-                        <div style="font-family:'Lora', Georgia, serif; font-weight:700; color:var(--text); white-space:nowrap;">Biology</div>
-                        <div style="font-family:Arial,sans-serif; font-size:0.76rem; color:var(--text); opacity:0.9; margin-top:2px;">A-Level, GCSE</div>
-                    </div>
-                    <div style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.3); border-radius:10px; padding:10px 8px; text-align:center; min-width:0; flex:1 1 90px;">
-                        <div style="font-family:'Lora', Georgia, serif; font-weight:700; color:var(--text); white-space:nowrap;">Economics</div>
-                        <div style="font-family:Arial,sans-serif; font-size:0.76rem; color:var(--text); opacity:0.9; margin-top:2px;">A-Level</div>
-                    </div>
-                </div>
-
-                <h2 style="font-family:'Lora', Georgia, serif; font-size:1.35rem; margin:0 0 16px; color:var(--accent); text-align:center; font-weight:700;">About the founder</h2>
-                <div style="width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,0.15); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-family:Arial,sans-serif; font-size:0.75rem; text-align:center; color:var(--text); opacity:0.85;">Photo coming soon</div>
-                <p style="font-family:'Lora', Georgia, serif; font-size:1.15rem; margin:0 0 16px; font-weight:700; text-align:center; color:var(--text);">Lawrence Wood</p>
-                <div style="display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:36px;">
-                    <div style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.3); border-radius:10px; padding:16px 20px; text-align:center; min-width:140px;">
-                        <div style="font-family:'Lora', Georgia, serif; font-size:1.4rem; font-weight:700; color:var(--accent);">Eight Grade 9s</div>
-                        <div style="font-family:Arial,sans-serif; font-size:0.8rem; color:var(--text); opacity:0.95; margin-top:4px; text-transform:uppercase; letter-spacing:0.04em;">at GCSE</div>
-                    </div>
-                    <div style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.3); border-radius:10px; padding:16px 20px; text-align:center; min-width:200px;">
-                        <div style="font-family:'Lora', Georgia, serif; font-size:1.6rem; font-weight:700; color:var(--accent);">4 A*s</div>
-                        <div style="font-family:Arial,sans-serif; font-size:0.8rem; color:var(--text); opacity:0.95; margin-top:4px; text-transform:uppercase; letter-spacing:0.04em;">at A-Level</div>
-                        <div style="font-family:Arial,sans-serif; font-size:0.8rem; color:var(--text); opacity:0.85; margin-top:4px;">Biology · Further Maths · Maths · Economics</div>
-                    </div>
-                </div>
-
-                <hr style="border:none; border-top:1px solid rgba(255,255,255,0.25); margin:0 0 28px;">
-
-                <p style="font-family:Arial,sans-serif; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin:0 0 12px; text-align:center; color:var(--text); opacity:0.85;">Available times</p>
-                <div id="tutoringCalendarMount" style="margin-bottom:16px; color:var(--text); font-family:Arial,sans-serif;"></div>
-                <p style="font-family:'Lora', Georgia, serif; font-style:italic; font-size:0.85rem; color:var(--text); opacity:0.9; text-align:center; margin:0 0 24px;">You'll pick your exact slot after payment — this just shows what's currently open.</p>
-
-                <div style="text-align:center;">
-                    <button type="button" class="btn primary" id="bookSessionBtn">Book Session</button>
-                </div>
-            </div>
-        `;
-        document.getElementById('founderTutoringHomeBtn').addEventListener('click', () => selectFolder(null));
-        document.getElementById('bookSessionBtn').addEventListener('click', renderBookSessionPage);
-        mountWeekCalendar(document.getElementById('tutoringCalendarMount'), 'browse');
-        checkTutoringAdmin().then((isAdmin) => {
-            if (!isAdmin) return;
-            const btn = document.getElementById('manageAvailabilityBtn');
-            btn.style.display = '';
-            btn.addEventListener('click', renderManageAvailabilityPage);
-        });
-    }
-
-    // A real, hosted Stripe Payment Link (one-off payment, not a
-    // subscription - see lastmind-stripe-backend's own comment on why that
-    // repo's subscription machinery doesn't apply here) - the founder
-    // created this directly in the Stripe dashboard, no backend needed.
-    const TUTORING_SESSION_PAYMENT_LINK = 'https://buy.stripe.com/aFa14q8U2fR98B9bU557W04';
-
-    function renderBookSessionPage() {
-        stopActiveDictation();
-        stopSpeaking();
-        document.getElementById('topbarTitle').textContent = 'Book a Session';
-        const contentInner = document.getElementById('contentInner');
-        contentInner.classList.add('content-inner-wide');
-        contentInner.innerHTML = `
-            <div style="max-width:640px; margin:24px auto 48px; padding:32px; background:var(--panel); color:var(--text); border-radius:14px;">
-                <div style="display:flex; gap:8px; margin-bottom:24px;">
-                    <button type="button" class="btn" id="bookSessionHomeBtn">Home</button>
-                    <button type="button" class="btn" id="bookSessionBackBtn">← Tutoring</button>
-                </div>
-                <h1 style="font-size:1.6rem; margin:0 0 14px; color:var(--accent); text-align:center;">Book a Tutoring Session</h1>
-                <p style="opacity:0.85; text-align:center; margin:0 0 24px;">You'll be taken to Stripe's secure checkout to complete payment.</p>
-                <div style="text-align:center;">
-                    <a href="${TUTORING_SESSION_PAYMENT_LINK}" class="btn primary" style="display:inline-block; text-decoration:none;">Proceed to Payment</a>
-                </div>
-            </div>
-        `;
-        document.getElementById('bookSessionHomeBtn').addEventListener('click', () => selectFolder(null));
-        document.getElementById('bookSessionBackBtn').addEventListener('click', renderFounderTutoringPage);
-    }
-
-    // Founder-only (gated server-side by /tutoring-slots/admin's own
-    // requireAdmin, not just hidden client-side) - add new open slots,
-    // block ones he's busy for (uni work etc), reopen a blocked slot, or
-    // free a booked one back to open (e.g. a cancellation).
-    async function renderManageAvailabilityPage() {
-        stopActiveDictation();
-        stopSpeaking();
-        document.getElementById('topbarTitle').textContent = 'Manage Availability';
-        const contentInner = document.getElementById('contentInner');
-        contentInner.classList.add('content-inner-wide');
-        contentInner.innerHTML = `
-            <div style="max-width:700px; margin:24px auto 48px; padding:32px; background:var(--panel); color:var(--text); border-radius:14px;">
-                <div style="display:flex; gap:8px; margin-bottom:24px;">
-                    <button type="button" class="btn" id="manageAvailHomeBtn">Home</button>
-                    <button type="button" class="btn" id="manageAvailBackBtn">← Tutoring</button>
-                </div>
-                <h1 style="font-size:1.5rem; margin:0 0 12px; color:var(--accent); text-align:center; font-weight:800;">Manage Availability</h1>
-                <p style="font-size:0.85rem; text-align:center; margin:0 0 20px; color:var(--text); opacity:0.9;">Every day is open by default. Click a slot to block it (busy with uni work etc), click again to reopen it, or click a booked slot to free it up. Click a day's own header (e.g. "Mon 7") to block or reopen that whole day in one go.</p>
-                <div id="manageAvailCalMount"></div>
-            </div>
-        `;
-        document.getElementById('manageAvailHomeBtn').addEventListener('click', () => selectFolder(null));
-        document.getElementById('manageAvailBackBtn').addEventListener('click', renderFounderTutoringPage);
-        mountWeekCalendar(document.getElementById('manageAvailCalMount'), 'admin');
-    }
-
-    // Reached via the ?claimSlot=1 deep link (see enterApp) - set as the
-    // Stripe Payment Link's own "after payment" redirect URL, so a student
-    // only ever lands here once they've actually paid (see
-    // tutoringSlotsService.ts's own comment on the trust boundary this
-    // implies, and why it's an accepted trade-off rather than an oversight).
-    async function renderClaimSlotPage() {
-        stopActiveDictation();
-        stopSpeaking();
-        document.getElementById('topbarTitle').textContent = 'Book Your Slot';
-        const contentInner = document.getElementById('contentInner');
-        contentInner.classList.add('content-inner-wide');
-        contentInner.innerHTML = `
-            <div style="max-width:700px; margin:24px auto 48px; padding:32px; background:var(--panel); color:var(--text); border-radius:14px;">
-                <button type="button" class="btn" id="claimSlotHomeBtn" style="margin-bottom:24px;">Home</button>
-                <h1 style="font-size:1.5rem; margin:0 0 8px; color:var(--accent); text-align:center; font-weight:800;">Thanks for paying — pick your slot</h1>
-                <p style="text-align:center; margin:0 0 20px; color:var(--text); opacity:0.9;">Click an open time below, then confirm with your name and email.</p>
-                <div id="claimCalMount" style="margin-bottom:20px;"></div>
-                <div id="claimSlotForm" style="display:none; max-width:360px; margin:0 auto;">
-                    <p id="claimSelectedLabel" style="font-weight:700; text-align:center; margin:0 0 14px; color:var(--accent);"></p>
-                    <label style="font-size:0.85rem; display:block; margin-bottom:10px; color:var(--text);">Your name<br>
-                        <input spellcheck="true" type="text" id="claimName" style="width:100%; margin-top:4px;">
-                    </label>
-                    <label style="font-size:0.85rem; display:block; margin-bottom:14px; color:var(--text);">Your email<br>
-                        <input type="email" id="claimEmail" style="width:100%; margin-top:4px;">
-                    </label>
-                    <div style="text-align:center;">
-                        <button type="button" class="btn primary" id="confirmClaimBtn">Confirm booking</button>
-                    </div>
-                    <div id="claimError" style="color:#ffb3b3; font-weight:600; font-size:0.85rem; margin-top:10px; text-align:center;"></div>
-                </div>
-                <div id="claimSuccess" style="display:none; text-align:center; font-weight:700; color:var(--accent); font-size:1.1rem;"></div>
-            </div>
-        `;
-        document.getElementById('claimSlotHomeBtn').addEventListener('click', () => selectFolder(null));
-
-        let selectedStart = null;
-        let selectedEnd = null;
-        mountWeekCalendar(document.getElementById('claimCalMount'), 'claim', (startTime, endTime) => {
-            selectedStart = startTime;
-            selectedEnd = endTime;
-            document.getElementById('claimSelectedLabel').textContent = `Selected: ${formatSlotRange(startTime, endTime)}`;
-            document.getElementById('claimSlotForm').style.display = '';
-        });
-
-        document.getElementById('confirmClaimBtn').addEventListener('click', async () => {
-            const errorEl = document.getElementById('claimError');
-            errorEl.textContent = '';
-            const name = document.getElementById('claimName').value.trim();
-            const email = document.getElementById('claimEmail').value.trim();
-            if (!selectedStart) { errorEl.textContent = 'Pick a time first.'; return; }
-            if (!name || !email) { errorEl.textContent = 'Enter your name and email.'; return; }
-            try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session) throw new Error('not signed in');
-                const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-slots/claim`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                    body: JSON.stringify({ startTime: selectedStart, endTime: selectedEnd, name, email })
-                });
-                const body = await resp.json().catch(() => ({}));
-                if (!resp.ok) throw new Error(body.error || 'That slot was just taken — pick another.');
-                document.getElementById('claimCalMount').style.display = 'none';
-                document.getElementById('claimSlotForm').style.display = 'none';
-                const successEl = document.getElementById('claimSuccess');
-                successEl.style.display = '';
-                successEl.textContent = `Booked: ${formatSlotRange(body.startTime, body.endTime)}. See you then!`;
-            } catch (err) {
-                errorEl.textContent = err.message || 'Could not book this slot — try again.';
-            }
-        });
-    }
-
-    // Tutoring used to be a dropdown - Live tutoring (the one-to-one booking
-    // page), Give help (My Tutoring - the peer tutoring tasks you've taken
-    // on) and Ask for help (the peer tutoring hub). Async peer tutoring
-    // (Give help/Ask for help) is hidden by explicit product decision (see
-    // the topbar HTML's own comment) - Live tutoring is the only destination
-    // left, so the topbar button now goes straight there instead of opening
-    // a one-item menu. tutoringMenuWrap/tutoringMenu and both async buttons'
-    // handlers are left fully intact for a one-line revert (drop the inline
-    // display:none on tutoringMenuWrap and the two buttons, then swap this
-    // handler back to the toggle it replaced).
-    document.getElementById('founderTutoringTopbarBtn')?.addEventListener('click', renderFounderTutoringPage);
-    document.getElementById('liveTutoringMenuBtn').addEventListener('click', renderFounderTutoringPage);
-
     let sidebarTab = 'folders'; // 'folders' | 'cortex' | 'notes'
 
     function setSidebarTab(tab) {
@@ -19298,11 +18733,9 @@
         document.getElementById('cortexTabBtn').classList.toggle('active', tab === 'cortex' || tab === 'simulate');
         document.getElementById('notesTabBtn').classList.toggle('active', tab === 'notes');
         document.getElementById('folderList').style.display = tab === 'folders' ? 'block' : 'none';
-        document.getElementById('cortexChatList').style.display = tab === 'cortex' ? 'flex' : 'none';
         document.getElementById('notesPanel').style.display = 'flex';
         if (tab !== 'notes' && notesLoaded) notesFlush();
         if (notesAllowed) notesEnsureLoaded().then(renderMyNotesTree);
-        if (tab === 'cortex') refreshCortexChatList();
         // Real, reported request: Home (goToMainFeed) just re-opens the
         // LastMind chat/dashboard when nothing else is selected (see
         // goToMainFeed's own comment) - showing it while already on that
@@ -19361,130 +18794,6 @@
     });
     wireNotesTree();
 
-    // Points the dashboard's embedded Cortex iframe at a specific chat
-    // (or a fresh one) and makes sure the dashboard itself is what's
-    // showing — same reset selectFolder(null) does, since a chat can be
-    // opened from the sidebar while some other page is open.
-    function openCortexChat(chatId, isNew) {
-        selectedFolderId = null;
-        selectedSubfolderId = null;
-        selectedPageId = null;
-        document.getElementById('topbarTitle').textContent = '';
-        renderWelcome(chatId, isNew);
-        refreshFolderList();
-        // Same "picking something in the sidebar closes it back up" pattern
-        // as selecting a subject/lesson elsewhere (see sfCloseSidebarOnMobile's
-        // own comment) - on mobile the sidebar covers the screen, so without
-        // this a chat pick from it left the sidebar sitting over the chat it
-        // just opened instead of getting out of the way. Covers both an
-        // existing chat and "+ New chat", since both call this.
-        sfCloseSidebarOnMobile();
-    }
-
-    document.getElementById('newChatBtn').addEventListener('click', () => {
-        // A brand new session isn't written to storage until its first
-        // real message (see cortex/index.html's resolveActiveSession) —
-        // so it deliberately won't appear in the list yet; the list only
-        // needs refreshing again once the student actually sends something
-        // and switches back to this tab.
-        openCortexChat(null, true);
-    });
-
-    // Chat sessions are cached client-side in IndexedDB (see
-    // putAuthRecord/getAuthRecord, and cortex/index.html's own
-    // loadSessions/saveSessions against the same 'cortexChatSessions' key),
-    // now ALSO synced server-side (see syncChatSessionToServer/
-    // deleteChatSessionFromServer/reconcileChatSessionsWithServer above,
-    // and chatSyncService.ts on the backend) - a real, reported bug fixed:
-    // chat history used to be entirely local to one device/browser.
-    // Deletion here is still a plain local read-filter-write first, same
-    // shape as deleteFolder above minus the FSRS-progress-reset step (a
-    // chat has no associated concept keys), plus a tombstone push to the
-    // server so another device's reconcile pass removes it too.
-    // If the deleted chat happens to be the one currently open in the
-    // embedded iframe, reset to a fresh chat rather than leaving the
-    // iframe pointed at an id that no longer exists in storage.
-    // Same read-filter-write shape as deleteChatSession below, and the same
-    // renameModal already used for pages/subfolders (openRenameModal/
-    // saveRenameBtn) rather than a separate modal of its own - see its
-    // 'chat' branch. Never touches the iframe even if this chat is the one
-    // currently open: the title is sidebar-list metadata only, not
-    // displayed anywhere inside cortex/index.html itself.
-    async function renameChatSession(chatId, newTitle) {
-        let sessions;
-        try {
-            sessions = await getAuthRecord('cortexChatSessions');
-        } catch (err) {
-            sessions = null;
-        }
-        if (!Array.isArray(sessions)) return;
-        const session = sessions.find((s) => s.id === chatId);
-        if (!session) return;
-        session.title = newTitle;
-        session.updatedAt = Date.now();
-        await putAuthRecord('cortexChatSessions', sessions);
-        syncChatSessionToServer(session).catch((err) => console.error('LastMind: chat rename sync failed — will retry at next app open.', err));
-        await refreshCortexChatList();
-    }
-
-    async function deleteChatSession(chatId) {
-        if (!confirm('Delete this chat? This cannot be undone.')) return;
-        let sessions;
-        try {
-            sessions = await getAuthRecord('cortexChatSessions');
-        } catch (err) {
-            sessions = null;
-        }
-        if (Array.isArray(sessions)) {
-            await putAuthRecord('cortexChatSessions', sessions.filter((s) => s.id !== chatId));
-        }
-        deleteChatSessionFromServer(chatId).catch((err) => console.error('LastMind: chat delete sync failed — will retry at next app open.', err));
-        const frame = document.getElementById('cortexEmbedFrame');
-        let frameChatId = null;
-        if (frame && frame.src) {
-            try { frameChatId = new URL(frame.src, window.location.origin).searchParams.get('chatId'); } catch (err) { /* ignore */ }
-        }
-        if (frameChatId === chatId) {
-            openCortexChat(null, true);
-        }
-        await refreshCortexChatList();
-    }
-
-    async function refreshCortexChatList() {
-        const listEl = document.getElementById('cortexChatListItems');
-        let sessions;
-        try {
-            sessions = await getAuthRecord('cortexChatSessions');
-        } catch (err) {
-            sessions = null;
-        }
-        if (!Array.isArray(sessions) || !sessions.length) {
-            listEl.innerHTML = '<div class="empty-hint">No chats yet — start one with "+ New chat".</div>';
-            return;
-        }
-        listEl.innerHTML = '';
-        sessions.slice().sort((a, b) => b.updatedAt - a.updatedAt).forEach((s) => {
-            const item = document.createElement('div');
-            item.className = 'cortex-chat-item';
-            const textWrap = document.createElement('div');
-            textWrap.className = 'cortex-chat-item-text';
-            const titleEl = document.createElement('div');
-            titleEl.className = 'cortex-chat-item-title';
-            titleEl.textContent = s.title || 'New chat';
-            textWrap.appendChild(titleEl);
-            const dateEl = document.createElement('div');
-            dateEl.className = 'cortex-chat-item-date';
-            dateEl.textContent = new Date(s.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-            textWrap.appendChild(dateEl);
-            item.appendChild(textWrap);
-            item.appendChild(buildItemMenu([
-                { label: 'Rename Chat', onClick: () => openRenameModal('chat', { chatId: s.id }, s.title || 'New chat', 'Rename Chat', 'Title') },
-                { label: 'Delete Chat', danger: true, onClick: () => deleteChatSession(s.id) }
-            ]));
-            item.addEventListener('click', () => openCortexChat(s.id, false));
-            listEl.appendChild(item);
-        });
-    }
 
     document.addEventListener('click', (e) => {
         if (openMenuEl && !openMenuEl.contains(e.target) && !(openMenuTriggerBtn && openMenuTriggerBtn.contains(e.target))) {
@@ -20125,8 +19434,6 @@
             await renameSubfolder(target.folderId, target.subfolderId, value);
         } else if (target.type === 'page') {
             await renamePageById(target.pageId, value);
-        } else if (target.type === 'chat') {
-            await renameChatSession(target.chatId, value);
         }
     });
 
@@ -22681,7 +21988,6 @@
         // Notes page/landing is rendered. notesRenderPage mounts a fresh one.
         removeQuickNotesWidget();
         if (notesSelectionSizeCleanup) { notesSelectionSizeCleanup(); notesSelectionSizeCleanup = null; }
-        nbAssistTeardown();
         document.getElementById('topbarTitle').textContent = title;
         const contentInner = document.getElementById('contentInner');
         contentInner.classList.add('content-inner-wide');
@@ -22707,7 +22013,7 @@
         } else document.execCommand(f[0], false, null);
     }
     // The margin line sits at one fixed distance from the page's left edge: 56px with the LastMind panel closed, 44px with it open (28px on a phone).
-    function nbMarginFor(cw) { return cw < 520 ? 28 : (notesAssist && notesAssist.open ? 44 : 56); }
+    function nbMarginFor(cw) { return cw < 520 ? 28 : 56; }
     function nbSyncKeyboardButtons() {
         const m = document.getElementById('nbKbdMaths'), e = document.getElementById('nbKbdEnglish');
         if (m) m.setAttribute('aria-pressed', String(!notesWriting));
@@ -23169,38 +22475,12 @@
         if (tb && tb.cells) t += '\n\nTable:\n' + tb.cells.map((r) => (r || []).map((c) => String(c || '').trim()).join(' | ')).join('\n');
         return t;
     }
+    // a problem set's answer used to be marked here by AI; nothing on the site marks with AI now except practice papers, so the box is left empty
     function psMakeMarkBlock(page, block, canvas) {
         const el = document.createElement('div');
         el.className = 'nb-block ps-mark'; el.dataset.id = block.id;
-        el.innerHTML = '<div class="ps-mark-bar"><button type="button" class="ps-mark-btn">Mark answer</button><span class="ps-mark-msg" aria-live="polite"></span></div><div class="ps-mark-out"></div>';
         canvas.appendChild(el);
         nbPlace(el, block, canvas);
-        const btn = el.querySelector('.ps-mark-btn'), msg = el.querySelector('.ps-mark-msg'), out = el.querySelector('.ps-mark-out');
-        const paint = () => {
-            const r = block.result;
-            if (!r) { out.innerHTML = ''; btn.textContent = 'Mark answer'; return; }
-            const label = { correct: 'Correct', partly: 'Partly correct', incorrect: 'Not correct' }[r.verdict] || 'Marked';
-            out.innerHTML = `<div class="ps-verdict ps-v-${psEsc(r.verdict)}"><b>${label}</b>${r.score ? ' <span>' + psEsc(r.score) + '</span>' : ''}</div>` + (r.paragraphs || []).map((t) => `<p>${renderMathShorthand(t)}</p>`).join('');
-            btn.textContent = 'Mark again';
-        };
-        paint();
-        btn.addEventListener('click', async () => {
-            const ans = page.doc.blocks.find((b) => b.id === block.a);
-            const answer = ans ? nbPlainText(ans.html).replace(/\n{3,}/g, '\n\n').trim() : '';
-            if (!answer) { msg.textContent = 'Write an answer in the box above first.'; return; }
-            const prev = el.offsetHeight;
-            btn.disabled = true; msg.textContent = 'Marking…';
-            try {
-                const res = await nbAssistCall('/problem-set/mark', { question: psQuestionText(page, block), answer });
-                block.result = { verdict: res.verdict, score: res.score || '', paragraphs: res.paragraphs || [] };
-                msg.textContent = ''; page.updatedAt = new Date().toISOString();
-                paint(); notesScheduleSave();
-            } catch (err) { msg.textContent = (err && err.message) || 'LastMind could not mark that just now. Try again.'; }
-            btn.disabled = false;
-            // what is below moves down by however much the marking added
-            void prev;
-            psPaintTotals(page, canvas); psRelayout(page, canvas); nbFitCanvas(canvas); notesScheduleSave();
-        });
         return el;
     }
     // The sheet is drawn first with every box in place, then laid out from what the browser says each one measures.
@@ -23401,12 +22681,11 @@
             const typed = (sec.querySelector('#psText') || { value: textDraft }).value.trim();
             const files = items.filter((i) => i.kind === 'file').map((i) => ({ name: i.name, mime: i.mime, data: i.data }));
             const texts = items.filter((i) => i.kind === 'text').map((i) => i.text).concat(typed ? [typed] : []);
-            if (!files.length && !texts.length) { message = 'Add a picture, a file or some text first.'; paint(); return; }
-            busy = true; message = files.length ? 'Reading your problem set. This takes about a minute.' : 'Splitting it into questions…'; paint();
+            if (!texts.length) { message = files.length ? 'Pictures and files can’t be read here. Paste or type the questions as text.' : 'Add some text first.'; paint(); return; }
+            busy = true; message = 'Splitting it into questions…'; paint();
             try {
-                // text alone is split here in the browser; only pictures and PDFs go to LastMind to be read
-                const local = !files.length ? psParseText(texts.join('\n\n')) : null;
-                const res = local || await nbAssistCall('/problem-set/parse', { files, texts });
+                // split here in the browser: nothing is sent anywhere
+                const res = psParseText(texts.join('\n\n'));
                 items.length = 0; textDraft = '';
                 if (!page.name && res.title) { page.name = res.title; const t = document.getElementById('nbTitle'); if (t) t.value = res.title; renderMyNotesTree(); }
                 busy = false;
@@ -24490,8 +23769,6 @@
     ]);
 
     // ─── LastMind beside your notes: chat about concepts, and a review of the page ───
-    const NB_ASSIST_STORE = 'lastmind-notes-assist-v1';
-    let notesAssist = { open: false, busy: false, store: null };
     const nbAssistE = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // ----- maths in text (the LastMind panel, the review, the quiz, and pasting)
     // Text arrives as ordinary writing with maths in it: LaTeX between $ signs or \( \), or the shorthand the maths keyboard writes out
@@ -24599,8 +23876,6 @@
             return '<p>' + lines.map((l) => { const h = /^#{1,4}\s+(.*)$/.exec(l); return h ? '<b>' + nbMathInline(h[1]) + '</b>' : nbMathInline(l); }).join('<br>') + '</p>';
         }).join('');
     }
-    const nbAssistRich = nbMathRich;
-    const nbAssistM = (t) => nbMathInline(t);
     // Copying from or pasting into a Notes box keeps maths as maths: the clipboard carries the drawn form (marked as ours) and a readable
     // plain-text form, and a paste is only ever rebuilt from the few tags and classes the editor itself uses.
     const NB_PASTE_TAGS = /^(DIV|SPAN|I|B|STRONG|EM|SUP|SUB|BR|P|UL|OL|LI|H1|H2|TABLE|TBODY|TR|TD|CODE)$/;
@@ -24662,126 +23937,6 @@
         };
         return walk(box).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     }
-    function nbPageText(page) {
-        const blocks = (page.doc && page.doc.blocks || []).filter((b) => b.type === 'text' || b.type === 'table').slice().sort((a, b) => (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0));
-        const live = notesActive && notesActive.block ? notesActive : null;
-        return blocks.map((b) => {
-            if (b.type === 'table') return (b.cells || []).map((row) => (row || []).map((cell) => String(cell || '').replace(/\s+/g, ' ').trim()).join(' | ')).join('\n');
-            return nbPlainText(live && live.block === b ? live.ed.getHtml() : b.html);
-        }).filter(Boolean).join('\n\n');
-    }
-    // One conversation with LastMind, shared by every page and problem set: it is the same chat wherever you open it. Only the review of a page
-    // belongs to that page.
-    const NB_ASSIST_SHARED = '__chat__';
-    function nbAssistState(page) {
-        try {
-            const all = JSON.parse(localStorage.getItem(NB_ASSIST_STORE) || '{}');
-            const mine = all[page.id] || {};
-            let chat = all[NB_ASSIST_SHARED] && Array.isArray(all[NB_ASSIST_SHARED].chat) ? all[NB_ASSIST_SHARED].chat : null;
-            if (!chat) chat = Array.isArray(mine.chat) ? mine.chat : [];   // the first time: carry on from this page's own earlier chat
-            return { chat, review: mine.review || null };
-        } catch (_) { return { chat: [], review: null }; }
-    }
-    function nbAssistSave(page, st) {
-        try {
-            const all = JSON.parse(localStorage.getItem(NB_ASSIST_STORE) || '{}');
-            st.chat = st.chat.slice(-40);
-            all[NB_ASSIST_SHARED] = { chat: st.chat };
-            all[page.id] = { review: st.review || null };
-            localStorage.setItem(NB_ASSIST_STORE, JSON.stringify(all));
-        } catch (_) { /* a convenience: the chat is simply not kept */ }
-    }
-    function nbAssistReviewHtml(r) {
-        const list = (a, f) => (a && a.length ? a.map(f).join('') : '');
-        return '<div class="nb-review"><h4>Overall</h4><p style="margin:0">' + nbAssistM(r.summary) + '</p>' +
-            (r.strengths && r.strengths.length ? '<h4>What works</h4><ul>' + list(r.strengths, (x) => '<li>' + nbAssistM(x) + '</li>') + '</ul>' : '') +
-            '<h4>Worth improving</h4>' + (r.issues && r.issues.length ? list(r.issues, (i, n) => '<div class="nb-issue">' + (i.where ? '<q>' + nbAssistM(i.where) + '</q>' : '') + '<b>' + (n + 1) + '. ' + nbAssistM(i.problem) + '</b><div class="fix"><b>Try:</b> ' + nbAssistM(i.improvement) + '</div></div>') : '<p class="nb-assist-hint" style="margin:0">This page is in good shape.</p>') +
-            '<h4>Next steps</h4>' + list(r.nextSteps, (x, n) => '<div class="nb-step"><b>' + (n + 1) + '. ' + nbAssistM(x.topic) + '</b>' + (x.why ? nbAssistM(x.why) + '<br>' : '') + (x.action ? '<i>' + nbAssistM(x.action) + '</i>' : '') + '</div>') + '</div>';
-    }
-    function nbAssistPaint(page) {
-        const body = document.getElementById('nbAssistBody'); if (!body) return;
-        const st = notesAssist.store;
-        body.innerHTML = (st.review ? nbAssistReviewHtml(st.review) : '') +
-            (st.chat.length ? st.chat.map((m) => '<div class="nb-msg ' + (m.role === 'user' ? 'me' : 'ai') + '">' + nbMathRich(m.content) + (m.role === 'user' ? '' : chatTokens(m.tokens)) + '</div>').join('') : (st.review ? '' : '<p class="nb-assist-hint">Ask about the page, or choose <b>Review my notes</b>.</p>')) +
-            (notesAssist.busy ? '<div class="nb-msg ai nb-assist-hint">LastMind is thinking…</div>' : '') + (notesAssist.error ? '<p class="nb-assist-err">' + nbAssistE(notesAssist.error) + '</p>' : '');
-        body.scrollTop = body.scrollHeight;
-        const rv = document.querySelector('.nb-assist-review'), send = document.querySelector('.nb-assist-form button');
-        if (rv) rv.disabled = notesAssist.busy; if (send) send.disabled = notesAssist.busy;
-    }
-    async function nbAssistCall(path, payload) {
-        const { resp, body } = await createAuthedFetch(path, { method: 'POST', body: JSON.stringify(payload) });
-        if (!resp.ok) throw new Error(body && (body.detail || body.error) || 'LastMind could not answer just now. Try again.');
-        return body;
-    }
-    function nbAssistMount(page) {
-        document.getElementById('nbAssist')?.remove(); document.getElementById('nbAssistTab')?.remove();
-        return;   // the assistant beside the notes (a chat with LastMind) has been taken out
-        const wide = () => window.innerWidth > 1180;
-        const pad = (on) => {
-            // the page moves over by exactly the width of the panel, so the whole sheet stays readable beside it
-            const ci = document.getElementById('contentInner');
-            const setPad = () => { const pnl = document.getElementById('nbAssist'); const w = pnl && pnl.offsetWidth ? pnl.offsetWidth : 430; if (ci) ci.style.paddingRight = on && window.innerWidth > 900 ? (w + 20) + 'px' : ''; };
-            setPad();
-            [0, 80, 300].forEach((ms) => setTimeout(() => { setPad(); const c = document.getElementById('nbCanvas'); if (c) nbClampBlocksToCanvas(c); }, ms));
-        };
-        document.getElementById('nbAssistTab')?.remove();
-        const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'nbAssistTab'; btn.className = 'nb-assist-tab'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label', 'Open LastMind beside your notes'); btn.textContent = 'LastMind'; document.body.appendChild(btn);
-        const setOpen = (on) => { notesAssist.open = on; btn.classList.toggle('open', on); btn.textContent = on ? 'Close ›' : 'LastMind'; btn.setAttribute('aria-expanded', String(on)); pad(on); if (!on) document.getElementById('nbAssist')?.remove(); else build(); };
-        const build = () => {
-            document.getElementById('nbAssist')?.remove();
-            notesAssist.store = nbAssistState(page); notesAssist.error = '';
-            const el = document.createElement('aside'); el.id = 'nbAssist'; el.className = 'nb-assist'; el.setAttribute('aria-label', 'LastMind');
-            el.innerHTML = '<div class="nb-assist-head"><div><b>LastMind</b><small>Here beside your notes</small></div><button type="button" class="nb-assist-x" aria-label="Close LastMind">×</button></div><div class="nb-assist-actions"><div class="nb-assist-revision" id="nbSrPanel"></div><button type="button" class="nb-assist-review">Review my notes</button></div><div class="nb-assist-body" id="nbAssistBody"></div><form class="nb-assist-form"><div class="chat-box"><div id="nbAssistInputHost"></div><button type="submit" class="chat-send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>';
-            document.body.appendChild(el); pad(true); nbSrPopPaint(page, el.querySelector('#nbSrPanel')); nbAssistPaint(page);
-            el.querySelector('.nb-assist-x').addEventListener('click', () => setOpen(false));
-            // the question is written in the same editor as the notes, so the maths shortcuts work here too; it is sent as plain text with the
-            // maths written out (x^(2), (a)/(b), √)
-            const askEd = createSmartAnswerEditor('Ask about this page…', { hideShortcutHint: true, auto: true, autocorrect: () => notesAutocorrect });
-            askEd.container.classList.add('nb-assist-editor');
-            el.querySelector('#nbAssistInputHost').appendChild(askEd.container);
-            const input = askEd.container.querySelector('.math-shortcut-editor');
-            input.id = 'nbAssistInput'; input.setAttribute('aria-label', 'Ask LastMind');
-            const send = async () => {
-                const text = nbPlainText(askEd.getHtml()).trim(); if (!text || notesAssist.busy) return;
-                const st = notesAssist.store; st.chat.push({ role: 'user', content: text }); askEd.setHtml(''); notesAssist.busy = true; notesAssist.error = ''; nbAssistPaint(page);
-                try {
-                    const out = await nbAssistCall('/notes-assistant/chat', { message: text, history: st.chat.slice(0, -1).slice(-4), notes: nbPageText(page), title: page.name || '' });
-                    if (typeof out.message === 'string') st.chat[st.chat.length - 1].content = out.message;   // without the personal details
-                    st.chat.push({ role: 'assistant', content: out.reply, tokens: out.tokens });
-                } catch (err) { notesAssist.error = err.message || 'LastMind could not answer just now. Try again.'; }
-                notesAssist.busy = false; nbAssistSave(page, st); nbAssistPaint(page);
-            };
-            el.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); send(); });
-            input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.defaultPrevented) { e.preventDefault(); send(); } });
-            el.querySelector('#nbAssistBody').addEventListener('copy', (ev) => { nbMathCopy(ev, false, null); });
-            el.querySelector('.nb-assist-review').addEventListener('click', async () => {
-                if (notesAssist.busy) return; const st = notesAssist.store, notes = nbPageText(page);
-                if (!notes) { notesAssist.error = 'There is nothing to review yet. Write some notes on this page first.'; nbAssistPaint(page); return; }
-                notesAssist.busy = true; notesAssist.error = ''; nbAssistPaint(page);
-                try { st.review = await nbAssistCall('/notes-assistant/review', { notes, title: page.name || '' }); }
-                catch (err) { notesAssist.error = err.message || 'LastMind could not review these notes just now. Try again.'; }
-                notesAssist.busy = false; nbAssistSave(page, st); nbAssistPaint(page);
-                const b = document.getElementById('nbAssistBody'); if (b && st.review) b.scrollTop = 0;
-            });
-        };
-        if (!isOwnerAccount) {
-            btn.classList.add('lm-plus-locked');
-            btn.title = 'AI help with notes is not available on this plan';
-        }
-        btn.addEventListener('click', () => {
-            if (!isOwnerAccount) return;
-            setOpen(!notesAssist.open);
-        });
-        notesAssist.openRevision = () => {
-            if (!isOwnerAccount) return;
-            if (!notesAssist.open) setOpen(true);
-            requestAnimationFrame(() => document.getElementById('nbSrOn')?.focus());
-        };
-        window.addEventListener('resize', () => pad(notesAssist.open));
-        if (notesAssist.open) setOpen(true);
-        clearInterval(notesAssist.watch); notesAssist.watch = setInterval(() => { if (!document.getElementById('nbCanvas')) nbAssistTeardown(); }, 700);
-    }
-    function nbAssistTeardown() { clearInterval(notesAssist.watch); notesAssist.openRevision = null; document.getElementById('nbSrPop')?.remove(); document.getElementById('nbHistPop')?.remove(); document.getElementById('nbSrModal')?.remove(); document.getElementById('nbAssist')?.remove(); document.getElementById('nbAssistTab')?.remove(); const ci = document.getElementById('contentInner'); if (ci) ci.style.paddingRight = ''; }
 
     // ─── Revision: a quiz on what you wrote, the day after, then spaced by how well you did ───
     // Every page quietly records which lines were written on which day (page.sr.days). Turning revision on adds a five-question quiz for each day
@@ -24853,128 +24008,7 @@
         const text = nbSrWholeText(page), rec = nbSrPageRecord(page, text);
         return rec && text.length >= 20 ? [{ key: 'page', day: rec, text }] : [];
     }
-    const nbSrDue = (page) => (page.sr && page.sr.enabled ? nbSrSegments(page).filter((s) => new Date(s.day.due).getTime() <= Date.now()) : []);
-    function nbSrNorm(t) { return String(t == null ? '' : t).toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9.%+\-\/ ]+/g, ' ').replace(/(?<!\d)\.|\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim(); }
-    function nbSrClozeOk(q, given) { const g = nbSrNorm(given); return !!g && [q.answer].concat(q.accept || []).some((a) => nbSrNorm(a) === g); }
 
-    function nbSrCloseModal() { document.getElementById('nbSrModal')?.remove(); document.removeEventListener('keydown', nbSrEsc); }
-    function nbSrEsc(e) { if (e.key === 'Escape') nbSrCloseModal(); }
-    function nbSrModal(html) {
-        let m = document.getElementById('nbSrModal');
-        if (!m) { m = document.createElement('div'); m.id = 'nbSrModal'; m.className = 'nb-sr-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Revision quiz'); document.body.appendChild(m); document.addEventListener('keydown', nbSrEsc); }
-        m.innerHTML = '<div class="nb-sr-card">' + html + '</div>';
-        return m.firstChild;
-    }
-    async function nbSrQuiz(page, key) {
-        const seg = nbSrSegments(page).find((s) => s.key === key);
-        if (!seg) return;
-        // Buttons normally appear only when due, but keep the rule here as
-        // well so no stale UI or direct call can start the Day-1 quiz early.
-        if (new Date(seg.day.due).getTime() > Date.now()) return;
-        const title = page.name || '';
-        const close = '<button type="button" class="nb-sr-x" aria-label="Close">×</button>';
-        const wire = (card) => { const x = card.querySelector('.nb-sr-x'); if (x) x.addEventListener('click', nbSrCloseModal); };
-        let card = nbSrModal('<div class="nb-sr-top"><b>Revision</b>' + close + '</div><p class="nb-sr-note">Writing questions on everything on this page…</p>'); wire(card);
-        let questions = seg.day.quiz && seg.day.quiz.length >= 1 && seg.day.quizText === seg.text ? seg.day.quiz : null;
-        if (!questions) {
-            try { questions = (await nbAssistCall('/notes-assistant/quiz', { title, text: seg.text })).questions; seg.day.quiz = questions; seg.day.quizText = seg.text; notesScheduleSave(); }
-            catch (err) { card = nbSrModal('<div class="nb-sr-top"><b>Revision</b>' + close + '</div><p class="nb-sr-note">' + nbAssistE(err.message || 'LastMind could not make the quiz just now. Try again.') + '</p>'); wire(card); return; }
-        }
-        const results = []; let i = 0;
-        const step = () => {
-            if (i >= questions.length) return finish();
-            const q = questions[i];
-            let body = '';
-            if (q.type === 'mcq') body = q.options.map((o, n) => '<label class="nb-sr-opt"><input type="radio" name="nbSrAns" value="' + n + '"><span>' + nbAssistE(o) + '</span></label>').join('');
-            else if (q.type === 'cloze') body = '<input type="text" class="nb-sr-text" id="nbSrAns" autocomplete="off" aria-label="Your answer" placeholder="The missing word or number">';
-            else body = '<textarea class="nb-sr-text" id="nbSrAns" rows="4" aria-label="Your answer" placeholder="Answer in a sentence or two"></textarea>';
-            card = nbSrModal('<div class="nb-sr-top"><b>Revision · ' + (i + 1) + ' of ' + questions.length + '</b>' + close + '</div><div class="nb-sr-bar"><i style="width:' + Math.round(i * 100 / questions.length) + '%"></i></div><p class="nb-sr-q">' + nbAssistM(q.q) + '</p><div class="nb-sr-body">' + body + '</div><div class="nb-sr-fb" id="nbSrFb" aria-live="polite"></div><div class="nb-sr-foot"><button type="button" class="nb-sr-go" id="nbSrGo">Check</button></div>');
-            wire(card);
-            const go = card.querySelector('#nbSrGo'), fb = card.querySelector('#nbSrFb');
-            const field = card.querySelector('#nbSrAns'); if (field) field.focus();
-            let checked = false;
-            go.addEventListener('click', async () => {
-                if (checked) { i += 1; return step(); }
-                let ok = false, note = '';
-                if (q.type === 'mcq') {
-                    const pick = card.querySelector('input[name="nbSrAns"]:checked'); if (!pick) { fb.innerHTML = '<span class="nb-sr-hint">Choose an answer first.</span>'; return; }
-                    ok = Number(pick.value) === q.correct;
-                    card.querySelectorAll('.nb-sr-opt').forEach((l, n) => { l.classList.toggle('right', n === q.correct); l.classList.toggle('wrong', n !== q.correct && l.querySelector('input').checked); l.querySelector('input').disabled = true; });
-                    note = q.explanation;
-                } else if (q.type === 'cloze') {
-                    const v = field.value.trim(); if (!v) { fb.innerHTML = '<span class="nb-sr-hint">Type an answer first.</span>'; return; }
-                    ok = nbSrClozeOk(q, v); field.disabled = true; note = (ok ? '' : 'The answer was: ' + q.answer + '. ') + (q.explanation || '');
-                } else {
-                    const v = field.value.trim(); if (!v) { fb.innerHTML = '<span class="nb-sr-hint">Write an answer first.</span>'; return; }
-                    go.disabled = true; go.textContent = 'Marking…'; field.disabled = true;
-                    try { const r = await nbAssistCall('/notes-assistant/check-free', { question: q.q, modelAnswer: q.modelAnswer, answer: v }); ok = !!r.correct; note = (r.feedback || '') + ' A good answer: ' + q.modelAnswer; }
-                    catch (err) { go.disabled = false; go.textContent = 'Check'; field.disabled = false; fb.innerHTML = '<span class="nb-sr-hint">' + nbAssistE(err.message || 'Could not mark that. Try again.') + '</span>'; return; }
-                }
-                results.push({ ok, q: q.q });
-                checked = true; go.disabled = false; go.textContent = i === questions.length - 1 ? 'See result' : 'Next';
-                fb.innerHTML = '<div class="nb-sr-verdict ' + (ok ? 'yes' : 'no') + '"><b>' + (ok ? 'Correct' : 'Not quite') + '</b> ' + nbAssistE(note) + '</div>';
-            });
-            if (q.type !== 'free' && field && field.tagName === 'INPUT') field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
-        };
-        const finish = async () => {
-            const score = results.filter((r) => r.ok).length;
-            card = nbSrModal('<div class="nb-sr-top"><b>Revision</b>' + close + '</div><p class="nb-sr-note">You got ' + score + ' of ' + questions.length + '. Scheduling your next quiz…</p>'); wire(card);
-            let line = '';
-            try {
-                const out = await nbAssistCall('/notes-assistant/quiz-result', { card: seg.day.card, score: Math.round(score * 5 / questions.length) });
-                seg.day.card = out.card; seg.day.due = out.due; seg.day.reps = (seg.day.reps || 0) + 1; delete seg.day.quiz; delete seg.day.quizText; notesScheduleSave();
-                line = 'Next quiz on these notes: <b>' + nbAssistE(nbDateLabel(out.due)) + '</b> (in ' + out.days + (out.days === 1 ? ' day' : ' days') + ').';
-            } catch (err) { line = 'Your score is saved only on this screen; the next quiz could not be scheduled just now (' + nbAssistE(err.message || 'try again later') + ').'; }
-            const missed = results.filter((r) => !r.ok);
-            card = nbSrModal('<div class="nb-sr-top"><b>Revision</b>' + close + '</div><p class="nb-sr-score">' + score + ' / ' + questions.length + '</p><p class="nb-sr-note">' + line + '</p>' + (missed.length ? '<p class="nb-sr-note"><b>Worth another look in your notes:</b></p><ul class="nb-sr-miss">' + missed.map((r) => '<li>' + nbAssistE(r.q) + '</li>').join('') + '</ul>' : '<p class="nb-sr-note">Nothing missed.</p>') + '<div class="nb-sr-foot"><button type="button" class="nb-sr-go" id="nbSrDone">Done</button></div>');
-            wire(card); card.querySelector('#nbSrDone').addEventListener('click', () => { nbSrCloseModal(); nbSrRefresh(page); });
-        };
-        step();
-    }
-    function nbSrDueText(s) {
-        const due = new Date(s.day.due), now = new Date();
-        const dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-        const calendarDays = Math.round((dueDay - today) / NB_DAY_MS);
-        if (due.getTime() <= now.getTime()) {
-            const overdueDays = Math.max(0, -calendarDays);
-            return overdueDays ? 'Overdue by ' + overdueDays + ' day' + (overdueDays === 1 ? '' : 's') : 'Due today';
-        }
-        if (calendarDays <= 0) return 'Due today';
-        if (calendarDays === 1) return 'Due tomorrow';
-        return 'Due in ' + calendarDays + ' days';
-    }
-    function nbSrRefresh(page) {
-        const wrap = document.querySelector('.nb-page-wrap'); if (!wrap) return;
-        let bar = document.getElementById('nbSrBanner');
-        const due = nbSrDue(page);
-        if (!due.length) { bar?.remove(); } else {
-            if (!bar) { bar = document.createElement('div'); bar.id = 'nbSrBanner'; bar.className = 'nb-sr-banner'; const tb = wrap.querySelector('.nb-toolrow'); tb.parentNode.insertBefore(bar, tb); }
-            bar.innerHTML = '<span><b>' + (due.length === 1 ? nbAssistE(nbSrDueText(due[0])) + '.' : 'Revision due.') + '</b> ' + 'A few questions on everything on this page.' + '</span>' + due.map((s) => '<button type="button" data-day="' + s.key + '">' + (due.length === 1 ? 'Take now' : nbAssistE(nbDayStart(s.key).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }))) + '</button>').join('');
-            bar.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => nbSrQuiz(page, b.dataset.day)));
-        }
-        const revisionPanel = document.getElementById('nbSrPanel'); if (revisionPanel) nbSrPopPaint(page, revisionPanel);
-        const tool = document.getElementById('nbSrBtn'); if (tool) tool.classList.toggle('on', !!(page.sr && page.sr.enabled));
-    }
-    function nbSrPopPaint(page, pop) {
-        const sr = page.sr || { enabled: false, days: {} };
-        const next = nbSrSegments(page).slice().sort((a, b) => new Date(a.day.due) - new Date(b.day.due))[0];
-        const ready = next && new Date(next.day.due).getTime() <= Date.now();
-        pop.innerHTML = '<label class="nb-sr-switch"><input type="checkbox" id="nbSrOn"' + (sr.enabled ? ' checked' : '') + '><span>Quiz me on this page</span></label>' +
-            '<p class="nb-sr-note">Questions on the whole page together, however long ago each part was written, as a spaced-repetition exercise.</p>' +
-            (sr.enabled && next ? '<div class="nb-sr-status"><span>' + nbAssistE(nbSrDueText(next)) + '</span>' + (ready ? '<button type="button" data-day="' + next.key + '">Take now</button>' : '') + '</div>' : '');
-        pop.querySelector('#nbSrOn').addEventListener('change', (e) => { if (!page.sr) page.sr = { enabled: false, snap: nbSrBlockLines(page), days: {} }; page.sr.enabled = e.target.checked; notesScheduleSave(); nbSrRefresh(page); });
-        pop.querySelector('[data-day]')?.addEventListener('click', (e) => nbSrQuiz(page, e.currentTarget.dataset.day));
-    }
-    function nbSrMount(page) {
-        const btn = document.getElementById('nbSrBtn'); if (!btn) return;
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            nbSrCapture(page);
-            if (typeof notesAssist.openRevision === 'function') notesAssist.openRevision();
-        });
-        nbSrCapture(page); nbSrRefresh(page);
-    }
 
     // ─── Keeping notes safe ───
     // Layer 1: a typing shortcut must never wipe a text box. If one keystroke (with nothing selected) makes a box lose most of its writing, the box is put back
@@ -25278,7 +24312,7 @@
         document.getElementById('nbTableCreate').addEventListener('click', () => addTable(document.getElementById('nbTableRows').value, document.getElementById('nbTableCols').value));
         document.getElementById('nbTableCancel').addEventListener('click', closeTablePicker);
         tablePicker.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addTable(document.getElementById('nbTableRows').value, document.getElementById('nbTableCols').value); } else if (event.key === 'Escape') closeTablePicker(); });
-        nbAssistMount(page); nbSrMount(page); nbHistoryMount(page);
+        nbSrCapture(page); nbHistoryMount(page);
         nbMountImages(page, canvas);
         const addGraph = () => {
             let bottom = 0; canvas.querySelectorAll('.nb-block').forEach((b) => { bottom = Math.max(bottom, b.offsetTop + b.offsetHeight); });
@@ -34364,7 +33398,7 @@
                 <div class="km-inline-detail-meta">${d.externallyCovered ? 'Covered before LastMind · no FSRS score yet' : stateLabel[d.state]}</div>
                 ${progressHtml}
                 <div class="km-inline-detail-actions">
-                    ${contentInner.dataset.askForHelp ? '<button class="btn primary km-inline-request-help-btn">Request help</button>' : ''}
+
                     ${startBtnHtml}
                 </div>
             `;
@@ -34387,9 +33421,6 @@
                     zoomToNode(graphNode);
                     selectKmInlineNode(graphNode);
                 });
-            });
-            detailEl.querySelector('.km-inline-request-help-btn')?.addEventListener('click', () => {
-                openBrowseTutors({ conceptId: d.conceptId, subject: folder.subject, topic: d.subtopic || null, label: d.label });
             });
             detailEl.querySelectorAll('.km-encode-first-btn').forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -36354,638 +35385,6 @@
     // new inline map's detail panel (see renderKnowledgeMapForFolder) is
     // always visible as part of the layout, nothing to close.
 
-    // ─── My Tutoring ───
-    // Lists everything the signed-in student is currently either owed
-    // (asRequester — waiting on a helper's response, or free to book when
-    // to see it) or obligated to write (asHelper — a deadline-bound task,
-    // see peerTutoringMatchService.createHelpRequest). GET /tutoring-sessions
-    // also triggers the backend's lazy missed-deadline reassignment sweep
-    // on every load — see checkAndReassignMissedDeadlines's own comment.
-
-    function setMyTutoringFullscreen(on) {
-        document.getElementById('myTutoringView').classList.toggle('fullscreen', on);
-    }
-
-    // datetime-local inputs want "YYYY-MM-DDTHH:mm" in LOCAL time, not the
-    // ISO/UTC string the backend stores — this is the one conversion point
-    // for that; the reverse happens inline in bookReleaseTime below via
-    // plain `new Date(value).toISOString()`.
-    function isoToLocalInputValue(iso) {
-        const d = new Date(iso);
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function formatDateTime(iso) {
-        if (!iso) return '';
-        return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    }
-
-    const MT_STATUS_LABELS = {
-        assigned: 'Assigned',
-        submitted: 'Response submitted',
-        released: 'Released',
-        missed_deadline: 'Missed deadline',
-        cancelled: 'Someone else answered first',
-    };
-
-    // Renders a value (0-5, decimals allowed) as filled/empty stars — used
-    // both for a tutor's aggregate on their Browse Tutors card and for a
-    // rating already given/received in My Tutoring history. Non-interactive
-    // — see buildRatingForm below for the clickable input version.
-    function renderStaticStars(value) {
-        const rounded = Math.round(value);
-        const span = document.createElement('span');
-        span.className = 'star-rating static';
-        for (let i = 1; i <= 5; i++) {
-            const star = document.createElement('span');
-            star.className = 'star' + (i <= rounded ? ' filled' : '');
-            star.textContent = '★';
-            span.appendChild(star);
-        }
-        return span;
-    }
-
-    const RATING_DIMENSIONS = [
-        { key: 'quality', label: 'Quality of explanation' },
-        { key: 'helpfulness', label: 'Helpfulness' },
-        { key: 'timeliness', label: 'Timeliness' },
-        { key: 'clarity', label: 'Clarity' },
-        { key: 'wouldRecommend', label: 'Would recommend' },
-    ];
-
-    // The requester's post-session rating form — 5 dimensions, 1-5 stars
-    // each, only shown once a session is 'released' and unrated (see
-    // renderRequesterCard). onSubmitted(rating) fires once the POST
-    // succeeds so the caller can swap the form for a read-only display.
-    function buildRatingForm(sessionId, onSubmitted) {
-        const form = document.createElement('div');
-        form.className = 'rating-form';
-        const values = {};
-        RATING_DIMENSIONS.forEach((dim) => {
-            values[dim.key] = 0;
-            const row = document.createElement('div');
-            row.className = 'rating-dimension-row';
-            const label = document.createElement('span');
-            label.textContent = dim.label;
-            const stars = document.createElement('span');
-            stars.className = 'star-rating';
-            for (let i = 1; i <= 5; i++) {
-                const star = document.createElement('span');
-                star.className = 'star';
-                star.textContent = '★';
-                star.addEventListener('click', () => {
-                    values[dim.key] = i;
-                    Array.from(stars.children).forEach((s, idx) => s.classList.toggle('filled', idx < i));
-                });
-                stars.appendChild(star);
-            }
-            row.appendChild(label);
-            row.appendChild(stars);
-            form.appendChild(row);
-        });
-        const submitRow = document.createElement('div');
-        submitRow.className = 'rating-submit-row';
-        const submitBtn = document.createElement('button');
-        submitBtn.className = 'btn primary';
-        submitBtn.type = 'button';
-        submitBtn.textContent = 'Submit rating';
-        submitBtn.addEventListener('click', async () => {
-            if (RATING_DIMENSIONS.some((dim) => !values[dim.key])) {
-                submitBtn.textContent = 'Rate every dimension first';
-                return;
-            }
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Submitting…';
-            try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session) throw new Error('not signed in');
-                const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions/${sessionId}/rating`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                    body: JSON.stringify(values)
-                });
-                if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-                const rating = await resp.json();
-                onSubmitted(rating);
-            } catch (err) {
-                console.error('LastMind: failed to submit a rating.', err);
-                submitBtn.disabled = false;
-                submitBtn.textContent = "Couldn't submit — retry";
-            }
-        });
-        submitRow.appendChild(submitBtn);
-        form.appendChild(submitRow);
-        return form;
-    }
-
-    // Read-only "you were rated" / "you rated this" summary — shared by
-    // both sides of My Tutoring history once a rating exists.
-    function renderRatingSummaryNode(rating, label) {
-        const wrap = document.createElement('div');
-        wrap.className = 'mt-rating-summary';
-        const overall = (rating.quality + rating.helpfulness + rating.timeliness + rating.clarity + rating.wouldRecommend) / 5;
-        const line = document.createElement('div');
-        line.textContent = label;
-        wrap.appendChild(line);
-        wrap.appendChild(renderStaticStars(overall));
-        return wrap;
-    }
-
-    const MT_ACTIVITY_LABELS = {
-        misconception: 'Explain a concept',
-        short_answer_marking: 'Mark a short answer',
-        long_answer_marking: 'Mark a long answer',
-    };
-
-    function renderHelperCard(session) {
-        const isMarking = session.activityType === 'short_answer_marking' || session.activityType === 'long_answer_marking';
-        const card = document.createElement('div');
-        card.className = 'mt-card';
-        card.innerHTML = `
-            <div class="mt-card-concept">${escapeHtml(session.conceptLabel || session.conceptId)}</div>
-            <div class="mt-card-meta">${escapeHtml(session.subject)}${session.topic ? ' · ' + escapeHtml(session.topic) : ''}</div>
-            <span class="mt-card-status status-${session.status}">${MT_STATUS_LABELS[session.status] || session.status}</span>
-            <div class="mt-card-meta">${MT_ACTIVITY_LABELS[session.activityType] || 'Explain a concept'} · Due by ${formatDateTime(session.deadline)}</div>
-            ${isMarking ? `
-                <div class="correction-card">
-                    <p class="verification-endpoint"><strong>Question:</strong> ${escapeHtml(session.questionText || '')}</p>
-                    <p class="verification-endpoint"><strong>Student's answer:</strong> ${escapeHtml(session.answerText || '')}</p>
-                </div>
-            ` : ''}
-        `;
-        if (session.status === 'assigned') {
-            const textarea = document.createElement('textarea');
-            textarea.className = 'mt-response-textarea';
-            textarea.placeholder = isMarking
-                ? "Write your marking/feedback on this answer here — it gets checked before it reaches them, then shown at the time they book."
-                : 'Write your explanation here — it gets checked before it reaches them, then shown at the time they book.';
-            textarea.rows = 4;
-            const submitRow = document.createElement('div');
-            submitRow.className = 'mt-release-row';
-            const submitBtn = document.createElement('button');
-            submitBtn.className = 'btn';
-            submitBtn.type = 'button';
-            submitBtn.textContent = 'Submit response';
-            submitBtn.addEventListener('click', () => submitTutoringResponse(session.id, textarea, submitBtn));
-            submitRow.appendChild(submitBtn);
-            card.appendChild(textarea);
-            card.appendChild(submitRow);
-            return card;
-        }
-        if (session.status === 'submitted' || session.status === 'released') {
-            loadRatingForHelperCard(session.id, card);
-        }
-        return card;
-    }
-
-    async function loadRatingForHelperCard(sessionId, card) {
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) return;
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions/${sessionId}/rating`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) return;
-            const rating = await resp.json();
-            if (rating) {
-                card.appendChild(renderRatingSummaryNode(rating, 'You were rated:'));
-            } else {
-                const note = document.createElement('div');
-                note.className = 'mt-card-meta';
-                note.textContent = 'Not yet rated.';
-                card.appendChild(note);
-            }
-        } catch (err) {
-            console.error('LastMind: failed to load a rating.', err);
-        }
-    }
-
-    async function submitTutoringResponse(sessionId, textarea, button) {
-        const body = textarea.value.trim();
-        if (!body) return;
-        button.disabled = true;
-        button.textContent = 'Submitting…';
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) throw new Error('not signed in');
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions/${sessionId}/response`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                body: JSON.stringify({ body })
-            });
-            if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-            button.textContent = 'Submitted ✓';
-            textarea.disabled = true;
-            refreshTutoringBadge();
-        } catch (err) {
-            console.error('LastMind: failed to submit a tutoring response.', err);
-            button.disabled = false;
-            button.textContent = "Couldn't submit — retry";
-        }
-    }
-
-    function renderRequesterCard(session) {
-        const card = document.createElement('div');
-        card.className = 'mt-card';
-        const isMarking = session.activityType === 'short_answer_marking' || session.activityType === 'long_answer_marking';
-        // A marking request sits queued (PII-filtered, but not yet shown to
-        // its tutor) until visibleAt — see peerTutoringMatchService.ts's
-        // nextReleaseSlot. Only worth surfacing while that's still true AND
-        // the tutor hasn't acted yet; once submitted/released this is moot.
-        const pendingRelease = isMarking && session.status === 'assigned' && new Date(session.visibleAt).getTime() > Date.now();
-        card.innerHTML = `
-            <div class="mt-card-concept">${escapeHtml(session.conceptLabel || session.conceptId)}</div>
-            <div class="mt-card-meta">${escapeHtml(session.subject)}${session.topic ? ' · ' + escapeHtml(session.topic) : ''}</div>
-            <span class="mt-card-status status-${session.status}">${MT_STATUS_LABELS[session.status] || session.status}</span>
-            ${pendingRelease ? `<div class="mt-card-meta">Queued — will reach your tutor at ${formatDateTime(session.visibleAt)}</div>` : ''}
-        `;
-        if (session.status === 'released') {
-            const body = document.createElement('div');
-            body.className = 'mt-response-body';
-            body.textContent = 'Loading…';
-            card.appendChild(body);
-            loadReleasedResponse(session.id, card, body);
-            loadRatingForRequesterCard(session.id, card);
-            return card;
-        }
-        const row = document.createElement('div');
-        row.className = 'mt-release-row';
-        const input = document.createElement('input');
-        input.type = 'datetime-local';
-        if (session.releaseTime) input.value = isoToLocalInputValue(session.releaseTime);
-        const saveBtn = document.createElement('button');
-        saveBtn.className = 'btn';
-        saveBtn.type = 'button';
-        saveBtn.textContent = session.releaseTime ? 'Update time' : 'Book a time';
-        saveBtn.addEventListener('click', () => bookReleaseTime(session.id, input, saveBtn));
-        row.appendChild(input);
-        row.appendChild(saveBtn);
-        card.appendChild(row);
-        if (session.releaseTime) {
-            const note = document.createElement('div');
-            note.className = 'mt-release-booked';
-            note.textContent = `Booked for ${formatDateTime(session.releaseTime)}`;
-            card.appendChild(note);
-        } else {
-            // No time booked yet — pre-fill a calendar-aware suggestion
-            // (sensible hours, on/after the deadline, skipping busy blocks)
-            // rather than leaving the input blank; still a free pick, this
-            // just removes the "when am I even free" friction most people
-            // would otherwise have to work out by hand. Fetched in the
-            // background so it never blocks the card itself from showing.
-            const hint = document.createElement('div');
-            hint.className = 'mt-release-hint';
-            hint.textContent = 'Suggesting a time based on your calendar…';
-            card.appendChild(hint);
-            loadSuggestedReleaseTime(session.id, input, hint);
-        }
-        return card;
-    }
-
-    async function loadSuggestedReleaseTime(sessionId, input, hintEl) {
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) return;
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions/${sessionId}/suggest-release-time`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-            const { suggested } = await resp.json();
-            if (!input.value && suggested) input.value = isoToLocalInputValue(suggested);
-            hintEl.textContent = 'Suggested based on your calendar — change it if this time doesn\'t work.';
-        } catch (err) {
-            console.error('LastMind: failed to load a suggested release time.', err);
-            hintEl.textContent = '';
-        }
-    }
-
-    async function loadReleasedResponse(sessionId, card, bodyEl) {
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) throw new Error('not signed in');
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions/${sessionId}/response`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-            const view = await resp.json();
-            if (view.available && view.body) {
-                bodyEl.textContent = view.body;
-                appendReportControls(card, sessionId);
-            } else if (view.heldForReview) {
-                bodyEl.textContent = "This response is being reviewed before it's shown.";
-            } else {
-                bodyEl.textContent = 'Not available yet.';
-            }
-        } catch (err) {
-            console.error('LastMind: failed to load a released response.', err);
-            bodyEl.textContent = "Couldn't load this response — try again in a moment.";
-        }
-    }
-
-    const REPORT_REASONS = [
-        'Inappropriate or unsafe content',
-        "Doesn't actually answer the question",
-        'Asking to contact off-platform',
-        'Something else',
-    ];
-
-    function appendReportControls(card, sessionId) {
-        const toggle = document.createElement('button');
-        toggle.className = 'mt-report-toggle';
-        toggle.type = 'button';
-        toggle.textContent = 'Report this';
-        const row = document.createElement('div');
-        row.className = 'mt-report-row';
-        row.style.display = 'none';
-        const select = document.createElement('select');
-        REPORT_REASONS.forEach((reason) => {
-            const opt = document.createElement('option');
-            opt.value = reason;
-            opt.textContent = reason;
-            select.appendChild(opt);
-        });
-        const submitBtn = document.createElement('button');
-        submitBtn.className = 'btn';
-        submitBtn.type = 'button';
-        submitBtn.textContent = 'Submit report';
-        submitBtn.addEventListener('click', async () => {
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Reporting…';
-            try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session) throw new Error('not signed in');
-                const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions/${sessionId}/report`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                    body: JSON.stringify({ reason: select.value })
-                });
-                if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-                row.innerHTML = '';
-                row.style.display = '';
-                row.textContent = 'Reported — thank you.';
-                toggle.remove();
-            } catch (err) {
-                console.error('LastMind: failed to submit a report.', err);
-                submitBtn.disabled = false;
-                submitBtn.textContent = "Couldn't report — retry";
-            }
-        });
-        row.appendChild(select);
-        row.appendChild(submitBtn);
-        toggle.addEventListener('click', () => {
-            row.style.display = row.style.display === 'none' ? 'flex' : 'none';
-        });
-        card.appendChild(toggle);
-        card.appendChild(row);
-    }
-
-    // Shows the rating form once (unrated, released), or the rating
-    // already given (read-only) — the requester's own side of the same
-    // rating loadRatingForHelperCard shows on the helper's side.
-    async function loadRatingForRequesterCard(sessionId, card) {
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) return;
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions/${sessionId}/rating`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) return;
-            const rating = await resp.json();
-            if (rating) {
-                card.appendChild(renderRatingSummaryNode(rating, 'You rated this:'));
-                return;
-            }
-            const form = buildRatingForm(sessionId, (submittedRating) => {
-                form.remove();
-                card.appendChild(renderRatingSummaryNode(submittedRating, 'You rated this:'));
-            });
-            card.appendChild(form);
-        } catch (err) {
-            console.error('LastMind: failed to load rating status.', err);
-        }
-    }
-
-    async function bookReleaseTime(sessionId, input, button) {
-        if (!input.value) return;
-        button.disabled = true;
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) throw new Error('not signed in');
-            const releaseTime = new Date(input.value).toISOString();
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions/${sessionId}/release-time`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                body: JSON.stringify({ releaseTime })
-            });
-            if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-            button.textContent = 'Booked ✓';
-        } catch (err) {
-            console.error('LastMind: failed to book a release time.', err);
-            button.textContent = "Couldn't save — retry";
-        } finally {
-            button.disabled = false;
-        }
-    }
-
-    // A helper's own obligation is done the moment they submit — 'assigned'
-    // is Active (still owed), everything else (submitted/released/missed/
-    // cancelled) is History. A requester is still genuinely waiting until
-    // released — 'assigned'/'submitted' stay Active; 'released'/
-    // 'missed_deadline' move to History. 'cancelled' sessions are filtered
-    // out of the requester's view entirely — they're the losing side of a
-    // first-response-wins race (see submitResponse's own comment
-    // backend-side) and carry no information for the person who asked,
-    // only for the helper who was racing (shown there so they know someone
-    // else already answered, not silently left wondering).
-    function renderMyTutoringLists(data) {
-        const helperActiveList = document.getElementById('mtHelperActiveList');
-        const helperHistoryList = document.getElementById('mtHelperHistoryList');
-        const requesterActiveList = document.getElementById('mtRequesterActiveList');
-        const requesterHistoryList = document.getElementById('mtRequesterHistoryList');
-        [helperActiveList, helperHistoryList, requesterActiveList, requesterHistoryList].forEach((el) => (el.innerHTML = ''));
-
-        const asHelper = data.asHelper || [];
-        const asRequester = (data.asRequester || []).filter((s) => s.status !== 'cancelled');
-
-        const helperActive = asHelper.filter((s) => s.status === 'assigned');
-        const helperHistory = asHelper.filter((s) => s.status !== 'assigned');
-        const requesterActive = asRequester.filter((s) => s.status === 'assigned' || s.status === 'submitted');
-        const requesterHistory = asRequester.filter((s) => s.status === 'released' || s.status === 'missed_deadline');
-
-        const fillOrEmpty = (list, els, emptyText, render) => {
-            if (!list.length) {
-                els.innerHTML = `<div class="mt-empty">${emptyText}</div>`;
-                return;
-            }
-            list.forEach((s) => els.appendChild(render(s)));
-        };
-        fillOrEmpty(helperActive, helperActiveList, "You're not assigned to help anyone right now.", renderHelperCard);
-        fillOrEmpty(helperHistory, helperHistoryList, 'No history yet.', renderHelperCard);
-        fillOrEmpty(requesterActive, requesterActiveList, "You haven't asked for help yet — try \"Find tutors\" on Peer Tutoring.", renderRequesterCard);
-        fillOrEmpty(requesterHistory, requesterHistoryList, 'No history yet.', renderRequesterCard);
-    }
-
-    async function openMyTutoring() {
-        setMyTutoringFullscreen(true);
-        renderTutoringOnboardingBanner(document.getElementById('mtOnboardingBanner'));
-        document.getElementById('mtHelperActiveList').innerHTML = '<div class="mt-empty">Loading…</div>';
-        document.getElementById('mtRequesterActiveList').innerHTML = '';
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) throw new Error('not signed in');
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-sessions`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-            const data = await resp.json();
-            renderMyTutoringLists(data);
-            refreshTutoringBadge();
-        } catch (err) {
-            console.error('LastMind: failed to load My Tutoring.', err);
-            document.getElementById('mtHelperActiveList').innerHTML = '<div class="mt-empty">Couldn\'t load your tutoring sessions.</div>';
-        }
-    }
-
-    document.getElementById('myTutoringTopbarBtn').addEventListener('click', openMyTutoring);
-    document.getElementById('mtCloseBtn').addEventListener('click', () => {
-        setMyTutoringFullscreen(false);
-        refreshTutoringBadge();
-    });
-
-    // Topbar badge — a live count of things currently needing attention
-    // (an obligation not yet written, a response currently sitting
-    // released), not a persisted unread inbox — see the plan's Phase 5
-    // and getNotificationCounts's own comment on why there's no "seen"
-    // state. Checked on load and on window focus (e.g. tabbing back in
-    // after being away), not polled continuously.
-    async function refreshTutoringBadge() {
-        const badge = document.getElementById('mtBadge');
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) { badge.style.display = 'none'; return; }
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/peer-tutoring/notifications`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-            const counts = await resp.json();
-            if (counts.total > 0) {
-                badge.textContent = counts.total > 9 ? '9+' : String(counts.total);
-                badge.style.display = 'flex';
-            } else {
-                badge.style.display = 'none';
-            }
-        } catch (err) {
-            console.error('LastMind: failed to load tutoring notification counts.', err);
-        }
-    }
-
-
-    // ─── Admin overdue-request queue ───
-    // Only ever visible to the owner's own account — /admin/overdue-requests
-    // 403s for everyone else, so the topbar entry simply never appears
-    // rather than showing and then failing. No polling; checked once per
-    // page load/focus, same cadence as the ordinary tutoring badge.
-    function setAdminQueueFullscreen(on) {
-        document.getElementById('adminQueueView').classList.toggle('fullscreen', on);
-    }
-
-    function renderOverdueCard(request) {
-        const card = document.createElement('div');
-        card.className = 'mt-card';
-        card.innerHTML = `
-            <div class="mt-card-concept">${escapeHtml(request.conceptLabel)}</div>
-            <div class="mt-card-meta">${escapeHtml(request.subject)}${request.topic ? ' · ' + escapeHtml(request.topic) : ''}</div>
-            <div class="mt-card-meta">Missed by ${request.missedHelperCount} tutor${request.missedHelperCount === 1 ? '' : 's'} · asked ${formatDateTime(request.createdAt)}</div>
-        `;
-        const claimBtn = document.createElement('button');
-        claimBtn.className = 'btn';
-        claimBtn.type = 'button';
-        claimBtn.textContent = 'Step in and help';
-        claimBtn.addEventListener('click', async () => {
-            claimBtn.disabled = true;
-            claimBtn.textContent = 'Claiming…';
-            try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session) throw new Error('not signed in');
-                const resp = await fetch(`${COMPILE_BACKEND_URL}/admin/overdue-requests/${request.id}/claim`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${session.access_token}` }
-                });
-                if (!resp.ok) {
-                    const body = await resp.json().catch(() => ({}));
-                    throw new Error(body.error || `Server returned ${resp.status}`);
-                }
-                setAdminQueueFullscreen(false);
-                openMyTutoring(); // the new session is now in "Helping"
-            } catch (err) {
-                console.error('LastMind: failed to claim an overdue request.', err);
-                claimBtn.disabled = false;
-                claimBtn.textContent = "Couldn't claim — retry";
-            }
-        });
-        card.appendChild(claimBtn);
-        return card;
-    }
-
-    async function loadAdminOverdueRequests(session) {
-        const list = document.getElementById('aqList');
-        list.innerHTML = '<div class="mt-empty">Loading…</div>';
-        try {
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/admin/overdue-requests`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-            const requests = await resp.json();
-            list.innerHTML = '';
-            if (!requests.length) {
-                list.innerHTML = '<div class="mt-empty">Nothing overdue right now.</div>';
-                return;
-            }
-            requests.forEach((r) => list.appendChild(renderOverdueCard(r)));
-        } catch (err) {
-            console.error('LastMind: failed to load overdue requests.', err);
-            list.innerHTML = '<div class="mt-empty">Couldn\'t load overdue requests.</div>';
-        }
-    }
-
-    async function openAdminQueue() {
-        setAdminQueueFullscreen(true);
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session) loadAdminOverdueRequests(session);
-    }
-
-    document.getElementById('adminQueueTopbarBtn').addEventListener('click', openAdminQueue);
-    document.getElementById('aqCloseBtn').addEventListener('click', () => setAdminQueueFullscreen(false));
-
-    async function checkAdminAccess() {
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) return;
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/admin/overdue-requests`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) return;
-            const requests = await resp.json();
-            // Was unhiding Overdue Requests here for any account that passes
-            // this admin check - overdue peer-tutoring requests are moot now
-            // that async peer tutoring itself is hidden site-wide (see the
-            // topbar HTML's own comment), so this no longer unhides the
-            // button. Left fully intact otherwise, same one-line-revert
-            // pattern as everything else hidden this way.
-            const badge = document.getElementById('aqBadge');
-            if (requests.length > 0) {
-                badge.textContent = requests.length > 9 ? '9+' : String(requests.length);
-                badge.style.display = 'flex';
-            } else {
-                badge.style.display = 'none';
-            }
-        } catch (err) {
-            console.error('LastMind: admin access check failed.', err);
-        }
-    }
-
-
     // A PWA that's merely switched away from and back to (not force-quit)
     // keeps this same page instance alive — enterApp, and with it the one
     // reconcileFoldersWithServer() call in the whole session, never runs
@@ -37006,605 +35405,6 @@
     // already-running PWA instance rather than a fresh page load.
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') reconcileFoldersOnResume();
-    });
-
-    // ─── Peer Tutoring hub ───
-    function setPeerTutoringFullscreen(on) {
-        document.getElementById('peerTutoringView').classList.toggle('fullscreen', on);
-    }
-
-    // One-time onboarding decision — shown on Peer Tutoring/My Tutoring the
-    // FIRST time a student ever sees them (no tutoring_profiles row yet,
-    // see hasDecided), never again after that regardless of which way they
-    // answer. All LATER changes (including turning it back on after
-    // opting out) happen in My Account — see ptSaveOptInBtn there. This is
-    // a genuinely different moment from that ongoing management: it's the
-    // natural place to first ASK, in context, rather than expecting a new
-    // user to go discover a settings toggle for a feature they don't know
-    // exists yet.
-    async function renderTutoringOnboardingBanner(bannerEl) {
-        bannerEl.style.display = 'none';
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) return;
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-profile`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) return;
-            const profile = await resp.json();
-            if (profile.hasDecided) return;
-
-            bannerEl.innerHTML = `
-                <p>Want to help other students with concepts you've mastered, and get matched with someone when you're stuck? You can change this any time in My Account.</p>
-                <div class="pt-onboarding-actions">
-                    <button class="btn primary" type="button" id="ptOnboardYesBtn">Yes, opt me in</button>
-                    <button class="btn" type="button" id="ptOnboardNoBtn">No thanks</button>
-                </div>
-            `;
-            bannerEl.style.display = '';
-            const decide = async (optIn) => {
-                bannerEl.innerHTML = 'Saving…';
-                try {
-                    const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-profile`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                        body: JSON.stringify({ tutoringOptIn: optIn })
-                    });
-                    if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-                    // Only NOW is there really a tutoring_profiles row (hasDecided
-                    // will be true on every future check) — hiding the banner
-                    // before confirming the save landed is exactly what let this
-                    // reappear on a later visit despite the student answering.
-                    bannerEl.style.display = 'none';
-                } catch (err) {
-                    console.error('LastMind: failed to save the onboarding tutoring decision.', err);
-                    bannerEl.innerHTML = `
-                        <p>Couldn't save that — want to try again?</p>
-                        <div class="pt-onboarding-actions">
-                            <button class="btn primary" type="button" id="ptOnboardYesBtn">Yes, opt me in</button>
-                            <button class="btn" type="button" id="ptOnboardNoBtn">No thanks</button>
-                        </div>
-                    `;
-                    document.getElementById('ptOnboardYesBtn').addEventListener('click', () => decide(true));
-                    document.getElementById('ptOnboardNoBtn').addEventListener('click', () => decide(false));
-                }
-            };
-            document.getElementById('ptOnboardYesBtn').addEventListener('click', () => decide(true));
-            document.getElementById('ptOnboardNoBtn').addEventListener('click', () => decide(false));
-        } catch (err) {
-            console.error('LastMind: failed to check tutoring onboarding status.', err);
-        }
-    }
-
-    async function loadTutoringOptInStatus(session) {
-        try {
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-profile`, {
-                headers: { Authorization: `Bearer ${session.access_token}` }
-            });
-            if (!resp.ok) return;
-            const profile = await resp.json();
-            document.getElementById('ptOptInNameInput').value = profile.displayName || '';
-            document.getElementById('ptOptInCheckbox').checked = !!profile.tutoringOptIn;
-        } catch (err) {
-            console.error('LastMind: failed to load tutoring profile.', err);
-        }
-    }
-
-    // Aggregates the "recommended" list across EVERY folder, not just
-    // whichever one the knowledge map happens to be showing — reuses the
-    // exact same /knowledge-map endpoint per folder (collectFolderConcepts/
-    // fetchKnowledgeMapData, both already defined for that view) rather
-    // than adding a new backend aggregate endpoint. A node can only ever
-    // appear once here even if it turns up in more than one folder's
-    // merged graph (unlikely, but a plain id-based Set guards it anyway).
-    async function loadRecommendedConcepts() {
-        const list = document.getElementById('ptRecommendedList');
-        list.innerHTML = '<div class="mt-empty">Loading…</div>';
-        const seen = new Set();
-        const items = [];
-        // Genuine struggle, measured directly — the fraction of graded
-        // attempts on a concept that were NOT "Again" (see reviewService.ts's
-        // successRate), not the coarse mastery bucket. A concept can sit at
-        // mastery state 2 while still reading as a strong candidate here if
-        // it took many Agains to get there, and one at state 1 with a
-        // perfectly fine hit rate just hasn't accumulated enough stability
-        // yet — that's not the kind of struggle peer tutoring is for.
-        // MIN_REPS_FOR_SIGNAL guards against a single attempt producing a
-        // meaningless 0% or 100%.
-        const STRUGGLE_SUCCESS_RATE_THRESHOLD = 0.6;
-        const MIN_REPS_FOR_SIGNAL = 2;
-        function isGenuineStruggle(detail) {
-            return !!detail && detail.reps >= MIN_REPS_FOR_SIGNAL && detail.successRate < STRUGGLE_SUCCESS_RATE_THRESHOLD;
-        }
-        for (const folder of folders) {
-            const concepts = collectFolderConcepts(folder);
-            if (!concepts.length) continue;
-            const data = await fetchKnowledgeMapData(folder, concepts);
-            if (!data || !Array.isArray(data.nodes)) continue;
-            const masteryDetail = data.masteryDetail || {};
-            const lowConfidenceIds = new Set(data.lowConfidenceNodeIds || []);
-            const nodeNameById = new Map(data.nodes.map((n) => [n.id, n.name]));
-            data.nodes.forEach((n) => {
-                if (seen.has(n.id)) return;
-                const detail = masteryDetail[n.id];
-                // A concept flagged as correct-but-shaky (answered slowly,
-                // self-reported low confidence — see answerSignalService.ts)
-                // still surfaces here even with a fine success rate, since
-                // that signal catches a kind of struggle raw accuracy alone
-                // hides.
-                const isLowConfidenceMastered = detail?.state === 2 && lowConfidenceIds.has(n.id);
-                if (!isGenuineStruggle(detail) && !isLowConfidenceMastered) return;
-                seen.add(n.id);
-                items.push({
-                    id: n.id,
-                    name: n.name,
-                    subject: folder.subject || '',
-                    topic: (n.topics && n.topics[0]) || '',
-                    lowConfidence: isLowConfidenceMastered,
-                    successRate: detail ? detail.successRate : 1
-                });
-            });
-            // Weak LINKS — same struggle signal as concepts above, using the
-            // knowledge map's edgeMasteryDetail. conceptId uses the exact
-            // same raw `${source}->${target}` shape submitEncodingAnswer/
-            // submitRetrievalAnswer already grade edges under.
-            const edgeMasteryDetail = data.edgeMasteryDetail || {};
-            (data.edges || []).forEach((e) => {
-                const key = `${e.source}->${e.target}`;
-                if (seen.has(key)) return;
-                const detail = edgeMasteryDetail[key];
-                if (!isGenuineStruggle(detail)) return;
-                seen.add(key);
-                const sourceName = nodeNameById.get(e.source) || e.source;
-                const targetName = nodeNameById.get(e.target) || e.target;
-                items.push({
-                    id: key,
-                    name: `${sourceName} → ${targetName}`,
-                    subject: folder.subject || '',
-                    topic: '',
-                    lowConfidence: false,
-                    successRate: detail.successRate
-                });
-            });
-        }
-        list.innerHTML = '';
-        if (!items.length) {
-            list.innerHTML = '<div class="mt-empty">Nothing recommended right now — everything you\'ve attempted looks solid.</div>';
-            return;
-        }
-        // Worst success rate first — a continuous signal actually supports
-        // ranking, unlike the old binary mastery state, so the list leads
-        // with what's genuinely struggling most rather than iteration order.
-        items.sort((a, b) => a.successRate - b.successRate);
-        items.forEach((item) => list.appendChild(renderRecommendedConceptCard(item)));
-    }
-
-    function renderRecommendedConceptCard(item) {
-        const card = document.createElement('div');
-        card.className = 'pt-concept-card';
-        const info = document.createElement('div');
-        info.className = 'pt-concept-info';
-        const statusText = item.lowConfidence ? 'Passed, but flagged as shaky' : 'Due for review';
-        info.innerHTML = `
-            <div class="pt-concept-name">${escapeHtml(item.name)}</div>
-            <div class="pt-concept-meta">${escapeHtml(item.subject)}${item.topic ? ' · ' + escapeHtml(item.topic) : ''} · ${escapeHtml(statusText)}</div>
-        `;
-        const btn = document.createElement('button');
-        btn.className = 'btn';
-        btn.type = 'button';
-        btn.textContent = 'Find tutors';
-        btn.addEventListener('click', () => openBrowseTutors({ conceptId: item.id, subject: item.subject, topic: item.topic || null, label: item.name }));
-        card.appendChild(info);
-        card.appendChild(btn);
-        return card;
-    }
-
-    // ─── Browse Tutors ───
-    // Opened scoped to one concept or link — replaces the old one-click
-    // auto-match entirely (see the plan: "request help should be a part of
-    // the separate browse tutors page"). The student picks as many
-    // tutors as they want; first to respond wins (see submitResponse's
-    // own comment backend-side) — picking more costs nothing extra, it
-    // only raises the odds someone actually answers.
-    let btCurrentTarget = null;
-    let btSelectedHelperIds = new Set();
-    let btActivity = 'misconception'; // 'misconception' | 'marking'
-
-    // Mirrors the backend's own constants (tutoringActivities.ts) — this is
-    // a live preview only, the server re-validates and re-classifies
-    // authoritatively from the PII-filtered text, not this client-side count.
-    const MARKING_LONG_ANSWER_MIN_WORDS = 150;
-    const MARKING_ANSWER_MAX_WORDS = 1000;
-
-    function setBrowseTutorsFullscreen(on) {
-        document.getElementById('browseTutorsView').classList.toggle('fullscreen', on);
-    }
-
-    function countWordsClient(text) {
-        const trimmed = (text || '').trim();
-        return trimmed ? trimmed.split(/\s+/).length : 0;
-    }
-
-    // Live word-count + price-tier preview under the answer field — returns
-    // whether the current marking input is valid (non-empty question/answer,
-    // answer under the hard cap) so updateBrowseTutorsSubmitButton can gate
-    // on it.
-    function updateMarkingMeta() {
-        const question = document.getElementById('btMarkingQuestion').value;
-        const answer = document.getElementById('btMarkingAnswer').value;
-        const meta = document.getElementById('btMarkingMeta');
-        const wordCount = countWordsClient(answer);
-        if (wordCount > MARKING_ANSWER_MAX_WORDS) {
-            meta.textContent = `${wordCount} words — too long, please shorten to ${MARKING_ANSWER_MAX_WORDS} words or fewer.`;
-            meta.classList.add('over-limit');
-            return false;
-        }
-        meta.classList.remove('over-limit');
-        const tier = wordCount >= MARKING_LONG_ANSWER_MIN_WORDS
-            ? 'long answer marking'
-            : 'short answer marking';
-        meta.textContent = `${wordCount} word${wordCount === 1 ? '' : 's'} — ${tier}`;
-        return !!question.trim() && wordCount > 0;
-    }
-
-    document.getElementById('btMarkingAnswer').addEventListener('input', () => {
-        updateMarkingMeta();
-        updateBrowseTutorsSubmitButton();
-    });
-    document.getElementById('btMarkingQuestion').addEventListener('input', updateBrowseTutorsSubmitButton);
-
-    function setBrowseTutorsActivity(activity) {
-        btActivity = activity;
-        document.getElementById('btActivityMisconceptionBtn').classList.toggle('active', activity === 'misconception');
-        document.getElementById('btActivityMarkingBtn').classList.toggle('active', activity === 'marking');
-        document.getElementById('btMarkingFields').style.display = activity === 'marking' ? '' : 'none';
-        updateBrowseTutorsSubmitButton();
-    }
-
-    document.getElementById('btActivityMisconceptionBtn').addEventListener('click', () => setBrowseTutorsActivity('misconception'));
-    document.getElementById('btActivityMarkingBtn').addEventListener('click', () => setBrowseTutorsActivity('marking'));
-
-    function updateBrowseTutorsSubmitButton() {
-        const btn = document.getElementById('btRequestBtn');
-        const markingValid = btActivity !== 'marking' || updateMarkingMeta();
-        btn.textContent = `Request help from selected (${btSelectedHelperIds.size})`;
-        btn.disabled = btSelectedHelperIds.size === 0 || !markingValid;
-    }
-
-    function renderTutorCard(tutor) {
-        const card = document.createElement('div');
-        card.className = 'bt-tutor-card';
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.className = 'bt-tutor-checkbox';
-        checkbox.addEventListener('change', () => {
-            if (checkbox.checked) btSelectedHelperIds.add(tutor.helperId);
-            else btSelectedHelperIds.delete(tutor.helperId);
-            updateBrowseTutorsSubmitButton();
-        });
-        const info = document.createElement('div');
-        info.className = 'bt-tutor-info';
-        const name = document.createElement('div');
-        name.className = 'bt-tutor-name';
-        name.textContent = tutor.displayName || 'Anonymous tutor';
-        const meta = document.createElement('div');
-        meta.className = 'bt-tutor-meta';
-        const ratingSpan = document.createElement('span');
-        if (tutor.ratingSummary) {
-            ratingSpan.className = 'bt-tutor-rating';
-            ratingSpan.textContent = `★ ${tutor.ratingSummary.overall.toFixed(1)} (${tutor.ratingSummary.ratedSessionCount})`;
-        } else {
-            ratingSpan.textContent = 'Not yet rated';
-        }
-        const availability = document.createElement('span');
-        availability.textContent = tutor.pendingLoad > 0
-            ? `Currently helping ${tutor.pendingLoad} other${tutor.pendingLoad === 1 ? '' : 's'}`
-            : 'No pending requests';
-        meta.appendChild(ratingSpan);
-        meta.appendChild(availability);
-        if (tutor.helpedYouBefore) {
-            const badge = document.createElement('span');
-            badge.className = 'bt-badge';
-            badge.textContent = 'Helped you before';
-            meta.appendChild(badge);
-        }
-        info.appendChild(name);
-        info.appendChild(meta);
-        card.appendChild(checkbox);
-        card.appendChild(info);
-        return card;
-    }
-
-    async function loadBrowseTutors(target) {
-        const list = document.getElementById('btList');
-        list.innerHTML = '<div class="mt-empty">Loading…</div>';
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) throw new Error('not signed in');
-            const url = `${COMPILE_BACKEND_URL}/peer-tutoring/browse-tutors?conceptId=${encodeURIComponent(target.conceptId)}&subject=${encodeURIComponent(target.subject)}`;
-            const resp = await fetch(url, { headers: { Authorization: `Bearer ${session.access_token}` } });
-            if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-            const tutors = await resp.json();
-            list.innerHTML = '';
-            if (!tutors.length) {
-                list.innerHTML = '<div class="mt-empty">Nobody with verified mastery of this is currently opted in — check back later.</div>';
-                return;
-            }
-            tutors.forEach((t) => list.appendChild(renderTutorCard(t)));
-        } catch (err) {
-            console.error('LastMind: failed to load tutors.', err);
-            list.innerHTML = '<div class="mt-empty">Couldn\'t load tutors.</div>';
-        }
-    }
-
-    async function openBrowseTutors(target, prefill) {
-        btCurrentTarget = target;
-        btSelectedHelperIds = new Set();
-        document.getElementById('btMarkingQuestion').value = (prefill && prefill.question) || '';
-        document.getElementById('btMarkingAnswer').value = (prefill && prefill.answer) || '';
-        setBrowseTutorsActivity((prefill && prefill.activity) || 'misconception');
-        if (prefill) updateMarkingMeta();
-        document.getElementById('btTargetLabel').textContent = `${target.label} — ${target.subject}${target.topic ? ' · ' + target.topic : ''}`;
-        document.getElementById('btSubmitStatus').style.display = 'none';
-        updateBrowseTutorsSubmitButton();
-        setBrowseTutorsFullscreen(true);
-        await loadBrowseTutors(target);
-    }
-
-    document.getElementById('btCloseBtn').addEventListener('click', () => setBrowseTutorsFullscreen(false));
-
-    document.getElementById('btRequestBtn').addEventListener('click', async () => {
-        if (!btCurrentTarget || !btSelectedHelperIds.size) return;
-        const btn = document.getElementById('btRequestBtn');
-        const statusEl = document.getElementById('btSubmitStatus');
-        btn.disabled = true;
-        btn.textContent = 'Requesting…';
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) throw new Error('not signed in');
-            const isMarking = btActivity === 'marking';
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/peer-tutoring/help-requests`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                body: JSON.stringify({
-                    conceptId: btCurrentTarget.conceptId,
-                    subject: btCurrentTarget.subject,
-                    topic: btCurrentTarget.topic || null,
-                    helperIds: Array.from(btSelectedHelperIds),
-                    ...(isMarking ? {
-                        questionText: document.getElementById('btMarkingQuestion').value,
-                        answerText: document.getElementById('btMarkingAnswer').value
-                    } : {})
-                })
-            });
-            if (!resp.ok) {
-                const errBody = await resp.json().catch(() => ({}));
-                throw new Error(errBody.error || `Server returned ${resp.status}`);
-            }
-            statusEl.style.display = '';
-            statusEl.textContent = isMarking
-                ? `Marking request sent to ${btSelectedHelperIds.size} tutor(s) — they'll see it at the next release slot. Check My Tutoring.`
-                : `Request sent to ${btSelectedHelperIds.size} tutor(s) — check My Tutoring.`;
-            btn.textContent = 'Request sent ✓';
-            refreshTutoringBadge();
-        } catch (err) {
-            console.error('LastMind: failed to send a browse-tutors request.', err);
-            statusEl.style.display = '';
-            statusEl.textContent = "Couldn't send your request — try again in a moment.";
-            btn.disabled = false;
-            updateBrowseTutorsSubmitButton();
-        }
-    });
-
-    // ─── Ask for help: Understand / Solve / Mark ───
-    function ptFolderOptions() {
-        return (folders || []).filter((f) => !f.deletedAt)
-            .map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(folderLabel(f))}</option>`).join('');
-    }
-    function ptSetChoice(choice) {
-        document.querySelectorAll('#ptChoiceRow .pt-choice').forEach((b) => b.classList.toggle('active', b.dataset.choice === choice));
-        const panel = document.getElementById('ptPanel');
-        panel.innerHTML = '';
-        if (choice === 'understand') ptShowUnderstand(panel);
-        else if (choice === 'solve' || choice === 'mark') ptShowWrite(panel, choice);
-    }
-    document.querySelectorAll('#ptChoiceRow .pt-choice').forEach((b) => b.addEventListener('click', () => ptSetChoice(b.dataset.choice)));
-
-    // Understand: the knowledge map, smaller, with its own lesson list + search.
-    // Picking a lesson shows a "Request help" button beside the usual lesson buttons.
-    function ptShowUnderstand(panel) {
-        if (!(folders || []).length) { panel.innerHTML = '<div class="mt-empty">Add a subject first to browse its lessons.</div>'; return; }
-        panel.innerHTML = `
-            <div class="pt-panel-head"><label class="pt-write-label" for="ptMapSubject">Subject</label><select class="pt-select" id="ptMapSubject">${ptFolderOptions()}</select></div>
-            <div id="ptMapHost"><div class="mt-empty">Loading…</div></div>`;
-        const select = panel.querySelector('#ptMapSubject');
-        const host = panel.querySelector('#ptMapHost');
-        async function load() {
-            const folder = folders.find((f) => f.id === select.value);
-            host.innerHTML = '<div class="mt-empty">Loading the knowledge map…</div>';
-            try {
-                const [data, scheduleRows, completed] = await Promise.all([
-                    fetchSubjectKnowledgeMapWithRetry(folder), fetchScheduleData(), sfFetchCompletedDay1ConceptIds(),
-                ]);
-                if (!data || !Array.isArray(data.nodes) || !data.nodes.length) { host.innerHTML = '<div class="mt-empty">No knowledge map for this subject yet.</div>'; return; }
-                data.scheduleByConceptId = new Map(scheduleRows.map((r) => [r.concept_id, r]));
-                data.completedDay1ConceptIds = completed;
-                if (!host.isConnected) return;
-                ptRenderMap(host, folder, data);
-            } catch (err) {
-                console.error('LastMind: could not load the map for Ask for help.', err);
-                host.innerHTML = '<div class="mt-empty">Couldn\'t load the knowledge map — try again.</div>';
-            }
-        }
-        select.addEventListener('change', load);
-        load();
-    }
-
-    function ptRenderMap(host, folder, data, picker) {
-        host.innerHTML = `<div class="pt-map-layout">
-            <aside class="pt-map-tree"><input type="search" id="ptMapSearch" placeholder="Search lessons…" aria-label="Search lessons"><div class="pt-map-tree-list" id="ptMapTreeList"></div></aside>
-            <div class="pt-map-graph" id="ptMapGraph"></div>
-        </div>`;
-        const graph = host.querySelector('#ptMapGraph');
-        const listEl = host.querySelector('#ptMapTreeList');
-        const searchEl = host.querySelector('#ptMapSearch');
-        let activeId = null;
-
-        function showGraph(focusId) {
-            activeId = focusId || null;
-            graph.innerHTML = '';
-            if (picker) { delete graph.dataset.askForHelp; graph._createPicker = picker; } else graph.dataset.askForHelp = '1';
-            graph.appendChild(document.getElementById('kmInlineTemplate').content.cloneNode(true));
-            graph.querySelector('.km-inline-title').textContent = folderLabel(folder);
-            graph.querySelector('.km-inline-themetabs').style.display = 'none';
-            graph.querySelector('.km-lesson-back-btn').addEventListener('click', () => showKmWorkspace(graph));
-            graph.querySelector('.km-inline-empty').style.display = 'none';
-            graph.querySelector('.km-inline-workspace').style.display = '';
-            renderKmInlineGraph(graph, folder, data, focusId);
-            listEl.querySelectorAll('.notes-tree-node-item').forEach((b) => b.classList.toggle('active', b.dataset.nodeId === activeId));
-        }
-        function renderTree() {
-            const q = searchEl.value.trim().toLowerCase();
-            const byTheme = new Map();
-            data.nodes.forEach((n) => {
-                if (q && !`${n.label} ${n.subtopic}`.toLowerCase().includes(q)) return;
-                const key = `${n.theme || 'Course'} · ${n.subtopic || ''}`;
-                if (!byTheme.has(key)) byTheme.set(key, []);
-                byTheme.get(key).push(n);
-            });
-            listEl.innerHTML = byTheme.size ? '' : '<div class="mt-empty">No lessons match.</div>';
-            byTheme.forEach((nodes, key) => {
-                const h = document.createElement('h5'); h.textContent = key; listEl.appendChild(h);
-                nodes.forEach((n) => {
-                    const b = document.createElement('button');
-                    b.type = 'button'; b.className = 'notes-tree-node-item' + (n.id === activeId ? ' active' : '') + (picker && picker.has(n.id) ? ' create-picked-item' : '');
-                    b.dataset.nodeId = n.id; b.textContent = (picker && picker.has(n.id) ? '✓ ' : '') + n.label;
-                    b.addEventListener('click', () => showGraph(n.id));
-                    listEl.appendChild(b);
-                });
-            });
-        }
-        searchEl.addEventListener('input', renderTree);
-        if (picker) picker.subscribe(renderTree);
-        renderTree();
-        showGraph(null);
-    }
-
-    // Solve / Mark: a question box, an answer box (English or Maths keyboard,
-    // pasting allowed, optional Quick notes), then Submit.
-    function ptShowWrite(panel, mode) {
-        const isMark = mode === 'mark';
-        if (!(folders || []).length) { panel.innerHTML = '<div class="mt-empty">Add a subject first so tutors know what this is for.</div>'; return; }
-        panel.innerHTML = `
-            <div class="pt-write">
-                <div class="pt-panel-head"><label class="pt-write-label" for="ptWriteSubject">Subject</label><select class="pt-select" id="ptWriteSubject">${ptFolderOptions()}</select></div>
-                <label class="pt-write-label" for="ptWriteQuestion">Question</label>
-                <textarea spellcheck="true" class="pt-write-question" id="ptWriteQuestion" rows="4" placeholder="Type or paste the question…"></textarea>
-                <div class="pt-write-answer-head">
-                    <span class="pt-write-label">${isMark ? 'Your answer' : 'Your working'}</span>
-                    <div class="pt-write-tools">
-                        <button type="button" class="btn" id="ptNotesToggle" aria-expanded="false">Quick notes ▸</button>
-                    </div>
-                </div>
-                <div class="pt-write-answer-wrap">
-                    <div class="pt-write-answer-host" id="ptWriteAnswerHost"></div>
-                    <aside class="pt-quicknotes" id="ptQuickNotes" hidden><span class="pt-write-label">Quick notes</span><textarea spellcheck="true" id="ptQuickNotesText" placeholder="Jot down anything you need…"></textarea></aside>
-                </div>
-                <p class="pt-write-meta" id="ptWriteMeta"></p>
-                <div><button type="button" class="btn primary" id="ptWriteSubmit" disabled>Submit</button></div>
-                <p class="pt-write-status" id="ptWriteStatus" style="display:none;"></p>
-            </div>`;
-        const editor = createSmartAnswerEditor(isMark ? 'Type or paste your answer…' : 'Type or paste your working…');
-        const host = panel.querySelector('#ptWriteAnswerHost');
-        host.appendChild(editor.container);
-        const q = panel.querySelector('#ptWriteQuestion');
-        const meta = panel.querySelector('#ptWriteMeta');
-        const submit = panel.querySelector('#ptWriteSubmit');
-        function validate() {
-            const words = countWordsClient(editor.getValue());
-            const ok = !!q.value.trim() && words > 0 && words <= MARKING_ANSWER_MAX_WORDS;
-            meta.textContent = words > MARKING_ANSWER_MAX_WORDS ? `${words} words — too long, please shorten to ${MARKING_ANSWER_MAX_WORDS} words or fewer.` : `${words} word${words === 1 ? '' : 's'}`;
-            submit.disabled = !ok;
-        }
-        q.addEventListener('input', validate);
-        host.addEventListener('input', validate);
-        host.addEventListener('keyup', validate);
-        const notes = panel.querySelector('#ptQuickNotes');
-        const notesBtn = panel.querySelector('#ptNotesToggle');
-        notesBtn.addEventListener('click', () => {
-            notes.hidden = !notes.hidden;
-            notesBtn.setAttribute('aria-expanded', String(!notes.hidden));
-            notesBtn.textContent = notes.hidden ? 'Quick notes ▸' : 'Quick notes ◂';
-        });
-        submit.addEventListener('click', async () => {
-            const status = panel.querySelector('#ptWriteStatus');
-            const folder = folders.find((f) => f.id === panel.querySelector('#ptWriteSubject').value);
-            const question = q.value.trim();
-            const answer = editor.getValue();
-            submit.disabled = true;
-            submit.textContent = 'Submitting…';
-            status.style.display = 'none';
-            try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session) throw new Error('not signed in');
-                const resp = await fetch(`${COMPILE_BACKEND_URL}/peer-tutoring/prepare-custom-concept`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                    body: JSON.stringify({ subject: folder.subject, topic: '', concept: question.replace(/\s+/g, ' ').slice(0, 60) })
-                });
-                if (!resp.ok) {
-                    const errBody = await resp.json().catch(() => ({}));
-                    throw new Error(errBody.error || `Server returned ${resp.status}`);
-                }
-                const prepared = await resp.json();
-                const prefix = isMark ? '[Mark: please mark my answer, give feedback and help me improve it] ' : '[Solve: please work through this question and check my working] ';
-                openBrowseTutors(prepared, { activity: 'marking', question: prefix + question, answer });
-            } catch (err) {
-                console.error('LastMind: could not start an Ask for help request.', err);
-                status.style.display = '';
-                status.textContent = "Couldn't submit that — try again in a moment.";
-            } finally {
-                submit.textContent = 'Submit';
-                validate();
-            }
-        });
-        validate();
-    }
-
-    async function openPeerTutoringHub() {
-        setPeerTutoringFullscreen(true);
-        renderTutoringOnboardingBanner(document.getElementById('ptOnboardingBanner'));
-        ptSetChoice(null);
-        loadRecommendedConcepts();
-    }
-
-    document.getElementById('peerTutoringHubBtn').addEventListener('click', openPeerTutoringHub);
-    document.getElementById('ptCloseBtn').addEventListener('click', () => setPeerTutoringFullscreen(false));
-
-    document.getElementById('ptSaveOptInBtn').addEventListener('click', async () => {
-        const displayName = document.getElementById('ptOptInNameInput').value.trim() || null;
-        const tutoringOptIn = document.getElementById('ptOptInCheckbox').checked;
-        const btn = document.getElementById('ptSaveOptInBtn');
-        const statusEl = document.getElementById('ptOptInStatus');
-        btn.disabled = true;
-        statusEl.classList.remove('error');
-        try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) throw new Error('not signed in');
-            const resp = await fetch(`${COMPILE_BACKEND_URL}/tutoring-profile`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-                body: JSON.stringify({ displayName, tutoringOptIn })
-            });
-            if (!resp.ok) throw new Error(resp.status === 429 ? 'Too many attempts — wait a moment and try again.' : `Server returned ${resp.status}`);
-            statusEl.textContent = tutoringOptIn ? "Saved — you're now matchable as a tutor." : 'Saved — removed from tutoring matching.';
-        } catch (err) {
-            console.error('LastMind: failed to save tutoring profile.', err);
-            statusEl.textContent = err instanceof Error && err.message.includes('Too many') ? err.message : "Couldn't save — try again.";
-            statusEl.classList.add('error');
-        } finally {
-            btn.disabled = false;
-        }
     });
 
     // Add-to-day modal — Busy (time range only) or Exam (an existing
@@ -37877,6 +35677,7 @@
         initOwnedRewardTheme();
 
         applyOwnerChrome(isOwnerAccount);
+        await finishSubscribing();   // back from the payment page
 
         // Paint the local subject cache immediately, then sync the account's
         // server-side subjects. A populated local cache can continue without
@@ -37896,15 +35697,6 @@
             try { await wbEmbedNotes(); } catch (err) { console.error('LastMind: the Workbook notebook could not open.', err); }
         }
 
-        // ?claimSlot=1 - set as the Stripe Payment Link's own "after
-        // payment" redirect URL (see renderClaimSlotPage's own comment),
-        // so a student lands straight on "pick your slot" the moment
-        // they've paid, without needing to find their way back manually.
-        if (deepLinkParams.has('claimSlot')) {
-            renderClaimSlotPage();
-            openedViaDeepLink = true;
-            history.replaceState(null, '', window.location.pathname);
-        }
 
         // First-visit guided tour — free tour on a brand-new account, or
         // the premium tour the first time this account shows up here with
@@ -37974,11 +35766,9 @@
             ['#sidebarLogoBtn', 'Return to the map.'],
             ['#rewardsTopbarBtn', 'View your Keys, redeem backgrounds, and equip rewards you own.'],
             ['#practiceQuestionsTopbarBtn', 'Choose a lesson and generate up to three exam-style questions for it.'],
-            ['#adminQueueTopbarBtn', 'Review and action overdue peer-tutoring requests.'],
             ['#specialistToolsBtn', 'Open the Maths Tool or Economics Drawing Tool.'],
             ['#mathsToolTopbarBtn', 'Work through maths using LastMind’s shortcut keyboard and guided help.'],
             ['#econDiagramToolTopbarBtn', 'Build, label, shade, save, and revisit economics diagrams.'],
-            ['#founderTutoringTopbarBtn', 'View and book one-to-one tutoring.'],
             ['#progressReportTopbarBtn', 'Open your weekly learning progress report.'],
             ['#calendarTopbarBtn', 'See scheduled reviews, study events, exams, and bookings.'],
             ['#seeTutorialBtn', 'Replay the guided tour of LastMind.'],
