@@ -1,0 +1,26 @@
+/* Set-ups for the line-by-line questions: the method laid out with gaps (rules in check/check.js, frameHtml). [v] is a gap, {v} a gap with its own sign. */
+(window.LM_FRAMES = window.LM_FRAMES || {})['averages'] = {
+  'AV-1a': ['in order :: [3, 7, 7, 9, 12, 15]', 'the middle two :: [7], [9]', 'median :: ([7] + [9]) ÷ 2 = [8]'],
+  'AV-1c': ['in order :: [3, 7, 7, 9, 12, 15]', 'the middle two :: [7], [9]'],
+  'AV-1b': ['in order :: [2, 4, 5, 8, 11]', 'median :: [5]'],
+  'RV-av.median': ['in order :: [2, 5, 9, 14, 21]', 'median :: [9]'],
+  'AV-2a': ['range :: [15] - [3] = [12]'],
+  'AV-2b': ['range :: [6] - ([-4]) = [10]'],
+  'RV-av.range': ['range :: [21] - [3] = [18]'],
+  'AV-3a': ['total goals :: 0 × 3 + 1 × 5 + 2 × 7 + 3 × 5 = [34]', 'matches :: 3 + 5 + 7 + 5 = [20]', 'mean :: [34] ÷ [20] = [1.7]'],
+  'AV-3c': ['7 × 2 = [14]'],
+  'AV-3b': ['total children :: 1 × 4 + 2 × 10 + 3 × 6 = [42]', 'families :: 4 + 10 + 6 = [20]', 'mean :: [42] ÷ [20] = [2.1]'],
+  'RV-av.table': ['total pets :: 0 × 5 + 1 × 8 + 2 × 4 + 3 × 3 = [25]', 'homes :: 5 + 8 + 4 + 3 = [20]', 'mean :: [25] ÷ [20] = [1.25]'],
+  'AV-4a': ['the midpoints :: [5], [15], [25]', 'total :: [5] × 4 + [15] × 9 + [25] × 7 = [330]', 'mean :: [330] ÷ 20 = [16.5]'],
+  'AV-4c': ['(10 + 20) ÷ 2 = [15]'],
+  'AV-4b': ['the midpoints :: [155], [165], [175]', 'total :: [155] × 6 + [165] × 10 + [175] × 4 = [3280]', 'mean :: [3280] ÷ 20 = [164]'],
+  'RV-av.grouped': ['the midpoints :: [5], [15], [30]', 'total :: [5] × 6 + [15] × 8 + [30] × 6 = [330]', 'mean :: [330] ÷ 20 = [16.5]'],
+  'AV-5a': ['the total :: 5 × 8 = [40]', 'the four :: 6 + 7 + 9 + 10 = [32]', 'the fifth :: [40] - [32] = [8]'],
+  'AV-5c': ['5 × 8 = [40]'],
+  'AV-5b': ['the total of 4 :: 4 × 15 = [60]', 'the total of 5 :: 5 × 16 = [80]', 'the fifth :: [80] - [60] = [20]'],
+  'RV-av.back': ['the total :: 4 × 12 = [48]', 'the three :: 10 + 15 + 9 = [34]', 'the fourth :: [48] - [34] = [14]'],
+  'AV-6a': ['the lower quartile :: [4]', 'the upper quartile :: [10]', 'IQR :: [10] - [4] = [6]'],
+  'AV-6c': ['(7 + 1) ÷ 4 = [2]'],
+  'AV-6b': ['(11 + 1) ÷ 4 = [3]'],
+  'RV-av.quartile': ['the lower quartile :: [3]', 'the upper quartile :: [9]', 'IQR :: [9] - [3] = [6]']
+};

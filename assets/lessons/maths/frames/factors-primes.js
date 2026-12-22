@@ -1,7 +1,7 @@
 /* Set-ups for the line-by-line questions: the method laid out with gaps (rules in check/check.js, frameHtml). [v] is a gap, {v} a gap with its own sign. */
 (window.LM_FRAMES = window.LM_FRAMES || {})['factors-primes'] = {
   'FP-1c': ['20 ÷ 4 = [5]', '4 goes exactly into :: [20]'],
-  'FP-2c': ['the factors of 7 :: [1], [7]', 'how many :: [2]'],
+  'FP-2c': ['the factors of 7 :: [1, 7]', 'how many :: [2]'],
   'FP-4a': ['24 = [2] × [2] × [2] × [3]', '36 = [2] × [2] × [3] × [3]', 'HCF :: [2] × [2] × [3] = [12]'],
   'FP-5c': ['multiples of 6 :: 6, [12], [18], [24]', 'multiples of 4 :: 4, [8], [12], [16]', 'first in both lists :: [12]'],
   'FP-4b': ['HCF :: [2] × [3] × [5] = [30]'],
