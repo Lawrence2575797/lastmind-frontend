@@ -292,3 +292,6 @@
 .pp-doc .sf-shut .sf-in { opacity: .55; } .pp-doc .sf-shut .sf-keys, .pp-doc .sf-shut .sf-bar { display: none; }
 .pp-doc .sf-setbox { margin: 6px 0; padding: 10px; border: 1.5px solid #dfe8e3; border-radius: 10px; background: #fbfdfc; }
 .sf .pp-end { max-width: 820px; margin: 18px auto 60px; }
+
+.pp-doc .sf-ed .sf-field { --text: #1d2a24; --accent: #2c664b; }
+.pp-doc .sf-keys { display: none; }

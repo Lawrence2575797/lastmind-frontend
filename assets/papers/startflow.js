@@ -106,20 +106,20 @@
 
     function block(part) {
       var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
-      slot.innerHTML = '<div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-keys"></div><div class="sf-bar"><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back">Take back last line</button><span class="sf-msg" role="status"></span></div></div><div class="sf-badge"></div>';
+      slot.innerHTML = '<div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back">Take back last line</button><span class="sf-msg" role="status"></span></div></div><div class="sf-badge"></div>';
       var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg');
       var ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true }), e = ed.container.querySelector('.math-shortcut-editor');
-      e.classList.add('sf-field'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Next line of working, question ' + part); e.setAttribute('enterkeyhint', 'done');
+      e.classList.add('sf-field'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Next line of working, question ' + part); e.setAttribute('enterkeyhint', 'done'); e.setAttribute('autocomplete', 'off');
       slot.querySelector('.sf-ed').appendChild(ed.container);
       if (flow.box[part]) ed.setHtml(flow.box[part]);
       ed.onChange(function () { flow.box[part] = ed.getHtml(); save(); });
-      var keys = slot.querySelector('.sf-keys');
-      keys.innerHTML = KEYS.map(function (k, i) { return '<button type="button" data-k="' + i + '" aria-label="' + k[2] + '">' + k[1] + '</button>'; }).join('');
-      keys.addEventListener('pointerdown', function (ev) { ev.preventDefault(); }); keys.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
-      keys.addEventListener('click', function (ev) {
-        var b = ev.target.closest('button'); if (!b) return; if (!e.contains(document.activeElement)) e.focus();
-        var k = KEYS[b.dataset.k][0]; if (e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) && k.length === 1) document.execCommand('insertText', false, k);
-      });
+      // phone keyboards send no key press for these, only the text: treat it as the key, so the maths box makes a fraction, power or root
+      var within = false;
+      slot.querySelector('.sf-ed').addEventListener('beforeinput', function (ev) {
+        if (within || !ev.cancelable || ev.isComposing || ev.inputType !== 'insertText' || !/^[\/^~]$/.test(ev.data || '')) return;
+        ev.preventDefault(); ev.stopPropagation();
+        if (e.dispatchEvent(new KeyboardEvent('keydown', { key: ev.data, bubbles: true, cancelable: true }))) { within = true; document.execCommand('insertText', false, ev.data); within = false; }
+      }, true);
       var text = function (expr) { return window.LMCheck.read(e, expr); };
       function paint() {
         var h = '';
@@ -129,7 +129,7 @@
         ruled.innerHTML = h;
         ruled.querySelectorAll('[data-set]').forEach(function (b) { b.addEventListener('click', function () { openGrid(Number(b.dataset.set)); }); });
         if (grid) { var sl = ruled.querySelector('[data-slot="' + grid.i + '"]'); if (sl) sl.appendChild(grid.box); }
-        slot.querySelector('.sf-back').disabled = shut || !lines.length;
+        slot.querySelector('.sf-back').style.display = shut || !lines.length ? 'none' : '';
         fit();
       }
       function add() {
