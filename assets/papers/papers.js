@@ -123,7 +123,7 @@
       if (!alive()) { document.removeEventListener('scroll', onScroll, true); return; }
       if (e.target !== document && !(e.target.contains && e.target.contains(host))) return;
       var y = pageY();
-      if (!bar.classList.contains('pp-folded')) { if (base == null) base = y; else if (Math.abs(y - base) > 60) setOpen(false); }
+      if (!bar.classList.contains('pp-folded') && toolNow === 'type') { if (base == null) base = y; else if (Math.abs(y - base) > 60) setOpen(false); }
       // where they are in the paper, so it opens there next time
       var at = 0; sheets.forEach(function (sh, i) { if (sh.getBoundingClientRect().top < window.innerHeight * 0.4) at = i; });
       if (at !== st.at) { st.at = at; save(); }
@@ -373,6 +373,7 @@
         live = null; save();
       };
       ink.addEventListener('pointerup', endStroke); ink.addEventListener('pointercancel', endStroke);
+      window.LMLessons._twoFinger(ink, function () { if (live && live.s === i) { st.strokes.pop(); undo.pop(); live = null; drawInk(); } endStroke(); });
     });
 
     // ---- what is sent for marking
