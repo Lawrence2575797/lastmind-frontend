@@ -122,7 +122,7 @@
       });
       var text = function (expr) { return window.LMCheck.read(e, expr); };
       function paint() {
-        var h = src ? '<div class="sf-l sf-given"><span>' + src + '</span></div>' : '';
+        var h = '';
         lines.forEach(function (l, i) {
           h += '<div class="sf-l"><span>' + T(l.t) + '</span>' + (!shut && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
         });
