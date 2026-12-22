@@ -654,7 +654,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '22';
+  var CHECK_V = '23';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -667,13 +667,22 @@
   async function checkReady() {
     window.LM_CHECKS = window.LM_CHECKS || {};
     if (!window.LMCheck) { if (!window.Engine && !(await script('/assets/lessons/check/engine.js?v=' + CHECK_V))) return null; if (!(await script('/assets/lessons/check/core.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/lines.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/check.js?v=' + CHECK_V))) return false; }
+    if (!window.LMGrid) await script('/assets/lessons/check/grid.js?v=' + CHECK_V);
     return true;
   }
   async function loadCheck(subject, id) {
     if (!(await checkReady())) return null;
     if (!window.LM_CHECKS[id] && !(await script('/assets/lessons/' + subject + '/checks/' + id + '.js?v=' + window.LM_CHECK_INDEX[subject][id]))) return null;
-    return window.LM_CHECKS[id] || null;
+    var D = window.LM_CHECKS[id] || null;
+    // the set-ups for its line-by-line questions, where they are written (assets/lessons/<subject>/frames/<id>.js)
+    if (D && FRAMED[subject] && FRAMED[subject].indexOf(id) >= 0) {
+      window.LM_FRAMES = window.LM_FRAMES || {};
+      if (!window.LM_FRAMES[id]) await script('/assets/lessons/' + subject + '/frames/' + id + '.js?v=' + CHECK_V);
+      var F = window.LM_FRAMES[id] || {}; Object.keys(F).forEach(function (q) { if (D.Q[q]) D.Q[q].f = F[q]; });
+    }
+    return D;
   }
+  var FRAMED = { maths: ['number-operations', 'factors-primes', 'fractions'] };
   var loadFlow = function (subject) { return window.LMFlow ? Promise.resolve(true) : script('/assets/lessons/' + subject + '/flow.js?v=' + CHECK_V); };
   // mastery of ideas and when lessons are due again, in this browser and with the account. What each entry holds is in check/sure.js.
   var ideasOf = function (subject) { return (window.LM_CHECK_IDEAS || {})[subject] || {}; };

@@ -334,6 +334,20 @@
         rest.forEach(function (l) { var r = LN().next(q, S.lines, l.t, api, {}); var k = r.say ? { t: l.t, ok: 0 } : kept(r); if (l.said) k.said = l.said; S.lines.push(k); });
         return;
       }
+      // a set-up question handed in (frames.js): every line filled in at once, then marked like Submit. x[i]: 1 or 0 when the gaps of line i were checked
+      // against the set-up's own values (used only where the line can't be read as maths), null when not
+      if (e.e === 'frame') {
+        if (S.phase !== 'ask' || !e.ts || !e.ts.length) return;
+        S.lines = []; S.say = ''; S.form = null;
+        e.ts.forEach(function (t, i) {
+          var w = LN().next(q, S.lines, t, api, {}), x = e.x && e.x[i], l;
+          if (w.form || w.say) { l = { t: t, ok: x === 1 ? 1 : 0 }; if (x === 0) l.bad = { mis: null, why: 'Wrote “' + t + '”' }; }
+          else { l = kept(w); if (x === 1 && l.bad) { delete l.bad; l.ok = 1; } }
+          S.lines.push(l);
+        });
+        log(S, 'Filled in the set-up: ' + e.ts.join(' | ') + '.');
+        e = { e: 'submit' };
+      }
       if (e.e === 'submit') {
         if (S.phase !== 'ask' || !S.lines.length) return;
         var bi = -1; S.lines.some(function (l, i) { if (l.bad) { bi = i; return true; } return false; });

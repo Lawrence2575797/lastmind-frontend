@@ -455,3 +455,26 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 
 .ck .ck-keys.one button { flex: none; width: 56px; height: 40px; }
 .ck .wl .wx { margin-left: 14px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: #8a8a8a; font: 19px/1 Arial, sans-serif; vertical-align: middle; cursor: pointer; } .ck .wl .wx:hover { color: var(--ink); }
+/* set-up questions: the method laid out with gaps */
+.ck .ck-frame { display: flex; flex-direction: column; gap: 14px; margin: 6px 0 16px; padding-left: 16px; border-left: 2px solid var(--green); overflow-x: auto; }
+.ck .ck-fl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: 1.2rem/1.6 var(--serif); color: var(--ink); }
+.ck .ck-flab { font: .95rem/1.4 var(--sans); color: var(--soft); }
+.ck .ck-fm { white-space: nowrap; }
+.ck .ck-g { box-sizing: border-box; width: 2.2em; height: 1.75em; margin: 0 2px; padding: 0 4px; border: 1.5px solid #9fb8ab; border-radius: 6px; background: #fff; color: var(--green); text-align: center; font: 600 1rem var(--serif); vertical-align: middle; }
+.ck .ck-g:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(44,102,75,.2); }
+.ck .ck-fm .fr .ck-g { margin: 2px; }
+.ck .gd { display: inline-block; } .ck .gd-note { margin: 8px 0 0; color: var(--soft); font: .88rem/1.4 var(--sans); white-space: normal; }
+.ck .gd-d { box-sizing: border-box; width: 2.2rem; height: 2.4rem; padding: 0; border: 1.5px solid #9fb8ab; border-radius: 6px; background: #fff; color: var(--green); text-align: center; font: 600 1.15rem var(--serif); }
+.ck .gd-d.gd-sm { width: 1.8rem; height: 1.6rem; border-style: dashed; font-size: .85rem; } .ck .gd-d.gd-c2 { width: 2.2rem; }
+.ck .gd-d.gd-now { border-color: var(--green); box-shadow: 0 0 0 3px rgba(44,102,75,.2); }
+.ck .gd-col { display: inline-block; } .ck .gd-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.ck .gd-row .gd-dg, .ck .gd-row .gd-op { display: inline-block; width: 2.2rem; text-align: center; font: 500 1.4rem var(--serif); color: var(--ink); }
+.ck .gd-bot { padding-bottom: 6px; border-bottom: 2px solid var(--ink); margin-bottom: 8px; } .ck .gd-rule { border-top: 2px solid var(--ink); margin: 2px 0 8px; }
+.ck .gd-pt { display: inline-block; width: 0; color: var(--ink); font: 700 1.4rem Georgia, serif; position: relative; left: -3px; }
+.ck .gd-bus { display: inline-block; } .ck .gd-brow { display: flex; align-items: flex-end; }
+.ck .gd-bc { position: relative; display: inline-flex; align-items: flex-end; justify-content: center; gap: 2px; min-width: 4.2rem; padding: 0 4px; }
+.ck .gd-bline { align-items: center; border-top: 2px solid var(--ink); margin-top: 4px; padding-top: 4px; } .ck .gd-bline .gd-bc { align-items: center; }
+.ck .gd-dv { padding-right: 10px; border-right: 2px solid var(--ink); font: 500 1.4rem var(--serif); align-self: stretch; display: flex; align-items: center; color: var(--ink); }
+.ck .gd-bus .gd-dg { font: 500 1.4rem var(--serif); color: var(--ink); } .ck .gd-bus .gd-pt { position: absolute; left: -3px; bottom: 4px; } .ck .gd-dv.gd-hide { visibility: hidden; }
+@media (max-width: 520px) { .ck .gd-d { width: 1.9rem; height: 2.2rem; } .ck .gd-row .gd-dg, .ck .gd-row .gd-op { width: 1.9rem; } .ck .gd-bc { min-width: 3.6rem; } }
+.ck .ck-fm .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .2em; font-size: .9em; line-height: 1.25; } .ck .ck-fm .fr > span:first-child { border-bottom: 1.3px solid currentColor; padding: 0 .2em 2px; } .ck .ck-fm .fr > span:last-child { padding-top: 2px; }

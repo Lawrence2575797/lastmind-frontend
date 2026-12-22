@@ -162,6 +162,58 @@
       return '<div class="lab">Fill in the gaps' + (/⊞/.test(S.form.t) ? ', with a + or − where there’s no sign' : '') + '</div><div class="ck-fill">' + h + '</div>';
     }
     var freeBtn = '<button class="b o" type="button" data-do="free">Write it all myself</button>';
+    // ---- set-up questions (frames.js): the method laid out with gaps, every line at once. A line: 'label :: maths' or just maths, with [value] for a gap and
+    // {value} for a gap that takes its own + or −; or '#×|23|47' for a written method in a grid (grid.js). The values are never shown: they only back up
+    // the marking of a line that can't be read as maths.
+    var own = null, fv = {}, grids = [];
+    var framed = function (q) { return lined(q) && q.f && q.f.length && own !== S.q && !!window.LMGrid; };
+    function parseLine(t) {
+      var m = t.split(' :: '), lab = m.length > 1 ? m[0] : '', body = m.length > 1 ? m.slice(1).join(' :: ') : t, want = [];
+      var g = /^#([+\-−×÷])\|([^|]+)\|([^|]+)$/.exec(body); if (g) return { lab: lab, grid: g[1] === '-' ? '−' : g[1], a: g[2], b: g[3] };
+      var form = body.replace(/\[([^\]]*)\]|\{([^}]*)\}/g, function (x, a, b) { want.push(a !== undefined ? a : b); return a !== undefined ? '□' : '⊞'; });
+      return { lab: lab, form: form, want: want };
+    }
+    function frameHtml(q) {
+      var n = 0, h = q.f.map(function (t, i) {
+        var L = parseLine(t);
+        if (L.grid) return '<div class="ck-fl ck-fgrid">' + (L.lab ? '<span class="ck-flab">' + T(L.lab) + '</span>' : '') + '<div data-grid="' + i + '"></div></div>';
+        var k = 0, body = nice(L.form.replace(/[□⊞]/g, function (g) { k++; n++; return (g === '⊞' ? ' ' : '') + (90000 + k); }), 1).replace(/900(\d\d)/g, function (x, j) { return '<input class="ck-g" data-l="' + i + '" data-k="' + (Number(j) - 1) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="gap">'; });
+        return '<div class="ck-fl">' + (L.lab ? '<span class="ck-flab">' + T(L.lab) + '</span>' : '') + '<span class="ck-fm">' + body + '</span></div>';
+      }).join('');
+      return '<div class="lab">Fill in the gaps</div><div class="ck-frame">' + h + '</div>' + nudge() + '<div class="row"><button class="b" type="button" data-do="fsub">Submit</button><button class="b o" type="button" data-do="help">Not sure</button><button class="b o" type="button" data-do="own">Write it my own way</button></div><p class="msg" role="status">' + esc(S.tries ? 'Take your time.' : '') + '</p>';
+    }
+    // after painting: the grids put in, and whatever was filled in before put back
+    function frameUp() {
+      var q = Q[S.q], keep = fv[S.q] = fv[S.q] || { g: {}, d: {} }; grids = [];
+      sheet.querySelectorAll('[data-grid]').forEach(function (slot) {
+        var i = Number(slot.dataset.grid), L = parseLine(q.f[i]), g = window.LMGrid.make(L.grid, L.a, L.b);
+        slot.appendChild(g.el); g.set(keep.d[i]); grids[i] = g;
+        g.el.addEventListener('input', function () { keep.d[i] = g.get(); });
+      });
+      sheet.querySelectorAll('.ck-g').forEach(function (x) {
+        var id = x.dataset.l + '.' + x.dataset.k, size = function () { x.style.width = Math.max(2.2, x.value.length * 0.62 + 1.2) + 'em'; };
+        if (keep.g[id] != null) x.value = keep.g[id]; size();
+        x.addEventListener('input', function () { keep.g[id] = x.value; size(); });
+        x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var all = [].slice.call(sheet.querySelectorAll('.ck-g')), nx = all[all.indexOf(x) + 1]; if (nx) nx.focus(); else sendFrame(); } });
+      });
+    }
+    var same = function (a, b) {
+      var V = window.LMLines.value, x = V(K, String(a).replace(/−/g, '-')), y = V(K, String(b).replace(/−/g, '-'));
+      if (isFinite(x) && isFinite(y)) return Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x));
+      return String(a).replace(/[\s*]/g, '').replace(/−/g, '-').toLowerCase() === String(b).replace(/[\s*]/g, '').replace(/−/g, '-').toLowerCase() || (K.equiv ? (function () { try { return K.equiv(String(a), String(b)); } catch (e) { return false; } })() : false);
+    };
+    function sendFrame() {
+      var q = Q[S.q], keep = fv[S.q] || { g: {}, d: {} }, ts = [], xs = [], gap = false, msg = sheet.querySelector('.msg');
+      q.f.forEach(function (t, i) {
+        var L = parseLine(t);
+        if (L.grid) { var r = grids[i] ? grids[i].result() : ''; if (!r) gap = true; ts.push(r); xs.push(null); return; }
+        var vals = L.want.map(function (w, k) { var v = String(keep.g[i + '.' + k] || '').trim(); if (!v) gap = true; return v; });
+        ts.push(window.LMLines.fill(L.form, vals).replace(/^\s*=\s*/, '= ')); xs.push(L.want.length ? (L.want.every(function (w, k) { return same(vals[k], w); }) ? 1 : 0) : null);
+      });
+      if (gap) { if (msg) msg.textContent = 'Fill in every gap first. If you’re stuck, press Not sure.'; var e1 = [].slice.call(sheet.querySelectorAll('.ck-g')).filter(function (x) { return !x.value.trim(); })[0]; if (e1) e1.focus(); return; }
+      push({ e: 'frame', ts: ts, x: xs }); toTop();
+    }
+
     function paint() {
       var q = S.q && Q[S.q], h = '', top = '';
       if (P && !P.finish && !inPart(S)) h = gate();
@@ -173,14 +225,15 @@
         else {
           h += prompt(q);
           if (q.k === 'step') h += working(q, S.W, S.phase === 'wrong' ? S.typed : '');
-          if (lined(q)) h += sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', S.phase === 'ask');
+          if (lined(q) && !(framed(q) && S.phase === 'ask')) h += sofar(S.lines, q.f && own !== S.q ? '' : window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', S.phase === 'ask');
           if (S.phase === 'wrong') h += wrong(q);
+          else if (framed(q) && S.phase === 'ask') h += frameHtml(q);
           else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else h += form(q);
           if (ev.length === 1 && !P) h += skipped();
         }
       }
-      sheet.innerHTML = top + h; setBox(); restore();
+      sheet.innerHTML = top + h; if (sheet.querySelector('.ck-frame')) frameUp(); setBox(); restore();
       var f = box() || sheet.querySelector('[data-do=next], [data-do=try]') || sheet.querySelector('.box button'); if (f && ev.length > 1 && !(P && opened)) f.focus({ preventScroll: true }); opened = false;
     }
     // the end of a part
@@ -202,7 +255,7 @@
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
       if (lined(q) && S.form) f = gapped();
       else if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line of working') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>';
-      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b' + (lined(q) && S.lines.length ? ' o' : '') + '">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) && S.lines.length ? '<button class="b" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : S.lines.length ? 'Write each line, then Submit when you have the answer. Nothing is marked until then.' : again || 'You can write the line, or say the step and it will be set out for you.') : S.say || again) + '</p></form>';
+      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b' + (lined(q) && S.lines.length ? ' o' : '') + '">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) && S.lines.length ? '<button class="b" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button>' + (lined(q) && q.f && own === S.q ? '<button class="b o" type="button" data-do="frame">Use the set-up</button>' : '') + '</div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : q.f && own === S.q && !S.lines.length ? '' : S.lines.length ? 'Write each line, then Submit when you have the answer. Nothing is marked until then.' : again || 'You can write the line, or say the step and it will be set out for you.') : S.say || again) + '</p></form>';
     }
     function wrong(q) {
       var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>' + (S.badAt ? 'Line ' + S.badAt + ' isn’t right: ' : 'You wrote ') + (q.k === 'expr' ? T('`' + g + '`') : nice(g)) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
@@ -263,6 +316,9 @@
       else if (d === 'next') { push({ e: 'next' }); toTop(); }
       else if (d === 'free') push({ e: 'free' });
       else if (d === 'unline') push({ e: 'unline', i: Number(b.dataset.i) });
+      else if (d === 'fsub') sendFrame();
+      else if (d === 'own') { own = S.q; paint(); }
+      else if (d === 'frame') { own = null; paint(); }
       else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (tx && !S.form) { var n0 = S.lines.length; push({ e: 'wline', t: tx, g: 1 }); if (S.lines.length === n0) return; } push({ e: 'submit' }); toTop(); }
       else if (d === 'retry') { push({ e: 'retry' }); if (S.form && slip) put(slip); slip = null; } else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
