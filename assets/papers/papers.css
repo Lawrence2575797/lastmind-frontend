@@ -302,3 +302,5 @@
 .pp-doc .sf-donebar { display: none; align-items: center; gap: 12px; margin-top: 8px; color: #2c664b; font: 700 14px Arial, sans-serif; }
 .pp-doc .sf-finished .sf-in { display: none; } .pp-doc .sf-finished .sf-donebar { display: flex; }
 .pp-doc .sf-shut .sf-donebar { display: none; }
+.pp-doc .sf-arrow { width: 44px; height: 38px; padding: 0; border: 1.4px solid #2c664b; border-radius: 999px; background: #fff; color: #2c664b; font: 20px/1 Arial, sans-serif; cursor: pointer; }
+.pp-doc .sf-shut .sf-arrow { display: none; }

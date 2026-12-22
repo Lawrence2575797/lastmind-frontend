@@ -106,7 +106,7 @@
 
     function block(part) {
       var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
-      slot.innerHTML = '<div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><span class="sf-msg" role="status"></span></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
+      slot.innerHTML = '<div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-arrow" aria-label="Move on after a fraction or power" title="Move on after a fraction or power">→</button><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><span class="sf-msg" role="status"></span></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
       var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg');
       var ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true }), e = ed.container.querySelector('.math-shortcut-editor');
       e.classList.add('sf-field'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Next line of working, question ' + part); e.setAttribute('enterkeyhint', 'done'); e.setAttribute('autocomplete', 'off');
@@ -120,6 +120,10 @@
         ev.preventDefault(); ev.stopPropagation();
         if (e.dispatchEvent(new KeyboardEvent('keydown', { key: ev.data, bubbles: true, cancelable: true }))) { within = true; document.execCommand('insertText', false, ev.data); within = false; }
       }, true);
+      // gets out of a fraction, power or root to carry on writing after it
+      var arrow = slot.querySelector('.sf-arrow');
+      arrow.addEventListener('pointerdown', function (ev) { ev.preventDefault(); }); arrow.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+      arrow.addEventListener('click', function () { if (!e.contains(document.activeElement)) e.focus(); e.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); });
       var text = function (expr) { return window.LMCheck.read(e, expr); };
       function paint() {
         var h = '';
