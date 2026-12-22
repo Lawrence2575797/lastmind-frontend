@@ -162,11 +162,14 @@
       return '<div class="lab">Fill in the gaps' + (/⊞/.test(S.form.t) ? ', with a + or − where there’s no sign' : '') + '</div><div class="ck-fill">' + h + '</div>';
     }
     var freeBtn = '<button class="b o" type="button" data-do="free">Write it all myself</button>';
-    // ---- set-up questions (frames.js): the method laid out with gaps, every line at once. A line: 'label :: maths' or just maths, with [value] for a gap and
-    // {value} for a gap that takes its own + or −; or '#×|23|47' for a written method in a grid (grid.js). The values are never shown: they only back up
-    // the marking of a line that can't be read as maths.
-    var own = null, fv = {}, grids = [];
-    var framed = function (q) { return lined(q) && q.f && q.f.length && own !== S.q && !!window.LMGrid; };
+    // ---- set-up questions (frames.js): the method laid out with gaps, one step at a time. The student says what to do next in their own words
+    // (steps.js finds which step they mean) and that line opens with its gaps. A line: 'label :: maths' or just maths, with [value] for a gap and
+    // {value} for a gap that takes its own + or −; or '#×|23|47' for a written method in a grid (grid.js). The values are never shown: they only back
+    // up the marking of a line that can't be read as maths. A set-up with more than one method is { m: [lines, lines] }; the first step said picks one.
+    var own = null, fv = {}, grids = [], plans = {}, sayMsg = '';
+    var framed = function (q) { return lined(q) && q.f && (q.f.length || q.f.m) && own !== S.q && !!window.LMGrid && !!window.LMSteps; };
+    var planOf = function (qid) { return plans[qid] = plans[qid] || window.LMSteps.plan(Q[qid].f); };
+    var keepOf = function (qid) { return fv[qid] = fv[qid] || { g: {}, d: {}, m: null, open: [], said: {}, shown: 0, miss: 0, focus: null }; };
     function parseLine(t) {
       var m = t.split(' :: '), lab = m.length > 1 ? m[0] : '', body = m.length > 1 ? m.slice(1).join(' :: ') : t, want = [];
       var g = /^#([+\-−×÷])\|([^|]+)\|([^|]+)$/.exec(body); if (g) return { lab: lab, grid: g[1] === '-' ? '−' : g[1], a: g[2], b: g[3] };
@@ -174,28 +177,65 @@
       return { lab: lab, form: form, want: want };
     }
     function frameHtml(q) {
-      var n = 0, h = q.f.map(function (t, i) {
-        var L = parseLine(t);
-        if (L.grid) return '<div class="ck-fl ck-fgrid">' + (L.lab ? '<span class="ck-flab">' + T(L.lab) + '</span>' : '') + '<div data-grid="' + i + '"></div></div>';
+      var keep = keepOf(S.q), P = planOf(S.q), m = keep.m == null ? 0 : keep.m, lines = P[m].lines, n = 0;
+      var h = lines.map(function (t, i) {
+        if (keep.m == null || keep.open.indexOf(i) < 0) return '';
+        var L = parseLine(t), said = keep.said[i] ? '<div class="ck-said">' + esc(keep.said[i]) + '</div>' : ''; if (said) L.lab = '';
+        if (L.grid) return said + '<div class="ck-fl ck-fgrid">' + (L.lab ? '<span class="ck-flab">' + T(L.lab) + '</span>' : '') + '<div data-grid="' + i + '"></div></div>';
         var k = 0, body = nice(L.form.replace(/[□⊞]/g, function (g) { k++; n++; return (g === '⊞' ? ' ' : '') + (90000 + k); }), 1).replace(/900(\d\d)/g, function (x, j) { return '<input class="ck-g" data-l="' + i + '" data-k="' + (Number(j) - 1) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="gap">'; });
-        return '<div class="ck-fl">' + (L.lab ? '<span class="ck-flab">' + T(L.lab) + '</span>' : '') + '<span class="ck-fm">' + body + '</span></div>';
+        return said + '<div class="ck-fl">' + (L.lab ? '<span class="ck-flab">' + T(L.lab) + '</span>' : '') + '<span class="ck-fm">' + body + '</span></div>';
       }).join('');
-      return '<div class="lab">Fill in the gaps</div><div class="ck-frame">' + h + '</div>' + nudge() + '<div class="row"><button class="b" type="button" data-do="fsub">Submit</button><button class="b o" type="button" data-do="help">Not sure</button><button class="b o" type="button" data-do="own">Write it my own way</button></div><p class="msg" role="status">' + esc(S.tries ? 'Take your time.' : '') + '</p>';
+      var left = lines.length - (keep.m == null ? 0 : keep.open.length), say = '';
+      if (left > 0) say = '<div class="ck-say"><input class="ck-sayin" type="text" autocomplete="off" spellcheck="true" aria-label="the next step" placeholder="' + (keep.open.length ? 'What do you do next?' : 'What do you do first?') + '"><button class="b" type="button" data-do="say">Go</button></div>'
+        + (keep.miss ? '<button class="ck-shownext" type="button" data-do="shownext">Show me the next step</button>' : '');
+      return '<div class="lab">' + (keep.open.length ? 'Fill in the gaps, then say the next step' : 'Say each step in words') + '</div><div class="ck-frame' + (h ? '' : ' empty') + '">' + h + say + '</div>' + nudge()
+        + '<div class="row">' + (left ? '' : '<button class="b" type="button" data-do="fsub">Submit</button>') + '<button class="b o" type="button" data-do="help">Not sure</button><button class="b o" type="button" data-do="own">Write it my own way</button></div><p class="msg" role="status">' + esc(sayMsg || (S.tries ? 'Take your time.' : '')) + '</p>';
     }
-    // after painting: the grids put in, and whatever was filled in before put back
+    // after painting: the grids put in, whatever was filled in before put back, and the cursor where it should be
     function frameUp() {
-      var q = Q[S.q], keep = fv[S.q] = fv[S.q] || { g: {}, d: {} }; grids = [];
+      var q = Q[S.q], keep = keepOf(S.q), m = keep.m == null ? 0 : keep.m, lines = planOf(S.q)[m].lines; grids = []; sayMsg = '';
       sheet.querySelectorAll('[data-grid]').forEach(function (slot) {
-        var i = Number(slot.dataset.grid), L = parseLine(q.f[i]), g = window.LMGrid.make(L.grid, L.a, L.b);
-        slot.appendChild(g.el); g.set(keep.d[i]); grids[i] = g;
-        g.el.addEventListener('input', function () { keep.d[i] = g.get(); });
+        var i = Number(slot.dataset.grid), L = parseLine(lines[i]), g = window.LMGrid.make(L.grid, L.a, L.b);
+        slot.appendChild(g.el); g.set(keep.d[m + '|' + i]); grids[i] = g;
+        g.el.addEventListener('input', function () { keep.d[m + '|' + i] = g.get(); });
       });
+      var sayIn = sheet.querySelector('.ck-sayin');
+      if (sayIn) sayIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saidStep(); } });
       sheet.querySelectorAll('.ck-g').forEach(function (x) {
-        var id = x.dataset.l + '.' + x.dataset.k, size = function () { x.style.width = Math.max(2.2, x.value.length * 0.62 + 1.2) + 'em'; };
+        var id = m + '|' + x.dataset.l + '.' + x.dataset.k, size = function () { x.style.width = Math.max(2.2, x.value.length * 0.62 + 1.2) + 'em'; };
         if (keep.g[id] != null) x.value = keep.g[id]; size();
         x.addEventListener('input', function () { keep.g[id] = x.value; size(); });
-        x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var all = [].slice.call(sheet.querySelectorAll('.ck-g')), nx = all[all.indexOf(x) + 1]; if (nx) nx.focus(); else sendFrame(); } });
+        x.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter') return; e.preventDefault();
+          var all = [].slice.call(sheet.querySelectorAll('.ck-g')), nx = all[all.indexOf(x) + 1], empty = all.filter(function (y) { return !y.value.trim(); })[0];
+          if (nx) nx.focus(); else if (sayIn) sayIn.focus(); else if (empty) empty.focus(); else sendFrame();
+        });
       });
+      var f = keep.focus; keep.focus = null;
+      if (f != null) setTimeout(function () {
+        var el = f === 'say' ? sayIn : sheet.querySelector('.ck-g[data-l="' + f + '"]') || (sheet.querySelector('[data-grid="' + f + '"] input'));
+        if (el) el.focus({ preventScroll: false });
+      }, 0);
+    }
+    // they said a step: open the line(s) it means
+    function saidStep(show) {
+      var keep = keepOf(S.q), P = planOf(S.q), sayIn = sheet.querySelector('.ck-sayin'), text = sayIn ? sayIn.value.trim() : '', r;
+      if (show) { r = window.LMSteps.next(P, keep.m, keep.open); keep.shown++; text = ''; }
+      else {
+        if (!text) { sayMsg = 'Type what you would do next, in your own words.'; var mg = sheet.querySelector('.msg'); if (mg) mg.textContent = sayMsg; sayMsg = ''; if (sayIn) sayIn.focus(); return; }
+        r = window.LMSteps.pick(text, P, keep.m, keep.open);
+        if (!r.steps.length) {
+          var again = r.already;
+          keep.miss++; sayMsg = again ? 'That step is already there. What comes after it?' : 'I can’t tell which step that is. Try saying it another way.';
+          paint(); var si = sheet.querySelector('.ck-sayin'); if (si) { si.value = text; si.focus(); si.select(); } return;
+        }
+      }
+      keep.m = r.m; keep.miss = 0;
+      r.steps.forEach(function (i, j) { keep.open.push(i); if (j === 0 && text) keep.said[i] = text; });
+      keep.open.sort(function (a, b) { return a - b; });
+      var first = r.steps.slice().sort(function (a, b) { return a - b; })[0], L = parseLine(P[keep.m].lines[first]);
+      keep.focus = L.grid || (L.want && L.want.length) ? first : 'say';
+      paint();
     }
     var same = function (a, b) {
       var V = window.LMLines.value, x = V(K, String(a).replace(/−/g, '-')), y = V(K, String(b).replace(/−/g, '-'));
@@ -203,17 +243,17 @@
       return String(a).replace(/[\s*]/g, '').replace(/−/g, '-').toLowerCase() === String(b).replace(/[\s*]/g, '').replace(/−/g, '-').toLowerCase() || (K.equiv ? (function () { try { return K.equiv(String(a), String(b)); } catch (e) { return false; } })() : false);
     };
     function sendFrame() {
-      var q = Q[S.q], keep = fv[S.q] || { g: {}, d: {} }, ts = [], xs = [], gap = false, msg = sheet.querySelector('.msg');
-      q.f.forEach(function (t, i) {
+      var keep = keepOf(S.q), P = planOf(S.q), m = keep.m == null ? 0 : keep.m, lines = P[m].lines, ts = [], xs = [], gap = false, msg = sheet.querySelector('.msg');
+      if (keep.m == null || keep.open.length < lines.length) { if (msg) msg.textContent = 'Say the next step first.'; var si = sheet.querySelector('.ck-sayin'); if (si) si.focus(); return; }
+      lines.forEach(function (t, i) {
         var L = parseLine(t);
         if (L.grid) { var r = grids[i] ? grids[i].result() : ''; if (!r) gap = true; ts.push(r); xs.push(null); return; }
-        var vals = L.want.map(function (w, k) { var v = String(keep.g[i + '.' + k] || '').trim(); if (!v) gap = true; return v; });
+        var vals = L.want.map(function (w, k) { var v = String(keep.g[m + '|' + i + '.' + k] || '').trim(); if (!v) gap = true; return v; });
         ts.push(window.LMLines.fill(L.form, vals).replace(/^\s*=\s*/, '= ')); xs.push(L.want.length ? (L.want.every(function (w, k) { return same(vals[k], w); }) ? 1 : 0) : null);
       });
       if (gap) { if (msg) msg.textContent = 'Fill in every gap first. If you’re stuck, press Not sure.'; var e1 = [].slice.call(sheet.querySelectorAll('.ck-g')).filter(function (x) { return !x.value.trim(); })[0]; if (e1) e1.focus(); return; }
-      push({ e: 'frame', ts: ts, x: xs }); toTop();
+      push({ e: 'frame', ts: ts, x: xs, h: keep.shown }); toTop();
     }
-
     function paint() {
       var q = S.q && Q[S.q], h = '', top = '';
       if (P && !P.finish && !inPart(S)) h = gate();
@@ -317,6 +357,8 @@
       else if (d === 'free') push({ e: 'free' });
       else if (d === 'unline') push({ e: 'unline', i: Number(b.dataset.i) });
       else if (d === 'fsub') sendFrame();
+      else if (d === 'say') saidStep();
+      else if (d === 'shownext') saidStep(true);
       else if (d === 'own') { own = S.q; paint(); }
       else if (d === 'frame') { own = null; paint(); }
       else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (tx && !S.form) { var n0 = S.lines.length; push({ e: 'wline', t: tx, g: 1 }); if (S.lines.length === n0) return; } push({ e: 'submit' }); toTop(); }

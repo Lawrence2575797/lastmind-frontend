@@ -654,7 +654,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '24';
+  var CHECK_V = '25';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -668,6 +668,7 @@
     window.LM_CHECKS = window.LM_CHECKS || {};
     if (!window.LMCheck) { if (!window.Engine && !(await script('/assets/lessons/check/engine.js?v=' + CHECK_V))) return null; if (!(await script('/assets/lessons/check/core.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/lines.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/check.js?v=' + CHECK_V))) return false; }
     if (!window.LMGrid) await script('/assets/lessons/check/grid.js?v=' + CHECK_V);
+    if (!window.LMSteps) await script('/assets/lessons/check/steps.js?v=' + CHECK_V);
     return true;
   }
   async function loadCheck(subject, id) {
@@ -681,7 +682,7 @@
     }
     return D;
   }
-  var FRAMED = { maths: '8' };                                     // the version of each subject's frames.js
+  var FRAMED = { maths: '9' };                                     // the version of each subject's frames.js
   var loadFlow = function (subject) { return window.LMFlow ? Promise.resolve(true) : script('/assets/lessons/' + subject + '/flow.js?v=' + CHECK_V); };
   // mastery of ideas and when lessons are due again, in this browser and with the account. What each entry holds is in check/sure.js.
   var ideasOf = function (subject) { return (window.LM_CHECK_IDEAS || {})[subject] || {}; };

@@ -463,6 +463,14 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .ck-g { box-sizing: border-box; width: 2.2em; height: 1.75em; margin: 0 2px; padding: 0 4px; border: 1.5px solid #9fb8ab; border-radius: 6px; background: #fff; color: var(--green); text-align: center; font: 600 1rem var(--serif); vertical-align: middle; }
 .ck .ck-g:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(44,102,75,.2); }
 .ck .ck-fm .fr .ck-g { margin: 2px; }
+.ck .ck-frame.empty { border-left-color: transparent; padding-left: 0; }
+.ck .ck-said { margin: 6px 0 -8px; font: italic .95rem/1.4 var(--sans); color: var(--green); }
+.ck .ck-said::before { content: '→ '; font-style: normal; }
+.ck .ck-say { display: flex; gap: 8px; align-items: center; max-width: 520px; margin-top: 4px; }
+.ck .ck-sayin { flex: 1; min-width: 0; height: 2.6em; padding: 0 12px; border: 1.5px solid #9fb8ab; border-radius: 8px; background: #fff; color: var(--ink); font: 1rem var(--sans); }
+.ck .ck-sayin:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(44,102,75,.2); }
+.ck .ck-say .b { flex: none; }
+.ck .ck-shownext { align-self: flex-start; margin-top: -4px; padding: 2px 0; border: 0; background: none; color: var(--green); font: .9rem var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ck .gd { display: inline-block; } .ck .gd-note { margin: 8px 0 0; color: var(--soft); font: .88rem/1.4 var(--sans); white-space: normal; }
 .ck .gd-d { box-sizing: border-box; width: 2.2rem; height: 2.4rem; padding: 0; border: 1.5px solid #9fb8ab; border-radius: 6px; background: #fff; color: var(--green); text-align: center; font: 600 1.15rem var(--serif); }
 .ck .gd-d.gd-sm { width: 1.8rem; height: 1.6rem; border-style: dashed; font-size: .85rem; } .ck .gd-d.gd-c2 { width: 2.2rem; }

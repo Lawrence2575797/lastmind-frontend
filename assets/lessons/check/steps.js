@@ -1,0 +1,144 @@
+/* Says which step of a set-up the student means. They type what to do next in their own words ("work out the change", "12000 - 9000",
+   "divide by the original then times 100"); each step's words come from its label and from the maths in it (with the gap values taken out,
+   so nothing in them gives an answer away). A set-up is a list of lines, or { m: [lines, lines] } when a question has more than one method. */
+(function (root) {
+  // words that mean the same thing in a step; the first word of each list is the idea's name
+  var IDEAS = [
+    ['sub', 'subtract', 'minus', 'take', 'takeaway', 'difference', 'differ', 'change', 'decrease', 'increase', 'loss', 'lose', 'lost', 'profit', 'gain', 'less', 'fewer', 'reduce', 'reduction', 'deduct', 'left', 'remain', 'remaining', '-', '−'],
+    ['add', 'add', 'plus', 'sum', 'total', 'altogether', 'together', 'combine', 'combined', '+'],
+    ['mul', 'multiply', 'multiplied', 'times', 'product', 'lot', 'double', 'triple', 'treble', 'multiplier', 'scale', '×', '*'],
+    ['div', 'divide', 'divided', 'division', 'share', 'shared', 'split', 'over', 'per', 'quotient', 'half', 'halve', 'each', '÷', '/'],
+    ['pct', 'percent', 'percentage', '%', 'cent'],
+    ['sq', 'square', 'squared', 'pythagoras', 'pythag', 'hypotenuse', '²'],
+    ['root', 'root', 'sqrt', 'squareroot', '√'],
+    ['cube', 'cube', 'cubed', 'cuberoot', '∛', '³'],
+    ['trig', 'sin', 'cos', 'tan', 'sine', 'cosine', 'tangent', 'soh', 'cah', 'toa', 'sohcahtoa', 'trig', 'trigonometry'],
+    ['inv', 'inverse', 'arcsin', 'arccos', 'arctan', 'shift'],
+    ['solve', 'solve', 'rearrange', 'subject', 'isolate', 'equation', 'balance', 'both', 'side', 'sides', 'eliminate', 'simultaneous', 'equal', 'equals', 'set', 'form', 'write', 'forming'],
+    ['brk', 'expand', 'factorise', 'factorize', 'factor', 'factorising', 'bracket', 'brackets', 'foil'],
+    ['frac', 'denominator', 'numerator', 'common', 'lcm', 'equivalent', 'fraction', 'cancel', 'simplify', 'flip', 'reciprocal'],
+    ['pi', 'pi', 'π', 'circle', 'circumference', 'radius', 'diameter'],
+    ['pow', 'power', 'index', 'indices', 'exponent', '^'],
+    ['order', 'order', 'arrange', 'sort', 'smallest', 'biggest', 'largest', 'list'],
+    ['mean', 'mean', 'average'],
+    ['mid', 'midpoint', 'middle', 'median'],
+    ['grad', 'gradient', 'slope', 'steep', 'steepness'],
+    ['ratio', 'ratio', 'part', 'parts', ':'],
+    ['subst', 'substitute', 'sub', 'plug', 'put', 'replace', 'back', 'swap'],
+    ['answer', 'answer', 'final', 'round', 'rounded', 'rounding', 'approximate', 'approx', 'decimal', 'dp', 'sf', 'significant', 'nearest', 'estimate'],
+    ['col', 'column', 'long', 'grid', 'written', 'bus', 'stop', 'carry'],
+    ['improper', 'improper', 'top-heavy', 'heavy', 'mixed', 'whole'],
+    ['collect', 'collect', 'like', 'terms', 'simplify', 'tidy', 'gather', 'group', 'evaluate', 'value']
+  ];
+  var STOP = ' the a an to of i we you it then next first now do does find work out calculate get and so that this is are be by with what step for my on at in its it’s let lets let’s use using just them up which ';
+  function stem(w) { return w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '').replace(/iz$/, 'is').replace(/e$/, '') : w; }
+  var MAP = {}; IDEAS.forEach(function (l) { l.slice(1).forEach(function (w) { MAP[w] = MAP[stem(w)] = l[0]; }); });
+  ['multiplication', 'addition', 'subtraction', 'division'].forEach(function (w, i) { MAP[w] = MAP[stem(w)] = ['mul', 'add', 'sub', 'div'][i]; });
+  function words(t) {
+    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy')
+      .replace(/(\d)([a-z])/g, '$1 $2').replace(/[−–]/g, '−').replace(/([%²³√∛π×÷+−*/^:]|-(?!heavy))/g, ' $1 ').replace(/[^\w%²³√∛π×÷+−*/^:.\- ]+/g, ' ') + ' ';
+    var out = [];
+    var ws = s.split(/\s+/);
+    ws.forEach(function (w, i) { w = w.replace(/^\.+|\.+$/g, ''); if (!w || STOP.indexOf(' ' + w + ' ') >= 0) return; out.push(w === 'x' && (/^[\d.]+$/.test(ws[i - 1] || '') || /^(by|[\d.]+)$/.test(ws[i + 1] || '') || ws[i - 1] === 'times') ? '×' : w); });
+    return out;
+  }
+  // a student's words: the ideas in them, the words themselves and any numbers
+  function bag(t) {
+    var b = {}; words(t).forEach(function (w) { var s = stem(w), i = MAP[w] || MAP[s]; if (/^[\d.]+$/.test(w)) { b['n:' + Number(w)] = 1; return; } b['w:' + s] = 1; if (i) b['i:' + i] = 1; });
+    return b;
+  }
+  // the operations a piece of maths shows (gaps already blanked to □)
+  function ops(t) {
+    var o = {}, x = String(t);
+    if (/[\d\w)□²] *[-−] *[\d\w(√□]/.test(x)) o.sub = 1;
+    if (/\+/.test(x)) o.add = 1;
+    if (/×|\d\s*\(|\)\s*\(/.test(x)) o.mul = 1;
+    if (/÷|\//.test(x)) o.div = 1;
+    if (/\^ *\(?2\b|²/.test(x)) o.sq = 1;
+    if (/\^ *\(?3\b|³/.test(x)) o.cube = 1;
+    if (/√/.test(x)) o.root = 1;
+    if (/\^ *\(?-?(?![23]\b)[\d.]/.test(x)) o.pow = 1;
+    if (/∛/.test(x)) o.cube = 1;
+    if (/π/.test(x)) o.pi = 1;
+    if (/sin|cos|tan/.test(x)) o.trig = 1;
+    if (/\^\(?-1\)?/.test(x)) o.inv = 1;
+    if (/×\s*100\b|%/.test(x)) o.pct = 1;
+    if (/\)\s*\(|\d\s*\([^)]*[a-z]|[a-z]\s*\(/.test(x) && /[a-z]/.test(x)) o.brk = 1;
+    if (/(^|[^\d/])\d+ \d+\/\d+/.test(x)) o.improper = 1;
+    if (/[=<>≤≥]/.test(x) && /(^|[^a-z])[a-z](?![a-z])/.test(x.replace(/sin|cos|tan/g, ''))) o.solve = 1;
+    if (/:/.test(x)) o.ratio = 1;
+    return o;
+  }
+  var blank = function (t) { return String(t).replace(/\[[^\]]*\]|\{[^}]*\}/g, ' □ '); };
+  var full = function (t) { return String(t).replace(/\[([^\]]*)\]|\{([^}]*)\}/g, function (m, a, b) { return ' ' + (a !== undefined ? a : b) + ' '; }); };
+  var gapWords = function (t) { var w = []; String(t).replace(/\[([^\]]*)\]|\{([^}]*)\}/g, function (m, a, b) { w.push(a !== undefined ? a : b); }); return w.join(' ').replace(/[\d.]+/g, ' '); };
+  function isGrid(t) { return /^#[+\-−×÷]\|/.test(String(t).split(' :: ').pop()); }
+  // what each step (one line) is about. A line that carries on the one above ('= …') is about what it did to it: the operations that went away.
+  function stepBag(lines, i, last) {
+    var b = {}, put = function (k, w) { if (!(b[k] >= w)) b[k] = w; }, t = lines[i], m = t.split(' :: '), lab = m.length > 1 ? m[0] : '', body = m.length > 1 ? m.slice(1).join(' :: ') : t;
+    var lb = bag(lab), li = Object.keys(lb).filter(function (k) { return k[0] === 'i'; }).length; for (var k in lb) put(k, k[0] === 'i' ? Math.max(0.5, 1 / li) : 1);
+    var g = /^#([+\-−×÷])\|([^|]+)\|([^|]+)$/.exec(body);
+    if (g) { put('i:col', 1); put('i:' + ({ '+': 'add', '-': 'sub', '−': 'sub', '×': 'mul', '÷': 'div' })[g[1]], 1); put('n:' + Number(g[2]), 0.5); put('n:' + Number(g[3]), 0.5); }
+    else {
+      var me = ops(full(body)), prevBody = i > 0 ? lines[i - 1].split(' :: ').pop() : '', before = i > 0 && !isGrid(lines[i - 1]) ? ops(full(prevBody)) : {};
+      var carry = i > 0 && !lab && (/^\s*[=≈]/.test(body) || (me.solve && before.solve)), INV = { add: 'sub', sub: 'add', mul: 'div', div: 'mul', sq: 'root', root: 'sq' };
+      if (carry) {
+        var gone = 0;
+        for (var o in before) if (!me[o] && o !== 'solve' && o !== 'improper') { put('i:' + o, 1); if (me.solve && INV[o]) put('i:' + INV[o], 1); gone++; }
+        if (before.div && me.div && (before.add || before.sub) && (me.add || me.sub)) { put('i:frac', 1); gone++; }
+        if (me.solve && /\d[a-z]/.test(full(prevBody)) && /(^|[^\d.\w])[a-z]\s*(=|<|≤|>|≥)/.test(full(body))) { put('i:div', 1); gone++; }
+        if (me.solve) put('i:solve', 0.75);
+        var nb = bag(full(prevBody)), nn = bag(full(body)); for (k in nb) if (k[0] === 'n' && !nn[k]) put(k, 0.5);
+        put('i:collect', 0.75);
+        for (o in me) put('i:' + o, gone ? 0.25 : 0.75);
+      } else { var fixed = !/\[|\{/.test(body); for (o in me) put('i:' + o, fixed && o !== 'solve' ? 0.5 : 1); if (fixed && me.solve) put('i:solve', 1); }
+      var bw = bag(blank(body).replace(/□/g, ' ')); for (k in bw) if (k[0] !== 'i') put(k, k[0] === 'n' ? 0.5 : 0.75);
+    }
+    if (!g && i > 0) { var seen = {}; lines.slice(0, i).forEach(function (l) { l.replace(/\[([^\]]*)\]/g, function (x, v) { seen[v.trim()] = 1; }); });
+      var reuse = false; body.replace(/\[([^\]]*)\]/g, function (x, v) { if (seen[v.trim()] && /^-?[\d.]+$/.test(v.trim())) reuse = true; });
+      if (reuse && ops(full(body)).solve) put('i:subst', 1); }
+    if (last) put('i:answer', 1);
+    return b;
+  }
+  function score(said, b) { var s = 0; for (var k in said) if (b[k]) s += b[k]; return s; }
+  // the methods of a set-up, each as its steps (one line each)
+  function plan(f) {
+    var ms = Array.isArray(f) ? [f] : (f && f.m) || [];
+    return ms.map(function (lines) { return { lines: lines, steps: lines.map(function (t, i) { return { lines: [i], bag: stepBag(lines, i, i === lines.length - 1), grid: isGrid(t) }; }) }; });
+  }
+  // which steps their words open. open: the step numbers already open in method m (m null: none open yet). Several steps at once, joined by 'then'.
+  function pick(text, P, m, open) {
+    if (!P || !P.length) return { m: m, steps: [] };
+    var before = (open || []).slice(), already = false;
+    var parts = String(text).split(/\bthen\b|;|,\s*and\b|\bafter that\b/i).filter(function (x) { return x.trim(); }), out = [], mm = m, opened = (open || []).slice();
+    parts.forEach(function (part) {
+      var said = bag(part), best = null, bestOld = 0;
+      var fallback = function () {
+        var meth = P[mm == null ? 0 : mm], ni = -1; meth.steps.forEach(function (s, si) { if (ni < 0 && opened.indexOf(si) < 0) ni = si; });
+        if (ni < 0) return false;
+        var isLast = ni === meth.steps.length - 1, carry = /^\s*[=≈]/.test(meth.lines[ni].split(' :: ').pop());
+        if (((isLast || carry) && /work|calculat|evaluat|simplif|answer|tidy|comput|do it/i.test(part)) || (isLast && /\b(write|state|give|answer|final|both)\b/i.test(part))) { mm = mm == null ? 0 : mm; opened.push(ni); out.push(ni); return true; }
+        return false;
+      };
+      if (!Object.keys(said).length || (Object.keys(said).length === 1 && said['i:collect'])) { fallback(); return; }
+      P.forEach(function (meth, mi) {
+        if (mm != null && mi !== mm) return;
+        var nextOpen = -1; meth.steps.forEach(function (s, si) { if (nextOpen < 0 && opened.indexOf(si) < 0) nextOpen = si; });
+        meth.steps.forEach(function (s, si) {
+          var sc = score(said, s.bag);
+          if (opened.indexOf(si) >= 0) { var io = 0; for (var k in said) if (k[0] === 'i' && s.bag[k]) io += s.bag[k]; if (before.indexOf(si) >= 0 && io >= 0.5 && io > bestOld) bestOld = io; return; }
+          if (sc < 0.5) return; var raw = sc;
+          sc += si === nextOpen ? (mm == null ? 1.5 : 0.5) : 0; sc -= si * 0.01 + mi * 0.001;
+          if (!best || sc > best.sc) best = { sc: sc, raw: raw, m: mi, s: si };
+        });
+      });
+      if (best && bestOld > best.raw) { if (!fallback()) already = true; return; }
+      if (best) { mm = best.m; opened.push(best.s); out.push(best.s); } else if (!fallback() && bestOld) already = true;
+    });
+    return { m: mm, steps: out, already: already && !out.length };
+  }
+  // the next step in order, for "Show me the next step"
+  function next(P, m, open) { var meth = P[m == null ? 0 : m], i; for (i = 0; i < meth.steps.length; i++) if ((open || []).indexOf(i) < 0) return { m: m == null ? 0 : m, steps: [i] }; return { m: m, steps: [] }; }
+  var api = { plan: plan, pick: pick, next: next, bag: bag, score: score };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LMSteps = api;
+})(typeof window !== 'undefined' ? window : this);

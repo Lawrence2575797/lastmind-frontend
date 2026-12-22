@@ -1,9 +1,9 @@
 /* Set-ups for the line-by-line questions: the method laid out with gaps (rules in check/check.js, frameHtml). [v] is a gap, {v} a gap with its own sign. */
 (window.LM_FRAMES = window.LM_FRAMES || {})['simultaneous-linear'] = {
   'SM-1c': ['6 - 4 = [2]'],
-  'SM-2a': ['take one from the other :: [2x] = [6]', 'x = [3]', 'y = 5 - [3] = [2]', 'x, y :: [3], [2]'],
+  'SM-2a': { m: [['take one from the other :: [2x] = [6]', 'x = [3]', 'y = 5 - [3] = [2]', 'x, y :: [3], [2]'], ['y = [5] {-x}', '3x + ([5] {-x}) = 11', '[2x] {+5} = 11', 'x = [3]', 'y = 5 - [3] = [2]', 'x, y :: [3], [2]']] },
   'SM-2b': ['add them :: [6x] = [18]', 'x = [3]', '2 × [3] + 3y = 12', 'y = [2]', 'x, y :: [3], [2]'],
-  'RV-sm.elim': ['take one from the other :: x = [5]', 'y = 8 - [5] = [3]', 'x, y :: [5], [3]'],
+  'RV-sm.elim': { m: [['take one from the other :: x = [5]', 'y = 8 - [5] = [3]', 'x, y :: [5], [3]'], ['y = [8] {-x}', '2x + ([8] {-x}) = 13', 'x {+8} = 13', 'x = [5]', 'y = 8 - [5] = [3]', 'x, y :: [5], [3]']] },
   'SM-3a': ['the first × 3 :: [9x] {+6y} = [48]', 'the second × 2 :: [4x] {-6y} = [4]', 'add them :: [13x] = [52]', 'x = [4]', 'y = [2]', 'x, y :: [4], [2]'],
   'SM-3b': ['the second × 2 :: [6x] {+2y} = [18]', 'take the first away :: [5x] = [10]', 'x = [2]', 'y = [3]', 'x, y :: [2], [3]'],
   'RV-sm.match': ['the first × 2 :: [4x] {+6y} = [26]', 'the second × 3 :: [15x] {-6y} = [12]', 'add them :: [19x] = [38]', 'x = [2]', 'y = [3]', 'x, y :: [2], [3]'],
