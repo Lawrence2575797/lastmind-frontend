@@ -274,6 +274,9 @@
           paint(); var si = sheet.querySelector('.ck-sayin'); if (si) { si.value = text; si.focus(); si.select(); } return;
         }
       }
+      if (keep.m != null && r.m !== keep.m) [keep.g, keep.d, keep.named].forEach(function (o) {   // moved to another method that starts the same way: bring what they filled in
+        Object.keys(o).forEach(function (k) { if (k.indexOf(keep.m + '|') === 0) o[r.m + k.slice(String(keep.m).length)] = o[k]; });
+      });
       keep.m = r.m; keep.miss = 0;
       var nums = Object.keys(window.LMSteps.bag(text)).filter(function (k) { return k[0] === 'n'; }).map(function (k) { return Number(k.slice(2)); });
       r.steps.forEach(function (i, j) { keep.open.push(i); if (j === 0 && text) keep.said[i] = text; if (text) keep.named[r.m + '|' + i] = nums; });

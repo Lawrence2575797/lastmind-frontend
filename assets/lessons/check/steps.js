@@ -16,7 +16,8 @@
     ['inv', 'inverse', 'arcsin', 'arccos', 'arctan', 'shift'],
     ['solve', 'solve', 'rearrange', 'subject', 'isolate', 'equation', 'balance', 'both', 'side', 'sides', 'eliminate', 'simultaneous', 'equal', 'equals', 'set', 'form', 'write', 'forming'],
     ['brk', 'expand', 'factorise', 'factorize', 'factor', 'factorising', 'bracket', 'brackets', 'foil'],
-    ['frac', 'denominator', 'numerator', 'common', 'lcm', 'equivalent', 'fraction', 'cancel', 'simplify', 'flip', 'reciprocal'],
+    ['frac', 'denominator', 'numerator', 'common', 'lcm', 'equivalent', 'fraction', 'cancel', 'simplify', 'flip', 'reciprocal', 'third', 'thirds', 'quarter', 'quarters', 'fifth', 'fifths', 'sixth', 'sixths', 'seventh', 'sevenths', 'eighth', 'eighths', 'ninth', 'ninths', 'tenth', 'tenths'],
+    ['const', 'k', 'constant', 'proportionality'],
     ['pi', 'pi', 'π', 'circle', 'circumference', 'radius', 'diameter'],
     ['pow', 'power', 'index', 'indices', 'exponent', '^'],
     ['order', 'order', 'arrange', 'sort', 'smallest', 'biggest', 'largest', 'list'],
@@ -68,6 +69,9 @@
     if (/(^|[^\d/])\d+ \d+\/\d+/.test(x)) o.improper = 1;
     if (/[=<>≤≥]/.test(x) && /(^|[^a-z])[a-z](?![a-z])/.test(x.replace(/sin|cos|tan/g, ''))) o.solve = 1;
     if (/:/.test(x)) o.ratio = 1;
+    if (/[\d\]□]\s*\/\s*[\d\[□]/.test(x) && /×/.test(x)) o.frac = 1;                 // a fraction of something ('7/4 × 28')
+    if (/(^|[^a-z])k([^a-z]|$)|(^|[^a-z])k[a-z]/.test(x)) o.const = 1;
+    if (/:.*=.*:/.test(x)) o.mul = 1;                                   // a ratio scaled to another ('2 : 3 = 8 : 12')
     return o;
   }
   var blank = function (t) { return String(t).replace(/\[[^\]]*\]|\{[^}]*\}/g, ' □ '); };
@@ -82,7 +86,8 @@
     if (g) { put('i:col', 1); put('i:' + ({ '+': 'add', '-': 'sub', '−': 'sub', '×': 'mul', '÷': 'div' })[g[1]], 1); put('n:' + Number(g[2]), 0.5); put('n:' + Number(g[3]), 0.5); }
     else {
       var me = ops(full(body)), prevBody = i > 0 ? lines[i - 1].split(' :: ').pop() : '', before = i > 0 && !isGrid(lines[i - 1]) ? ops(full(prevBody)) : {};
-      var carry = i > 0 && !lab && (/^\s*[=≈]/.test(body) || (me.solve && before.solve)), INV = { add: 'sub', sub: 'add', mul: 'div', div: 'mul', sq: 'root', root: 'sq' };
+      var lv = function (t) { var x = /^\s*([a-z])\s*=/.exec(full(t)); return x && x[1]; }, sameVar = !lv(body) || !lv(prevBody) || lv(body) === lv(prevBody);
+      var carry = i > 0 && !lab && (/^\s*[=≈]/.test(body) || (me.solve && before.solve && sameVar)), INV = { add: 'sub', sub: 'add', mul: 'div', div: 'mul', sq: 'root', root: 'sq' };
       if (carry) {
         var gone = 0;
         for (var o in before) if (!me[o] && o !== 'solve' && o !== 'improper') { put('i:' + o, 1); if (me.solve && INV[o]) put('i:' + INV[o], 1); gone++; }
@@ -131,19 +136,22 @@
       var fallback = function () {
         var meth = P[mm == null ? 0 : mm], ni = -1; meth.steps.forEach(function (s, si) { if (ni < 0 && opened.indexOf(si) < 0) ni = si; });
         if (ni < 0) return false;
+        if (ni > 0 && /\b(again|repeat|same again|once more)\b/i.test(part)) { mm = mm == null ? 0 : mm; opened.push(ni); out.push(ni); return true; }
         var isLast = ni === meth.steps.length - 1, carry = /^\s*[=≈]/.test(meth.lines[ni].split(' :: ').pop());
         if (((isLast || carry) && /work|calculat|evaluat|simplif|answer|tidy|comput|do it/i.test(part)) || (isLast && /\b(write|state|give|answer|final|both)\b/i.test(part))) { mm = mm == null ? 0 : mm; opened.push(ni); out.push(ni); return true; }
         return false;
       };
-      if (!Object.keys(said).length || (Object.keys(said).length === 1 && said['i:collect'])) { fallback(); return; }
+      if (!Object.keys(said).length || (Object.keys(said).length === 1 && said['i:collect']) || /\b(again|repeat)\b/i.test(part)) { if (fallback() || !/\b(again|repeat)\b/i.test(part)) return; }
       if (TELL.test(part) && !/\b(so|then|next|now)\b.*\b(add|subtract|take|minus|times|multiply|divide|share|square|root|expand|factorise|solve|substitute|cube)/i.test(part)) { note = true; return; }
       P.forEach(function (meth, mi) {
-        if (mm != null && mi !== mm) return;
+        // another method is still open to them while every line they have opened is the same in it ('parts altogether' starts two ways)
+        if (mm != null && mi !== mm && !opened.every(function (si) { return meth.lines[si] === P[mm].lines[si]; })) return;
         var nextOpen = -1; meth.steps.forEach(function (s, si) { if (nextOpen < 0 && opened.indexOf(si) < 0) nextOpen = si; });
         meth.steps.forEach(function (s, si) {
           var sc = score(said, s.bag);
           if (opened.indexOf(si) >= 0) { var io = 0; for (var k in said) if (k[0] === 'i' && s.bag[k]) io += s.bag[k]; if (before.indexOf(si) >= 0 && io >= 0.5 && io > bestOld) bestOld = io; return; }
           if (sc < 0.5 || !names(said, s, part)) return; var raw = sc;
+          for (var nk in said) if (nk[0] === 'n' && !s.bag[nk]) sc -= 0.4;     // a number they said that isn't in this step
           sc += si === nextOpen ? (mm == null ? 1.5 : 0.5) : 0; sc -= si * 0.01 + mi * 0.001;
           if (!best || sc > best.sc) best = { sc: sc, raw: raw, m: mi, s: si };
         });
