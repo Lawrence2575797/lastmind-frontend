@@ -47,7 +47,7 @@
     } catch (e) { return { problem: e && e.name === 'AbortError' ? 'timeout' : navigator.onLine === false ? 'offline' : 'network' }; }
     finally { clearTimeout(timer); }
     var body = await resp.json().catch(function () { return {}; });
-    if (!resp.ok) return { problem: resp.status === 402 ? 'locks' : resp.status === 429 ? 'slow' : resp.status === 401 ? 'signin' : 'failed' };
+    if (!resp.ok) return { problem: resp.status === 503 || resp.status === 502 || resp.status === 504 ? 'unavailable' : resp.status === 402 ? 'locks' : resp.status === 429 ? 'slow' : resp.status === 401 ? 'signin' : 'failed' };
     if (body.memory) window.LMLessons.memory(s.user.id, body.memory);
     return body;
   }
@@ -58,6 +58,7 @@
     network: 'LastMind couldn’t be reached. Check your internet connection, then <button type="button" data-retry>try again</button>.',
     offline: 'You’re offline. Reconnect to the internet, then <button type="button" data-retry>try again</button>.',
     timeout: 'Marking is taking too long. <button type="button" data-retry>Try again</button>',
+    unavailable: 'Marking isn’t working at the moment. Your paper and working are saved on this device, so nothing is lost. Please <button type="button" data-retry>try again</button> in a few minutes.',
     failed: 'That didn’t go through. <button type="button" data-retry>Try again</button>',
   };
 
