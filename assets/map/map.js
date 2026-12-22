@@ -22,7 +22,7 @@
       var side = 0;
       stages.forEach(function (st, s) {
         if (s) side = 1 - side;                                                     // a new stage starts on the side the last one ended, with its heading beside the road
-        heads.push({ y: y, s: s, beside: s ? (side ? 'l' : 'r') : '' }); y += 124;
+        heads.push({ y: y, s: s, beside: s ? (side ? 'l' : 'r') : '' }); y += s ? 124 : 176;                 // the first heading is centred above the road, so its lesson needs room for a long title and the Start button
         st.forEach(function (it) { stops.push({ it: it, s: s, x: side ? W - 62 : 62, y: y, side: side ? 'l' : 'r' }); side = 1 - side; y += 158; });
         y -= 48;
       });
