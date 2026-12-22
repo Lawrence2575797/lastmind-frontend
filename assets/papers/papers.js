@@ -582,7 +582,7 @@
           st.sure = true; return testEnd((blank === 1 ? 'One question is' : blank + ' questions are') + ' blank. Press Finish test again if that’s how you want to leave it.');
         }
         st.first = r; st.again = true; showMarks();
-        if (st.marking.total === paper.total) return finishTest();
+        return finishTest();                                              // no second go (since 2026-12-22)
         testEnd(); var bad = paper.questions.filter(function (q) { return !r[q.part].ok; })[0];
         editors[bad.part].node.closest('.q').scrollIntoView({ behavior: 'smooth', block: 'center' });
       });

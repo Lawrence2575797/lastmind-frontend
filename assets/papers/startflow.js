@@ -1,5 +1,5 @@
 /* The starting test, one question at a time, worked a line at a time. The questions are the ones in maths/start.js, word for word, and they are marked the same way:
-   only the answer counts, with a second go at what was missed. What is new is how it is set out: the code marks the next line to write, and when a line is a sum
+   only the answer counts, and there is no second go (a test started before 2026-12-22 can still finish its second go). What is new is how it is set out: the code marks the next line to write, and when a line is a sum
    it can be set out in columns (adding and taking away, with the carries) or as a bus stop (dividing, with the remainders). Nothing is marked while working, so the
    test still shows what the student can do on their own.
    LMStartFlow.open(host, paper, { st, save, o, deps }): st is the saved state of the test, as papers.js keeps it; the end goes to LMLearner.finish. */
@@ -202,9 +202,8 @@
       var blank = only.filter(function (p) { return m.out[p].blank; }).length;
       if (blank && !flow.sure) { flow.sure = true; save(); return panel((blank === 1 ? 'One question is' : blank + ' questions are') + ' blank. Press Finish test again if that’s how you want to leave it.', again); }
       if (again) { st.second = m.out; return finish(); }
-      st.first = m.out; st.again = true; flow.again = true; flow.sure = false; save();
-      var got = paper.questions.filter(function (q) { return m.out[q.part].ok; }).length; setTotal(got);
-      if (got === paper.total) return finish();
+      st.first = m.out; flow.sure = false; save();
+      return finish();                                              // no second go (since 2026-12-22): straight to what it shows
       lock(); panel('Have a second go at the ' + (paper.total - got === 1 ? 'one' : paper.total - got) + ' left. Right on a second go is fine: it won’t count as a weak point.', true);
       var first = paper.questions.filter(function (q) { return !m.out[q.part].ok; })[0]; blocks[first.part].focus();
     }

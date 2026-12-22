@@ -1,6 +1,6 @@
 /* What LastMind thinks the student can do, shown to the student. The rules for confidence and reviews are in assets/lessons/check/sure.js.
    LMLearner.finish(host, paper, st, o, save): a starting test has been marked: keep what it shows, and say where it leaves them.
-   LMLearner.weak(host, o): the weak points page: every idea under 60% confidence, least sure first, with its question. o = { subject, onBack, ... } as for a lesson. */
+   LMLearner.weak(host, o): the weak points: a question on each idea under 60% confidence, least sure first, one after another. o = { subject, onBack, ... } as for a lesson. */
 (function () {
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var S = function () { return window.LMSure; }, L = function () { return window.LMLessons; };
@@ -39,10 +39,10 @@
       + '<ul class="lr-did">' + s(known, 'lesson you can skip', 'lessons you can skip') + s(steps, 'question taken out of other lessons', 'questions taken out of other lessons') + s(opened, 'more lesson unlocked', 'more lessons unlocked') + s(gaps, 'question added to your weak points', 'questions added to your weak points') + '</ul>'
       + '<ul class="res lr-res">' + paper.questions.map(function (q) {
           var yes = got.ok[q.part], a = st.first[q.part];
-          return '<li><span class="dot ' + (yes ? 'yes' : 'no') + '">' + (yes ? TICK : CROSS) + '</span><span>' + esc(q.name) + '<small>' + (yes ? a.ok ? 'Right first time' : 'Right on your second go' : a.blank && !(st.second && !st.second[q.part].blank) ? 'Left blank' : 'Not there yet') + '</small>' + bar(S().now(all[yes ? q.main : got.gapOf[q.part]])) + '</span></li>';
+          return '<li><span class="dot ' + (yes ? 'yes' : 'no') + '">' + (yes ? TICK : CROSS) + '</span><span>' + esc(q.name) + '<small>' + (yes ? a.ok ? 'Right' : 'Right on your second go' : a.blank && !(st.second && !st.second[q.part].blank) ? 'Left blank' : 'Not there yet') + '</small>' + bar(S().now(all[yes ? q.main : got.gapOf[q.part]])) + '</span></li>';
         }).join('') + '</ul>'
       + '<p class="ck-soft">Confidence is how sure LastMind is that you can do something. It goes up as you get questions right, and slips if you haven’t used an idea for a while.</p>'
-      + '<div class="row"><button class="b" type="button" data-next>Start ' + esc(next.title) + '</button>' + (gaps ? '<button class="b o" type="button" data-weak>See weak points</button>' : '') + '</div>');
+      + '<div class="row"><button class="b" type="button" data-next>Start ' + esc(next.title) + '</button>' + (gaps ? '<button class="b o" type="button" data-weak>Go through weak points</button>' : '') + '</div>');
     if (window.LMXmas) window.LMXmas.lesson(host);
     host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); });
     host.querySelector('[data-next]').addEventListener('click', function () { L().openLesson(host, next.id, o); });
@@ -50,44 +50,34 @@
     host.scrollIntoView({ block: 'start' });
   }
 
-  var STEP = 10;
-  async function weak(host, o, shown) {
-    shown = shown || STEP;
+  // the weak points: one question on each, least sure first, moving on like the practice questions. The list is fixed when the page opens.
+  async function weak(host, o) {
     host.innerHTML = '<div class="lx-loading lx-opening"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
-    var gen = host._lrGen = (host._lrGen || 0) + 1, m = await L().mastery.get(), list = L().lessonsOf(o.subject), ideas = L().ideasOf(o.subject), of = {}, road = await L().road(o.subject, false);
+    var gen = host._lrGen = (host._lrGen || 0) + 1, m = await L().mastery.get(), me = await L().me(), list = L().lessonsOf(o.subject), ideas = L().ideasOf(o.subject), of = {};
     list.forEach(function (l) { (ideas[l.id] || []).forEach(function (c) { if (!of[c]) of[c] = l; }); });                    // the lesson each idea is taught in: the first that asks about it
-    var rows = S().weak(m, Date.now()).filter(function (x) { return of[x.id]; }), now = rows.slice(0, shown), sets = {}, some = Object.keys(m).some(S().isIdea);
-    await Promise.all(now.map(function (x) { return of[x.id].id; }).filter(function (id, i, a) { return a.indexOf(id) === i; }).map(async function (id) { sets[id] = await L().ideaSet(o.subject, id); }));
+    var rows = S().weak(m, Date.now()).filter(function (x) { return of[x.id]; }), some = Object.keys(m).some(S().isIdea), at = 0, up = 0, was = {};
+    rows.forEach(function (x) { was[x.id] = x.c; });
     if (host._lrGen !== gen) return;
-    if (now.length && !sets[of[now[0].id].id]) {
-      host.innerHTML = page('Weak points', '<p class="ck-soft">Your weak points couldn’t load. Check your internet connection and try again.</p><div class="row"><button class="b" type="button" data-retry>Try again</button></div>');
-      host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); }); host.querySelector('[data-retry]').addEventListener('click', function () { weak(host, o, shown); }); return;
+    var shell = function (body) { host.innerHTML = page('Weak points', body); if (window.LMXmas) window.LMXmas.lesson(host); host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); }); };
+    if (!rows.length) return shell('<p class="ask">' + (some ? 'Nothing here right now.' : 'Nothing here yet.') + '</p><p class="ck-soft">' + (some ? 'Every idea you’ve met so far is at ' + S().WEAK + '% confidence or more.' : 'Questions show up here once you’ve answered some and LastMind can see which need more work.') + '</p>');
+    async function show() {
+      var x = rows[at], set = await L().ideaSet(o.subject, of[x.id].id); if (host._lrGen !== gen) return;
+      if (!set) return shell('<p class="ck-soft">Your weak points couldn’t load. Check your internet connection and try again.</p><div class="row"><button class="b" type="button" data-retry>Try again</button></div>'), host.querySelector('[data-retry]').addEventListener('click', show);
+      if (!set.data.C[x.id]) return next();
+      shell('<div class="bk-nav"><button type="button" class="b o" data-prev' + (at ? '' : ' disabled') + '>← Previous</button><span>Weak point ' + (at + 1) + ' of ' + rows.length + '</span><button type="button" class="b o" data-skip>Skip →</button></div><div class="bk-q"></div>');
+      host.querySelector('[data-prev]').addEventListener('click', function () { if (at > 0) { at--; show(); } });
+      host.querySelector('[data-skip]').addEventListener('click', next);
+      L().questions(host.querySelector('.bk-q'), set.data, [x.id], { have: m, me: me, lesson: set.lesson.id, label: at < rows.length - 1 ? 'Next weak point' : 'Finish', done: next,
+        end: function (ok) { if (ok && S().now(m[x.id]) >= S().WEAK && !x.gone) { x.gone = 1; up++; } },
+        note: function () { var c = S().now(m[x.id]), w = was[x.id]; return c >= S().WEAK ? 'Confidence is up from ' + w + '% to ' + c + '%, so this one leaves your weak points.' : c > w ? 'Confidence is up from ' + w + '% to ' + c + '%.' : 'This one stays on your list for now.'; } });
+      host.scrollIntoView({ block: 'start' });
     }
-    // the question that will come up: not the one asked last time, when there are two
-    var asked = function (x) { var d = sets[of[x.id].id], C = d && d.data.C[x.id], q; if (!C) return null; q = (L().askOrder(C, m[x.id].n || 0) || [])[0]; return { t: C.t, q: q && d.data.Q[q] }; };
-    host.innerHTML = page('Weak points', rows.length
-      ? '<p class="ck-soft lr-say">These are the questions LastMind is least sure you can do yet. Get one right and it leaves this list. If you don’t use it for a while, it can come back.</p><ul class="lr-list">' + now.map(function (x, i) {
-          var a = asked(x), l = of[x.id], can = road.open[l.id] || road.done[l.id] || road.known[l.id]; if (!a) return '';
-          return '<li><div>' + bar(x.c) + '<p class="lr-q">' + window.LMCheck.text(a.q ? a.q.q + (a.q.k === 'step' && a.q.st ? ' `' + a.q.st + '`' : '') : a.t) + (a.q && (a.q.svg || a.q.g || a.q.tab) ? ' <small>(with a ' + (a.q.tab ? 'table' : 'diagram') + ')</small>' : '') + '</p><p class="lr-from">' + (a.q ? window.LMCheck.text(a.t) + ' · ' : '') + esc(l.title) + '</p></div><div class="row">' + (a.q ? '<button class="b" type="button" data-try="' + i + '">Practice</button>' : '') + (can ? '<button class="b o" type="button" data-lesson="' + esc(l.id) + '">Lesson</button>' : '') + '</div></li>';
-        }).join('') + '</ul>' + (rows.length > shown ? '<div class="row"><button class="b o" type="button" data-more>Show more (' + (rows.length - shown) + ')</button></div>' : '')
-      : '<p class="ask">' + (some ? 'Nothing here right now.' : 'Nothing here yet.') + '</p><p class="ck-soft">' + (some ? 'Every idea you’ve met so far is at ' + S().WEAK + '% confidence or more.' : 'Questions show up here once you’ve answered some and LastMind can see which need more work.') + '</p>');
-    if (window.LMXmas) window.LMXmas.lesson(host);
-    host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); });
-    host.querySelector('.ck').addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      if (b.hasAttribute('data-more')) return weak(host, o, shown + STEP);
-      if (b.dataset.lesson) return L().openLesson(host, b.dataset.lesson, Object.assign({}, o, { full: true }));
-      if (b.dataset.try !== undefined) { var x = now[Number(b.dataset.try)]; practise(host, o, x, sets[of[x.id].id], m, shown); }
-    });
-    host.scrollIntoView({ block: 'start' });
-  }
-  async function practise(host, o, x, set, m, shown) {
-    var me = await L().me(), was = x.c, again = function () { weak(host, o, shown); };
-    host.innerHTML = page('Weak points', ''); if (window.LMXmas) window.LMXmas.lesson(host);
-    var back = host.querySelector('[data-back]'); back.textContent = '← Weak points'; back.addEventListener('click', again);
-    L().questions(host.querySelector('.lx-ask'), set.data, [x.id], { have: m, me: me, lesson: set.lesson.id, label: 'Back to weak points', done: again,
-      note: function () { var c = S().now(m[x.id]); return c >= S().WEAK ? 'Confidence is up from ' + was + '% to ' + c + '%, so this one leaves your weak points.' : c > was ?  'Confidence is up from ' + was + '% to ' + c + '%. Get it right on your own next time and it leaves this list.' : 'This one stays on your list. Come back to it when you’re ready.'; } });
-    host.scrollIntoView({ block: 'start' });
+    function next() {
+      if (at < rows.length - 1) { at++; return show(); }
+      shell('<p class="ask">That’s every weak point for now.</p><p class="ck-soft">' + (up ? up + (up === 1 ? ' has' : ' have') + ' left the list. ' : '') + 'They come back here if LastMind is still unsure, or if you haven’t used them for a while.</p><div class="row"><button class="b" type="button" data-map>Back to map</button></div>');
+      host.querySelector('[data-map]').addEventListener('click', function () { o.onBack(); });
+    }
+    show();
   }
   window.LMLearner = { finish: finish, weak: weak, learn: learn };
 })();
