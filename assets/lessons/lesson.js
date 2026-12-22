@@ -674,15 +674,14 @@
     if (!(await checkReady())) return null;
     if (!window.LM_CHECKS[id] && !(await script('/assets/lessons/' + subject + '/checks/' + id + '.js?v=' + window.LM_CHECK_INDEX[subject][id]))) return null;
     var D = window.LM_CHECKS[id] || null;
-    // the set-ups for its line-by-line questions, where they are written (assets/lessons/<subject>/frames/<id>.js)
-    if (D && FRAMED[subject] && FRAMED[subject].indexOf(id) >= 0) {
-      window.LM_FRAMES = window.LM_FRAMES || {};
-      if (!window.LM_FRAMES[id]) await script('/assets/lessons/' + subject + '/frames/' + id + '.js?v=' + CHECK_V);
-      var F = window.LM_FRAMES[id] || {}; Object.keys(F).forEach(function (q) { if (D.Q[q]) D.Q[q].f = F[q]; });
+    // the set-ups for its line-by-line questions (assets/lessons/<subject>/frames.js, built from frames/<lesson>.js by the frames script), keyed by question
+    if (D && FRAMED[subject]) {
+      if (!window.LM_FRAME_Q) await script('/assets/lessons/' + subject + '/frames.js?v=' + FRAMED[subject]);
+      var F = window.LM_FRAME_Q || {}; Object.keys(D.Q).forEach(function (q) { if (F[q]) D.Q[q].f = F[q]; });
     }
     return D;
   }
-  var FRAMED = { maths: ['number-operations', 'factors-primes', 'fractions'] };
+  var FRAMED = { maths: '2' };                                     // the version of each subject's frames.js
   var loadFlow = function (subject) { return window.LMFlow ? Promise.resolve(true) : script('/assets/lessons/' + subject + '/flow.js?v=' + CHECK_V); };
   // mastery of ideas and when lessons are due again, in this browser and with the account. What each entry holds is in check/sure.js.
   var ideasOf = function (subject) { return (window.LM_CHECK_IDEAS || {})[subject] || {}; };
