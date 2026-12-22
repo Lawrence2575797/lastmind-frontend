@@ -20,7 +20,7 @@
   async function uid() { var s = await session(); return s && s.user ? s.user.id : 'guest'; }
 
   // a test marked on the page by rule (paper.local), opened from its own button rather than listed with the papers
-  var TESTS = { 'maths-start': { id: 'maths-start', title: 'Starting test', src: '/assets/papers/maths/start.js?v=1' } };
+  var TESTS = { 'maths-start': { id: 'maths-start', title: 'Starting test', src: '/assets/papers/maths/start.js?v=2' } };
 
   function load(entry) {
     if ((window.LM_PAPERS || {})[entry.id]) return Promise.resolve(window.LM_PAPERS[entry.id]);
@@ -81,6 +81,8 @@
     var saveT = null;
     var saveNow = function () { clearTimeout(saveT); saveT = null; return store().set(KEY, st); };
     var save = function () { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); };
+    // the starting test is worked a line at a time (startflow.js): the same questions, set out differently
+    if (paper.flow && window.LMStartFlow && ready) { host._ppGen = (host._ppGen || 0) + 1; window.LMStartFlow.open(host, paper, { st: st, save: saveNow, o: o, deps: deps }); return; }
     var gen = (host._ppGen || 0) + 1; host._ppGen = gen;
     var alive = function () { var d = host.querySelector('.pp-doc'); return host._ppGen === gen && !!d && d.isConnected; };
     var onLeave = function () { if (!alive()) { window.removeEventListener('pagehide', onLeave); document.removeEventListener('visibilitychange', onLeave); } if (saveT) saveNow(); };

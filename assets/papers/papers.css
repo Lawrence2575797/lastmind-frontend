@@ -223,3 +223,37 @@
 
 /* three tools, and the one in use is not offered: the two buttons are what it can be changed to */
 .pp-tools .lx-tool[aria-pressed="true"], .lx-sheet-me .lx-tools .lx-tool[aria-pressed="true"] { display: none; }
+
+/* the starting test, worked a line at a time (startflow.js) */
+.sf .ck-sheet { padding-bottom: 80px; }
+.sf .sf-q { font: 500 1.2rem/1.5 'Lora', Georgia, serif; color: var(--green, #2c664b); margin-bottom: 16px; }
+.sf .sf-q p { margin: 0 0 8px; } .sf .sf-q .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .8em; line-height: 1.15; margin: 0 2px; } .sf .sf-q .fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px; } .sf .sf-q .fig svg { max-width: 100%; height: auto; }
+.sf .sf-work { margin-top: 8px; }
+.sf .sf-l { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; padding: 6px 14px; margin-bottom: 8px; border-radius: 10px; background: #f4f8f6; border: 1px solid #dfe8e3; font: 500 1.15rem 'Lora', Georgia, serif; color: #1d2a24; }
+.sf .sf-given { background: #fff; border-style: dashed; color: #55675f; }
+.sf .sf-l .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .8em; line-height: 1.15; margin: 0 2px; } .sf .sf-l .fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px; }
+.sf .sf-set { margin-left: auto; min-height: 34px; padding: 4px 12px; border: 1.4px solid #2c664b; border-radius: 999px; background: #fff; color: #2c664b; font: 700 .85rem Arial, sans-serif; cursor: pointer; }
+.sf .sf-next { position: relative; margin: 14px 0 6px; padding: 12px 12px 12px 16px; border: 2px solid #2c664b; border-radius: 12px; background: #fff; box-shadow: 0 0 0 4px rgba(44,102,75,.12); }
+.sf .sf-flag { margin-bottom: 6px; color: #2c664b; font: 700 .8rem Arial, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.sf .sf-flag::before { content: '▶ '; }
+.sf .msg { min-height: 1.2em; color: #a3342b; font-size: .92rem; }
+.sf .sf-setbox { margin: 0 0 10px; padding: 14px; border: 1.5px solid #dfe8e3; border-radius: 12px; background: #fbfdfc; }
+.sf .sf-note { margin: 10px 0 0; color: #55675f; font-size: .88rem; }
+.sf .sf-d { box-sizing: border-box; width: 2.4rem; height: 2.6rem; padding: 0; border: 1.5px solid #9fb8ab; border-radius: 6px; background: #fff; color: #2c664b; text-align: center; font: 600 1.25rem 'Lora', Georgia, serif; }
+.sf .sf-d.sf-sm { width: 1.9rem; height: 1.7rem; border-style: dashed; font-size: .9rem; }
+.sf .sf-d.sf-c2 { width: 2.4rem; }
+.sf .sf-d.sf-now { border-color: #2c664b; box-shadow: 0 0 0 3px rgba(44,102,75,.25); background: #f1f8f4; }
+.sf .sf-col { display: inline-block; }
+.sf .sf-row { display: flex; align-items: center; justify-content: flex-start; gap: 4px; margin-bottom: 4px; }
+.sf .sf-row .sf-dg, .sf .sf-row .sf-op { display: inline-block; width: 2.4rem; text-align: center; font: 500 1.5rem 'Lora', Georgia, serif; color: #1d2a24; }
+.sf .sf-bot .sf-dg { border-bottom: 0; } .sf .sf-bot { padding-bottom: 6px; border-bottom: 2.5px solid #1d2a24; margin-bottom: 8px; }
+.sf .sf-pt { display: inline-block; width: 0; margin: 0 -1px; color: #1d2a24; font: 700 1.5rem Georgia, serif; position: relative; left: -2px; }
+.sf .sf-bus { display: inline-block; }
+.sf .sf-brow { display: flex; align-items: flex-end; gap: 0; }
+.sf .sf-bc { position: relative; display: inline-flex; align-items: flex-end; justify-content: center; gap: 2px; min-width: 4.4rem; padding: 0 4px; }
+.sf .sf-bline { align-items: center; border-top: 2.5px solid #1d2a24; margin-top: 4px; padding-top: 4px; }
+.sf .sf-bline .sf-bc { align-items: center; }
+.sf .sf-dv { padding-right: 10px; margin-right: 2px; border-right: 2.5px solid #1d2a24; font: 500 1.5rem 'Lora', Georgia, serif; align-self: stretch; display: flex; align-items: center; }
+.sf .sf-bus .sf-dg { font: 500 1.5rem 'Lora', Georgia, serif; }
+.sf .sf-bus .sf-pt { position: absolute; left: -3px; bottom: 4px; }
+.sf .sf-dv.sf-gap { visibility: hidden; border-right-color: transparent; }

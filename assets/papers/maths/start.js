@@ -6,6 +6,7 @@ window.LM_PAPERS["maths-start"] = {
  "title": "Starting test",
  "total": 10,
  "local": true,
+ "flow": true,
  "cls": "pp-start",
  "sheets": [
   "<section class=\"sheet r\"><div class=\"strip\"><span>DO NOT WRITE IN THIS AREA</span><span>DO NOT WRITE IN THIS AREA</span><span>DO NOT WRITE IN THIS AREA</span></div><div class=\"frame\">\n<div class=\"st-head\"><div><h1>LastMind GCSE (9–1) Starting Test</h1><h2>Mathematics</h2></div><div class=\"pp-totalbox\">Total Marks<span class=\"pp-total\"></span></div></div>\n<ul class=\"st-how\"><li>10 questions, 1 mark each. No calculator.</li><li>Only the answer boxes are marked. Use the space for your working.</li><li>If you don’t know how to do one, leave it blank. That helps your lessons start in the right place.</li></ul><div class=\"q\" data-q=\"1\"><b>1</b><div><p>Work out &nbsp; 4 + 2 × (−3)<sup>2</sup></p><div class=\"space\" style=\"--h:110px\"></div><div class=\"ans\"><span class=\"pp-ans\" data-part=\"1\"></span></div></div></div>\n<div class=\"total qend\" data-q=\"1\">(Total for Question 1 is 1 mark)</div><div class=\"q\" data-q=\"2\"><b>2</b><div><p>Work out &nbsp; 3.6 ÷ 0.04</p><div class=\"space\" style=\"--h:110px\"></div><div class=\"ans\"><span class=\"pp-ans\" data-part=\"2\"></span></div></div></div>\n<div class=\"total qend\" data-q=\"2\">(Total for Question 2 is 1 mark)</div>\n<div class=\"grow\"></div><div class=\"foot\"><span>1</span><span><i>Turn over ▶</i></span></div>\n</div></section>",
