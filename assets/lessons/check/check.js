@@ -189,7 +189,7 @@
       var rows = X.ROWS.filter(function (r) { return ids.indexOf(r.id) >= 0; });
       return (flash ? '<p class="flash" role="status">' + flash.replace(' Last one now.', '') + '</p>' : '') + (P.note ? '<p class="ck-soft">' + esc(P.note()) + '</p>' : '') + (rows.length ? '<ul class="res">' + rows.map(row).join('') + '</ul>' : '')
         + '<div class="row"><button class="b" type="button" data-do="on">' + (P.label || (P.last ? 'Finish lesson' : 'Continue')) + '</button>'
-        + (canUndo() ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
+        + '</div>';
     }
     function skipped() {
       var k = X.ROWS.filter(function (r) { return S.rows[r.id].state === 'known' && known[r.id] !== 'here'; });
@@ -230,7 +230,7 @@
     function result() {
       var rows = X.ROWS.map(row).join('');
       var left = X.ROWS.filter(function (r) { var s = S.rows[r.id].state; return s !== 'yes' && s !== 'fixed' && s !== 'known'; }).length;
-      return '<p class="ask" style="margin-bottom:4px">' + (left ? (left < 3 ? 'So close. ' : 'Good effort. ') + (left === 1 ? 'Just one idea' : left + ' ideas') + ' left to show.' : 'You did it. Lesson complete!') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.' + (left ? ' Come back to what’s left when you’re ready.' : ' You’ve shown every idea in this lesson, and that’s something to be proud of.' + (o.after ? ' ' + esc(o.after()) : '')) + '</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + (ev.length > 1 ? '<button class="b o" type="button" data-do="undo">Undo</button>' : '') + '</div>';
+      return '<p class="ask" style="margin-bottom:4px">' + (left ? (left < 3 ? 'So close. ' : 'Good effort. ') + (left === 1 ? 'Just one idea' : left + ' ideas') + ' left to show.' : 'You did it. Lesson complete!') + '</p><p class="msg" style="margin:0">' + S.n + (S.n === 1 ? ' question' : ' questions') + ' answered.' + (left ? ' Come back to what’s left when you’re ready.' : ' You’ve shown every idea in this lesson, and that’s something to be proud of.' + (o.after ? ' ' + esc(o.after()) : '')) + '</p><ul class="res">' + rows + '</ul><div class="row">' + (left ? '<button class="b" type="button" data-do="left">Practise what’s left</button>' : o.onMap ? '<button class="b" type="button" data-do="map">Back to map</button>' : '') + '<button class="b' + (left || o.onMap ? ' o' : '') + '" type="button" data-do="reset">Start again</button>' + '</div>';
     }
     function restore() { var b = box(); if (b && draft.box) b.set(draft.box); if (draft.on) sheet.querySelectorAll('input[name="' + uid + '"]').forEach(function (x) { x.checked = draft.on.indexOf(x.value) >= 0; }); }
     // long working: keep the box and buttons, or what was said about the line, on the screen
