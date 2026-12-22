@@ -8,6 +8,7 @@
     ['add', 'add', 'plus', 'sum', 'total', 'altogether', 'together', 'combine', 'combined', '+'],
     ['mul', 'multiply', 'multiplied', 'times', 'product', 'lot', 'double', 'triple', 'treble', 'multiplier', 'scale', '×', '*'],
     ['div', 'divide', 'divided', 'division', 'share', 'shared', 'split', 'over', 'per', 'quotient', 'half', 'halve', 'each', 'into', '÷', '/'],
+    ['back', 'back', 'before', 'previous', 'zeroth', 'backwards'],
     ['prime', 'prime', 'primes', 'tree', 'decompose', 'decomposition'],
     ['pct', 'percent', 'percentage', '%', 'cent'],
     ['sq', 'square', 'squared', 'pythagoras', 'pythag', 'hypotenuse', '²'],
@@ -26,8 +27,9 @@
     ['mid', 'midpoint', 'middle', 'median'],
     ['grad', 'gradient', 'slope', 'steep', 'steepness'],
     ['ratio', 'ratio', 'part', 'parts', ':'],
-    ['subst', 'substitute', 'sub', 'plug', 'put', 'replace', 'back', 'swap'],
+    ['subst', 'substitute', 'sub', 'plug', 'put', 'replace', 'swap'],
     ['answer', 'answer', 'final', 'round', 'rounded', 'rounding', 'approximate', 'approx', 'decimal', 'dp', 'sf', 'significant', 'nearest', 'estimate'],
+    ['dots', 'dots'],
     ['col', 'column', 'long', 'grid', 'written', 'bus', 'stop', 'carry'],
     ['improper', 'improper', 'top-heavy', 'heavy', 'mixed', 'whole'],
     ['collect', 'collect', 'like', 'terms', 'simplify', 'tidy', 'gather', 'group', 'evaluate', 'value']
@@ -37,7 +39,7 @@
   var MAP = {}; IDEAS.forEach(function (l) { l.slice(1).forEach(function (w) { MAP[w] = MAP[stem(w)] = l[0]; }); });
   ['multiplication', 'addition', 'subtraction', 'division'].forEach(function (w, i) { MAP[w] = MAP[stem(w)] = ['mul', 'add', 'sub', 'div'][i]; });
   function words(t) {
-    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy')
+    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy').replace(/\bto the (power )?/g, ' power ').replace(/\btake (it |them |a factor |the factor )?(out|outside)\b/g, ' factorise ').replace(/\bdifference of (the )?(two )?squares\b/g, ' dots ')
       .replace(/(\d)([a-z])/g, '$1 $2').replace(/[−–]/g, '−').replace(/([%²³√∛π×÷+−*/^:]|-(?!heavy))/g, ' $1 ').replace(/[^\w%²³√∛π×÷+−*/^:.\- ]+/g, ' ') + ' ';
     var out = [];
     var ws = s.split(/\s+/);
@@ -73,6 +75,7 @@
     if (/[\d\]□]\s*\/\s*[\d\[□]/.test(x) && /×/.test(x)) o.frac = 1;                 // a fraction of something ('7/4 × 28')
     if (/(^|[^a-z])k([^a-z]|$)|(^|[^a-z])k[a-z]/.test(x)) o.const = 1;
     if (/:.*=.*:/.test(x)) o.mul = 1;
+    if (/\)\s*\^\s*\d/.test(x) && /[a-z]/.test(x)) o.brk = 1;                // a bracket squared ('(n + 3)^2')
     if (/^\s*\d+\s*=\s*(\d+(\^\d+)?\s*×\s*)+\d+(\^\d+)?\s*$/.test(x.replace(/[□\s]+/g, function (m) { return /□/.test(m) ? '2' : ' '; }))) o.prime = 1;   // '24 = 2 × 2 × 2 × 3'
     if (/÷.*=.*÷/.test(x)) { o.mul = 1; o.solve = 1; }                  // both numbers scaled ('6 ÷ 0.2 = 60 ÷ 2')                                   // a ratio scaled to another ('2 : 3 = 8 : 12')
     return o;
@@ -100,7 +103,9 @@
         var nb = bag(full(prevBody)), nn = bag(full(body)); for (k in nb) if (k[0] === 'n' && !nn[k]) put(k, 0.5);
         put('i:collect', 0.75);
         for (o in me) put('i:' + o, gone ? 0.25 : 0.75);
-      } else { var fixed = !/\[|\{/.test(body); for (o in me) put('i:' + o, fixed && o !== 'solve' ? 0.5 : 1); if (fixed && me.solve) put('i:solve', 1); }
+        if (me.brk && before.brk) put('i:brk', 1);              // factorising again ('= 3x(2x + 3)' after '3(2x^2 + 3x)')
+      } else { if (i === 0 && !/[a-z]/i.test(full(body).replace(/^\s*[a-z]\^?\d?\s*=/i, '').replace(/sin|cos|tan/g, ''))) put('i:subst', 0.75);   // a first line of numbers: the values put in
+        var fixed = !/\[|\{/.test(body); for (o in me) put('i:' + o, fixed && o !== 'solve' ? 0.5 : 1); if (fixed && me.solve) put('i:solve', 1); }
       var bw = bag(blank(body).replace(/□/g, ' ')); for (k in bw) if (k[0] !== 'i') put(k, k[0] === 'n' ? 0.5 : 0.75);
     }
     if (!g && i > 0) { var seen = {}; lines.slice(0, i).forEach(function (l) { l.replace(/\[([^\]]*)\]/g, function (x, v) { seen[v.trim()] = 1; }); });
@@ -114,13 +119,14 @@
   // the methods of a set-up, each as its steps (one line each)
   function plan(f) {
     var ms = Array.isArray(f) ? [f] : (f && f.m) || [];
-    return ms.map(function (lines) { return { lines: lines, steps: lines.map(function (t, i) { var m = t.split(' :: '); return { lines: [i], nums: bag(full(t.split(' :: ').pop())), bag: stepBag(lines, i, i === lines.length - 1), lab: m.length > 1 ? bag(m[0]) : {}, grid: isGrid(t) }; }) }; });
+    return ms.map(function (lines) { return { lines: lines, steps: lines.map(function (t, i) { var m = t.split(' :: '); var lb = m.length > 1 ? bag(m[0]) : {}; String(m[m.length - 1]).replace(/(^|[^a-z])([a-z]{1,2})\(/g, function (x, p, f) { lb['w:' + f] = 1; });
+      return { lines: [i], nums: bag(full(t.split(' :: ').pop())), bag: stepBag(lines, i, i === lines.length - 1), lab: lb, grid: isGrid(t) }; }) }; });
   }
   // do their words name what a step does? An idea of the step (divide, share, square…), or a word of its name ('one part') said as something to
   // find. A number they share with it, or its being next, is never enough on its own.
   var ACT = /\b(find|finds|work|calculate|get|do|figure|what'?s|what is|how many|need|use|collect|simplify|combine|group|round|write|list|put|order|count|convert|read|identify|look)\b/i;
   function names(said, s, part) {
-    var io = 0, lw = false, k; for (k in said) { if (k[0] === 'i' && k !== 'i:answer' && k !== 'i:collect' && s.bag[k]) io += s.bag[k]; if (k[0] === 'w' && s.lab[k]) lw = true; }
+    var io = 0, lw = false, k; for (k in said) { if (k[0] === 'i' && k !== 'i:answer' && (k !== 'i:collect' || (s.bag[k] >= 0.75 && /collect|simplif|like terms|tidy|group/i.test(part))) && s.bag[k]) io += s.bag[k]; if (k[0] === 'w' && s.lab[k]) lw = true; }
     var allLab = Object.keys(s.lab).some(function (j) { return j[0] === 'w'; }) && Object.keys(s.lab).every(function (j) { return j[0] !== 'w' || said[j]; });   // every word of its name said
     return io >= 0.5 || (lw && (ACT.test(part) || allLab));
   }
@@ -161,7 +167,7 @@
           if (!best || sc > best.sc) best = { sc: sc, raw: raw, m: mi, s: si };
         });
       });
-      if (best && bestOld > best.raw) { if (!fallback()) already = true; return; }
+      if (best && bestOld > best.raw + 0.25) { if (!fallback()) already = true; return; }
       if (best) { mm = best.m; opened.push(best.s); out.push(best.s); } else if (!fallback()) { if (bestOld) already = true; else if (telling(part, said)) note = true; }
     });
     return { m: mm, steps: out, already: already && !out.length, note: note && !out.length && !already };
