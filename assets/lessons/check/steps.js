@@ -47,7 +47,7 @@
   var MAP = {}; IDEAS.forEach(function (l) { l.slice(1).forEach(function (w) { MAP[w] = MAP[stem(w)] = l[0]; }); });
   ['multiplication', 'addition', 'subtraction', 'division'].forEach(function (w, i) { MAP[w] = MAP[stem(w)] = ['mul', 'add', 'sub', 'div'][i]; });
   function words(t) {
-    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy').replace(/\bto the (power )?/g, ' power ').replace(/\btake (it |them |a factor |the factor )?(out|outside)\b/g, ' factorise ').replace(/\bdifference of (the )?(two )?squares\b/g, ' dots ').replace(/\b(change|difference|increase|distance) in y\b|\by (change|difference)\b/g, ' rise ').replace(/\b(change|difference|increase|distance) in x\b|\bx (change|difference)\b/g, ' run ').replace(/\bcomplet(e|ing) the square\b/g, ' cts ').replace(/\bmove\b(.*?)\b(over|across|to the other side)\b/g, 'move$1').replace(/\b(minus|negative) ?b over 2 ?a\b|-b ?\/ ?2 ?a/g, ' sym ').replace(/\bb ?(\^ ?2|squared) ?(-|minus) ?4 ?a ?c\b/g, ' disc ')
+    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy').replace(/\bto the (power )?/g, ' power ').replace(/\btake (it |them |a factor |the factor )?(out|outside)\b/g, ' factorise ').replace(/\bdifference of (the )?(two )?squares\b/g, ' dots ').replace(/\b(change|difference|increase|distance) in y\b|\by (change|difference)\b/g, ' rise ').replace(/\b(change|difference|increase|distance) in x\b|\bx (change|difference)\b/g, ' run ').replace(/\bcomplet(e|ing) the square\b/g, ' cts ').replace(/\b\d+ ?(sf|s\.f\.|dp|d\.p\.|significant figures?|sig figs?|decimal places?)\b/g, ' $1 ').replace(/\bmove\b(.*?)\b(over|across|to the other side)\b/g, 'move$1').replace(/\b(minus|negative) ?b over 2 ?a\b|-b ?\/ ?2 ?a/g, ' sym ').replace(/\bb ?(\^ ?2|squared) ?(-|minus) ?4 ?a ?c\b/g, ' disc ')
       .replace(/(\d)([a-z])/g, '$1 $2').replace(/[−–]/g, '−').replace(/([%²³√∛π×÷+−*/^:]|-(?!heavy))/g, ' $1 ').replace(/[^\w%²³√∛π×÷+−*/^:.\- ]+/g, ' ') + ' ';
     var out = [];
     var ws = s.split(/\s+/);
@@ -132,6 +132,7 @@
         if (mm && /[a-z]/.test(mm[2]) && me2.indexOf('(' + mm[2].replace(/\s+/g, '') + ')') >= 0) put('i:subst', 1);
         if (mm && lv0 && mm[1] !== lv0[1] && !/[a-z]/.test(mm[2]) && /^\s*[a-z]\s*=\s*[\[\d(-]/.test(body)) put('i:subst', 0.75); });
     }
+    if (i > 0) { var lv1 = /^\s*([a-z])\s*=/.exec(full(body)), pb = lines[i - 1].split(' :: ').pop(); if (lv1 && !new RegExp('^\\s*' + lv1[1] + '\\s*=').test(full(pb)) && new RegExp('(^|[^a-z])' + lv1[1] + '([^a-z]|$)').test(full(pb).replace(/sin|cos|tan/g, ''))) put('i:rearr', 1); }   // the letter of the line above made the subject
     if (/^\s*(up|across|rise|run)\b/.test(lab)) put(/^\s*(up|rise)/.test(lab) ? 'i:rise' : 'i:run', 1);
     if (last) put('i:answer', 1);
     return b;
@@ -183,8 +184,8 @@
           var sc = score(said, s.bag);
           if (opened.indexOf(si) >= 0) { var io = 0; for (var k in said) if (k[0] === 'i' && s.bag[k]) io += s.bag[k]; if (before.indexOf(si) >= 0 && io >= 0.5 && io > bestOld) bestOld = io; return; }
           if (sc < 0.5 || !names(said, s, part)) return; var raw = sc;
-          for (var nk in said) if (nk[0] === 'n' && !s.bag[nk] && !s.nums[nk]) sc -= 0.4;     // a number they said that isn't in this step
-          sc += si === nextOpen ? (mm == null ? 1.5 : 0.5) : 0; sc -= si * 0.01 + mi * 0.001;
+          var odd = 0; for (var nk in said) if (nk[0] === 'n' && !s.bag[nk] && !s.nums[nk]) odd++;   // numbers they said that aren't in this step
+          sc -= odd * 0.75; sc += si === nextOpen && !odd ? (mm == null ? 1.5 : 0.5) : 0; sc -= si * 0.01 + mi * 0.001;
           if (!best || sc > best.sc) best = { sc: sc, raw: raw, m: mi, s: si };
         });
       });
