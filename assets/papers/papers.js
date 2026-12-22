@@ -279,7 +279,11 @@
       var sh = e.target.closest('.sheet');
       if (!sh || e.target.closest('.pp-ans, .pp-lines, .pp-plot, .pp-nb, .pp-bar, .pp-mark, button, a')) return;
       var sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && sh.contains(sel.anchorNode)) return;
-      var p = at(sh, e); addBox(Number(sh.dataset.s), p[0] - 6, p[1] - 18);
+      var p = at(sh, e), si = Number(sh.dataset.s);
+      // tapping on or beside words already typed puts the cursor there; only blank paper starts new writing
+      var near = st.boxes.filter(function (b) { if (b.s !== si) return false; var n = doc.querySelector('.pp-nb[data-id="' + CSS.escape(b.id) + '"]'); return n && p[1] >= b.y - 10 && p[1] <= b.y + n.offsetHeight + 10; })[0];
+      if (near && boxEds[near.id]) { boxEds[near.id].focus(); return; }
+      addBox(si, p[0] - 6, p[1] - 18);
     });
     doc.addEventListener('pointerdown', function (e) {
       var grip = e.target.closest('.pp-nb-grip'); if (!grip || e.button !== 0 || locked()) return;

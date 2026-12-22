@@ -110,11 +110,11 @@
 .pp-doc[data-tool="type"] .sheet { cursor: text; }
 .pp-doc[data-tool="type"] .sheet .fig svg:not([data-part]), .pp-doc[data-tool="type"] .sheet .foot { cursor: text; }
 .pp-nb { position: absolute; pointer-events: auto; padding: 0 6px; border: 1px solid transparent; border-radius: 5px; background: transparent; cursor: auto; }
-.pp-nb:hover, .pp-nb:focus-within { border-color: #dfe8e3; background: rgba(255,255,255,.85); }
+.pp-nb:hover, .pp-nb:focus-within { border-color: transparent; background: transparent; }
 .pp-nb-grip { position: absolute; left: -18px; top: 8px; width: 16px; text-align: center; color: #8fa69a; font-size: 14px; line-height: 1; cursor: grab; touch-action: none; opacity: 0; user-select: none; -webkit-user-select: none; }
 .pp-nb-del { position: absolute; right: -10px; top: -10px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid #dfe8e3; background: #fff; color: #6d7d74; font: 14px/1 Arial, sans-serif; cursor: pointer; opacity: 0; }
 .pp-nb:hover .pp-nb-grip, .pp-nb:focus-within .pp-nb-grip, .pp-nb:hover .pp-nb-del, .pp-nb:focus-within .pp-nb-del { opacity: 1; }
-@media (hover: none) { .pp-nb-grip, .pp-nb-del { opacity: .75; } }
+.pp-nb-grip, .pp-nb-del { display: none; }
 .pp-doc[data-tool="erase"] .pp-nb { cursor: cell; }
 
 /* LastMind's marking */
