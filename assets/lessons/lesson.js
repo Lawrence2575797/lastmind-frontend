@@ -654,7 +654,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '23';
+  var CHECK_V = '24';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -681,7 +681,7 @@
     }
     return D;
   }
-  var FRAMED = { maths: '4' };                                     // the version of each subject's frames.js
+  var FRAMED = { maths: '5' };                                     // the version of each subject's frames.js
   var loadFlow = function (subject) { return window.LMFlow ? Promise.resolve(true) : script('/assets/lessons/' + subject + '/flow.js?v=' + CHECK_V); };
   // mastery of ideas and when lessons are due again, in this browser and with the account. What each entry holds is in check/sure.js.
   var ideasOf = function (subject) { return (window.LM_CHECK_IDEAS || {})[subject] || {}; };

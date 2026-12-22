@@ -219,6 +219,7 @@
       var v = norm(vals[i++] || ''), before = form[at - 1] || '', after = form[at + 1] || '';
       if (g === '⊞') return /^[-+]/.test(v) ? v : '+' + v;
       if (before === '(' && after === ')') return v;
+      if (/,/.test(v) && !/[(\[]/.test(before)) return v;
       return /.[-+]/.test(v) || (/^-/.test(v) && (/[×÷/+\-^√]/.test(before) || after === '^')) || (/[/×÷*+]/.test(v) && /[/×÷√]/.test(before + after)) ? '(' + v + ')' : v;
     }).replace(/(^|[^\d.])1(?=[a-z])/g, '$1');
   }
