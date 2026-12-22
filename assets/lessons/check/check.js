@@ -143,7 +143,8 @@
       }
       if (o.makeEditor) {
         var keys = document.createElement('div'); keys.className = 'ck-keys';
-        keys.innerHTML = KEYS.map(function (k, i) { return '<button type="button" data-k="' + i + '" aria-label="' + k[2] + '">' + k[1] + '</button>'; }).join('');
+        keys.classList.add('one');   // just the arrow, to get out of a fraction or power; / and ^ are typed
+        keys.innerHTML = KEYS.map(function (k, i) { return i === 4 ? '<button type="button" data-k="' + i + '" aria-label="' + k[2] + '">' + k[1] + '</button>' : ''; }).join('');
         keys.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
         keys.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
         keys.addEventListener('click', function (ev) { var b = ev.target.closest('button'), on = now || all[0]; if (!b) return; if (!on.el.contains(document.activeElement)) on.focus(); on.hit(KEYS[b.dataset.k][0]); });
