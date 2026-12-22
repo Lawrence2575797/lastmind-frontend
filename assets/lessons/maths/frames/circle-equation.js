@@ -8,6 +8,6 @@
   'CE-3c': ['[9] + [16] = [25]'],
   'CE-4a': ['the radius gradient :: [4]/[3]', 'the tangent gradient :: -1 ÷ [4]/[3] = [-3/4]'],
   'CE-4c': ['the radius gradient :: [4]/[3]'],
-  'CE-4b': ['the tangent gradient :: [-3/4]', 'y - 4 = [-3/4](x - 3)', 'y = [-3]x/4 {+25/4}'],
+  'CE-4b': { m: [['the tangent gradient :: [-3/4]', 'y - 4 = [-3/4](x - 3)', 'y = [-3]x/4 {+25/4}'], ['the tangent at (3, 4) :: 3x + 4y = [25]', 'y = [-3]x/4 {+25/4}']] },
   'RV-ce.tangent': ['the radius gradient :: [3]/[4]', 'the tangent gradient :: -1 ÷ [3]/[4] = [-4/3]']
 };

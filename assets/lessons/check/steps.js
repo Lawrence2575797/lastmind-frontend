@@ -16,7 +16,15 @@
     ['cube', 'cube', 'cubed', 'cuberoot', '∛', '³'],
     ['trig', 'sin', 'cos', 'tan', 'sine', 'cosine', 'tangent', 'soh', 'cah', 'toa', 'sohcahtoa', 'trig', 'trigonometry'],
     ['inv', 'inverse', 'arcsin', 'arccos', 'arctan', 'shift'],
-    ['solve', 'solve', 'rearrange', 'subject', 'isolate', 'equation', 'balance', 'both', 'side', 'sides', 'eliminate', 'simultaneous', 'equal', 'equals', 'set', 'form', 'write', 'forming'],
+    ['solve', 'solve', 'move', 'equation', 'balance', 'both', 'side', 'sides', 'eliminate', 'simultaneous', 'equal', 'equals', 'set'],
+    ['rearr', 'rearrange', 'subject', 'isolate', 'make'],
+    ['rise', 'rise', 'up', 'vertical', 'height'],
+    ['run', 'run', 'across', 'horizontal'],
+    ['cts', 'cts'],
+    ['disc', 'discriminant', 'disc'],
+    ['formula', 'formula'],
+    ['surd', 'surd', 'surds'],
+    ['sym', 'sym', 'symmetry', 'vertex'],
     ['brk', 'expand', 'factorise', 'factorize', 'factor', 'factorising', 'bracket', 'brackets', 'foil'],
     ['frac', 'denominator', 'numerator', 'common', 'lcm', 'equivalent', 'fraction', 'cancel', 'simplify', 'flip', 'reciprocal', 'third', 'thirds', 'quarter', 'quarters', 'fifth', 'fifths', 'sixth', 'sixths', 'seventh', 'sevenths', 'eighth', 'eighths', 'ninth', 'ninths', 'tenth', 'tenths'],
     ['const', 'k', 'constant', 'proportionality'],
@@ -39,7 +47,7 @@
   var MAP = {}; IDEAS.forEach(function (l) { l.slice(1).forEach(function (w) { MAP[w] = MAP[stem(w)] = l[0]; }); });
   ['multiplication', 'addition', 'subtraction', 'division'].forEach(function (w, i) { MAP[w] = MAP[stem(w)] = ['mul', 'add', 'sub', 'div'][i]; });
   function words(t) {
-    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy').replace(/\bto the (power )?/g, ' power ').replace(/\btake (it |them |a factor |the factor )?(out|outside)\b/g, ' factorise ').replace(/\bdifference of (the )?(two )?squares\b/g, ' dots ')
+    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy').replace(/\bto the (power )?/g, ' power ').replace(/\btake (it |them |a factor |the factor )?(out|outside)\b/g, ' factorise ').replace(/\bdifference of (the )?(two )?squares\b/g, ' dots ').replace(/\b(change|difference|increase|distance) in y\b|\by (change|difference)\b/g, ' rise ').replace(/\b(change|difference|increase|distance) in x\b|\bx (change|difference)\b/g, ' run ').replace(/\bcomplet(e|ing) the square\b/g, ' cts ').replace(/\bmove\b(.*?)\b(over|across|to the other side)\b/g, 'move$1').replace(/\b(minus|negative) ?b over 2 ?a\b|-b ?\/ ?2 ?a/g, ' sym ').replace(/\bb ?(\^ ?2|squared) ?(-|minus) ?4 ?a ?c\b/g, ' disc ')
       .replace(/(\d)([a-z])/g, '$1 $2').replace(/[−–]/g, '−').replace(/([%²³√∛π×÷+−*/^:]|-(?!heavy))/g, ' $1 ').replace(/[^\w%²³√∛π×÷+−*/^:.\- ]+/g, ' ') + ' ';
     var out = [];
     var ws = s.split(/\s+/);
@@ -75,7 +83,12 @@
     if (/[\d\]□]\s*\/\s*[\d\[□]/.test(x) && /×/.test(x)) o.frac = 1;                 // a fraction of something ('7/4 × 28')
     if (/(^|[^a-z])k([^a-z]|$)|(^|[^a-z])k[a-z]/.test(x)) o.const = 1;
     if (/:.*=.*:/.test(x)) o.mul = 1;
-    if (/\)\s*\^\s*\d/.test(x) && /[a-z]/.test(x)) o.brk = 1;                // a bracket squared ('(n + 3)^2')
+    if (/\)\s*\^\s*\d/.test(x) && /[a-z]/.test(x)) o.brk = 1;
+    if (/\(\s*[a-z]\s*[+\-−]\s*[\d.]+\s*\)\s*\^\s*2\s*[+\-−]\s*[\d.]/.test(x)) o.cts = 1;   // '(x + 3)^2 - 7'
+    if (/b\s*\^\s*2\s*[-−]\s*4\s*ac/.test(x)) o.disc = 1;
+    if (/√\s*\(?\s*[\d□]+\s*\)?\s*=\s*[\d□]+\s*√/.test(x)) o.surd = 1;      // '√20 = 2√5'
+    if (/[a-z]\s*=\s*\(.*√/.test(x)) o.formula = 1;                       // 'x = (4 + 2√5)/2'
+    if (/^\s*[a-z](\s*\^\s*2)?\s*=[^=]*[a-z]/.test(x.replace(/sin|cos|tan|√/g, ''))) o.rearr = 1;   // a letter on its own on the left, letters on the right                // a bracket squared ('(n + 3)^2')
     if (/^\s*\d+\s*=\s*(\d+(\^\d+)?\s*×\s*)+\d+(\^\d+)?\s*$/.test(x.replace(/[□\s]+/g, function (m) { return /□/.test(m) ? '2' : ' '; }))) o.prime = 1;   // '24 = 2 × 2 × 2 × 3'
     if (/÷.*=.*÷/.test(x)) { o.mul = 1; o.solve = 1; }                  // both numbers scaled ('6 ÷ 0.2 = 60 ÷ 2')                                   // a ratio scaled to another ('2 : 3 = 8 : 12')
     return o;
@@ -104,7 +117,8 @@
         put('i:collect', 0.75);
         for (o in me) put('i:' + o, gone ? 0.25 : 0.75);
         if (me.brk && before.brk) put('i:brk', 1);              // factorising again ('= 3x(2x + 3)' after '3(2x^2 + 3x)')
-      } else { if (i === 0 && !/[a-z]/i.test(full(body).replace(/^\s*[a-z]\^?\d?\s*=/i, '').replace(/sin|cos|tan/g, ''))) put('i:subst', 0.75);   // a first line of numbers: the values put in
+      } else { var lets = (full(body).replace(/sin|cos|tan/g, '').match(/[a-z]/gi) || []).filter(function (c, j, a) { return a.indexOf(c) === j; });
+        if (i === 0 && lets.length <= 1 && (full(body).match(/\d+/g) || []).length >= 2 && !/[a-z]\s*\^/i.test(full(body))) put('i:subst', 0.75);   // values put into a formula   // a first line of numbers: the values put in
         var fixed = !/\[|\{/.test(body); for (o in me) put('i:' + o, fixed && o !== 'solve' ? 0.5 : 1); if (fixed && me.solve) put('i:solve', 1); }
       var bw = bag(blank(body).replace(/□/g, ' ')); for (k in bw) if (k[0] !== 'i') put(k, k[0] === 'n' ? 0.5 : 0.75);
     }
@@ -112,6 +126,13 @@
       var reuse = false; body.replace(/\[([^\]]*)\]/g, function (x, v) { if (seen[v.trim()] && /^-?[\d.]+$/.test(v.trim())) reuse = true; });
       if (reuse && ops(full(body)).solve) put('i:subst', 1); }
     if (b['i:prime']) { put('w:factor', 1); put('i:brk', 1); }          // a prime factor line is about factors too
+    if (i > 0) {
+      var sq = function (t) { return full(t).replace(/\s+/g, ''); }, me2 = sq(body), lv0 = /^\s*([a-z])\s*=/.exec(full(body));
+      lines.slice(0, i).forEach(function (l) { var bb = l.split(' :: ').pop(), mm = /^\s*([a-z])\s*=(.+)$/.exec(full(bb));
+        if (mm && /[a-z]/.test(mm[2]) && me2.indexOf('(' + mm[2].replace(/\s+/g, '') + ')') >= 0) put('i:subst', 1);
+        if (mm && lv0 && mm[1] !== lv0[1] && !/[a-z]/.test(mm[2]) && /^\s*[a-z]\s*=\s*[\[\d(-]/.test(body)) put('i:subst', 0.75); });
+    }
+    if (/^\s*(up|across|rise|run)\b/.test(lab)) put(/^\s*(up|rise)/.test(lab) ? 'i:rise' : 'i:run', 1);
     if (last) put('i:answer', 1);
     return b;
   }
