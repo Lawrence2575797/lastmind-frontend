@@ -80,7 +80,7 @@
   // ---------- the test: the paper as it was, in order, with a box for the next line of working under each question
   function open(host, paper, c) {
     var st = c.st, o = c.o, deps = c.deps, K = window.LMCheckCore, flow = st.flow = st.flow || {};
-    flow.lines = flow.lines || {}; flow.box = flow.box || {};
+    flow.lines = flow.lines || {}; flow.box = flow.box || {}; flow.fin = flow.fin || {};
     var save = function () { if (c.save) c.save(); };
     var byPart = {}; paper.questions.forEach(function (q) { byPart[q.part] = q; });
     var W = st.w = st.w || (host.clientWidth < 620 ? 440 : 820), T = function (t) { return window.LMCheck.text('`' + t + '`'); };
@@ -106,7 +106,7 @@
 
     function block(part) {
       var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
-      slot.innerHTML = '<div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back">Take back last line</button><span class="sf-msg" role="status"></span></div></div><div class="sf-badge"></div>';
+      slot.innerHTML = '<div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><span class="sf-msg" role="status"></span></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
       var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg');
       var ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true }), e = ed.container.querySelector('.math-shortcut-editor');
       e.classList.add('sf-field'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Next line of working, question ' + part); e.setAttribute('enterkeyhint', 'done'); e.setAttribute('autocomplete', 'off');
@@ -124,12 +124,13 @@
       function paint() {
         var h = '';
         lines.forEach(function (l, i) {
-          h += '<div class="sf-l"><span>' + T(l.t) + '</span>' + (!shut && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
+          h += '<div class="sf-l"><span>' + T(l.t) + '</span>' + (!shut && !flow.fin[part] && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + (!shut && !flow.fin[part] ? '<button type="button" class="sf-x" data-x="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
         });
         ruled.innerHTML = h;
+        ruled.querySelectorAll('[data-x]').forEach(function (b) { b.addEventListener('click', function () { var i = Number(b.dataset.x), l = lines[i]; if (grid && grid.i === i) grid = null; lines.splice(i, 1); if (l.grid && lines[i - 1]) lines[i - 1].set = false; save(); paint(); }); });
         ruled.querySelectorAll('[data-set]').forEach(function (b) { b.addEventListener('click', function () { openGrid(Number(b.dataset.set)); }); });
         if (grid) { var sl = ruled.querySelector('[data-slot="' + grid.i + '"]'); if (sl) sl.appendChild(grid.box); }
-        slot.querySelector('.sf-back').style.display = shut || !lines.length ? 'none' : '';
+        slot.classList.toggle('sf-finished', !!flow.fin[part] && !shut);
         fit();
       }
       function add() {
@@ -146,7 +147,12 @@
         grid = { i: i, box: bx }; paint(); g.focus();
       }
       slot.querySelector('.sf-add').addEventListener('click', add);
-      slot.querySelector('.sf-back').addEventListener('click', function () { if (!lines.length) return; var l = lines.pop(); if (l.grid && lines.length && lines[lines.length - 1].set) lines[lines.length - 1].set = false; save(); paint(); });
+      slot.querySelector('.sf-fin').addEventListener('click', function () {
+        var t = text(false); if (t) { lines.push({ t: t }); ed.setHtml(''); flow.box[part] = ''; }
+        if (!lines.length) { msg.textContent = 'Write a line of working or your answer first.'; return; }
+        msg.textContent = ''; flow.fin[part] = true; if (grid) { lines[grid.i].setting = false; grid = null; } save(); paint();
+      });
+      slot.querySelector('.sf-reopen').addEventListener('click', function () { flow.fin[part] = false; save(); paint(); e.focus({ preventScroll: true }); });
       e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { var sel = getSelection(), n = sel.rangeCount && sel.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); add(); } }, true);
       paint();
       // what is handed in: what is in the box if anything is, else the end of the last line written

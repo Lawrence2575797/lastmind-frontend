@@ -295,3 +295,10 @@
 
 .pp-doc .sf-ed .sf-field { --text: #1d2a24; --accent: #2c664b; }
 .pp-doc .sf-keys { display: none; }
+
+.pp-doc .sf-x { margin-left: auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: #8a8a8a; font: 20px/1 Arial, sans-serif; cursor: pointer; }
+.pp-doc .sf-set + .sf-x { margin-left: 0; }
+.pp-doc .sf-fin { background: #fff; }
+.pp-doc .sf-donebar { display: none; align-items: center; gap: 12px; margin-top: 8px; color: #2c664b; font: 700 14px Arial, sans-serif; }
+.pp-doc .sf-finished .sf-in { display: none; } .pp-doc .sf-finished .sf-donebar { display: flex; }
+.pp-doc .sf-shut .sf-donebar { display: none; }
