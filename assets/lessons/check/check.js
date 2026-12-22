@@ -169,7 +169,22 @@
     var own = null, fv = {}, grids = [], plans = {}, sayMsg = '';
     var framed = function (q) { return lined(q) && q.f && (q.f.length || q.f.m) && own !== S.q && !!window.LMGrid && !!window.LMSteps; };
     var planOf = function (qid) { return plans[qid] = plans[qid] || window.LMSteps.plan(Q[qid].f); };
-    var keepOf = function (qid) { return fv[qid] = fv[qid] || { g: {}, d: {}, m: null, open: [], said: {}, shown: 0, miss: 0, focus: null }; };
+    // a step that needs no deciding opens by itself: working the line above out ('= [v]'), or a last line that only gives the answer ('x ≈ [v]').
+    // A question whose only step to decide is reading off a value the question names ('the digit after the 2nd decimal place :: [5]') opens whole:
+    // saying that step would only repeat the question.
+    var given = function (lines, i) { var b = lines[i].split(' :: '); if (b.length > 1) return false; b = b[0];
+      return /^\s*[=≈]\s*(\[[^\]]*\]|\{[^}]*\})\s*$/.test(b) || (i === lines.length - 1 && /^\s*[\w.]+\s*[=≈]\s*\[[^\]]*\]\s*$/.test(b)); };
+    var readOff = function (t) { var b = t.split(' :: '); return b.length > 1 && /^\s*\[[^\]]*\]\s*$/.test(b.slice(1).join(' :: ')); };
+    function autoOpen(keep, P) {
+      if (keep.m == null) {
+        var L = P.length === 1 && P[0].lines, ask = L && L.filter(function (t, i) { return !given(L, i); });
+        if (!L || ask.length > 1 || (ask.length && !readOff(ask[0]))) return;
+        keep.m = 0; L.forEach(function (t, i) { keep.open.push(i); }); return;
+      }
+      var lines = P[keep.m].lines; for (var i = 1; i < lines.length; i++) if (keep.open.indexOf(i) < 0 && keep.open.indexOf(i - 1) >= 0 && given(lines, i)) keep.open.push(i);
+      keep.open.sort(function (a, b) { return a - b; });
+    }
+    var keepOf = function (qid) { if (!fv[qid]) { fv[qid] = { g: {}, d: {}, m: null, open: [], said: {}, shown: 0, miss: 0, focus: null }; autoOpen(fv[qid], planOf(qid)); } return fv[qid]; };
     function parseLine(t) {
       var m = t.split(' :: '), lab = m.length > 1 ? m[0] : '', body = m.length > 1 ? m.slice(1).join(' :: ') : t, want = [];
       var g = /^#([+\-−×÷])\|([^|]+)\|([^|]+)$/.exec(body); if (g) return { lab: lab, grid: g[1] === '-' ? '−' : g[1], a: g[2], b: g[3] };
@@ -188,8 +203,8 @@
       var left = lines.length - (keep.m == null ? 0 : keep.open.length), say = '';
       if (left > 0) say = '<div class="ck-say"><input class="ck-sayin" type="text" autocomplete="off" spellcheck="true" aria-label="the next step" placeholder="' + (keep.open.length ? 'What do you do next?' : 'What do you do first?') + '"><button class="b" type="button" data-do="say">Go</button></div>'
         + (keep.miss ? '<button class="ck-shownext" type="button" data-do="shownext">Show me the next step</button>' : '');
-      return '<div class="lab">' + (keep.open.length ? 'Fill in the gaps, then say the next step' : 'Say each step in words') + '</div><div class="ck-frame' + (h ? '' : ' empty') + '">' + h + say + '</div>' + nudge()
-        + '<div class="row">' + (left ? '' : '<button class="b" type="button" data-do="fsub">Submit</button>') + '<button class="b o" type="button" data-do="help">Not sure</button><button class="b o" type="button" data-do="own">Write it my own way</button></div><p class="msg" role="status">' + esc(sayMsg || (S.tries ? 'Take your time.' : '')) + '</p>';
+      return '<div class="lab">' + (!left ? 'Fill in the gaps' : keep.open.length ? 'Fill in the gaps, then say the next step' : 'Say each step in words') + '</div><div class="ck-frame' + (h ? '' : ' empty') + '">' + h + say + '</div>' + nudge()
+        + '<div class="row">' + '<button class="b" type="button" data-do="fsub">Submit</button>' + '<button class="b o" type="button" data-do="help">Not sure</button><button class="b o" type="button" data-do="own">Write it my own way</button></div><p class="msg" role="status">' + esc(sayMsg || (S.tries ? 'Take your time.' : '')) + '</p>';
     }
     // after painting: the grids put in, whatever was filled in before put back, and the cursor where it should be
     function frameUp() {
@@ -232,7 +247,7 @@
       }
       keep.m = r.m; keep.miss = 0;
       r.steps.forEach(function (i, j) { keep.open.push(i); if (j === 0 && text) keep.said[i] = text; });
-      keep.open.sort(function (a, b) { return a - b; });
+      autoOpen(keep, P);
       var first = r.steps.slice().sort(function (a, b) { return a - b; })[0], L = parseLine(P[keep.m].lines[first]);
       keep.focus = L.grid || (L.want && L.want.length) ? first : 'say';
       paint();

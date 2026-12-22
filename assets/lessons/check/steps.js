@@ -59,6 +59,7 @@
     if (/√/.test(x)) o.root = 1;
     if (/\^ *\(?-?(?![23]\b)[\d.]/.test(x)) o.pow = 1;
     if (/∛/.test(x)) o.cube = 1;
+    if (o.sq || o.cube) o.pow = 1;                                   // a square or cube is a power too ("do the power first")
     if (/π/.test(x)) o.pi = 1;
     if (/sin|cos|tan/.test(x)) o.trig = 1;
     if (/\^\(?-1\)?/.test(x)) o.inv = 1;
