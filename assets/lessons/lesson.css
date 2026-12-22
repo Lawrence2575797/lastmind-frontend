@@ -454,3 +454,4 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .lx-where button:not(.create-back) { min-height: 40px; padding: 0 2px; margin-left: 22px; border: 0; background: none; color: #2c664b; font: 600 .95rem Arial, sans-serif; cursor: pointer; } .lx-where button:not(.create-back):first-child { margin-left: 0; } .lx-where button:hover { text-decoration: underline; text-underline-offset: 3px; } .lx-where button:focus-visible { outline: 2px solid #2c664b; outline-offset: 2px; border-radius: 4px; }
 
 .ck .ck-keys.one button { flex: none; width: 56px; height: 40px; }
+.ck .wl .wx { margin-left: 14px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: #8a8a8a; font: 19px/1 Arial, sans-serif; vertical-align: middle; cursor: pointer; } .ck .wl .wx:hover { color: var(--ink); }

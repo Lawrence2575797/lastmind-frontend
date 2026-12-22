@@ -85,7 +85,7 @@
       var last = S.phase === 'ask' && S.role === 'main' && was.role !== 'probe' && S.main > 1 && S.main === X.total(S) ? ' Last one now.' : '';
       if (e.e === 'help') return S.phase === 'teach' ? pick('stuck', S.n) : S.role === 'probe' && was.role !== 'probe' ? 'That’s okay. Let’s start with a smaller piece of it.' : '';
       if (e.e === 'guided') return S.phase !== 'teach' ? pick('taught', S.n) : '';
-      if (!/^(answer|line)$/.test(e.e) || S.phase === 'wrong' || was.n === S.n) return '';
+      if (!/^(answer|line|submit)$/.test(e.e) || S.phase === 'wrong' || was.n === S.n) return '';
       if (S.role === 'follow' && was.q !== S.q && was.tries) return 'You got there, well done. Try one more like it, so it really sticks.';
       if (was.role === 'probe') return pick(was.tries ? 'again' : 'small', S.n);
       if (was.tries) return pick('again', S.n) + last;
@@ -173,7 +173,7 @@
         else {
           h += prompt(q);
           if (q.k === 'step') h += working(q, S.W, S.phase === 'wrong' ? S.typed : '');
-          if (lined(q)) h += sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '');
+          if (lined(q)) h += sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', S.phase === 'ask');
           if (S.phase === 'wrong') h += wrong(q);
           else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else h += form(q);
@@ -202,10 +202,10 @@
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
       if (lined(q) && S.form) f = gapped();
       else if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line of working') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>';
-      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(lined(q) ? (S.lines.length || S.say || S.form ? '' : again || 'You can write the line, or say the step and it will be set out for you.') : S.say || again) + '</p></form>';
+      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b' + (lined(q) && S.lines.length ? ' o' : '') + '">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) && S.lines.length ? '<button class="b" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : S.lines.length ? 'Write each line, then Submit when you have the answer. Nothing is marked until then.' : again || 'You can write the line, or say the step and it will be set out for you.') : S.say || again) + '</p></form>';
     }
     function wrong(q) {
-      var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>You wrote ' + (q.k === 'expr' ? T('`' + g + '`') : nice(g)) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
+      var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>' + (S.badAt ? 'Line ' + S.badAt + ' isn’t right: ' : 'You wrote ') + (q.k === 'expr' ? T('`' + g + '`') : nice(g)) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : '';
       var t = twice ? pick('twice', S.n) : pick(q.k === 'step' || lined(q) && S.lines.length ? 'line' : 'wrong', S.n + (S.tries || 1) - 1);
       var tr = '<button class="b' + (twice ? ' o' : '') + '" type="button" data-do="retry">Try again</button>', sh = '<button class="b' + (twice ? '' : ' o') + '" type="button" data-do="help">Show me</button>';
       return '<div class="box" role="status">' + a + '<p><b>' + t + '</b></p>' + '<div class="row">' + (twice ? sh + tr : tr + sh) + '</div></div>';
@@ -217,9 +217,9 @@
       return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + sofar(S.gl) + nudge() + '<form data-f="guided" autocomplete="off">' + (S.form ? gapped() : spot('Next line of working')) + '<div class="row"><button class="b">Write it</button>' + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form></div>';
     }
     // the working written so far, starting from the question’s own expression
-    function sofar(a, src, struck) {
+    function sofar(a, src, struck, rm) {
       if (!a.length && !struck) return '';
-      return '<div class="wk">' + (src ? '<div class="wl">' + nice(src, 1) + '</div>' : '') + a.map(function (l) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl">' + nice(l.t, 1) + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + '</div>';
+      return '<div class="wk">' + (src ? '<div class="wl">' + nice(src, 1) + '</div>' : '') + a.map(function (l, i) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl">' + nice(l.t, 1) + (rm ? '<button type="button" class="wx" data-do="unline" data-i="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + '</div>';
     }
     function nudge() { var t = S.say || (S.tell === 'ok' ? pick('follows', S.lines.length + S.gl.length) : S.tell === 'on' ? pick('written', S.lines.length + S.gl.length) : S.tell) || ''; return t ? '<p class="nudge" role="status">' + esc(t) + '</p>' : ''; }
     function row(r) {
@@ -247,7 +247,7 @@
       if (f.dataset.f === 'guided') { if (text) { push(sent({ e: 'guided', v: text, w: 1, g: 1 })); if (S.phase === 'teach' && (S.say ? !/^Good idea/.test(S.say) : !S.tell) && !!S.form === gap) put(held); toTop(); } return; }
       if (f.dataset.f === 'line') {
         if (!text) { f.querySelector('.msg').textContent = 'Write the next line first.'; return; }
-        push(sent({ e: 'line', t: text, g: 1 })); if (S.phase === 'wrong' && gap) slip = held; if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say) && !!S.form === gap) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
+        push(sent({ e: 'wline', t: text, g: 1 })); if (S.phase === 'wrong' && gap) slip = held; if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say) && !!S.form === gap) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
       }
       v = q.k === 'num' || q.k === 'expr' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : 'Type an answer first.'; return; }
@@ -262,6 +262,8 @@
       else if (d === 'try' || d === 'how') { tried = d === 'try'; flash = ''; draft = {}; paint(); toTop(); if (box()) box().focus(); }
       else if (d === 'next') { push({ e: 'next' }); toTop(); }
       else if (d === 'free') push({ e: 'free' });
+      else if (d === 'unline') push({ e: 'unline', i: Number(b.dataset.i) });
+      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (tx && !S.form) { var n0 = S.lines.length; push({ e: 'wline', t: tx, g: 1 }); if (S.lines.length === n0) return; } push({ e: 'submit' }); toTop(); }
       else if (d === 'retry') { push({ e: 'retry' }); if (S.form && slip) put(slip); slip = null; } else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
     paint();

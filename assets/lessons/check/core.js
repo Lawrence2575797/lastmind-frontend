@@ -298,6 +298,8 @@
       return w(v) === w(L.g[1]) || String(L.g[3] || '').split('|').some(function (x) { return x && w(v) === w(x); });
     }
 
+    // a written line as kept: whether it follows is worked out now but only shown at Submit
+    function kept(y) { var l = y.line ? y.line : { t: y.t, ok: 0, bad: { mis: y.mis || null, why: y.why } }; if (y.done !== undefined) l.d = y.done; return l; }
     function step(S, e) {
       var q = S.q && Q[S.q];
       if (e.e === 'start') { if (S.phase === 'idle') { log(S, 'Started.'); next(S); } return; }
@@ -318,6 +320,27 @@
         }
         if (!S.W.say) S.form = null; if (E.done(S.W.st)) finish(S); return;
       }
+      // a line of working (since 2026-12-22): written down, never judged until Submit; 'line' is the old way, kept so old runs replay
+      if (e.e === 'wline') {
+        if (S.phase !== 'ask') return;
+        var w = LN().next(q, S.lines, e.t, api, { gaps: e.g, form: e.f && S.form, vals: e.f }); S.say = w.say || ''; S.tell = '';
+        if (w.form) { S.form = { t: w.form, said: w.said, want: w.want }; return; }
+        if (w.say) return;
+        S.lines.push(kept(w)); S.form = null; log(S, 'Wrote the line “' + S.lines[S.lines.length - 1].t + '”.'); return;
+      }
+      if (e.e === 'unline') {                                      // a line taken out: the ones after it are read again
+        if (S.phase !== 'ask' || !S.lines[e.i]) return;
+        var rest = S.lines.filter(function (l, i) { return i !== e.i; }); S.lines = []; S.say = ''; S.form = null;
+        rest.forEach(function (l) { var r = LN().next(q, S.lines, l.t, api, {}); var k = r.say ? { t: l.t, ok: 0 } : kept(r); if (l.said) k.said = l.said; S.lines.push(k); });
+        return;
+      }
+      if (e.e === 'submit') {
+        if (S.phase !== 'ask' || !S.lines.length) return;
+        var bi = -1; S.lines.some(function (l, i) { if (l.bad) { bi = i; return true; } return false; });
+        if (bi >= 0) { var bl = S.lines[bi]; S.lines = S.lines.slice(0, bi); S.given = bl.t; S.badAt = bi + 1; S.tries++; S.phase = 'wrong'; if (S.row && bl.bad.mis && MIS[bl.bad.mis]) S.rows[S.row].m = bl.bad.mis; return note(S, bl.bad.mis, bl.bad.why, S.row || S.prow); }
+        var fl = S.lines[S.lines.length - 1], sides = String(fl.t).split(/=|≈/);
+        S.sub = 1; e = { e: 'answer', v: fl.d !== undefined ? fl.d : sides[sides.length - 1].trim() };
+      }
       if (e.e === 'line') {                                        // one line of working; it goes on until a line reaches the answer
         if (S.phase !== 'ask') return;
         var y = LN().next(q, S.lines, e.t, api, { gaps: e.g, form: e.f && S.form, vals: e.f }); S.say = y.say || ''; S.tell = '';
@@ -328,13 +351,15 @@
         e = { e: 'answer', v: y.done };
       }
       if (e.e === 'answer') {
-        var g = grade(q, e.v); if (g.unread) { S.say = q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v;
+        var sub = S.sub; S.sub = 0; S.badAt = 0;
+        var g = grade(q, e.v); if (g.unread && sub) { S.say = 'End with a line that gives your answer, then submit.'; return; } if (g.unread) { S.say = q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v;
         if (g.ok) {
           if (S.role === 'probe') { log(S, 'Right' + (S.tries ? ' on the second go' : '') + '.'); return probed(S, !S.tries); }
           if (S.tries === 0) { done(S, S.row, true); return next(S); }
           if (D.second && S.tries === 1) { S.rows[S.row].go2 = 1; log(S, 'Right on the second go, which is fine.'); done(S, S.row, true); return next(S); }
           log(S, 'Right on the second go. That could be a slip, or could be elimination.'); return follow(S, S.row);
         }
+        if (sub) S.given = S.lines.pop().t;                       // the last line is the one struck through
         S.tries++; if (q.k === 'pick') S.off.push(e.v); S.phase = 'wrong';
         if (S.role === 'probe' && !S.pfail) S.pfail = g.mis && MIS[g.mis] ? g.mis : null;
         if (S.row && g.mis && MIS[g.mis]) S.rows[S.row].m = g.mis;
