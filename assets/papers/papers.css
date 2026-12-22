@@ -220,3 +220,6 @@
 .pp-doc.pp-narrow, .pp-narrow .sheet { width: 440px; } .pp-narrow .sheet, .pp-narrow .sheet.l, .pp-narrow .sheet.r { padding: 12px; } .pp-narrow .strip { display: none; }
 .pp-narrow .frame { padding: 18px 14px 14px; } .pp-narrow .total { margin-right: 46px; } .pp-narrow .st-head { gap: 10px; } .pp-narrow .st-head h1 { font-size: 16px; } .pp-narrow .st-head h2 { font-size: 28px; } .pp-narrow .q { grid-template-columns: 26px 1fr; }
 .pp-start .strip span { white-space: nowrap; } .pp-start .sheet:last-child .strip span:nth-child(n+3) { display: none; }
+
+/* three tools, and the one in use is not offered: the two buttons are what it can be changed to */
+.pp-tools .lx-tool[aria-pressed="true"], .lx-sheet-me .lx-tools .lx-tool[aria-pressed="true"] { display: none; }

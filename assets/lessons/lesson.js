@@ -902,7 +902,7 @@
   // wide: a part of a lesson, laid out across the whole page
   async function notesView(host, lesson, key, wide) {
     host.innerHTML = '<div class="lx-notes"><div class="lx-paperwrap"><div class="lx-tools" role="toolbar" aria-label="Annotate">'
-      + tools(['read', 'pen', 'text', 'erase', 'undo']) + '<span class="lx-state" role="status"></span>'
+      + tools(['read', 'pen', 'text', 'erase']) + '<span class="lx-state" role="status"></span>'
       + '</div><div class="lx-scale"><article class="lx-paper' + (wide ? ' lx-wide' : '') + '"><div class="lx-content">' + lesson.blocks.map(blockHtml).join('') + '</div><div class="lx-margin"></div><svg class="lx-ai-ink"></svg><svg class="lx-ink"></svg><div class="lx-texts"></div></article></div></div></div>';
     var wrap = host.querySelector('.lx-paperwrap'), scaleBox = host.querySelector('.lx-scale'), paper = host.querySelector('.lx-paper');
     var content = paper.querySelector('.lx-content'), margin = paper.querySelector('.lx-margin'), aiInk = paper.querySelector('.lx-ai-ink'), ink = paper.querySelector('.lx-ink'), texts = paper.querySelector('.lx-texts');
@@ -1115,7 +1115,7 @@
       + '<div class="lx-pcol">'
       + '<section class="lx-qbox" aria-label="Questions"><div class="lx-qbox-h"><button type="button" class="lx-qnav" data-step="-1" aria-label="Previous question">‹</button><span class="lx-qcount"></span><button type="button" class="lx-qnav" data-step="1" aria-label="Next question">›</button>'
       + '<button type="button" class="lx-qdrag" title="Drag this question onto your notes, or click to add it at the end">⠿ Drag into your notes</button></div><div class="lx-q"></div></section>'
-      + '<section class="lx-sheet lx-sheet-me"><div class="lx-sheet-bar"><span class="lx-sheet-h">Your notes</span><div class="lx-tools" role="toolbar" aria-label="Write and draw">' + tools(['type', 'pen', 'arrow', 'erase', 'undo']) + '</div><span class="lx-saved" aria-live="polite"></span><span class="lx-state" role="status"></span>'
+      + '<section class="lx-sheet lx-sheet-me"><div class="lx-sheet-bar"><span class="lx-sheet-h">Your notes</span><div class="lx-tools" role="toolbar" aria-label="Write and draw">' + tools(['type', 'pen', 'erase']) + '</div><span class="lx-saved" aria-live="polite"></span><span class="lx-state" role="status"></span>'
       + '<span class="lx-clear-wrap"></span><button type="button" class="lx-export">Export to notes</button><button type="button" class="lx-check">Check my notes <kbd>Ctrl</kbd><kbd>↵</kbd></button></div>'
       + '<div class="lx-canvas-scroll"><div class="lx-canvas" role="region" aria-label="Your notes page: click anywhere to write"><p class="lx-canvas-hint">Click anywhere to write. Drag a question here to work through it.</p><svg class="lx-cink"></svg></div></div></section>'
       + '</div>'

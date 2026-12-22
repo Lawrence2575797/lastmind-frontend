@@ -96,7 +96,7 @@
     var HELP = { type: 'Click anywhere on the paper to write', pen: 'Draw on the paper', arrow: 'Drag to draw an arrow', line: 'Drag to draw a straight line', erase: 'Click a drawing or a box to remove it', undo: 'Undo the last drawing or box' };
     function tool(t) { return '<button type="button" class="lx-tool pp-tool" data-tool="' + t + '" title="' + HELP[t] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg><span>' + NAME[t] + '</span></button>'; }
     host.innerHTML = '<section class="lx pp"><header class="lx-head"><button type="button" class="create-back" data-back>← ' + esc(o.backLabel || o.subjectTitle || 'Maths') + '</button><h1 class="lx-title">' + esc(paper.title) + '</h1><div class="pp-clear-wrap"><button type="button" class="create-back" data-clear>Clear paper</button></div></header>'
-      + '<div class="pp-bar-top"><div class="lx-tools pp-tools" role="toolbar" aria-label="Write on the paper">' + ['type', 'pen', 'line', 'arrow', 'erase', 'undo'].map(tool).join('')
+      + '<div class="pp-bar-top"><div class="lx-tools pp-tools" role="toolbar" aria-label="Write on the paper">' + ['type', 'pen', 'erase'].map(tool).join('')
       + '</div><button type="button" class="pp-pill" aria-label="Show the tools"></button></div><div class="pp-scroll"><div class="pp-scale"><div class="pp-doc ' + esc([paper.look || '', paper.cls || '', W < 820 ? 'pp-narrow' : ''].join(' ').trim()) + '" data-tool="type">'
       + paper.sheets.map(function (h, i) { return h.replace('<section class="sheet', '<section data-s="' + i + '" class="sheet'); }).join('')
       + '</div></div></div><div class="pp-end"></div></section>';
