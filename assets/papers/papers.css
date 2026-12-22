@@ -265,3 +265,30 @@
 .sf .sf-btns .b { width: 100%; padding: 8px 10px; min-height: 52px; }
 .sf .sf-skip { display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 0; background: none; color: #55675f; font: .95rem Arial, sans-serif; text-decoration: underline; cursor: pointer; }
 .sf .ck-sheet { scroll-padding-bottom: 320px; }
+
+/* the starting test as a paper: working under each question, one line at a time */
+.sf .pp-doc { --pp-mine: #1f5d42; }
+.pp-doc .sf-pw { margin: 8px 0 10px; }
+.pp-doc .sf-ruled { min-height: 8px; }
+.pp-doc .sf-l { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 40px; padding: 2px 4px; margin: 0; border: 0; border-bottom: 1px solid #d5d5d0; border-radius: 0; background: transparent; color: var(--pp-mine); font: 500 20px/1.3 'Lora', Georgia, serif; }
+.pp-doc .sf-l.sf-given { color: #777; border-bottom-style: dashed; }
+.pp-doc .sf-l .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .8em; line-height: 1.15; margin: 0 2px; } .pp-doc .sf-l .fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px; }
+.pp-doc .sf-set, .pp-doc .sf-add, .pp-doc .sf-back { min-height: 34px; padding: 4px 12px; border: 1.4px solid #2c664b; border-radius: 999px; background: #fff; color: #2c664b; font: 700 13px Arial, sans-serif; cursor: pointer; }
+.pp-doc .sf-set { margin-left: auto; }
+.pp-doc .sf-add { background: #2c664b; color: #fff; } .pp-doc .sf-back:disabled { opacity: .4; cursor: default; }
+.pp-doc .sf-in { margin-top: 10px; padding: 8px 10px 10px; border: 2px solid #111; border-radius: 4px; background: #fff; }
+.pp-doc .sf-flag { display: block; margin-bottom: 6px; color: #55675f; font: 700 12px Arial, sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+.pp-doc .sf-flag::before { display: none; }
+.pp-doc .sf-ed .math-shortcut-wrap { margin: 0; }
+.pp-doc .sf-ed .sf-field { min-height: 44px; padding: 6px 10px !important; border: 1.5px solid #9fb8ab !important; border-radius: 8px; background: #fbfdfc !important; color: var(--pp-mine) !important; caret-color: var(--pp-mine); font: 20px/1.4 'Lora', Georgia, serif !important; outline: none; }
+.pp-doc .sf-ed .sf-field:focus { border-color: #2c664b !important; box-shadow: 0 0 0 3px rgba(44,102,75,.2); }
+.pp-doc .sf-ed .sf-field * { color: inherit !important; }
+.pp-doc .sf-keys { display: flex; gap: 6px; margin-top: 8px; }
+.pp-doc .sf-keys button { flex: 1; min-width: 0; height: 36px; padding: 0; border: 1.2px solid #9fb8ab; border-radius: 8px; background: #fff; color: #2c664b; font: 16px 'Lora', Georgia, serif; cursor: pointer; }
+.pp-doc .sf-keys .fr { display: inline-flex; flex-direction: column; font-size: 11px; line-height: 1; } .pp-doc .sf-keys .fr > span:first-child { border-bottom: 1px solid currentColor; }
+.pp-doc .sf-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.pp-doc .sf-msg { color: #a3342b; font: 13px Arial, sans-serif; }
+.pp-doc .sf-badge { margin-top: 6px; font: 700 13px Arial, sans-serif; } .pp-doc .sf-badge.sf-yes { color: #2c664b; } .pp-doc .sf-badge.sf-no { color: #a3342b; }
+.pp-doc .sf-shut .sf-in { opacity: .55; } .pp-doc .sf-shut .sf-keys, .pp-doc .sf-shut .sf-bar { display: none; }
+.pp-doc .sf-setbox { margin: 6px 0; padding: 10px; border: 1.5px solid #dfe8e3; border-radius: 10px; background: #fbfdfc; }
+.sf .pp-end { max-width: 820px; margin: 18px auto 60px; }

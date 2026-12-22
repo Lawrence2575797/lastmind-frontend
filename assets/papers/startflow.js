@@ -77,121 +77,135 @@
     return /^\d+$/.test(b) && Number(b) >= 2 && Number(b) <= 12 ? { kind: '÷', a: a, b: b } : null;
   }
 
-  // ---------- the test
+  // ---------- the test: the paper as it was, in order, with a box for the next line of working under each question
   function open(host, paper, c) {
-    var st = c.st, o = c.o, deps = c.deps, K = window.LMCheckCore, flow = st.flow = st.flow || { lines: {}, at: 0, round: 1, cur: {} };
-    var doc = new DOMParser().parseFromString(paper.sheets.join(''), 'text/html'), Q = {};
-    doc.querySelectorAll('.q[data-q]').forEach(function (q) {
-      var n = q.children[1].cloneNode(true); n.querySelectorAll('.space, .ans').forEach(function (x) { x.remove(); });
-      Q[q.dataset.q] = n.innerHTML;
-    });
-    var parts = paper.questions.map(function (q) { return q.part; }), byPart = {}; paper.questions.forEach(function (q) { byPart[q.part] = q; });
-    var order = function () { return flow.round === 2 ? parts.filter(function (p) { return !st.first[p].ok; }) : parts; };
+    var st = c.st, o = c.o, deps = c.deps, K = window.LMCheckCore, flow = st.flow = st.flow || {};
+    flow.lines = flow.lines || {}; flow.box = flow.box || {};
     var save = function () { if (c.save) c.save(); };
-    var page = function (body) {
-      host.innerHTML = '<section class="lx lx-lesson sf"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>Starting test</h1></div><span class="lx-where"></span></header><div class="ck"><div class="ck-sheet">' + body + '</div></div></section>';
-      host.querySelector('[data-back]').addEventListener('click', function () { save(); o.onBack(); });
-      return host.querySelector('.ck-sheet');
-    };
+    var byPart = {}; paper.questions.forEach(function (q) { byPart[q.part] = q; });
+    var W = st.w = st.w || (host.clientWidth < 620 ? 440 : 820), T = function (t) { return window.LMCheck.text('`' + t + '`'); };
 
-    function finish() {
-      flow.done = true; st.again = false; save();
-      window.LMLearner.finish(host, paper, st, o, c.save);
+    // the paper's own pages, with the space and the answer box under each question swapped for somewhere to write
+    var pages = new DOMParser().parseFromString('<body>' + paper.sheets.join('') + '</body>', 'text/html');
+    pages.querySelectorAll('.q[data-q]').forEach(function (q) {
+      var sp = q.querySelector('.space'), a = q.querySelector('.ans');
+      if (a) a.remove();
+      if (sp) { var w = pages.createElement('div'); w.className = 'sf-pw'; w.dataset.q = q.dataset.q; sp.replaceWith(w); }
+    });
+    var how = pages.querySelector('.st-how');
+    if (how) how.innerHTML = '<li>10 questions, 1 mark each. No calculator.</li><li>Write your working one line at a time in the box under each question. Your last line is your answer.</li><li>If you don’t know how to do one, leave it blank. That helps your lessons start in the right place.</li>';
+    host.innerHTML = '<section class="lx lx-lesson sf"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>Starting test</h1></div><span class="lx-where"></span></header>'
+      + '<div class="pp-scroll"><div class="pp-scale"><div class="pp-doc pp-start' + (W < 820 ? ' pp-narrow' : '') + '">' + pages.body.innerHTML + '</div></div></div><div class="pp-end"></div></section>';
+    host.querySelector('[data-back]').addEventListener('click', function () { save(); o.onBack(); });
+    var scroll = host.querySelector('.pp-scroll'), scaleBox = host.querySelector('.pp-scale'), doc = host.querySelector('.pp-doc'), end = host.querySelector('.pp-end'), s = 1;
+    function fit() {
+      s = Math.max(0.35, Math.min(1, (scroll.clientWidth - 2) / W));
+      doc.style.transform = 'scale(' + s + ')'; scaleBox.style.width = W * s + 'px'; scaleBox.style.height = doc.offsetHeight * s + 'px';
     }
-    function between() {
-      var left = parts.filter(function (p) { return !st.first[p].ok; }), got = paper.total - left.length;
-      if (!left.length) return finish();
-      var sheet = page('<p class="ask">' + got + ' / ' + paper.total + '</p><p>Have a second go at the ' + (left.length === 1 ? 'one' : left.length) + ' left. Right on a second go is fine: it won’t count as a weak point.</p><div class="row"><button type="button" class="b" data-go>Have a second go</button><button type="button" class="b o" data-skip>Skip</button></div>');
-      sheet.querySelector('[data-go]').addEventListener('click', function () { flow.round = 2; flow.at = 0; flow.cur = {}; save(); ask(); });
-      sheet.querySelector('[data-skip]').addEventListener('click', finish);
-    }
-    function answered(part, res) {
-      flow.cur[part] = res; flow.at++; save();
-      if (flow.at < order().length) return ask();
-      if (flow.round === 1) { st.first = flow.cur; flow.cur = {}; flow.at = 0; flow.round = 1.5; save(); return between(); }
-      st.second = flow.cur; finish();
-    }
+    var blocks = {};
 
-    function ask() {
-      var list = order(), part = list[flow.at], q = byPart[part], lines = (flow.lines[part + ':' + flow.round] = flow.lines[part + ':' + flow.round] || []), grid = null, ed = null, msg = '';
-      var src = SRC[part];
-      var sheet = page('<div class="top"><span>' + (flow.round === 2 ? 'Second go: question ' : 'Question ') + (flow.at + 1) + ' of ' + list.length + '</span></div>'
-        + '<div class="ask sf-q">' + Q[part] + '</div><div class="sf-work"></div>');
-      var work = sheet.querySelector('.sf-work');
-      var T = function (t) { return window.LMCheck.text('`' + t + '`'); };
-      function box() {
-        var e = ed.container.querySelector('.math-shortcut-editor'); return e;
-      }
-      function readBox(expr) { return window.LMCheck.read(box(), expr); }
-      function paint(keepText) {
-        var held = keepText && ed ? ed.getHtml() : '';
-        var h = (src ? '<div class="sf-l sf-given"><span>' + src + '</span></div>' : '');
+    function block(part) {
+      var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
+      slot.innerHTML = '<div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-keys"></div><div class="sf-bar"><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back">Take back last line</button><span class="sf-msg" role="status"></span></div></div><div class="sf-badge"></div>';
+      var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg');
+      var ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true }), e = ed.container.querySelector('.math-shortcut-editor');
+      e.classList.add('sf-field'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Next line of working, question ' + part); e.setAttribute('enterkeyhint', 'done');
+      slot.querySelector('.sf-ed').appendChild(ed.container);
+      if (flow.box[part]) ed.setHtml(flow.box[part]);
+      ed.onChange(function () { flow.box[part] = ed.getHtml(); save(); });
+      var keys = slot.querySelector('.sf-keys');
+      keys.innerHTML = KEYS.map(function (k, i) { return '<button type="button" data-k="' + i + '" aria-label="' + k[2] + '">' + k[1] + '</button>'; }).join('');
+      keys.addEventListener('pointerdown', function (ev) { ev.preventDefault(); }); keys.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+      keys.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button'); if (!b) return; if (!e.contains(document.activeElement)) e.focus();
+        var k = KEYS[b.dataset.k][0]; if (e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) && k.length === 1) document.execCommand('insertText', false, k);
+      });
+      var text = function (expr) { return window.LMCheck.read(e, expr); };
+      function paint() {
+        var h = src ? '<div class="sf-l sf-given"><span>' + src + '</span></div>' : '';
         lines.forEach(function (l, i) {
-          var s = sumOf(l.t);
-          h += '<div class="sf-l"><span>' + T(l.t) + '</span>' + (s && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + '</div>';
-          if (l.setting) h += '<div class="sf-slot" data-slot="' + i + '"></div>';
+          h += '<div class="sf-l"><span>' + T(l.t) + '</span>' + (!shut && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
         });
-        h += '<div class="sf-next"><div class="sf-flag" id="sfl">' + (lines.length || src ? 'Next line of working' : 'First line of working') + '</div><div class="sf-ed ck-box"></div></div>'
-          + '<p class="msg" role="status">' + esc(msg) + '</p><div class="sf-btns"><button type="button" class="b o" data-line>Write the line</button><button type="button" class="b" data-ans>That’s my answer</button></div><button type="button" class="sf-skip" data-blank>I don’t know this one</button>';
-        work.innerHTML = h;
-        ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true });
-        var e = ed.container.querySelector('.math-shortcut-editor');
-        e.classList.add('ck-in'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-labelledby', 'sfl'); e.setAttribute('enterkeyhint', 'done');
-        work.querySelector('.sf-ed').appendChild(ed.container);
-        var keys = document.createElement('div'); keys.className = 'ck-keys';
-        keys.innerHTML = KEYS.map(function (k, i) { return '<button type="button" data-k="' + i + '" aria-label="' + k[2] + '">' + k[1] + '</button>'; }).join('');
-        keys.addEventListener('pointerdown', function (ev) { ev.preventDefault(); }); keys.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
-        keys.addEventListener('click', function (ev) {
-          var b = ev.target.closest('button'); if (!b) return; if (!e.contains(document.activeElement)) e.focus();
-          var k = KEYS[b.dataset.k][0]; if (e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) && k.length === 1) document.execCommand('insertText', false, k);
-        });
-        work.querySelector('.sf-next').appendChild(keys);
-        if (held) ed.setHtml(held);
-        e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { var s = getSelection(), n = s.rangeCount && s.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); writeLine(); } }, true);
-        work.querySelectorAll('[data-set]').forEach(function (b) { b.addEventListener('click', function () { openGrid(Number(b.dataset.set)); }); });
-        work.querySelector('[data-line]').addEventListener('click', writeLine);
-        work.querySelector('[data-ans]').addEventListener('click', submit);
-        work.querySelector('[data-blank]').addEventListener('click', function () { answered(part, { v: '', ok: false, blank: true }); });
-        if (grid) { var slot = work.querySelector('.sf-slot[data-slot="' + grid.i + '"]'); if (slot) { slot.appendChild(grid.box); } }
-        if (!grid) { e.focus({ preventScroll: true }); setTimeout(function () { var n = work.querySelector('.sf-next'); if (n && n.isConnected) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); }
+        ruled.innerHTML = h;
+        ruled.querySelectorAll('[data-set]').forEach(function (b) { b.addEventListener('click', function () { openGrid(Number(b.dataset.set)); }); });
+        if (grid) { var sl = ruled.querySelector('[data-slot="' + grid.i + '"]'); if (sl) sl.appendChild(grid.box); }
+        slot.querySelector('.sf-back').disabled = shut || !lines.length;
+        fit();
       }
-      function writeLine() {
-        var t = readBox(false); if (!t) { msg = 'Write the next line first.'; return paint(true); }
-        lines.push({ t: t }); msg = ''; save(); paint();
+      function add() {
+        var t = text(false); if (!t) { msg.textContent = 'Write the next line first.'; return; }
+        msg.textContent = ''; lines.push({ t: t }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); e.focus({ preventScroll: true });
       }
       function openGrid(i) {
-        var s = sumOf(lines[i].t); if (!s) return;
-        lines[i].setting = true; var g = setOut(s.kind, s.a, s.b), box = document.createElement('div'); box.className = 'sf-setbox';
-        box.appendChild(g.el);
-        var row = document.createElement('div'); row.className = 'row';
-        row.innerHTML = '<button type="button" class="b" data-use>Use it</button><button type="button" class="b o" data-no>Close</button>';
-        box.appendChild(row);
-        row.querySelector('[data-use]').addEventListener('click', function () {
-          var r = g.result(); if (!r) { g.focus(); return; }
-          lines[i].setting = false; lines[i].set = true; grid = null; lines.splice(i + 1, 0, { t: r, grid: true }); save(); paint();
-        });
-        row.querySelector('[data-no]').addEventListener('click', function () { lines[i].setting = false; grid = null; paint(); });
-        grid = { i: i, box: box, g: g }; paint(); g.focus();
+        var sm = sumOf(lines[i].t); if (!sm) return;
+        if (grid) { lines[grid.i].setting = false; grid = null; }
+        lines[i].setting = true; var g = setOut(sm.kind, sm.a, sm.b), bx = document.createElement('div'); bx.className = 'sf-setbox'; bx.appendChild(g.el);
+        var r = document.createElement('div'); r.className = 'sf-bar'; r.innerHTML = '<button type="button" class="sf-add" data-use>Use it</button><button type="button" class="sf-back" data-no>Close</button>'; bx.appendChild(r);
+        r.querySelector('[data-use]').addEventListener('click', function () { var t = g.result(); if (!t) { g.focus(); return; } lines[i].setting = false; lines[i].set = true; grid = null; lines.splice(i + 1, 0, { t: t, grid: true }); save(); paint(); });
+        r.querySelector('[data-no]').addEventListener('click', function () { lines[i].setting = false; grid = null; paint(); });
+        grid = { i: i, box: bx }; paint(); g.focus();
       }
-      function submit() {
-        var v = readBox(q.q.k === 'expr');
-        if (!v && lines.length) v = String(lines[lines.length - 1].t).split(/=/).pop().trim();
-        if (!v) { msg = 'Type your answer in the box first.'; return paint(true); }
-        v = v.replace(/^£/, '').replace(/°$/, '');
-        if (q.q.k === 'num') v = v.replace(/^[a-z]\s*=\s*/i, '');
-        if (q.pct && /^[\d.]+\s*%$/.test(v)) v = String(parseFloat(v) / 100);
-        var g = K.grade(q.q, v);
-        if (g.unread) { msg = 'That couldn’t be read. Write just the answer.'; return paint(true); }
-        answered(part, { v: v, ok: !!g.ok, blank: false });
-      }
+      slot.querySelector('.sf-add').addEventListener('click', add);
+      slot.querySelector('.sf-back').addEventListener('click', function () { if (!lines.length) return; var l = lines.pop(); if (l.grid && lines.length && lines[lines.length - 1].set) lines[lines.length - 1].set = false; save(); paint(); });
+      e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { var sel = getSelection(), n = sel.rangeCount && sel.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); add(); } }, true);
       paint();
-      sheet.scrollIntoView({ block: 'start' });
+      // what is handed in: what is in the box if anything is, else the end of the last line written
+      var api = {
+        answer: function () {
+          var v = text(q.q.k === 'expr'); if (!v && lines.length) v = String(lines[lines.length - 1].t).split(/=/).pop().trim();
+          v = String(v || '').replace(/^£/, '').replace(/°$/, '');
+          if (q.q.k === 'num') v = v.replace(/^[a-z]\s*=\s*/i, '');
+          if (q.pct && /^[\d.]+\s*%$/.test(v)) v = String(parseFloat(v) / 100);
+          return v;
+        },
+        shut: function (on) { shut = on; slot.classList.toggle('sf-shut', on); e.contentEditable = on ? 'false' : 'true'; if (grid) { lines[grid.i].setting = false; grid = null; } paint(); },
+        badge: function (t, cls) { var b = slot.querySelector('.sf-badge'); b.textContent = t; b.className = 'sf-badge ' + (cls || ''); },
+        focus: function () { slot.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      };
+      return api;
     }
+    paper.questions.forEach(function (q) { blocks[q.part] = block(q.part); });
+    fit();
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (!scroll.isConnected) { ro.disconnect(); return; } fit(); }); ro.observe(scroll); }
 
+    // ---- marking: the answers only, then a second go at what was missed
+    var setTotal = function (n) { var t = doc.querySelector('.pp-total'); if (t) t.textContent = n == null ? '' : n + ' / ' + paper.total; };
+    function mark(only) {
+      var out = {}, odd = [];
+      only.forEach(function (p) {
+        var v = blocks[p].answer(), g = v ? K.grade(byPart[p].q, v) : { blank: 1 };
+        if (g.unread) odd.push(p);
+        out[p] = { v: v, ok: !!g.ok, blank: !!g.blank };
+      });
+      return { out: out, odd: odd };
+    }
+    function finish() { flow.done = true; save(); window.LMLearner.finish(host, paper, st, o, c.save); }
+    function panel(msg, again) {
+      end.innerHTML = (msg ? '<p class="pp-msg" role="status">' + msg + '</p>' : '') + (again ? '<div class="pp-sure"><button type="button" data-go>Finish test</button><button type="button" data-skip>Skip the second go</button></div>' : '<button type="button" class="pp-finish">Finish test</button>');
+      var go = end.querySelector('[data-go], .pp-finish'); if (go) go.addEventListener('click', handIn);
+      var sk = end.querySelector('[data-skip]'); if (sk) sk.addEventListener('click', finish);
+    }
+    function handIn() {
+      var again = !!flow.again, only = again ? paper.questions.map(function (q) { return q.part; }).filter(function (p) { return !st.first[p].ok; }) : paper.questions.map(function (q) { return q.part; });
+      var m = mark(only);
+      if (m.odd.length) { blocks[m.odd[0]].focus(); return panel('The answer to question ' + m.odd.join(', ') + ' couldn’t be read. Make your last line just the answer.', again); }
+      var blank = only.filter(function (p) { return m.out[p].blank; }).length;
+      if (blank && !flow.sure) { flow.sure = true; save(); return panel((blank === 1 ? 'One question is' : blank + ' questions are') + ' blank. Press Finish test again if that’s how you want to leave it.', again); }
+      if (again) { st.second = m.out; return finish(); }
+      st.first = m.out; st.again = true; flow.again = true; flow.sure = false; save();
+      var got = paper.questions.filter(function (q) { return m.out[q.part].ok; }).length; setTotal(got);
+      if (got === paper.total) return finish();
+      lock(); panel('Have a second go at the ' + (paper.total - got === 1 ? 'one' : paper.total - got) + ' left. Right on a second go is fine: it won’t count as a weak point.', true);
+      var first = paper.questions.filter(function (q) { return !m.out[q.part].ok; })[0]; blocks[first.part].focus();
+    }
+    // the ones that were right are closed; the others stay open
+    function lock() {
+      paper.questions.forEach(function (q) { var a = st.first[q.part]; blocks[q.part].shut(a.ok); blocks[q.part].badge(a.ok ? '✓ Right' : a.blank ? 'Left blank, have a go' : 'Not quite, have another go', a.ok ? 'sf-yes' : 'sf-no'); });
+      fit();
+    }
     if (flow.done && st.first) return finish();
-    if (flow.round === 1.5) return between();
-    if (flow.at >= order().length) { flow.at = 0; }
-    ask();
+    if (flow.again && st.first) { setTotal(paper.questions.filter(function (q) { return st.first[q.part].ok; }).length); lock(); panel('Have a second go at what is left.', true); }
+    else panel('');
   }
   window.LMStartFlow = { open: open };
 })();
