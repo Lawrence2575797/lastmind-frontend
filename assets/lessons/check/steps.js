@@ -105,12 +105,26 @@
   // the methods of a set-up, each as its steps (one line each)
   function plan(f) {
     var ms = Array.isArray(f) ? [f] : (f && f.m) || [];
-    return ms.map(function (lines) { return { lines: lines, steps: lines.map(function (t, i) { return { lines: [i], bag: stepBag(lines, i, i === lines.length - 1), grid: isGrid(t) }; }) }; });
+    return ms.map(function (lines) { return { lines: lines, steps: lines.map(function (t, i) { var m = t.split(' :: '); return { lines: [i], bag: stepBag(lines, i, i === lines.length - 1), lab: m.length > 1 ? bag(m[0]) : {}, grid: isGrid(t) }; }) }; });
+  }
+  // do their words name what a step does? An idea of the step (divide, share, square…), or a word of its name ('one part') said as something to
+  // find. A number they share with it, or its being next, is never enough on its own.
+  var ACT = /\b(find|finds|work|calculate|get|do|figure|what'?s|what is|how many|need|use|collect|simplify|combine|group|round|write|list|put|order|count|convert|read|identify|look)\b/i;
+  function names(said, s, part) {
+    var io = 0, lw = false, k; for (k in said) { if (k[0] === 'i' && k !== 'i:answer' && k !== 'i:collect' && s.bag[k]) io += s.bag[k]; if (k[0] === 'w' && s.lab[k]) lw = true; }
+    return io >= 0.5 || (lw && ACT.test(part));
+  }
+  // words that say what something means rather than what to work out ('for every 4 red there are 7 blue'): kept as a line of their working
+  var DOING = ['add', 'sub', 'mul', 'div', 'sq', 'root', 'cube', 'pow', 'trig', 'inv', 'solve', 'brk', 'subst', 'col', 'improper'];
+  var TELL = /\b(there (are|is)|there's|means|for every|because|since|is the same as|that's|thats|which is|so that|i know|i think|this is|it is|it's|about|question)\b/i;
+  function telling(part, said) {
+    if (TELL.test(part)) return true;
+    return !DOING.some(function (d) { return said['i:' + d]; });
   }
   // which steps their words open. open: the step numbers already open in method m (m null: none open yet). Several steps at once, joined by 'then'.
   function pick(text, P, m, open) {
     if (!P || !P.length) return { m: m, steps: [] };
-    var before = (open || []).slice(), already = false;
+    var before = (open || []).slice(), already = false, note = false;
     var parts = String(text).split(/\bthen\b|;|,\s*and\b|\bafter that\b/i).filter(function (x) { return x.trim(); }), out = [], mm = m, opened = (open || []).slice();
     parts.forEach(function (part) {
       var said = bag(part), best = null, bestOld = 0;
@@ -122,21 +136,22 @@
         return false;
       };
       if (!Object.keys(said).length || (Object.keys(said).length === 1 && said['i:collect'])) { fallback(); return; }
+      if (TELL.test(part) && !/\b(so|then|next|now)\b.*\b(add|subtract|take|minus|times|multiply|divide|share|square|root|expand|factorise|solve|substitute|cube)/i.test(part)) { note = true; return; }
       P.forEach(function (meth, mi) {
         if (mm != null && mi !== mm) return;
         var nextOpen = -1; meth.steps.forEach(function (s, si) { if (nextOpen < 0 && opened.indexOf(si) < 0) nextOpen = si; });
         meth.steps.forEach(function (s, si) {
           var sc = score(said, s.bag);
           if (opened.indexOf(si) >= 0) { var io = 0; for (var k in said) if (k[0] === 'i' && s.bag[k]) io += s.bag[k]; if (before.indexOf(si) >= 0 && io >= 0.5 && io > bestOld) bestOld = io; return; }
-          if (sc < 0.5) return; var raw = sc;
+          if (sc < 0.5 || !names(said, s, part)) return; var raw = sc;
           sc += si === nextOpen ? (mm == null ? 1.5 : 0.5) : 0; sc -= si * 0.01 + mi * 0.001;
           if (!best || sc > best.sc) best = { sc: sc, raw: raw, m: mi, s: si };
         });
       });
       if (best && bestOld > best.raw) { if (!fallback()) already = true; return; }
-      if (best) { mm = best.m; opened.push(best.s); out.push(best.s); } else if (!fallback() && bestOld) already = true;
+      if (best) { mm = best.m; opened.push(best.s); out.push(best.s); } else if (!fallback()) { if (bestOld) already = true; else if (telling(part, said)) note = true; }
     });
-    return { m: mm, steps: out, already: already && !out.length };
+    return { m: mm, steps: out, already: already && !out.length, note: note && !out.length && !already };
   }
   // the next step in order, for "Show me the next step"
   function next(P, m, open) { var meth = P[m == null ? 0 : m], i; for (i = 0; i < meth.steps.length; i++) if ((open || []).indexOf(i) < 0) return { m: m == null ? 0 : m, steps: [i] }; return { m: m, steps: [] }; }

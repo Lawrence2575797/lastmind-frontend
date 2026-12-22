@@ -193,22 +193,38 @@
       var lines = P[keep.m].lines; for (var i = 1; i < lines.length; i++) if (keep.open.indexOf(i) < 0 && keep.open.indexOf(i - 1) >= 0 && given(lines, i, q)) keep.open.push(i);
       keep.open.sort(function (a, b) { return a - b; });
     }
-    var keepOf = function (qid) { if (!fv[qid]) { fv[qid] = { g: {}, d: {}, m: null, open: [], said: {}, shown: 0, miss: 0, focus: null }; autoOpen(fv[qid], planOf(qid), Q[qid].q); } return fv[qid]; };
+    var keepOf = function (qid) { if (!fv[qid]) { fv[qid] = { g: {}, d: {}, m: null, open: [], said: {}, named: {}, notes: [], shown: 0, miss: 0, focus: null }; autoOpen(fv[qid], planOf(qid), Q[qid].q); } return fv[qid]; };
     function parseLine(t) {
       var m = t.split(' :: '), lab = m.length > 1 ? m[0] : '', body = m.length > 1 ? m.slice(1).join(' :: ') : t, want = [];
       var g = /^#([+\-−×÷])\|([^|]+)\|([^|]+)$/.exec(body); if (g) return { lab: lab, grid: g[1] === '-' ? '−' : g[1], a: g[2], b: g[3] };
       var form = body.replace(/\[([^\]]*)\]|\{([^}]*)\}/g, function (x, a, b) { want.push(a !== undefined ? a : b); return a !== undefined ? '□' : '⊞'; });
       return { lab: lab, form: form, want: want };
     }
+    // a line as it is shown: once a step is opened by their words, the numbers of its calculation that they didn't say are gaps too,
+    // so nothing is worked out for them (a line that starts from the question's own maths keeps it)
+    function lineOf(keep, m, i) {
+      var t = planOf(S.q)[m].lines[i], said = keep.named[m + '|' + i]; if (!said) return t;
+      var cut = t.split(' :: '), lab = cut.length > 1 ? cut[0] + ' :: ' : '', body = cut.length > 1 ? cut.slice(1).join(' :: ') : t, e = body.search(/[=≈]/);
+      if (e <= 0 || /^#/.test(body)) return t;
+      var lhs = body.slice(0, e); if ((String(Q[S.q].q || '').match(/`[^`]*`/g) || []).map(squash).indexOf(squash(lhs)) >= 0) return t;
+      lhs = lhs.split(/(\[[^\]]*\]|\{[^}]*\})/).map(function (bit, j) {
+        return j % 2 ? bit : bit.replace(/(^|[\s(])(-?\d+(?:\.\d+)?)(?=$|[\s)])/g, function (x, pre, v) { return said.indexOf(Number(v)) >= 0 ? x : pre + '[' + v + ']'; });
+      }).join('');
+      return lab + lhs + body.slice(e);
+    }
     function frameHtml(q) {
       var keep = keepOf(S.q), P = planOf(S.q), m = keep.m == null ? 0 : keep.m, lines = P[m].lines, n = 0;
-      var h = lines.map(function (t, i) {
+      var noteAt = function (i) { return keep.notes.filter(function (x) { return x.at === i; }).map(function (x) { return '<div class="ck-said ck-note">' + esc(x.text) + '</div>'; }).join(''); };
+      var h = noteAt(-1) + lines.map(function (t, i) {
         if (keep.m == null || keep.open.indexOf(i) < 0) return '';
+        return lineHtml(lineOf(keep, m, i), i) + noteAt(i);
+      }).join('');
+      function lineHtml(t, i) {
         var L = parseLine(t), said = keep.said[i] ? '<div class="ck-said">' + esc(keep.said[i]) + '</div>' : ''; if (said) L.lab = '';
         if (L.grid) return said + '<div class="ck-fl ck-fgrid">' + (L.lab ? '<span class="ck-flab">' + T(L.lab) + '</span>' : '') + '<div data-grid="' + i + '"></div></div>';
         var k = 0, body = nice(L.form.replace(/[□⊞]/g, function (g) { k++; n++; return (g === '⊞' ? ' ' : '') + (90000 + k); }), 1).replace(/900(\d\d)/g, function (x, j) { return '<input class="ck-g" data-l="' + i + '" data-k="' + (Number(j) - 1) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="gap">'; });
         return said + '<div class="ck-fl">' + (L.lab ? '<span class="ck-flab">' + T(L.lab) + '</span>' : '') + '<span class="ck-fm">' + body + '</span></div>';
-      }).join('');
+      }
       var left = lines.length - (keep.m == null ? 0 : keep.open.length), say = '';
       if (left > 0) say = '<div class="ck-say"><input class="ck-sayin" type="text" autocomplete="off" spellcheck="true" aria-label="the next step" placeholder="' + (keep.open.length ? 'What do you do next?' : 'What do you do first?') + '"><button class="b" type="button" data-do="say">Go</button></div>'
         + (keep.miss ? '<button class="ck-shownext" type="button" data-do="shownext">Show me the next step</button>' : '');
@@ -219,7 +235,7 @@
     function frameUp() {
       var q = Q[S.q], keep = keepOf(S.q), m = keep.m == null ? 0 : keep.m, lines = planOf(S.q)[m].lines; grids = []; sayMsg = '';
       sheet.querySelectorAll('[data-grid]').forEach(function (slot) {
-        var i = Number(slot.dataset.grid), L = parseLine(lines[i]), g = window.LMGrid.make(L.grid, L.a, L.b);
+        var i = Number(slot.dataset.grid), L = parseLine(lineOf(keep, m, i)), g = window.LMGrid.make(L.grid, L.a, L.b);
         slot.appendChild(g.el); g.set(keep.d[m + '|' + i]); grids[i] = g;
         g.el.addEventListener('input', function () { keep.d[m + '|' + i] = g.get(); });
       });
@@ -248,6 +264,10 @@
       else {
         if (!text) { sayMsg = 'Type what you would do next, in your own words.'; var mg = sheet.querySelector('.msg'); if (mg) mg.textContent = sayMsg; sayMsg = ''; if (sayIn) sayIn.focus(); return; }
         r = window.LMSteps.pick(text, P, keep.m, keep.open);
+        if (!r.steps.length && r.note) {
+          keep.notes.push({ at: keep.open.length ? Math.max.apply(null, keep.open) : -1, text: text }); keep.miss = 0;
+          sayMsg = 'What calculation does that lead to?'; keep.focus = 'say'; paint(); return;
+        }
         if (!r.steps.length) {
           var again = r.already;
           keep.miss++; sayMsg = again ? 'That step is already there. What comes after it?' : 'I can’t tell which step that is. Try saying it another way.';
@@ -255,9 +275,10 @@
         }
       }
       keep.m = r.m; keep.miss = 0;
-      r.steps.forEach(function (i, j) { keep.open.push(i); if (j === 0 && text) keep.said[i] = text; });
+      var nums = Object.keys(window.LMSteps.bag(text)).filter(function (k) { return k[0] === 'n'; }).map(function (k) { return Number(k.slice(2)); });
+      r.steps.forEach(function (i, j) { keep.open.push(i); if (j === 0 && text) keep.said[i] = text; if (text) keep.named[r.m + '|' + i] = nums; });
       autoOpen(keep, P, Q[S.q].q);
-      var first = r.steps.slice().sort(function (a, b) { return a - b; })[0], L = parseLine(P[keep.m].lines[first]);
+      var first = r.steps.slice().sort(function (a, b) { return a - b; })[0], L = parseLine(lineOf(keep, keep.m, first));
       keep.focus = L.grid || (L.want && L.want.length) ? first : 'say';
       paint();
     }
@@ -270,7 +291,7 @@
       var keep = keepOf(S.q), P = planOf(S.q), m = keep.m == null ? 0 : keep.m, lines = P[m].lines, ts = [], xs = [], gap = false, msg = sheet.querySelector('.msg');
       if (keep.m == null || keep.open.length < lines.length) { if (msg) msg.textContent = 'Say the next step first.'; var si = sheet.querySelector('.ck-sayin'); if (si) si.focus(); return; }
       lines.forEach(function (t, i) {
-        var L = parseLine(t);
+        var L = parseLine(lineOf(keep, m, i));
         if (L.grid) { var r = grids[i] ? grids[i].result() : ''; if (!r) gap = true; ts.push(r); xs.push(null); return; }
         var vals = L.want.map(function (w, k) { var v = String(keep.g[m + '|' + i + '.' + k] || '').trim(); if (!v) gap = true; return v; });
         ts.push(window.LMLines.fill(L.form, vals).replace(/^\s*=\s*/, '= ')); xs.push(L.want.length ? (L.want.every(function (w, k) { return same(vals[k], w); }) ? 1 : 0) : null);

@@ -466,6 +466,7 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .ck-frame.empty { border-left-color: transparent; padding-left: 0; }
 .ck .ck-said { margin: 6px 0 -8px; font: italic .95rem/1.4 var(--sans); color: var(--green); }
 .ck .ck-said::before { content: '→ '; font-style: normal; }
+.ck .ck-note { margin-bottom: 4px; }
 .ck .ck-say { display: flex; gap: 8px; align-items: center; max-width: 520px; margin-top: 4px; }
 .ck .ck-sayin { flex: 1; min-width: 0; height: 2.6em; padding: 0 12px; border: 1.5px solid #9fb8ab; border-radius: 8px; background: #fff; color: var(--ink); font: 1rem var(--sans); }
 .ck .ck-sayin:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(44,102,75,.2); }
