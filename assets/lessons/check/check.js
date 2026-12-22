@@ -169,22 +169,31 @@
     var own = null, fv = {}, grids = [], plans = {}, sayMsg = '';
     var framed = function (q) { return lined(q) && q.f && (q.f.length || q.f.m) && own !== S.q && !!window.LMGrid && !!window.LMSteps; };
     var planOf = function (qid) { return plans[qid] = plans[qid] || window.LMSteps.plan(Q[qid].f); };
-    // a step that needs no deciding opens by itself: working the line above out ('= [v]'), or a last line that only gives the answer ('x ≈ [v]').
-    // A question whose only step to decide is reading off a value the question names ('the digit after the 2nd decimal place :: [5]') opens whole:
-    // saying that step would only repeat the question.
-    var given = function (lines, i) { var b = lines[i].split(' :: '); if (b.length > 1) return false; b = b[0];
-      return /^\s*[=≈]\s*(\[[^\]]*\]|\{[^}]*\})\s*$/.test(b) || (i === lines.length - 1 && /^\s*[\w.]+\s*[=≈]\s*\[[^\]]*\]\s*$/.test(b)); };
-    var readOff = function (t) { var b = t.split(' :: '); return b.length > 1 && /^\s*\[[^\]]*\]\s*$/.test(b.slice(1).join(' :: ')); };
-    function autoOpen(keep, P) {
+    // a step that needs no deciding opens by itself: working the line above out ('= [v]'), or a last line that only gives the answer ('x ≈ [v]',
+    // or the question's own maths '= [v]'). A question opens whole when saying its steps would only repeat the question: each step's name is
+    // in the question's own words or ideas ('the a terms' for 'Simplify …', 'the digit after the 2nd decimal place' for 'Round … to 2 decimal places'),
+    // or the one step left is reading off a value ('the total turn :: [360]').
+    var squash = function (t) { return String(t).replace(/[\s`*]/g, '').replace(/[−–]/g, '-').replace(/×/g, 'x'); };
+    var given = function (lines, i, q) { var b = lines[i].split(' :: '); if (b.length > 1) return false; b = b[0];
+      if (/^\s*[=≈]\s*(\[[^\]]*\]|\{[^}]*\})\s*$/.test(b)) return true;
+      var m = i === lines.length - 1 && /^([^\[\]{}=≈]+)[=≈]/.exec(b); if (!m) return false;
+      return /^\s*[\w.]+\s*$/.test(m[1]) || (String(q || '').match(/`[^`]*`/g) || []).map(squash).indexOf(squash(m[1])) >= 0; };
+    function named(t, q) {
+      var b = t.split(' :: '); if (b.length < 2) return false;
+      var S = window.LMSteps, lb = S.bag(b[0]), qb = S.bag(String(q || '').replace(/`[^`]*`/g, ' ')), qa = S.bag(String(q || '').replace(/`/g, ' ')), ks = Object.keys(lb);
+      if (ks.some(function (k) { return k[0] === 'i'; }) && ks.every(function (k) { return k[0] === 'n' || qb[k] || (k[0] === 'w' && qa[k]) || (k[0] === 'w' && Object.keys(S.bag(k.slice(2))).some(function (j) { return j[0] === 'i' && qb[j]; })); })) return 'named';
+      return /^\s*\[[^\]]*\]\s*$/.test(b.slice(1).join(' :: ')) ? 'read' : false;
+    }
+    function autoOpen(keep, P, q) {
       if (keep.m == null) {
-        var L = P.length === 1 && P[0].lines, ask = L && L.filter(function (t, i) { return !given(L, i); });
-        if (!L || ask.length > 1 || (ask.length && !readOff(ask[0]))) return;
+        var L = P.length === 1 && P[0].lines, ask = L ? L.filter(function (t, i) { return !given(L, i, q); }).map(function (t) { return named(t, q); }) : [];
+        if (!L || !(ask.length <= 1 ? ask.every(Boolean) : ask.every(function (x) { return x === 'named'; }))) return;
         keep.m = 0; L.forEach(function (t, i) { keep.open.push(i); }); return;
       }
-      var lines = P[keep.m].lines; for (var i = 1; i < lines.length; i++) if (keep.open.indexOf(i) < 0 && keep.open.indexOf(i - 1) >= 0 && given(lines, i)) keep.open.push(i);
+      var lines = P[keep.m].lines; for (var i = 1; i < lines.length; i++) if (keep.open.indexOf(i) < 0 && keep.open.indexOf(i - 1) >= 0 && given(lines, i, q)) keep.open.push(i);
       keep.open.sort(function (a, b) { return a - b; });
     }
-    var keepOf = function (qid) { if (!fv[qid]) { fv[qid] = { g: {}, d: {}, m: null, open: [], said: {}, shown: 0, miss: 0, focus: null }; autoOpen(fv[qid], planOf(qid)); } return fv[qid]; };
+    var keepOf = function (qid) { if (!fv[qid]) { fv[qid] = { g: {}, d: {}, m: null, open: [], said: {}, shown: 0, miss: 0, focus: null }; autoOpen(fv[qid], planOf(qid), Q[qid].q); } return fv[qid]; };
     function parseLine(t) {
       var m = t.split(' :: '), lab = m.length > 1 ? m[0] : '', body = m.length > 1 ? m.slice(1).join(' :: ') : t, want = [];
       var g = /^#([+\-−×÷])\|([^|]+)\|([^|]+)$/.exec(body); if (g) return { lab: lab, grid: g[1] === '-' ? '−' : g[1], a: g[2], b: g[3] };
@@ -247,7 +256,7 @@
       }
       keep.m = r.m; keep.miss = 0;
       r.steps.forEach(function (i, j) { keep.open.push(i); if (j === 0 && text) keep.said[i] = text; });
-      autoOpen(keep, P);
+      autoOpen(keep, P, Q[S.q].q);
       var first = r.steps.slice().sort(function (a, b) { return a - b; })[0], L = parseLine(P[keep.m].lines[first]);
       keep.focus = L.grid || (L.want && L.want.length) ? first : 'say';
       paint();
