@@ -235,7 +235,7 @@
 .sf .sf-set { margin-left: auto; min-height: 34px; padding: 4px 12px; border: 1.4px solid #2c664b; border-radius: 999px; background: #fff; color: #2c664b; font: 700 .85rem Arial, sans-serif; cursor: pointer; }
 .sf .sf-next { position: relative; margin: 14px 0 6px; padding: 12px 12px 12px 16px; border: 2px solid #2c664b; border-radius: 12px; background: #fff; box-shadow: 0 0 0 4px rgba(44,102,75,.12); }
 .sf .sf-flag { margin-bottom: 6px; color: #2c664b; font: 700 .8rem Arial, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
-.sf .sf-flag::before { content: '▶ '; }
+.sf .sf-flag { display: flex; align-items: center; gap: 8px; } .sf .sf-flag::before { content: ''; border-left: 9px solid #2c664b; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
 .sf .msg { min-height: 1.2em; color: #a3342b; font-size: .92rem; }
 .sf .sf-setbox { margin: 0 0 10px; padding: 14px; border: 1.5px solid #dfe8e3; border-radius: 12px; background: #fbfdfc; }
 .sf .sf-note { margin: 10px 0 0; color: #55675f; font-size: .88rem; }
@@ -257,3 +257,11 @@
 .sf .sf-bus .sf-dg { font: 500 1.5rem 'Lora', Georgia, serif; }
 .sf .sf-bus .sf-pt { position: absolute; left: -3px; bottom: 4px; }
 .sf .sf-dv.sf-gap { visibility: hidden; border-right-color: transparent; }
+
+.sf .sf-ed.ck-box { max-width: none; }
+.sf .sf-ed .ck-in { min-height: 56px; font-size: 1.3rem; border-width: 2px !important; background: #fbfdfc !important; }
+.sf .sf-next .ck-keys { display: flex; margin-top: 12px; }
+.sf .sf-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.sf .sf-btns .b { width: 100%; padding: 8px 10px; min-height: 52px; }
+.sf .sf-skip { display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 0; background: none; color: #55675f; font: .95rem Arial, sans-serif; text-decoration: underline; cursor: pointer; }
+.sf .ck-sheet { scroll-padding-bottom: 320px; }

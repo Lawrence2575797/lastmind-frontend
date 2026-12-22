@@ -131,8 +131,8 @@
           h += '<div class="sf-l"><span>' + T(l.t) + '</span>' + (s && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + '</div>';
           if (l.setting) h += '<div class="sf-slot" data-slot="' + i + '"></div>';
         });
-        h += '<div class="sf-next"><div class="sf-flag" id="sfl">' + (lines.length || src ? 'Next line of working' : 'First line of working') + '</div><div class="sf-ed"></div></div>'
-          + '<p class="msg" role="status">' + esc(msg) + '</p><div class="row"><button type="button" class="b o" data-line>Write the line</button><button type="button" class="b" data-ans>That’s my answer</button><button type="button" class="b o" data-blank>I don’t know this one</button></div>';
+        h += '<div class="sf-next"><div class="sf-flag" id="sfl">' + (lines.length || src ? 'Next line of working' : 'First line of working') + '</div><div class="sf-ed ck-box"></div></div>'
+          + '<p class="msg" role="status">' + esc(msg) + '</p><div class="sf-btns"><button type="button" class="b o" data-line>Write the line</button><button type="button" class="b" data-ans>That’s my answer</button></div><button type="button" class="sf-skip" data-blank>I don’t know this one</button>';
         work.innerHTML = h;
         ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true });
         var e = ed.container.querySelector('.math-shortcut-editor');
@@ -145,7 +145,7 @@
           var b = ev.target.closest('button'); if (!b) return; if (!e.contains(document.activeElement)) e.focus();
           var k = KEYS[b.dataset.k][0]; if (e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) && k.length === 1) document.execCommand('insertText', false, k);
         });
-        work.querySelector('.sf-ed').appendChild(keys);
+        work.querySelector('.sf-next').appendChild(keys);
         if (held) ed.setHtml(held);
         e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { var s = getSelection(), n = s.rangeCount && s.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); writeLine(); } }, true);
         work.querySelectorAll('[data-set]').forEach(function (b) { b.addEventListener('click', function () { openGrid(Number(b.dataset.set)); }); });
@@ -153,7 +153,7 @@
         work.querySelector('[data-ans]').addEventListener('click', submit);
         work.querySelector('[data-blank]').addEventListener('click', function () { answered(part, { v: '', ok: false, blank: true }); });
         if (grid) { var slot = work.querySelector('.sf-slot[data-slot="' + grid.i + '"]'); if (slot) { slot.appendChild(grid.box); } }
-        if (!grid) e.focus({ preventScroll: true });
+        if (!grid) { e.focus({ preventScroll: true }); setTimeout(function () { var n = work.querySelector('.sf-next'); if (n && n.isConnected) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); }
       }
       function writeLine() {
         var t = readBox(false); if (!t) { msg = 'Write the next line first.'; return paint(true); }
