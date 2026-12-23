@@ -21,6 +21,7 @@
     ['rise', 'rise', 'up', 'vertical', 'height'],
     ['run', 'run', 'across', 'horizontal'],
     ['cts', 'cts'],
+    ['prob', 'probability', 'prob', 'chance', 'likelihood'],
     ['disc', 'discriminant', 'disc'],
     ['formula', 'formula'],
     ['dbl', 'double', 'twice', 'doubling', 'doubled'],
@@ -48,7 +49,7 @@
   var MAP = {}; IDEAS.forEach(function (l) { l.slice(1).forEach(function (w) { MAP[w] = MAP[stem(w)] = l[0]; }); });
   ['multiplication', 'addition', 'subtraction', 'division'].forEach(function (w, i) { MAP[w] = MAP[stem(w)] = ['mul', 'add', 'sub', 'div'][i]; });
   function words(t) {
-    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy').replace(/\bto the (power )?/g, ' power ').replace(/\btake (it |them |a factor |the factor )?(out|outside)\b/g, ' factorise ').replace(/\bdifference of (the )?(two )?squares\b/g, ' dots ').replace(/\b(change|difference|increase|distance) in y\b|\by (change|difference)\b/g, ' rise ').replace(/\b(change|difference|increase|distance) in x\b|\bx (change|difference)\b/g, ' run ').replace(/\bcomplet(e|ing) the square\b/g, ' cts ').replace(/\b(first|1st|left) bracket\b/g, ' brkone ').replace(/\b(second|2nd|right) bracket\b/g, ' brktwo ').replace(/\b\d+ ?(sf|s\.f\.|dp|d\.p\.|significant figures?|sig figs?|decimal places?)\b/g, ' $1 ').replace(/\bmove\b(.*?)\b(over|across|to the other side)\b/g, 'move$1').replace(/\b(minus|negative) ?b over 2 ?a\b|-b ?\/ ?2 ?a/g, ' sym ').replace(/\bb ?(\^ ?2|squared) ?(-|minus) ?4 ?a ?c\b/g, ' disc ')
+    var s = ' ' + String(t).toLowerCase().replace(/square root/g, 'squareroot').replace(/cube root/g, 'cuberoot').replace(/take away/g, 'takeaway').replace(/per ?cent/g, 'percent').replace(/top heavy/g, 'top-heavy').replace(/\bto the (power )?/g, ' power ').replace(/\btake (it |them |a factor |the factor )?(out|outside)\b/g, ' factorise ').replace(/\bdifference of (the )?(two )?squares\b/g, ' dots ').replace(/\b(change|difference|increase|distance) in y\b|\by (change|difference)\b/g, ' rise ').replace(/\b(change|difference|increase|distance) in x\b|\bx (change|difference)\b/g, ' run ').replace(/\bcomplet(e|ing) the square\b/g, ' cts ').replace(/\b(how far|distance|going|goes|go|moves?|moving|units?|squares?) up\b|^\s*((find|work out|now|then|next)\s+)?up\b/g, ' rise ').replace(/\bstrips?\b/g, 'trapezium').replace(/\b(first|1st|second|2nd|third|3rd|fourth|4th|last) (trapezi\w*|one|part|section|bit|area|shape|interval|piece)\b/g, function (x, o, n) { return ' ' + ({ '1st': 'first', '2nd': 'second', '3rd': 'third', '4th': 'fourth' }[o] || o) + 'one ' + (n === 'one' ? '' : n) + ' '; }).replace(/\b(in )?(both|a and b|a ∩ b|a n b|the intersection|intersection|the overlap|overlap)\b(?! sides?)/g, ' inboth ').replace(/\b(in|inside|not in|outside) (set )?a\b/g, ' $1 seta ').replace(/\b(first|1st|left) bracket\b/g, ' brkone ').replace(/\b(second|2nd|right) bracket\b/g, ' brktwo ').replace(/\b\d+ ?(sf|s\.f\.|dp|d\.p\.|significant figures?|sig figs?|decimal places?)\b/g, ' $1 ').replace(/\bmove\b(.*?)\b(over|across|to the other side)\b/g, 'move$1').replace(/\b(minus|negative) ?b over 2 ?a\b|-b ?\/ ?2 ?a/g, ' sym ').replace(/\bb ?(\^ ?2|squared) ?(-|minus) ?4 ?a ?c\b/g, ' disc ')
       .replace(/(\d)([a-z])/g, '$1 $2').replace(/[−–]/g, '−').replace(/([%²³√∛π×÷+−*/^:]|-(?!heavy))/g, ' $1 ').replace(/[^\w%²³√∛π×÷+−*/^:.\- ]+/g, ' ') + ' ';
     var out = [];
     var ws = s.split(/\s+/);
@@ -136,6 +137,7 @@
     }
     if (i > 0) { var lv1 = /^\s*([a-z])\s*=/.exec(full(body)), pb = lines[i - 1].split(' :: ').pop(); if (lv1 && !new RegExp('^\\s*' + lv1[1] + '\\s*=').test(full(pb)) && new RegExp('(^|[^a-z])' + lv1[1] + '([^a-z]|$)').test(full(pb).replace(/sin|cos|tan/g, ''))) put('i:rearr', 1); }   // the letter of the line above made the subject
     if (/^\s*(up|across|rise|run)\b/.test(lab)) put(/^\s*(up|rise)/.test(lab) ? 'i:rise' : 'i:run', 1);
+    if (/(^|[^a-z])P\s*[(=]/.test(body)) put('i:prob', 1);                // a probability line
     if (last) put('i:answer', 1);
     return b;
   }
@@ -152,7 +154,8 @@
   function names(said, s, part) {
     var io = 0, lw = false, k; for (k in said) { if (k[0] === 'i' && k !== 'i:answer' && (k !== 'i:collect' || (s.bag[k] >= 0.75 && /collect|simplif|like terms|tidy|group/i.test(part))) && s.bag[k]) io += s.bag[k]; if (k[0] === 'w' && s.lab[k]) lw = true; }
     var allLab = Object.keys(s.lab).some(function (j) { return j[0] === 'w'; }) && Object.keys(s.lab).every(function (j) { return j[0] !== 'w' || said[j]; });   // every word of its name said
-    return io >= 0.5 || (lw && (ACT.test(part) || allLab));
+    var ord = Object.keys(said).some(function (j) { return /^w:(first|second|third|fourth|last)on/.test(j) && s.lab[j]; });   // 'the second one': which of several alike
+    return io >= 0.5 || (lw && (ACT.test(part) || allLab || ord));
   }
   // words that say what something means rather than what to work out ('for every 4 red there are 7 blue'): kept as a line of their working
   var DOING = ['add', 'sub', 'mul', 'div', 'sq', 'root', 'cube', 'pow', 'trig', 'inv', 'solve', 'brk', 'subst', 'col', 'improper'];

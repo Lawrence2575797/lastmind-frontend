@@ -47,13 +47,14 @@
     } catch (e) { return { problem: e && e.name === 'AbortError' ? 'timeout' : navigator.onLine === false ? 'offline' : 'network' }; }
     finally { clearTimeout(timer); }
     var body = await resp.json().catch(function () { return {}; });
-    if (!resp.ok) return { problem: resp.status === 503 || resp.status === 502 || resp.status === 504 ? 'unavailable' : resp.status === 402 ? 'locks' : resp.status === 429 ? 'slow' : resp.status === 401 ? 'signin' : 'failed' };
+    if (!resp.ok) return { problem: resp.status === 503 || resp.status === 502 || resp.status === 504 ? 'unavailable' : resp.status === 402 ? (body.code === 'MARK_LIMIT' ? 'marks' : 'locks') : resp.status === 429 ? 'slow' : resp.status === 401 ? 'signin' : 'failed' };
     if (body.memory) window.LMLessons.memory(s.user.id, body.memory);
     return body;
   }
   var PROBLEM = {
     signin: 'Log in to have your paper marked.',
-    locks: 'You have used all your LM tokens for this month.',
+    locks: 'Marking isn’t available on your account until next month.',
+    marks: 'You’ve had 15 papers marked this month, the most there can be. Marking starts again on the 1st of next month. Your paper is saved here.',
     slow: 'One moment, then <button type="button" data-retry>try again</button>.',
     network: 'LastMind couldn’t be reached. Check your internet connection, then <button type="button" data-retry>try again</button>.',
     offline: 'You’re offline. Reconnect to the internet, then <button type="button" data-retry>try again</button>.',
