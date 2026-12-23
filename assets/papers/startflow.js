@@ -80,7 +80,7 @@
   // ---------- the test: the paper as it was, in order, with a box for the next line of working under each question
   function open(host, paper, c) {
     var st = c.st, o = c.o, deps = c.deps, K = window.LMCheckCore, flow = st.flow = st.flow || {};
-    flow.lines = flow.lines || {}; flow.box = flow.box || {}; flow.fin = flow.fin || {};
+    flow.lines = flow.lines || {}; flow.box = flow.box || {}; flow.fin = flow.fin || {}; flow.fr = flow.fr || {};
     var save = function () { if (c.save) c.save(); };
     var byPart = {}; paper.questions.forEach(function (q) { byPart[q.part] = q; });
     var W = st.w = st.w || (host.clientWidth < 620 ? 440 : 820), T = function (t) { return window.LMCheck.text('`' + t + '`'); };
@@ -93,7 +93,7 @@
       if (sp) { var w = pages.createElement('div'); w.className = 'sf-pw'; w.dataset.q = q.dataset.q; sp.replaceWith(w); }
     });
     var how = pages.querySelector('.st-how');
-    if (how) how.innerHTML = '<li>10 questions, 1 mark each. No calculator.</li><li>Write your working one line at a time in the box under each question. Your last line is your answer.</li><li>If you don’t know how to do one, leave it blank. That helps your lessons start in the right place.</li>';
+    if (how) how.innerHTML = '<li>10 questions, 1 mark each. No calculator.</li><li>Say each step in words. Its line opens for you to fill in, and the last line is your answer. You can also write it your own way.</li><li>If you don’t know how to do one, leave it blank. That helps your lessons start in the right place.</li>';
     host.innerHTML = '<section class="lx lx-lesson sf"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>Starting test</h1></div><span class="lx-where"></span></header>'
       + '<div class="pp-scroll"><div class="pp-scale"><div class="pp-doc pp-start' + (W < 820 ? ' pp-narrow' : '') + '">' + pages.body.innerHTML + '</div></div></div><div class="pp-end"></div></section>';
     host.querySelector('[data-back]').addEventListener('click', function () { save(); o.onBack(); });
@@ -106,7 +106,7 @@
 
     function block(part) {
       var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
-      slot.innerHTML = '<div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-arrow" aria-label="Move on after a fraction or power" title="Move on after a fraction or power">→</button><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><span class="sf-msg" role="status"></span></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
+      slot.innerHTML = '<div class="ck sf-steps"></div><div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-arrow" aria-label="Move on after a fraction or power" title="Move on after a fraction or power">→</button><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><button type="button" class="sf-back sf-tosteps" hidden>Say the steps instead</button><span class="sf-msg" role="status"></span></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
       var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg');
       var ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true }), e = ed.container.querySelector('.math-shortcut-editor');
       e.classList.add('sf-field'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Next line of working, question ' + part); e.setAttribute('enterkeyhint', 'done'); e.setAttribute('autocomplete', 'off');
@@ -158,17 +158,103 @@
       });
       slot.querySelector('.sf-reopen').addEventListener('click', function () { flow.fin[part] = false; save(); paint(); e.focus({ preventScroll: true }); });
       e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { var sel = getSelection(), n = sel.rangeCount && sel.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); add(); } }, true);
+      // ---- the lesson way of working (when the question has a set-up): say each step in words, and its line opens with gaps to fill.
+      // Nothing is marked while working and no step is ever shown, so the test still shows what the student can do on their own.
+      var kit = window.LMCheck.kit, P = q.f && window.LMSteps && kit ? window.LMSteps.plan(q.f) : null;
+      var fr = flow.fr[part] = flow.fr[part] || { m: null, open: [], said: {}, named: {}, notes: [], g: {}, d: {}, miss: 0, own: false, fresh: true };
+      if (P && fr.fresh) { fr.fresh = false; kit.autoOpen(fr, P, q.say); }
+      var stepBox = slot.querySelector('.sf-steps'), stepMsg = '', grids = [];
+      var stepping = function () { return !!P && !fr.own; };
+      var lineOf = function (m, i) { return kit.lineAt(P[m].lines[i], fr.named[m + '|' + i], q.say); };
+      function stepLine(t, i, m) {
+        var L = kit.parseLine(t), said = fr.said[i] ? '<div class="ck-said">' + esc(fr.said[i]) + '</div>' : ''; if (said) L.lab = '';
+        if (L.grid) return said + '<div class="ck-fl ck-fgrid">' + (L.lab ? '<span class="ck-flab">' + window.LMCheck.text(L.lab) + '</span>' : '') + '<div data-grid="' + i + '"></div></div>';
+        var k = 0, body = window.LMCheck.nice(L.form.replace(/[□⊞]/g, function (g) { k++; return (g === '⊞' ? ' ' : '') + (90000 + k); }), 1).replace(/900(\d\d)/g, function (x, j) { return '<input class="ck-g" data-l="' + i + '" data-k="' + (Number(j) - 1) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="gap">'; });
+        return said + '<div class="ck-fl">' + (L.lab ? '<span class="ck-flab">' + window.LMCheck.text(L.lab) + '</span>' : '') + '<span class="ck-fm">' + body + '</span></div>';
+      }
+      function paintSteps(focus) {
+        slot.classList.toggle('sf-stepmode', stepping()); slot.querySelector('.sf-tosteps').hidden = !P || stepping();
+        if (!stepping()) { stepBox.innerHTML = ''; return; }
+        var m = fr.m == null ? 0 : fr.m, lines = P[m].lines, done = !!flow.fin[part] || shut;
+        var noteAt = function (i) { return fr.notes.filter(function (x) { return x.at === i; }).map(function (x) { return '<div class="ck-said ck-note">' + esc(x.text) + '</div>'; }).join(''); };
+        var h = noteAt(-1) + lines.map(function (t, i) { return fr.m == null || fr.open.indexOf(i) < 0 ? '' : stepLine(lineOf(m, i), i, m) + noteAt(i); }).join('');
+        var left = lines.length - (fr.m == null ? 0 : fr.open.length);
+        var say = left > 0 && !done ? '<div class="ck-say"><input class="ck-sayin" type="text" autocomplete="off" spellcheck="true" aria-label="the next step, question ' + part + '" placeholder="' + (fr.open.length ? 'What do you do next?' : 'What do you do first?') + '"><button class="b" type="button" data-say>Go</button></div>' : '';
+        stepBox.innerHTML = (done ? '' : '<div class="lab">' + (!left ? 'Fill in the gaps' : fr.open.length ? 'Fill in the gaps, then say the next step' : 'Say each step in words') + '</div>')
+          + (h || say ? '<div class="ck-frame' + (h ? '' : ' empty') + '">' + h + say + '</div>' : '')
+          + (done ? '' : '<div class="row"><button class="b" type="button" data-fin>Finish</button><button class="b o" type="button" data-own>Write it my own way</button></div><p class="msg" role="status">' + esc(stepMsg) + '</p>');
+        stepMsg = ''; grids = [];
+        stepBox.querySelectorAll('[data-grid]').forEach(function (sl) {
+          var i = Number(sl.dataset.grid), L = kit.parseLine(lineOf(m, i)), g = window.LMGrid.make(L.grid, L.a, L.b);
+          sl.appendChild(g.el); g.set(fr.d[m + '|' + i]); grids[i] = g;
+          g.el.addEventListener('input', function () { fr.d[m + '|' + i] = g.get(); save(); });
+        });
+        var sayIn = stepBox.querySelector('.ck-sayin');
+        if (sayIn) sayIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); saidStep(); } });
+        stepBox.querySelectorAll('.ck-g').forEach(function (x) {
+          var id = m + '|' + x.dataset.l + '.' + x.dataset.k, size = function () { x.style.width = Math.max(2.2, x.value.length * 0.62 + 1.2) + 'em'; };
+          if (fr.g[id] != null) x.value = fr.g[id]; size(); if (done) x.disabled = true;
+          x.addEventListener('input', function () { fr.g[id] = x.value; size(); save(); });
+          x.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Enter') return; ev.preventDefault();
+            var all = [].slice.call(stepBox.querySelectorAll('.ck-g')), nx = all[all.indexOf(x) + 1];
+            if (nx) nx.focus(); else if (sayIn) sayIn.focus();
+          });
+        });
+        if (focus != null) setTimeout(function () { var el = focus === 'say' ? sayIn : stepBox.querySelector('.ck-g[data-l="' + focus + '"]') || stepBox.querySelector('[data-grid="' + focus + '"] input') || sayIn; if (el) el.focus({ preventScroll: true }); }, 0);
+        fit();
+      }
+      function saidStep() {
+        var sayIn = stepBox.querySelector('.ck-sayin'), text = sayIn ? sayIn.value.trim() : '', r;
+        if (!text) { stepMsg = 'Type what you would do next, in your own words.'; return paintSteps('say'); }
+        r = window.LMSteps.pick(text, P, fr.m, fr.open);
+        if (!r.steps.length && r.note) { fr.notes.push({ at: fr.open.length ? Math.max.apply(null, fr.open) : -1, text: text }); fr.miss = 0; stepMsg = 'What calculation does that lead to?'; save(); return paintSteps('say'); }
+        if (!r.steps.length) {
+          fr.miss++; stepMsg = r.already ? 'That step is already there. What comes after it?' : fr.miss > 1 ? 'I can’t tell which step that is. Try saying it another way, or write it your own way.' : 'I can’t tell which step that is. Try saying it another way.';
+          paintSteps('say'); var si = stepBox.querySelector('.ck-sayin'); if (si) { si.value = text; si.select(); } return;
+        }
+        if (fr.m != null && r.m !== fr.m) [fr.g, fr.d, fr.named].forEach(function (o) {   // moved to another method that starts the same way: bring what was filled in
+          Object.keys(o).forEach(function (k) { if (k.indexOf(fr.m + '|') === 0) o[r.m + k.slice(String(fr.m).length)] = o[k]; });
+        });
+        fr.m = r.m; fr.miss = 0;
+        var nums = Object.keys(window.LMSteps.bag(text)).filter(function (k) { return k[0] === 'n'; }).map(function (k) { return Number(k.slice(2)); });
+        r.steps.forEach(function (i, j) { fr.open.push(i); if (j === 0) fr.said[i] = text; fr.named[r.m + '|' + i] = nums; });
+        kit.autoOpen(fr, P, q.say);
+        var first = r.steps.slice().sort(function (a, b) { return a - b; })[0], L = kit.parseLine(lineOf(fr.m, first));
+        save(); paintSteps(L.grid || (L.want && L.want.length) ? first : 'say');
+      }
+      // the answer the set-up gives: the end of its last line, once that line is open and filled in
+      function stepAnswer() {
+        if (fr.m == null) return '';
+        var m = fr.m, last = P[m].lines.length - 1; if (fr.open.indexOf(last) < 0) return '';
+        var L = kit.parseLine(lineOf(m, last)), t;
+        if (L.grid) t = grids[last] ? grids[last].result() : '';
+        else { var vals = L.want.map(function (w, k) { return String(fr.g[m + '|' + last + '.' + k] || '').trim(); }); if (vals.some(function (v) { return !v; })) return ''; t = window.LMLines.fill(L.form, vals); }
+        return String(t || '').split(/[=≈]/).pop().trim();
+      }
+      stepBox.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-say')) saidStep();
+        else if (b.hasAttribute('data-own')) { fr.own = true; save(); paintSteps(); paint(); e.focus({ preventScroll: true }); }
+        else if (b.hasAttribute('data-fin')) {
+          if (fr.m == null) { stepMsg = 'Say a step first, or write it your own way.'; return paintSteps('say'); }
+          flow.fin[part] = true; save(); paintSteps(); paint();
+        }
+      });
+      slot.querySelector('.sf-tosteps').addEventListener('click', function () { fr.own = false; save(); paintSteps('say'); });
+      slot.querySelector('.sf-reopen').addEventListener('click', function () { paintSteps(stepping() ? 'say' : null); });
+      paintSteps();
       paint();
       // what is handed in: what is in the box if anything is, else the end of the last line written
       var api = {
         answer: function () {
-          var v = text(q.q.k === 'expr'); if (!v && lines.length) v = String(lines[lines.length - 1].t).split(/=/).pop().trim();
+          var v = stepping() ? stepAnswer() : text(q.q.k === 'expr'); if (!v && !stepping() && lines.length) v = String(lines[lines.length - 1].t).split(/=/).pop().trim();
           v = String(v || '').replace(/^£/, '').replace(/°$/, '');
           if (q.q.k === 'num') v = v.replace(/^[a-z]\s*=\s*/i, '');
           if (q.pct && /^[\d.]+\s*%$/.test(v)) v = String(parseFloat(v) / 100);
           return v;
         },
-        shut: function (on) { shut = on; slot.classList.toggle('sf-shut', on); e.contentEditable = on ? 'false' : 'true'; if (grid) { lines[grid.i].setting = false; grid = null; } paint(); },
+        shut: function (on) { shut = on; slot.classList.toggle('sf-shut', on); e.contentEditable = on ? 'false' : 'true'; if (grid) { lines[grid.i].setting = false; grid = null; } paint(); paintSteps(); },
         badge: function (t, cls) { var b = slot.querySelector('.sf-badge'); b.textContent = t; b.className = 'sf-badge ' + (cls || ''); },
         focus: function () { slot.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
       };

@@ -244,3 +244,22 @@ window.LM_PAPERS["maths-start"] = {
   }
  }
 };
+
+// The set-ups for working each question a step at a time (startflow.js), as in the lessons: say: the question in words with its maths
+// between backticks (used to tell which steps only repeat it), f: the lines, with [value] for a gap and {value} for a gap with its own sign,
+// or { m: [lines, lines] } where there is more than one way.
+(function (P) {
+  var F = {
+    1: { say: 'Work out `4 + 2 × (-3)^2`', f: { m: [['4 + 2 × (-3)^2 = 4 + 2 × [9]', '= 4 + [18]', '= [22]'], ['(-3)^2 = [9]', '2 × [9] = [18]', '4 + [18] = [22]']] } },
+    2: { say: 'Work out `3.6 ÷ 0.04`', f: { m: [['3.6 ÷ 0.04 = [360] ÷ [4]', '= [90]'], ['3.6 ÷ 0.04 = [36] ÷ [0.4]', '= [360] ÷ [4]', '= [90]']] } },
+    3: { say: 'Work out `2 1/4 - 5/6`', f: { m: [['improper fraction :: 2 1/4 = [9]/[4]', 'common denominator :: [9]/[4] - 5/6 = [27]/[12] - [10]/[12]', '= [17]/[12]'], ['the wholes :: [2]', 'the fractions :: 1/4 - 5/6 = [3]/[12] - [10]/[12]', '= [-7]/[12]', '[2] - [7]/[12] = [17]/[12]']] } },
+    4: { say: 'A coat costs £80. Its price is reduced by 15%. Work out the sale price.', f: { m: [['15% of 80 :: 80 × 0.15 = [12]', 'the sale price :: 80 - [12] = [68]'], ['multiplier :: 1 - [0.15] = [0.85]', 'the sale price :: 80 × [0.85] = [68]'], ['10% of 80 :: 80 ÷ 10 = [8]', '5% of 80 :: [8] ÷ 2 = [4]', '15% of 80 :: [8] + [4] = [12]', 'the sale price :: 80 - [12] = [68]']] } },
+    5: { say: 'Expand and simplify `4(x + 3) - 2(x - 5)`', f: { m: [['both brackets :: 4(x + 3) - 2(x - 5) = [4x] {+12} {-2x} {+10}', '= [2x] {+22}'], ['the first bracket :: 4(x + 3) = [4x] {+12}', 'the second bracket :: -2(x - 5) = [-2x] {+10}', '4(x + 3) - 2(x - 5) = [2x] {+22}']] } },
+    6: { say: 'Solve `3(2x - 1) = 4x + 7`', f: { m: [['expand the bracket :: [6x] {-3} = 4x + 7', 'take 4x from both sides :: [2x] {-3} = 7', 'add 3 to both sides :: [2x] = [10]', 'x = [5]']] } },
+    7: { say: 'Amy and Ben share £60 in the ratio 2 : 3. How much money does Ben get?', f: { m: [['parts :: 2 + 3 = [5]', 'one part :: 60 ÷ [5] = [12]', 'Ben :: 3 × [12] = [36]'], ['parts :: 2 + 3 = [5]', 'Ben :: [3]/[5] × 60 = [36]']] } },
+    8: { say: 'ABC is an isosceles triangle with AB = AC and angle A = 40°. BCD is a straight line. Work out the angle x at C, outside the triangle.', f: { m: [['the two equal angles together :: 180 - 40 = [140]', 'angle ACB :: [140] ÷ 2 = [70]', 'on the straight line :: 180 - [70] = [110]'], ['a base angle :: (180 - 40) ÷ 2 = [70]', 'the exterior angle :: 40 + [70] = [110]']] } },
+    9: { say: 'The mean of four numbers is 6. Three of them are 3, 8 and 4. Work out the fourth number.', f: { m: [['the total :: 4 × 6 = [24]', 'the three :: 3 + 8 + 4 = [15]', 'the fourth :: [24] - [15] = [9]'], ['3 + 8 + 4 + x = 4 × 6', 'adding up :: [15] + x = [24]', 'x = [9]']] } },
+    10: { say: 'P(red) is 0.35 and P(blue) is 0.4. Red, blue and green are the only colours. Work out P(green).', f: { m: [['red and blue :: 0.35 + 0.4 = [0.75]', 'green :: 1 - [0.75] = [0.25]'], ['green :: 1 - 0.35 - 0.4 = [0.25]']] } }
+  };
+  P.questions.forEach(function (q) { var x = F[q.part]; if (x) { q.say = x.say; q.f = x.f; } });
+})(window.LM_PAPERS["maths-start"]);

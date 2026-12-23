@@ -304,3 +304,9 @@
 .pp-doc .sf-shut .sf-donebar { display: none; }
 .pp-doc .sf-arrow { width: 44px; height: 38px; padding: 0; border: 1.4px solid #2c664b; border-radius: 999px; background: #fff; color: #2c664b; font: 20px/1 Arial, sans-serif; cursor: pointer; }
 .pp-doc .sf-shut .sf-arrow { display: none; }
+/* the starting test worked the lesson way: say each step, fill in its gaps (the .ck look comes from lesson.css) */
+.pp-doc .sf-stepmode .sf-ruled, .pp-doc .sf-stepmode .sf-in { display: none; }
+.pp-doc .sf-steps:empty { display: none; }
+.pp-doc .sf-steps { margin-top: 6px; font-size: 16px; }
+.pp-doc .sf-tosteps[hidden] { display: none; }
+.pp-doc .sf-steps .ck-fm { white-space: normal; }   /* a long line wraps on the narrow paper instead of running off it */

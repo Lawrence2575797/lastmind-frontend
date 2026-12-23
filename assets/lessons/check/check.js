@@ -62,6 +62,43 @@
   };
   var KEYS = [['^', 'x<sup>2</sup>', 'Power'], ['/', '<span class="fr"><span>a</span><span>b</span></span>', 'Fraction'], ['~', '√', 'Square root'], ['π', 'π', 'Pi'], ['ArrowRight', '→', 'Move out of the power, fraction or root']];
 
+  // ---- set-up helpers, shared with the starting test (startflow.js): kept free of any one question's state
+  var squash = function (t) { return String(t).replace(/[\s`*]/g, '').replace(/[−–]/g, '-').replace(/×/g, 'x'); };
+  var given = function (lines, i, q) { var b = lines[i].split(' :: '); if (b.length > 1) return false; b = b[0];
+    if (/^\s*[=≈]\s*(\[[^\]]*\]|\{[^}]*\})\s*$/.test(b)) return true;
+    var m = i === lines.length - 1 && /^([^\[\]{}=≈]+)[=≈]/.exec(b); if (!m) return false;
+    return /^\s*[\w.]+\s*$/.test(m[1]) || (String(q || '').match(/`[^`]*`/g) || []).map(squash).indexOf(squash(m[1])) >= 0; };
+  function named(t, q) {
+    var b = t.split(' :: '); if (b.length < 2) return false;
+    var S = window.LMSteps, lb = S.bag(b[0]), qb = S.bag(String(q || '').replace(/`[^`]*`/g, ' ')), qa = S.bag(String(q || '').replace(/`/g, ' ')), ks = Object.keys(lb);
+    if (ks.some(function (k) { return k[0] === 'i'; }) && ks.every(function (k) { return k[0] === 'n' || qb[k] || (k[0] === 'w' && qa[k]) || (k[0] === 'w' && Object.keys(S.bag(k.slice(2))).some(function (j) { return j[0] === 'i' && qb[j]; })); })) return 'named';
+    return /^\s*\[[^\]]*\]\s*$/.test(b.slice(1).join(' :: ')) ? 'read' : false;
+  }
+  function autoOpen(keep, P, q) {
+    if (keep.m == null) {
+      var L = P.length === 1 && P[0].lines, ask = L ? L.filter(function (t, i) { return !given(L, i, q); }).map(function (t) { return named(t, q); }) : [];
+      if (!L || !(ask.length <= 1 ? ask.every(Boolean) : ask.every(function (x) { return x === 'named'; }))) return;
+      keep.m = 0; L.forEach(function (t, i) { keep.open.push(i); }); return;
+    }
+    var lines = P[keep.m].lines; for (var i = 1; i < lines.length; i++) if (keep.open.indexOf(i) < 0 && keep.open.indexOf(i - 1) >= 0 && given(lines, i, q)) keep.open.push(i);
+    keep.open.sort(function (a, b) { return a - b; });
+  }
+  function parseLine(t) {
+    var m = t.split(' :: '), lab = m.length > 1 ? m[0] : '', body = m.length > 1 ? m.slice(1).join(' :: ') : t, want = [];
+    var g = /^#([+\-−×÷])\|([^|]+)\|([^|]+)$/.exec(body); if (g) return { lab: lab, grid: g[1] === '-' ? '−' : g[1], a: g[2], b: g[3] };
+    var form = body.replace(/\[([^\]]*)\]|\{([^}]*)\}/g, function (x, a, b) { want.push(a !== undefined ? a : b); return a !== undefined ? '□' : '⊞'; });
+    return { lab: lab, form: form, want: want };
+  }
+  function lineAt(t, said, qtext) {
+    if (!said) return t;
+    var cut = t.split(' :: '), lab = cut.length > 1 ? cut[0] + ' :: ' : '', body = cut.length > 1 ? cut.slice(1).join(' :: ') : t, e = body.search(/[=≈]/);
+    if (e <= 0 || /^#/.test(body)) return t;
+    var lhs = body.slice(0, e); if ((String(qtext || '').match(/`[^`]*`/g) || []).map(squash).indexOf(squash(lhs)) >= 0) return t;
+    lhs = lhs.split(/(\[[^\]]*\]|\{[^}]*\})/).map(function (bit, j) {
+      return j % 2 ? bit : bit.replace(/(^|[\s(])(-?\d+(?:\.\d+)?)(?=$|[\s)])/g, function (x, pre, v) { return said.indexOf(Number(v)) >= 0 ? x : pre + '[' + v + ']'; });
+    }).join('');
+    return lab + lhs + body.slice(e);
+  }
   function mount(host, o) {
     var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', tried = false, slip = null, S, uid = 'ck' + Math.random().toString(36).slice(2, 7);
     if (!ev.length) ev = FRESH.slice();                             // the first question shows straight away
@@ -173,45 +210,10 @@
     // or the question's own maths '= [v]'). A question opens whole when saying its steps would only repeat the question: each step's name is
     // in the question's own words or ideas ('the a terms' for 'Simplify …', 'the digit after the 2nd decimal place' for 'Round … to 2 decimal places'),
     // or the one step left is reading off a value ('the total turn :: [360]').
-    var squash = function (t) { return String(t).replace(/[\s`*]/g, '').replace(/[−–]/g, '-').replace(/×/g, 'x'); };
-    var given = function (lines, i, q) { var b = lines[i].split(' :: '); if (b.length > 1) return false; b = b[0];
-      if (/^\s*[=≈]\s*(\[[^\]]*\]|\{[^}]*\})\s*$/.test(b)) return true;
-      var m = i === lines.length - 1 && /^([^\[\]{}=≈]+)[=≈]/.exec(b); if (!m) return false;
-      return /^\s*[\w.]+\s*$/.test(m[1]) || (String(q || '').match(/`[^`]*`/g) || []).map(squash).indexOf(squash(m[1])) >= 0; };
-    function named(t, q) {
-      var b = t.split(' :: '); if (b.length < 2) return false;
-      var S = window.LMSteps, lb = S.bag(b[0]), qb = S.bag(String(q || '').replace(/`[^`]*`/g, ' ')), qa = S.bag(String(q || '').replace(/`/g, ' ')), ks = Object.keys(lb);
-      if (ks.some(function (k) { return k[0] === 'i'; }) && ks.every(function (k) { return k[0] === 'n' || qb[k] || (k[0] === 'w' && qa[k]) || (k[0] === 'w' && Object.keys(S.bag(k.slice(2))).some(function (j) { return j[0] === 'i' && qb[j]; })); })) return 'named';
-      return /^\s*\[[^\]]*\]\s*$/.test(b.slice(1).join(' :: ')) ? 'read' : false;
-    }
-    function autoOpen(keep, P, q) {
-      if (keep.m == null) {
-        var L = P.length === 1 && P[0].lines, ask = L ? L.filter(function (t, i) { return !given(L, i, q); }).map(function (t) { return named(t, q); }) : [];
-        if (!L || !(ask.length <= 1 ? ask.every(Boolean) : ask.every(function (x) { return x === 'named'; }))) return;
-        keep.m = 0; L.forEach(function (t, i) { keep.open.push(i); }); return;
-      }
-      var lines = P[keep.m].lines; for (var i = 1; i < lines.length; i++) if (keep.open.indexOf(i) < 0 && keep.open.indexOf(i - 1) >= 0 && given(lines, i, q)) keep.open.push(i);
-      keep.open.sort(function (a, b) { return a - b; });
-    }
     var keepOf = function (qid) { if (!fv[qid]) { fv[qid] = { g: {}, d: {}, m: null, open: [], said: {}, named: {}, notes: [], shown: 0, miss: 0, focus: null }; autoOpen(fv[qid], planOf(qid), Q[qid].q); } return fv[qid]; };
-    function parseLine(t) {
-      var m = t.split(' :: '), lab = m.length > 1 ? m[0] : '', body = m.length > 1 ? m.slice(1).join(' :: ') : t, want = [];
-      var g = /^#([+\-−×÷])\|([^|]+)\|([^|]+)$/.exec(body); if (g) return { lab: lab, grid: g[1] === '-' ? '−' : g[1], a: g[2], b: g[3] };
-      var form = body.replace(/\[([^\]]*)\]|\{([^}]*)\}/g, function (x, a, b) { want.push(a !== undefined ? a : b); return a !== undefined ? '□' : '⊞'; });
-      return { lab: lab, form: form, want: want };
-    }
     // a line as it is shown: once a step is opened by their words, the numbers of its calculation that they didn't say are gaps too,
     // so nothing is worked out for them (a line that starts from the question's own maths keeps it)
-    function lineOf(keep, m, i) {
-      var t = planOf(S.q)[m].lines[i], said = keep.named[m + '|' + i]; if (!said) return t;
-      var cut = t.split(' :: '), lab = cut.length > 1 ? cut[0] + ' :: ' : '', body = cut.length > 1 ? cut.slice(1).join(' :: ') : t, e = body.search(/[=≈]/);
-      if (e <= 0 || /^#/.test(body)) return t;
-      var lhs = body.slice(0, e); if ((String(Q[S.q].q || '').match(/`[^`]*`/g) || []).map(squash).indexOf(squash(lhs)) >= 0) return t;
-      lhs = lhs.split(/(\[[^\]]*\]|\{[^}]*\})/).map(function (bit, j) {
-        return j % 2 ? bit : bit.replace(/(^|[\s(])(-?\d+(?:\.\d+)?)(?=$|[\s)])/g, function (x, pre, v) { return said.indexOf(Number(v)) >= 0 ? x : pre + '[' + v + ']'; });
-      }).join('');
-      return lab + lhs + body.slice(e);
-    }
+    function lineOf(keep, m, i) { return lineAt(planOf(S.q)[m].lines[i], keep.named[m + '|' + i], Q[S.q].q); }
     function frameHtml(q) {
       var keep = keepOf(S.q), P = planOf(S.q), m = keep.m == null ? 0 : keep.m, lines = P[m].lines, n = 0;
       var noteAt = function (i) { return keep.notes.filter(function (x) { return x.at === i; }).map(function (x) { return '<div class="ck-said ck-note">' + esc(x.text) + '</div>'; }).join(''); };
@@ -414,5 +416,5 @@
     });
     paint();
   }
-  window.LMCheck = { mount: mount, read: read, text: T };
+  window.LMCheck = { mount: mount, read: read, text: T, nice: nice, kit: { parseLine: parseLine, given: given, named: named, autoOpen: autoOpen, lineAt: lineAt } };
 })();
