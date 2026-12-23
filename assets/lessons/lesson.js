@@ -506,7 +506,7 @@
     if (fresh) await Promise.race([Promise.all([pullMemory(), mastery.load(me)]), new Promise(function (go) { setTimeout(go, 6000); })]);
     var m = (await kv.get(me + ':memory')) || {}, have = (await kv.get(mastery.key(me))) || {}, list = lessonsOf(subject), ids = list.map(function (l) { return l.id; }), was = {};
     (m.covered || []).concat(m.known || []).forEach(function (id) { was[id] = true; });
-    var C = window.LMSure.course(list, ideasOf(subject), have, was, Date.now()), at = C.at;
+    var C = window.LMSure.course(list, ideasOf(subject), have, was, Date.now(), subject), at = C.at;
     // a lesson further on that already has the student's own work in it stays open, so nothing they wrote is locked away
     var work = {};
     await Promise.all(ids.slice(at + 1).filter(function (id) { return !C.open[id]; }).map(async function (id) {
@@ -562,7 +562,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '47';
+  var CHECK_V = '48';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -590,7 +590,7 @@
     }
     return D;
   }
-  var FRAMED = { maths: '28' };                                     // the version of each subject's frames.js
+  var FRAMED = { maths: '29' };                                     // the version of each subject's frames.js
   var flows = {};                                                   // maths/flow.js holds LMFlow itself, so it always comes first; other subjects add their parts to LM_FLOW
   var loadFlow = function (subject) {
     var one = function (k) { return flows[k] || (flows[k] = script('/assets/lessons/' + k + '/flow.js?v=' + CHECK_V)); };

@@ -42,14 +42,16 @@
   /* where the student is on the course. course: LM_COURSES entry (lessons with needs); ideas: { lesson: [idea ids] }; m: the record; was: { lesson: true } done in older records.
      known: every idea of the lesson is already there without doing it. open: which lessons can be opened. With the starting test done, a lesson opens once each lesson it
      builds on is done, or at least half there, or is itself needed by a lesson that is: getting the harder thing right says the easier one is in place. */
-  function course(list, ideas, m, was, t) {
-    var done = {}, known = {}, due = {}, open = {}, next = {}, ready = {}, tested = !!m['test.start'], far = 0, at = 0, half = {};
+  // each subject has its own starting test: 'test.start' is the Maths one, 'test.start.<subject>' any other (startKey)
+  var startKey = function (subject) { return !subject || subject === 'maths' ? 'test.start' : 'test.start.' + subject; };
+  function course(list, ideas, m, was, t, subject) {
+    var sk = startKey(subject), done = {}, known = {}, due = {}, open = {}, next = {}, ready = {}, tested = !!m[sk], far = 0, at = 0, half = {};
     list.forEach(function (l, i) {
       var own = ideas[l.id] || [], have = own.filter(function (c) { var v = now(m[c], t); return v !== null && v >= KNOWN && m[c].s !== 'no'; }).length;
       half[l.id] = own.length ? have / own.length : 0;
       if (m['lesson.' + l.id]) { done[l.id] = true; far = i + 1; } else if (was && was[l.id]) done[l.id] = true;
       else if (tested && own.length && have === own.length) known[l.id] = true;
-      var x = m['lesson.' + l.id], d = x ? dueAt(x) : known[l.id] ? (m['test.' + l.id] || {}).d || m['test.start'].at + EVERY[1] * DAY : null;
+      var x = m['lesson.' + l.id], d = x ? dueAt(x) : known[l.id] ? (m['test.' + l.id] || {}).d || m[sk].at + EVERY[1] * DAY : null;
       if (d !== null) next[l.id] = d;
       if (d !== null && d <= t) due[l.id] = d;
     });
@@ -63,6 +65,6 @@
   }
   function weak(m, t) { return Object.keys(m).filter(isIdea).map(function (c) { return { id: c, c: now(m[c], t), m: m[c] }; }).filter(function (x) { return x.c < WEAK; }).sort(function (a, b) { return a.c - b.c || (a.m.at || 0) - (b.m.at || 0); }); }
 
-  var api = { isIdea: isIdea, now: now, lesson: lesson, recall: recall, finished: finished, reviewed: reviewed, refreshed: refreshed, skipped: skipped, level: level, dueAt: dueAt, days: days, course: course, weak: weak, KNOWN: KNOWN, WEAK: WEAK, EVERY: EVERY, DAY: DAY };
+  var api = { isIdea: isIdea, now: now, lesson: lesson, recall: recall, finished: finished, reviewed: reviewed, refreshed: refreshed, skipped: skipped, level: level, dueAt: dueAt, days: days, course: course, startKey: startKey, weak: weak, KNOWN: KNOWN, WEAK: WEAK, EVERY: EVERY, DAY: DAY };
   root.LMSure = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

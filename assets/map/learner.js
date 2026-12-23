@@ -23,7 +23,7 @@
       var v = last(q).v, hit = v && Object.keys(q.w).filter(function (w) { return q.q.k === 'expr' ? K.equiv(v, w) : K.grade({ k: 'num', a: K.nums(w) }, v).ok; })[0], c = hit ? q.w[hit] : q.main;
       gapOf[q.part] = c; ch[c] = { s: 'no', from: 'test', at: t, c: 20, n: (m[c] && m[c].n || 0) + 1 };
     });
-    ch['test.start'] = { s: 'yes', from: 'start', at: t };
+    ch[S().startKey(paper.subject)] = { s: 'yes', from: 'start', at: t };
     return { changes: ch, ok: ok, gapOf: gapOf };
   }
 

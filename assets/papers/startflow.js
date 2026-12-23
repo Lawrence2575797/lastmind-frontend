@@ -93,7 +93,7 @@
       if (sp) { var w = pages.createElement('div'); w.className = 'sf-pw'; w.dataset.q = q.dataset.q; sp.replaceWith(w); }
     });
     var how = pages.querySelector('.st-how');
-    if (how) how.innerHTML = '<li>10 questions, 1 mark each. No calculator.</li><li>Say each step in words. Its line opens for you to fill in, and the last line is your answer. You can also write it your own way.</li><li>If you don’t know how to do one, leave it blank. That helps your lessons start in the right place.</li>';
+    if (how) how.innerHTML = paper.how ? paper.how.map(function (x) { return '<li>' + x + '</li>'; }).join('') : '<li>10 questions, 1 mark each. No calculator.</li><li>Say each step in words. Its line opens for you to fill in, and the last line is your answer. You can also write it your own way.</li><li>If you don’t know how to do one, leave it blank. That helps your lessons start in the right place.</li>';
     host.innerHTML = '<section class="lx lx-lesson sf"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>Starting test</h1></div><span class="lx-where"></span></header>'
       + '<div class="pp-scroll"><div class="pp-scale"><div class="pp-doc pp-start' + (W < 820 ? ' pp-narrow' : '') + '">' + pages.body.innerHTML + '</div></div></div><div class="pp-end"></div></section>';
     host.querySelector('[data-back]').addEventListener('click', function () { save(); o.onBack(); });
@@ -104,7 +104,23 @@
     }
     var blocks = {};
 
+    // a choice or a written answer (the science tests): pick one, or write on ruled lines, marked by words.js
+    function plain(part) {
+      var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), q = byPart[part].q, shut = false, h;
+      if (q.k === 'pick') h = '<div class="ck sf-plain"><fieldset><legend>Choose one</legend>' + q.o.map(function (x, i) { return (i + Number(part)) % q.o.length; }).map(function (i) { var x = q.o[i]; return '<label class="opt"><input type="radio" name="sf-' + part + '" value="' + i + '"' + (String(flow.box[part]) === String(i) ? ' checked' : '') + '><span>' + window.LMCheck.text(x[0]) + '</span></label>'; }).join('') + '</fieldset></div>';
+      else { var nl = q.lines || 2; h = '<div class="ck sf-plain"><label class="ck-ruled" style="--n:' + nl + '"><span class="lab">Your answer</span><span class="ck-rl">' + new Array(nl + 1).join('<i></i>') + '<textarea rows="' + nl + '" spellcheck="true" aria-label="Your answer, question ' + part + '">' + esc(flow.box[part] || '') + '</textarea></span></label></div>'; }
+      slot.innerHTML = h + '<div class="sf-badge"></div>';
+      slot.addEventListener('input', function (ev) { var t = ev.target; flow.box[part] = t.tagName === 'TEXTAREA' ? t.value : t.value; save(); });
+      slot.addEventListener('change', function (ev) { if (ev.target.type === 'radio') { flow.box[part] = ev.target.value; save(); } });
+      return {
+        answer: function () { var v = flow.box[part]; return v == null ? '' : String(v).trim(); },
+        shut: function (on) { shut = on; slot.classList.toggle('sf-shut', on); slot.querySelectorAll('input,textarea').forEach(function (x) { x.disabled = on; }); },
+        badge: function (t, cls) { var b = slot.querySelector('.sf-badge'); b.textContent = t; b.className = 'sf-badge ' + (cls || ''); },
+        focus: function () { slot.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      };
+    }
     function block(part) {
+      if (byPart[part].q.k === 'pick' || byPart[part].q.k === 'text') return plain(part);
       var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
       slot.innerHTML = '<div class="ck sf-steps"></div><div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-arrow" aria-label="Move on after a fraction or power" title="Move on after a fraction or power">→</button><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><button type="button" class="sf-back sf-tosteps" hidden>Say the steps instead</button><span class="sf-msg" role="status"></span></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
       var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg');
@@ -250,7 +266,7 @@
         answer: function () {
           var v = stepping() ? stepAnswer() : text(q.q.k === 'expr'); if (!v && !stepping() && lines.length) v = String(lines[lines.length - 1].t).split(/=/).pop().trim();
           v = String(v || '').replace(/^£/, '').replace(/°$/, '');
-          if (q.q.k === 'num') v = v.replace(/^[a-z]\s*=\s*/i, '');
+          if (q.q.k === 'num') v = v.replace(/^[a-z]\s*=\s*/i, '').replace(/^×\s*/, '').replace(/\s*:\s*1$/, '');
           if (q.pct && /^[\d.]+\s*%$/.test(v)) v = String(parseFloat(v) / 100);
           return v;
         },
