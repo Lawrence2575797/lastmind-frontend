@@ -28,4 +28,12 @@
   'monoclonal-antibodies': ['mo.make', 'mo.fuse', 'mo.cancer'],
   'plant-disease': ['pd.nitrate', 'pd.mg', 'pd.physical'],
   'non-communicable-disease': ['nc.risk', 'nc.corr', 'nc.tumour'],
+  'nervous-system': ['ns.parts', 'ns.arc', 'ns.synapse'],
+  'brain-eye': ['be.regions', 'be.near', 'be.defect'],
+  'temperature-control': ['tc.hot', 'tc.sweat', 'tc.cold'],
+  'blood-glucose': ['bg.hormone', 'bg.insulin', 'bg.types'],
+  'negative-feedback': ['nf.adren', 'nf.what', 'nf.tsh'],
+  'kidneys': ['kd.urine', 'kd.adh', 'kd.dialysis'],
+  'reproductive-hormones': ['rh.roles', 'rh.pill', 'rh.ivf'],
+  'plant-hormones': ['ph.shoot', 'ph.root', 'ph.uses'],
 };

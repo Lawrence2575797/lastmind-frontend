@@ -28,5 +28,13 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'monoclonal-antibodies': '0:|2:0,1,2|6:3,4,5|9:',
   'plant-disease': '0:0|2:1,2|4:3|6:4,5|8:',
   'non-communicable-disease': '0:0,1|3:2,3|6:4,5|9:|11:6|13:',
+  'nervous-system': '0:0,1|3:2|6:3,4,5|10:6|13:',
+  'brain-eye': '0:0,1|4:2,3|8:4,5|10:6|13:',
+  'temperature-control': '0:0|2:1|4:2,3|7:4,5|10:',
+  'blood-glucose': '0:0,1|3:2,3|7:4,5|10:',
+  'negative-feedback': '0:|2:0|4:1|6:2,3,4|10:',
+  'kidneys': '0:0,1|3:2|5:3|8:4|10:5|12:',
+  'reproductive-hormones': '0:0|2:1,2|6:3,4|9:5|11:',
+  'plant-hormones': '0:0,1,2|4:3|6:4|8:5|11:',
 });
 window.LM_FLOW_Q = window.LM_FLOW_Q || {};
