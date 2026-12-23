@@ -1,5 +1,6 @@
 /* Where maths is worked: one input box, and a workspace above it. Used by the lesson checks (check.js) and the starting test (startflow.js).
-   LMPad.maths(said): what was said, as a line of maths: 'x squared plus three x equals ten' → 'x^2 + 3x = 10'. Returns { t, send } (send: they said "next line").
+   LMPad.maths(said): what was said, as a line of maths: 'x squared plus three x equals ten' → 'x^2 + 3x = 10'. Returns { t, lines, send }: lines are whole lines said
+   before it ('… so x = 4'), to be written down first; send: they ended with "next line".
    LMPad.html(line): that line drawn for the maths box (powers, fractions, roots).
    LMPad.mic(o): listens (the browser's own speech recognition, no AI service) until stopped. o.text(final), o.heard(so far), o.state(on, why). Returns { stop } or null.
    LMPad.canHear(): whether this browser can listen at all.
@@ -37,9 +38,35 @@
   function maths(said) {
     var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
     // the last words can be "next line": write it
-    t = t.replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; });
-    // said as something to do ('divide both sides by 4'): the words stay, only the numbers and powers are written as maths
-    var doing = /\b(both sides|divide|multiply|add|adding|subtract|take away|expand|factori[sz]e|simplify|collect|substitute|rearrange|cancel|round)\b/.test(t);
+    t = t.replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
+    // a working described in words ('write 18 over 72 then multiply it by 100 giving 25') is written as that maths: 18/72 × 100 = 25.
+    // Nothing is worked out: only what was said is written. If words are still left over ('divide both sides by 4'), the words stay as they are.
+    var told = convert(described(t), false), left = told.replace(/\b(mm|cm|km|kg|mg|µm|sin|cos|tan|of)\b/g, '').match(/[a-z]{2,}/);
+    if (!left && /\d|[a-z]/.test(told)) {
+      // 'so', 'therefore' and 'next line' start a new line: the ones before it are written down first (lines)
+      var ls = told.split(/\s*¶\s*/).map(function (x) { return x.replace(/^\s*=\s*/, '').trim(); }).filter(Boolean);
+      return { t: ls.pop() || '', lines: ls, send: send };
+    }
+    return { t: convert(t.replace(/¶/g, ' '), /\b(both sides|divide|multiply|add|adding|subtract|take away|expand|factori[sz]e|simplify|collect|substitute|rearrange|cancel|round)\b/.test(t)), send: send };
+  }
+  // the steps of a working, said as things done, turned into the maths they write
+  function described(t) {
+    var R = [
+      [/\b(so|therefore|which means|that means|meaning)\b/g, ' ¶ '],
+      [/\b((thats|that is|which is|is|and)\s+)?(my|the)\s+(final\s+)?answer(\s+is)?\b|\bthats it\b/g, ' '],
+      [/\b(i would|id|i will|ill|i|we|you|so|first(ly)?|now|okay|ok|um+|uh+|er+m?|and then|then|and|next|after that|lastly|finally)\b/g, ' '],
+      [/\bsimplify\b(.+?)\b(to|into|as)\b/g, ' $1 equals '], [/\b(multiply|times)\s+(?!(it|that|this|by)\b)(.+?)\s+by\b/g, ' $3 times '], [/\bdivide\s+(?!(it|that|this|by)\b)(.+?)\s+by\b/g, ' $2 divided by '],
+      [/\b(write( down)?|put|start with|take|work out|calculate|do)\b/g, ' '],
+      [/\bsimplify( (the|that|this) fraction| it| that| this)?( down)?( to| into| as| which is| giving| gives)?\b/g, ' = '],
+      [/\b(multiply|times)( (it|that|this|everything|the (fraction|answer|top|result)))?( by)?\b/g, ' times '], [/\bdivide( (it|that|this|the (fraction|answer|result)))?( by)?\b/g, ' divided by '],
+      [/\b(add|plus)( on)?\b/g, ' plus '], [/\b(subtract|take away)\b/g, ' minus '], [/\bsquare (it|that|this)\b/g, ' squared '],
+      [/\b(giving( you| us)?|which gives( you| us)?|that gives( you| us)?|gives( you| us)?|to get|you get|we get|makes|which (is|makes)|that (is|makes)|which equals|is(?! (less|greater|more|not|equal)))\b/g, ' equals '],
+      [/\b(it|that|this|the fraction|the answer|the result)\b/g, ' ']
+    ];
+    R.forEach(function (r) { t = t.replace(r[0], r[1]); });
+    return ' ' + t + ' ';
+  }
+  function convert(t, doing) {
     var rep = [
       [/\bplus or minus\b/g, ' ± ', 1], [/\b(is )?less than or equal to\b/g, ' ≤ ', 1], [/\b(is )?(greater|more) than or equal to\b/g, ' ≥ ', 1], [/\b(is )?less than\b/g, ' < ', 1], [/\b(is )?(greater|more) than\b/g, ' > ', 1],
       [/\b(is )?equal to\b|\bequals?\b/g, ' = ', 1], [/\b(close|closed|end) (brackets?|parenthesis)\b/g, ' ) ', 1], [/\bopen (brackets?|parenthesis)\b/g, ' ( ', 1],
@@ -78,7 +105,7 @@
     t = t.replace(/(\d)\s+([a-zπ])(?![a-z])/g, '$1$2').replace(/([\da-z)])\s+\((?=[^)]*\))/g, function (m, a) { return /[a-z]{2}/.test(a) ? m : a + '('; }).replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
     t = t.replace(/(^|[^\w/.)])(\d+\/\d+)(?=[a-zπ(√])/g, '$1($2)');            // three quarters x: the fraction is drawn, then the x
     t = t.replace(/\s*%/g, '%').replace(/\s*°/g, '°').replace(/£\s*/g, '£').replace(/(^|[=(±×÷+−<>≤≥]\s?)−\s+(?=[\da-z(√π])/g, '$1−');
-    return { t: t.trim(), send: send };
+    return t.replace(/(=\s*)+=/g, '=').replace(/\s+/g, ' ').trim();
   }
 
   // ---------- a line of maths as the maths box draws it: powers raised, fractions one over the other, roots with their bar

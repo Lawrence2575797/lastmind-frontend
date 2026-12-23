@@ -180,6 +180,7 @@
           hearing = LMPad.mic({ state: state, heard: function (t) { heard.textContent = t ? '“' + t + '”' : ''; fit(); }, text: function (raw) {
             if (!slot.isConnected) return LMPad.stop();
             var m = LMPad.maths(raw);
+            if (m.lines && m.lines.length) { var before = text(false); m.lines.forEach(function (l, i) { lines.push({ t: (i === 0 && before ? before + ' ' : '') + l }); }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); }
             if (m.t) { ed.setHtml((text(false) ? ed.getHtml() + ' ' : '') + LMPad.html(m.t)); flow.box[part] = ed.getHtml(); save(); e.focus({ preventScroll: true }); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(e); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
             if (m.send && text(false)) add();
           } });

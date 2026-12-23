@@ -365,7 +365,7 @@
         var bi = -1; S.lines.some(function (l, i) { if (l.bad) { bi = i; return true; } return false; });
         if (bi >= 0) { var bl = S.lines[bi]; S.lines = S.lines.slice(0, bi); S.given = bl.t; S.badAt = bi + 1; S.tries++; S.phase = 'wrong'; if (S.row && bl.bad.mis && MIS[bl.bad.mis]) S.rows[S.row].m = bl.bad.mis; return note(S, bl.bad.mis, bl.bad.why, S.row || S.prow); }
         var fl = S.lines[S.lines.length - 1], sides = String(fl.t).split(/=|≈/);
-        S.sub = 1; e = { e: 'answer', v: fl.d !== undefined ? fl.d : sides[sides.length - 1].trim() };
+        S.sub = 1; S.keep = !!e.k; e = { e: 'answer', v: fl.d !== undefined ? fl.d : sides[sides.length - 1].trim() };
       }
       if (e.e === 'line') {                                        // one line of working; it goes on until a line reaches the answer
         if (S.phase !== 'ask') return;
@@ -373,16 +373,18 @@
         if (y.form) { S.form = { t: y.form, said: y.said, want: y.want }; return; }
         if (y.say) return;
         if (y.line && y.done === undefined) { S.lines.push(y.line); S.form = null; S.lineMis = y.mis || null; S.tell = y.tell || (y.line.ok ? 'ok' : 'on'); log(S, 'Wrote the line “' + y.line.t + '”.'); return; }
+        // the workspace (e.k, since 2026-12-23): a line that reaches an answer is written down like any other, and Submit marks it
+        if (e.k && y.line && y.done !== undefined) { var dl = y.line; dl.d = y.done; S.lines.push(dl); S.form = null; S.tell = 'If that’s your answer, press Submit.'; log(S, 'Wrote the line “' + dl.t + '”.'); return; }
         if (y.wrong) { S.given = y.t; S.tries++; S.phase = 'wrong'; if (S.row && y.mis && MIS[y.mis]) S.rows[S.row].m = y.mis; return note(S, y.mis, y.why, S.row || S.prow); }
         e = { e: 'answer', v: y.done };
       }
       if (e.e === 'answer') {
-        var sub = S.sub; S.sub = 0; S.badAt = 0;
+        var sub = S.sub, keep = S.keep; S.sub = 0; S.keep = false; S.badAt = 0;
         var g = grade(q, e.v); if (g.unread && sub) { S.say = 'End with a line that gives your answer, then submit.'; return; } if (g.unread) { S.say = q.k === 'text' ? 'Write your answer on the lines first.' : q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v; S.mk = g.mk || null;
         if (g.ok) {
           if (S.role === 'probe') { log(S, 'Right' + (S.tries ? ' on the second go' : '') + '.'); return probed(S, !S.tries); }
-          if (S.tries === 0) { done(S, S.row, true); return next(S); }
-          if (D.second && S.tries === 1) { S.rows[S.row].go2 = 1; log(S, 'Right on the second go, which is fine.'); done(S, S.row, true); return next(S); }
+          if (S.tries === 0) { done(S, S.row, true); if (keep) { S.phase = 'marked'; return; } return next(S); }
+          if (D.second && S.tries === 1) { S.rows[S.row].go2 = 1; log(S, 'Right on the second go, which is fine.'); done(S, S.row, true); if (keep) { S.phase = 'marked'; return; } return next(S); }
           log(S, 'Right on the second go. That could be a slip, or could be elimination.'); return follow(S, S.row);
         }
         if (sub) S.given = S.lines.pop().t;                       // the last line is the one struck through

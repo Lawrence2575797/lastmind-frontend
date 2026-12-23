@@ -409,7 +409,7 @@
       if (f.dataset.f === 'guided') { if (text) { push({ e: 'guided', v: text, w: 1 }); if (S.phase === 'teach' && (S.say ? !/^Good idea/.test(S.say) : !S.tell)) put(held); toTop(); } return; }
       if (f.dataset.f === 'line') {
         if (!text) { f.querySelector('.msg').textContent = 'Write the next line first.'; return; }
-        push({ e: 'line', t: text }); if (S.phase === 'wrong') slip = held; if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say)) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
+        push({ e: 'line', t: text, k: 1 }); if (S.phase === 'wrong') slip = held; if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say)) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
       }
       v = q.k === 'text' ? f.querySelector('textarea').value.trim() : q.k === 'num' || q.k === 'expr' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : q.k === 'text' ? 'Write your answer on the lines first.' : 'Type an answer first.'; return; }
@@ -432,7 +432,7 @@
       else if (d === 'shownext') saidStep(true);
       else if (d === 'own') { own = S.q; paint(); }
       else if (d === 'frame') { own = null; paint(); }
-      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx }); if (S.lines.length === n0 || S.phase !== 'ask') return; } push({ e: 'submit' }); toTop(); }
+      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx, k: 1 }); if (S.lines.length === n0 || S.phase !== 'ask') return; } push({ e: 'submit', k: 1 }); toTop(); }
       else if (d === 'retry') { push({ e: 'retry' }); if (S.form && slip) put(slip); slip = null; } else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
     // ---- saying the working: what is heard goes into the box as maths ('x squared' is written x²); "next line" writes it down
@@ -447,6 +447,9 @@
       var b = box(), plainIn = sheet.querySelector('.ck-plain'), m = LMPad.maths(raw);
       if (!b && plainIn) { plainIn.value = (plainIn.value ? plainIn.value + ' ' : '') + raw; plainIn.focus(); return; }
       if (!b || !m.t && !m.send) return;
+      // whole lines said before the last one ('… so x = 4') go down first, each checked as it lands
+      var f0 = sheet.querySelector('form[data-f="line"]');
+      if (f0 && m.lines && m.lines.length) { var before = b.text(); for (var i = 0; i < m.lines.length; i++) { push({ e: 'line', t: (i === 0 && before ? before + ' ' : '') + m.lines[i], k: 1 }); if (S.phase !== 'ask') return; } b = box(); if (!b) return; b.set(''); }
       if (m.t) { var add = LMPad.html(m.t); b.set((b.text() ? b.get() + ' ' : '') + add); draft.box = b.get(); b.focus(); }
       if (m.send && b.text()) { var f = sheet.querySelector('form[data-f]'); if (f) f.requestSubmit(); }
     }
