@@ -322,7 +322,7 @@
           if (wsp && on) { h = pre + form(q, wsp); wsp = ''; pre = ''; }
           else if (S.phase === 'wrong') h += wrong(q);
           else if (framed(q) && S.phase === 'ask') h += frameHtml(q);
-          else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : (S.lines || []).every(function (l) { return l.ok; }) ? 'done' : 'doneLoose', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
+          else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : (S.lines || []).every(function (l) { return l.ok; }) ? 'done' : 'doneLoose', S.n) + '</b></p></div>' + (endsPart() ? (P.note ? '<p class="ck-soft">' + esc(P.note()) + '</p>' : '') + partRows() + '<div class="row"><button class="b" type="button" data-do="nexton">' + (P.label || (P.last ? 'Finish lesson' : 'Continue')) + '</button></div>' : '<div class="row"><button class="b" type="button" data-do="next">Next question</button></div>');
           else if (!h) h += form(q);
           h = pre + (wsp ? docked(wsp, h) : h);
         }
@@ -333,11 +333,16 @@
       if (hearing) { if (sheet.querySelector('.ck-mic')) micState(true); else LMPad.stop(); }
       var f = box() || sheet.querySelector('[data-do=next], [data-do=try]') || sheet.querySelector('.box button'); if (f && ev.length > 1 && !(P && opened)) f.focus({ preventScroll: true }); opened = false;
     }
-    // the end of a part
-    function gate() {
+    // the last question of a part: what the part showed goes under it, and one button moves on
+    function endsPart() { return !!(P && !P.finish && !inPart(X.replay(ev.concat([{ e: 'next' }])))); }
+    function partRows() {
       var ids = []; D.plan.slice(P.from, P.to + 1).forEach(function (p) { ids = ids.concat(typeof p === 'string' ? [p] : p.parts); });
       var rows = X.ROWS.filter(function (r) { return ids.indexOf(r.id) >= 0; });
-      return (flash ? '<p class="flash" role="status">' + flash.replace(' Last one now.', '') + '</p>' : '') + (P.note ? '<p class="ck-soft">' + esc(P.note()) + '</p>' : '') + (rows.length ? '<ul class="res">' + rows.map(row).join('') + '</ul>' : '')
+      return rows.length ? '<ul class="res">' + rows.map(row).join('') + '</ul>' : '';
+    }
+    // the end of a part
+    function gate() {
+      return (flash ? '<p class="flash" role="status">' + flash.replace(' Last one now.', '') + '</p>' : '') + (P.note ? '<p class="ck-soft">' + esc(P.note()) + '</p>' : '') + partRows()
         + '<div class="row"><button class="b" type="button" data-do="on">' + (P.label || (P.last ? 'Finish lesson' : 'Continue')) + '</button>'
         + '</div>';
     }
@@ -448,6 +453,7 @@
       else if (d === 'map') Promise.resolve(kept).then(o.onMap);
       else if (d === 'try' || d === 'how') { tried = d === 'try'; flash = ''; draft = {}; paint(); toTop(); if (box()) box().focus(); }
       else if (d === 'next') { push({ e: 'next' }); toTop(); }
+      else if (d === 'nexton') { push({ e: 'next' }); P.next(); }
       else if (d === 'skip') { push({ e: 'skip' }); toTop(); }
       else if (d === 'free') push({ e: 'free' });
       else if (d === 'unline') push({ e: 'unline', i: Number(b.dataset.i) });
@@ -489,7 +495,13 @@
       // a finished line in the box and a new statement said after it ('k = 10/4' after 'y = kx'): the box goes down as its own line first
       if (f0 && b.text() && LMPad.fresh(b.text(), (m.lines && m.lines[0]) || m.t)) { push({ e: 'line', t: b.text(), k: 1 }); if (S.phase !== 'ask') return; b = box(); if (!b) return; b.set(''); }
       if (f0 && m.lines && m.lines.length) { var before = b.text(); for (var i = 0; i < m.lines.length; i++) { push({ e: 'line', t: i === 0 && before ? before + ' ' + m.lines[i] : LMPad.bare(m.lines[i]), k: 1 }); if (S.phase !== 'ask') return; } b = box(); if (!b) return; b.set(''); m.t = LMPad.bare(m.t); }
-      if (m.t) { var on = !!b.text(), add = LMPad.html(on ? m.t : LMPad.bare(m.t)); b.set((on ? b.get() + ' ' : '') + add); draft.box = b.get(); b.focus(); }
+      if (m.t) {
+        var on = !!b.text(), joined = on ? b.text() + ' ' + m.t : LMPad.bare(m.t), cut = LMPad.chain(joined).split(/\s*¶\s*/);
+        // carrying on the line turned it into a new statement ('y = k/x' then '= k/4 = 10'): the finished part goes down first
+        if (f0 && cut.length > 1) { for (var ci = 0; ci < cut.length - 1; ci++) { push({ e: 'line', t: cut[ci], k: 1 }); if (S.phase !== 'ask') return; } b = box(); if (!b) return; b.set(LMPad.html(cut[cut.length - 1])); }
+        else { var add = LMPad.html(on ? m.t : LMPad.bare(m.t)); b.set((on ? b.get() + ' ' : '') + add); }
+        draft.box = b.get(); b.focus();
+      }
       else if (!m.send) return;
       if (m.send && b.text()) { var f = sheet.querySelector('form[data-f]'); if (f) f.requestSubmit(); }
     }

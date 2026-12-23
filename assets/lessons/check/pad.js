@@ -65,11 +65,25 @@
       return ln.slice(0, i0 + 1) + ln.slice(i0 + 1).replace(/(\d)\s*([a-z]{1,3})(\s*=)/g, function (m, d, v, eq) { return v.split('').every(function (c) { return lhs.indexOf(c) >= 0; }) ? d + ' ¶ ' + v + eq : m; }).replace(/([\d)a-z])\s+([a-z]{1,3})(\s*=)/g, function (m, d, v, eq, at, all) { return /(sin|cos|tan)$/.test(all.slice(0, at + 1)) ? m : d + ' ¶ ' + v + eq; });
     }).join(' ¶ ');
     // the first piece keeps a sign it starts with ('which equals 25' carries on the line being written: = 25); the caller takes it off (bare) on an empty line
+    told = told.split(/\s*¶\s*/).map(chain).join(' ¶ ');
     var ls = told.split(/\s*¶\s*/).map(function (x, i) { x = x.replace(/\s*[=×÷+\/−]\s*$/, '').trim(); return i ? bare(x) : x; }).filter(function (x) { return /\d|(^|[^a-z])[a-z]([^a-z]|$)/.test(x); });
     return { t: ls.pop() || '', lines: ls, words: left.length > 0, send: send };
   }
   var STOP = /^(is|to|it|so|an|as|at|be|by|do|go|if|in|me|my|no|on|or|up|us|we|am|the|and|but|for|you|are|can|now|our|out|get|got|has|had|was|let|put|say|see|use|two|one|six|ten|try|add|all|any|how|its|new|not|off|own|too|way|why|yes|now|then|that|this|than|with|from|gives|equal|will|just|okay|ok|um|uh|er|hmm|times|over|plus|minus)$/;
   var bare = function (t) { return String(t || '').replace(/^\s*[=×÷+\/]\s*/, ''); };
+  // a run of equals signs is one working only while it keeps to the same letters ('k = 10/4 = 2.5', '2(x + 3) = 2x + 6');
+  // when the letters change ('y = k/x = k/4 = 10', 'k = 40 = 40/x') a new statement has started, and it goes on a new line
+  function chain(ln) {
+    var ps = ln.split(/\s*=\s*/); if (ps.length < 3) return ln;
+    var abc = function (x) { return (x.replace(/sin|cos|tan|mm|cm|km|kg|mg/g, '').match(/[a-z]/g) || []).sort().filter(function (c, i, a) { return a.indexOf(c) === i; }).join(''); };
+    var out = [ps[0], ps[1]], lines = [];
+    for (var i = 2; i < ps.length; i++) {
+      var a = abc(ps[i - 1]), b = abc(ps[i]);
+      if (b && a !== b && out.length > 1) { lines.push(out.join(' = ')); out = [ps[i]]; } else out.push(ps[i]);
+    }
+    lines.push(out.join(' = '));
+    return lines.join(' ¶ ');
+  }
   // what was said, with the slips of speaking taken out: "to 90, uh, to 1/4" keeps "to 1/4"; "um", "sorry", "I mean" go
   function mended(t) {
     var stop = '(?:uh+|um+|er+m?|erm|sorry|i mean|no wait|wait|actually|hang on|no)';
@@ -248,7 +262,7 @@
     });
   }
 
-  var api = { maths: maths, bare: bare, fresh: function (prev, next) { return /=/.test(prev || '') && /=/.test(next || '') && !/^\s*[=×÷+\/−\-*^)]/.test(next) && !/[=×÷+\/−\-(]\s*$/.test(prev); }, best: best, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
+  var api = { maths: maths, chain: chain, bare: bare, fresh: function (prev, next) { return /=/.test(prev || '') && /=/.test(next || '') && !/^\s*[=×÷+\/−\-*^)]/.test(next) && !/[=×÷+\/−\-(]\s*$/.test(prev); }, best: best, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
   root.LMPad = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
