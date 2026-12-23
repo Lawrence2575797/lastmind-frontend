@@ -317,3 +317,7 @@
 .pp-doc .sf-wp .sf-ruled { position: relative; z-index: 1; }
 .pp-doc .sf-wp .sf-l { background: rgba(255, 255, 255, .85); }
 .pp-doc .sf-finished .sf-wp, .pp-doc .sf-shut .sf-wp { cursor: default; }
+/* a comment on a line of working ('# halving both sides'): beside the line, never marked */
+.sf .sf-l .wl-c { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; min-width: 0; padding: 1px 0 2px 12px; border-left: 2px solid rgba(var(--lm-rgb, 44, 102, 75), .35); color: #5d6b64; font: italic .95rem/1.5 Arial, sans-serif; }
+.sf .sf-l .wl-c b { margin-right: .3em; color: var(--lm, #2c664b); font: 700 1rem/1 'Courier New', monospace; font-style: normal; }
+@media (max-width: 600px) { .sf .sf-l .wl-c { flex-basis: 100%; order: 2; } .sf .sf-l .sf-x { order: 1; } }

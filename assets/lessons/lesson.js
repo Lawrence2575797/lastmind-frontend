@@ -723,11 +723,20 @@
         notesView(read, Object.assign({}, lesson, { blocks: p.blocks }), function (k) { return key(k + ':' + p.id); }, true);
       }
       var ask = el('<div class="lx-ask"></div>'); page.appendChild(ask);
+      // read the notes, then answer without them: the question opens only once the notes are put away (a part already finished shows both, to look back on)
+      if (p && p.to >= p.from && i >= reach()) {
+        run.asked = run.asked || {};
+        var toQ = el('<div class="lx-toq"><button type="button" class="lx-toq-b">Move on to the question</button><p>The notes are put away while you answer.</p></div>');
+        var onQ = function () { read.hidden = true; toQ.hidden = true; ask.hidden = false; };
+        page.insertBefore(toQ, ask);
+        if (run.asked[i]) onQ(); else ask.hidden = true;
+        toQ.querySelector('button').addEventListener('click', function () { run.asked[i] = 1; save(); onQ(); host.scrollIntoView({ block: 'start' }); });
+      }
       window.LMCheck.mount(ask, { data: D, known: run.known, events: run.ev, onResult: store, onIdeas: onIdeas, sure: sure, after: function () { var x = have[doneKey(lesson.id)]; return x ? 'It comes back for a short review in ' + inDays(Sure.days(x, Date.now())) + '.' : ''; }, onMap: back, makeEditor: deps && deps.makeEditor, mathInline: deps && deps.mathInline,
         save: function (ev, known) { run.ev = ev; run.known = known; save(); marks(); },
         again: async function (own) { D.second = true; D.oldSkip = false; run.v = 3; return knownFrom(have, own); },
         part: { from: p ? p.from : 0, to: p ? p.to : -1, last: past(i + 1) >= n, finish: !p, next: function () { go(past(i + 1)); },
-          again: function (at) { var k = 0; if (at >= 0) while (k < n - 1 && parts[k].to < at) k++; sparing(); go(at >= 0 ? k : first); } } });
+          again: function (at) { run.asked = {}; var k = 0; if (at >= 0) while (k < n - 1 && parts[k].to < at) k++; sparing(); go(at >= 0 ? k : first); } } });
       host.scrollIntoView({ block: 'start' });
     }
     // what was written on the notes when they were one long page stays where it was put

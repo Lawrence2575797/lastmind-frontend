@@ -145,7 +145,7 @@
       function paint() {
         var h = '';
         lines.forEach(function (l, i) {
-          h += '<div class="sf-l wp-line"><span class="sf-lt" data-ed="' + i + '" title="Click to change this line">' + T(l.t) + '</span>' + (!shut && !flow.fin[part] && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + (!shut && !flow.fin[part] ? '<button type="button" class="sf-x" data-x="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
+          h += '<div class="sf-l wp-line"><span class="sf-lt" data-ed="' + i + '" title="Click to change this line">' + T(l.t) + '</span>' + (l.c ? '<span class="wl-c">' + String(l.c).split(/;\s+/).map(function (c) { return '<span><b aria-hidden="true">#</b> ' + esc(c) + '</span>'; }).join('') + '</span>' : '') + (!shut && !flow.fin[part] && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + (!shut && !flow.fin[part] ? '<button type="button" class="sf-x" data-x="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
         });
         ruled.innerHTML = h; if (!flow.fin[part] && !shut) ruled.appendChild(liveEl); else if (liveEl.parentNode) liveEl.remove();
         ruled.querySelectorAll('[data-x]').forEach(function (b) { b.addEventListener('click', function () { var i = Number(b.dataset.x), l = lines[i]; if (grid && grid.i === i) grid = null; lines.splice(i, 1); if (l.grid && lines[i - 1]) lines[i - 1].set = false; save(); paint(); }); });
@@ -163,9 +163,16 @@
         slot.classList.toggle('sf-finished', !!flow.fin[part] && !shut);
         fit();
       }
+      // a line written down: anything after a # (or said in words) is a comment beside it, like one in Python, and is never marked
+      var talk = '', pend = '', join = function (a, b) { return [a, b].filter(Boolean).join('; '); };
+      function put(t) {
+        t = String(t || ''); var at = t.indexOf('#'), c = join(talk, at >= 0 ? t.slice(at + 1).trim() : ''), mt = (at >= 0 ? t.slice(0, at) : t).trim(); talk = '';
+        if (!mt) { if (c) { if (lines.length) lines[lines.length - 1].c = join(lines[lines.length - 1].c, c); else pend = join(pend, c); } return; }
+        var l = { t: mt }; c = join(pend, c); pend = ''; if (c) l.c = c; lines.push(l);
+      }
       function add() {
         var t = text(false); if (!t) { msg.textContent = 'Write the next line first.'; return; }
-        msg.textContent = ''; lines.push({ t: t }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); e.focus({ preventScroll: true });
+        msg.textContent = ''; put(t); ed.setHtml(''); flow.box[part] = ''; save(); paint(); e.focus({ preventScroll: true });
       }
       function openGrid(i) {
         var sm = sumOf(lines[i].t); if (!sm) return;
@@ -192,16 +199,17 @@
             heard: function (t) { if (!t) return; heard.textContent = '“' + t + '”'; if (base === null) base = text(false) ? ed.getHtml() + ' ' : ''; var mm = LMPad.maths(t, ctx()), all = (mm.lines || []).concat(mm.t).join(' '); ed.setHtml(base + LMPad.html(base ? all : LMPad.bare(all))); fit(); }, text: function (raw) {
             if (!slot.isConnected) return LMPad.stop();
             var m = LMPad.maths(raw, ctx()); if (base !== null) ed.setHtml(base.replace(/ $/, '')); base = null;
-            heard.textContent = !m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : '';
-            if (text(false) && LMPad.fresh(text(false), (m.lines && m.lines[0]) || m.t)) { lines.push({ t: text(false) }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); }
-            if (m.lines && m.lines.length) { var before = text(false); m.lines.forEach(function (l, i) { lines.push({ t: i === 0 && before ? before + ' ' + l : LMPad.bare(l) }); }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); m.t = LMPad.bare(m.t); }
+            if (m.note) { if (m.t || text(false)) { talk = join(talk, m.note); } else { put('# ' + m.note); save(); paint(); } }
+            heard.textContent = !m.t && !(m.lines || []).length && !m.note && !m.send ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : talk ? '# ' + talk : '';
+            if (text(false) && LMPad.fresh(text(false), (m.lines && m.lines[0]) || m.t)) { put(text(false)); ed.setHtml(''); flow.box[part] = ''; save(); paint(); }
+            if (m.lines && m.lines.length) { var before = text(false); m.lines.forEach(function (l, i) { put(i === 0 && before ? before + ' ' + l : LMPad.bare(l)); }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); m.t = LMPad.bare(m.t); }
             if (m.t) { var on = !!text(false); ed.setHtml((on ? ed.getHtml() + ' ' : '') + LMPad.html(on ? m.t : LMPad.bare(m.t))); flow.box[part] = ed.getHtml(); save(); e.focus({ preventScroll: true }); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(e); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
             if (m.send && text(false)) add();
           } });
         });
       }
       slot.querySelector('.sf-fin').addEventListener('click', function () {
-        var t = text(false); if (t) { lines.push({ t: t }); ed.setHtml(''); flow.box[part] = ''; }
+        var t = text(false); if (t) { put(t); ed.setHtml(''); flow.box[part] = ''; }
         if (!lines.length) { msg.textContent = 'Write a line of working or your answer first.'; return; }
         msg.textContent = ''; flow.fin[part] = true; if (grid) { lines[grid.i].setting = false; grid = null; } save(); paint();
       });

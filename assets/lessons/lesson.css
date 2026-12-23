@@ -556,3 +556,10 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .ck-why { display: block; margin-top: 16px; }
 .ck .ck-why-done { margin: 4px 0 16px; padding: 10px 14px; border-left: 3px solid var(--lm, #2c664b); background: rgba(255, 255, 255, .7); border-radius: 0 8px 8px 0; }
 .ck .ck-why-done p { margin: 4px 0 0; font: 1.15rem/1.5 var(--serif, Georgia, serif); color: var(--ink, #1d2a24); }
+/* the way from the notes to the question: the notes go away while it is answered */
+.lx-toq { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 28px auto 36px; padding: 22px 16px; border-top: 2px solid var(--lm, #2c664b); text-align: center; }
+.lx-toq[hidden] { display: none; }
+.lx-toq-b { min-width: min(100%, 320px); padding: 15px 28px; border: 0; border-radius: 12px; background: var(--lm, #2c664b); color: #fff; font: 700 1.15rem/1.2 Arial, sans-serif; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, .14); }
+.lx-toq-b:hover { filter: brightness(1.08); } .lx-toq-b:focus-visible { outline: 3px solid rgba(var(--lm-rgb, 44, 102, 75), .4); outline-offset: 3px; }
+.lx-toq p { margin: 0; color: #5d6b64; font: .95rem/1.4 Arial, sans-serif; }
+.lx-ask[hidden], .lx-read[hidden] { display: none; }
