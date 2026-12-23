@@ -29,4 +29,11 @@
   'titrations': ['kti.concordant', 'kti.calc', 'kti.ratio'],
   'electrolysis-molten': ['kel.electrodes', 'kel.halfm', 'kel.anodes'],
   'electrolysis-aqueous': ['kea.cathode', 'kea.anode', 'kea.predict'],
+  'exo-endo': ['kxe.exo', 'kxe.profile', 'kxe.ea'],
+  'bond-energies': ['kbe.break', 'kbe.sign', 'kbe.calc'],
+  'cells-fuel-cells': ['kcf.voltage', 'kcf.fuel', 'kcf.compare'],
+  'measuring-rates': ['kmr.mean', 'kmr.graph', 'kmr.tangent'],
+  'collision-theory': ['kct.conc', 'kct.temp', 'kct.cat'],
+  'reversible-reactions': ['krr.energy', 'krr.rates', 'krr.amounts'],
+  'le-chatelier': ['klc.temp', 'klc.pressure', 'klc.cat'],
 };

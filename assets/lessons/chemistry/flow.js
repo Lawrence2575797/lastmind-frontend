@@ -29,4 +29,11 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'titrations': '0:|2:0,1|6:2,3,4|8:5|9:~6,~7|13:',
   'electrolysis-molten': '0:|2:0,1|5:2,3|8:4,5,6|11:',
   'electrolysis-aqueous': '0:|2:0|4:1,2,3,4|9:5,6|12:',
+  'exo-endo': '0:|2:0,1,2|4:3,4|7:5,6|12:',
+  'bond-energies': '0:|2:0,1,2|4:3,4,5|9:',
+  'cells-fuel-cells': '0:|2:0,1,2|6:3,4|9:5|11:',
+  'measuring-rates': '0:|2:0,1,2|6:3,4|10:5,6|13:7|14:',
+  'collision-theory': '0:|2:0|4:1,2,3|6:4,5,6|11:',
+  'reversible-reactions': '0:|2:0,1|4:2,3|6:4,5,6|9:',
+  'le-chatelier': '0:|2:0,1|4:2|6:3|8:4,5|10:6,7|12:',
 });
