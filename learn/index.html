@@ -7065,17 +7065,33 @@
         }
     }
 
-    /* the LastMind subscription page (renderPaywall) */
-    .pw { max-width: 440px; margin: 48px auto; padding: 28px 24px; border: 2px solid #2c664b; border-radius: 14px; background: #ffffff; color: #1b2a22; display: flex; flex-direction: column; gap: 14px; }
-    .pw-title { margin: 0; font-size: 1.6rem; color: #2c664b; }
-    .pw-price { margin: 0; font-size: 1.1rem; }
+    /* the LastMind subscription card (openPaywall): over the map, in the middle of the screen */
+    .pw-back { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: rgba(10, 22, 16, 0.55); overflow-y: auto; }
+    .pw { position: relative; width: 100%; max-width: 480px; margin: auto; padding: 30px 28px 24px; border: 2px solid #2c664b; border-radius: 16px; background: #ffffff; color: #1b2a22; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); }
+    .pw-x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: #2c664b; font: 400 1.6rem/1 Arial, sans-serif; cursor: pointer; }
+    .pw-x:hover, .pw-x:focus-visible { outline: 2px solid #2c664b; outline-offset: -2px; }
+    .pw-kick { margin: 0; font: 700 .78rem Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2c664b; }
+    .pw-title { margin: -8px 0 0; padding-right: 30px; font-size: 1.55rem; line-height: 1.2; color: #2c664b; text-wrap: balance; }
+    .pw-lead { margin: -4px 0 0; font-size: 1rem; line-height: 1.45; color: #33443a; }
+    .pw-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .pw-list li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; line-height: 1.4; }
+    .pw-list svg { width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: #2c664b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .pw-list b { color: #1b2a22; }
+    .pw-buy { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid #2c664b; }
+    .pw-price { margin: 0; font-size: 1rem; }
     .pw-price b { font-size: 2rem; color: #2c664b; }
-    .pw-list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; line-height: 1.4; }
-    .pw-go { align-self: flex-start; padding: 12px 28px; border: 0; border-radius: 10px; background: #2c664b; color: #ffffff; font: inherit; font-weight: 600; font-size: 1.05rem; cursor: pointer; }
+    .pw-go { width: 100%; padding: 14px 20px; border: 0; border-radius: 10px; background: #2c664b; color: #ffffff; font: inherit; font-weight: 700; font-size: 1.08rem; cursor: pointer; }
+    .pw-go:hover { outline: 2px solid #2c664b; outline-offset: 2px; }
     .pw-go:disabled { opacity: .6; cursor: default; }
-    .pw-small { margin: 0; font-size: .85rem; color: #4a5a51; }
-    .pw-msg { margin: 0; min-height: 1.2em; font-size: .9rem; color: #2c664b; }
-    @media (max-width: 520px) { .pw { margin: 20px 4px; padding: 22px 18px; } }
+    .pw-small { margin: 0; font-size: .85rem; color: #4a5a51; text-align: center; }
+    .pw-msg { margin: 0; min-height: 1.2em; font-size: .9rem; color: #2c664b; text-align: center; }
+    @media (max-width: 520px) { .pw { padding: 26px 20px 20px; gap: 14px; } .pw-title { font-size: 1.35rem; } }
+    /* the Subscribe button in the top bar keeps its word on a phone */
+    .topbar-own-btn.topbar-sub { background: #fff; color: #2c664b; border-color: #fff; }
+    .topbar-own-btn.topbar-sub:hover { background: none; color: #fff; }
+    .topbar-own-btn.topbar-sub[hidden] { display: none; }
+    @media (max-width: 768px) { .topbar-own .topbar-own-btn.topbar-sub { width: auto; padding: 0 14px; } .topbar-own .topbar-own-btn.topbar-sub span { display: inline; } }
+    @media (max-width: 430px) { body:has(#subscribeTopbarBtn:not([hidden])) .topbar .sidebar-logo span { display: none; } }   /* room for it on a narrow phone */
 </style>
 
 <!-- jQuery is a MathQuill dependency (its stable release requires it) -->
@@ -7459,6 +7475,7 @@
                     </div>
                 </div>
                 <div class="topbar-own">
+                    <button type="button" class="topbar-own-btn topbar-sub" id="subscribeTopbarBtn" hidden><span>Subscribe</span></button>
                     <button type="button" class="topbar-own-btn" id="typingGuideTopbarBtn" aria-label="Typing maths" title="Typing maths"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14.5h8"/></svg><span>Typing maths</span></button>
                     <button type="button" class="topbar-own-btn" id="myAccountBtn" aria-label="My Account" title="My Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 19.5c1-3.6 3.8-5.4 7.2-5.4s6.2 1.8 7.2 5.4"/></svg><span>My Account</span></button>
                 </div>
@@ -10917,14 +10934,17 @@
         const view = contentInner.querySelector('.subject-home');
         // not logged in: the map is shown with every lesson locked, and the way in is at the top of it
         if (isGuestUser) {
-            lessonPicked = '';
+            lessonPicked = ''; showSubscribeBtn(false);   // logged out, the top bar already has Log in / Sign up
             window.LMMap.render(view, { title: 'GCSE ' + title, topics: window.LM_COURSES[key].topics, papers: [], locked: true, road: null, onLesson: () => {}, onPaper: () => {}, onWeak: () => {} });
             return;
         }
         // the course needs the LastMind subscription (the server decides: the owner's accounts, or a subscription that is running)
-        if (!(await siteAccess())) { lessonPicked = ''; renderPaywall(view); return; }
+        // without it the map is still shown; opening anything on it brings up the subscription card
+        const allowed = await siteAccess();
+        showSubscribeBtn(!allowed);
+        if (!allowed) lessonPicked = '';
         if (!view.isConnected) return;
-        const open = (id) => { lessonPicked = id; renderSubjectHome(contentInner); };
+        const open = allowed ? (id) => { lessonPicked = id; renderSubjectHome(contentInner); } : () => openPaywall();
         if (lessonPicked) {
             const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; } };
             if (lessonPicked === 'weak-points') window.LMLearner.weak(view, o);
@@ -10960,27 +10980,53 @@
             return siteAllowed;
         } catch (err) { return siteAllowed !== false; }
     }
-    function renderPaywall(view) {
-        document.getElementById('topbarTitle').textContent = '';
-        view.innerHTML = `
-            <div class="pw">
-                <h1 class="pw-title">GCSE Maths</h1>
-                <p class="pw-price"><b>£8.99</b> a month</p>
+    // the Subscribe button in the top bar: shown to anyone without the subscription (logged out, it leads to making an account)
+    function showSubscribeBtn(on) {
+        const b = document.getElementById('subscribeTopbarBtn');
+        if (b) b.hidden = !on;
+    }
+    document.getElementById('subscribeTopbarBtn')?.addEventListener('click', () => {
+        if (isGuestUser) { location.href = '/account/?mode=signup&returnTo=%2Flearn%2F'; return; }
+        openPaywall();
+    });
+    function openPaywall() {
+        if (document.querySelector('.pw-back')) return;
+        const back = document.createElement('div');
+        back.className = 'pw-back';
+        const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+        back.innerHTML = `
+            <div class="pw" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+                <button type="button" class="pw-x" aria-label="Close">×</button>
+                <p class="pw-kick">GCSE Maths · Edexcel</p>
+                <h2 class="pw-title" id="pwTitle">Every topic, learnt properly, in the order that builds</h2>
+                <p class="pw-lead">Go from where you are now to full exam papers, one step at a time.</p>
                 <ul class="pw-list">
-                    <li>All 60 lessons, in order, with a question after each part</li>
-                    <li>The starting test, your weak points and spaced reviews</li>
-                    <li>Practice papers, marked like an examiner would</li>
+                    <li>${tick}<span><b>All 60 lessons.</b> The whole course, each lesson built on the ones before it.</span></li>
+                    <li>${tick}<span><b>You do the working.</b> Say each step, fill it in, and every line is checked.</span></li>
+                    <li>${tick}<span><b>A starting test.</b> Skip what you already know.</span></li>
+                    <li>${tick}<span><b>Weak points and reviews.</b> What you get wrong comes back until it sticks.</span></li>
+                    <li>${tick}<span><b>Practice papers.</b> Marked line by line, the way an examiner would.</span></li>
                 </ul>
-                <button type="button" class="pw-go" data-subscribe>Subscribe</button>
-                <p class="pw-small">Cancel any time from My Account.</p>
-                <p class="pw-msg" role="status"></p>
+                <div class="pw-buy">
+                    <p class="pw-price"><b>£8.99</b> a month</p>
+                    <button type="button" class="pw-go" data-subscribe>Subscribe</button>
+                    <p class="pw-small">No contract. Cancel any time from My Account.</p>
+                    <p class="pw-msg" role="status"></p>
+                </div>
             </div>`;
-        const btn = view.querySelector('[data-subscribe]'), msg = view.querySelector('.pw-msg');
+        document.body.appendChild(back);
+        const close = () => { back.remove(); document.removeEventListener('keydown', onKey); };
+        const onKey = (e) => { if (e.key === 'Escape') close(); };
+        document.addEventListener('keydown', onKey);
+        back.addEventListener('click', (e) => { if (e.target === back) close(); });
+        back.querySelector('.pw-x').addEventListener('click', close);
+        const btn = back.querySelector('[data-subscribe]'), msg = back.querySelector('.pw-msg');
+        btn.focus();
         btn.addEventListener('click', async () => {
             btn.disabled = true; msg.textContent = 'Opening the payment page…';
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session) { msg.textContent = 'Please log in first.'; btn.disabled = false; return; }
+                if (!session || session.user.is_anonymous) { location.href = '/account/?mode=signup&returnTo=%2Flearn%2F'; return; }
                 const r = await fetch(`${BACKEND_URL}/checkout/subscribe`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: '{}' });
                 const j = await r.json().catch(() => ({}));
                 if (r.ok && j.url) { window.location.href = j.url; return; }
