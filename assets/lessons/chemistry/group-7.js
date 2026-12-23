@@ -64,17 +64,7 @@
         'Use the names carefully: chlorine (element, Cl₂) v chloride (ion, Cl⁻)',
         'Predict astatine: dark solid, even less reactive than iodine, will not displace iodide'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Why do halogens all have similar reactions?' },
-      { id: 'q2', marks: 2, tex: 'Describe the trend in melting point in Group 7 and explain it.' },
-      { id: 'q3', marks: 4, tex: 'Explain why fluorine is more reactive than chlorine.' },
-      { id: 'q4', marks: 3, tex: 'Chlorine water is added to potassium iodide solution. Give the observation, the word equation and the reason it happens.' },
-      { id: 'q5', marks: 2, tex: 'Write the balanced equation for bromine reacting with sodium iodide solution.' },
-      { id: 'q6', marks: 1, tex: 'Explain why there is no reaction when iodine solution is added to potassium bromide solution.' },
-      { id: 'q7', marks: 2, tex: 'Predict two properties of astatine.' },
-      { id: 'q8', marks: 4, tex: 'A student has solutions of chlorine, bromine, potassium chloride and potassium bromide. Describe how the student could show that chlorine is more reactive than bromine, and write the ionic or symbol equation.' },
-      { id: 'q9', marks: 4, tex: 'Chlorine is a gas, bromine is a liquid and iodine is a solid at room temperature. Explain this trend, and explain why none of them conducts electricity.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

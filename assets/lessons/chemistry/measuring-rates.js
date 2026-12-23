@@ -74,17 +74,7 @@
         'Describe a curve: steep at first, then gets less steep, then levels off; and say why (reactant used up)',
         'Units of 1/time: s⁻¹ (or /s)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: '36 cm³ of gas is made in 45 s. Calculate the mean rate.' },
-      { id: 'q2', marks: 2, tex: 'A flask of marble chips and acid loses 0.88 g in 2 minutes. Calculate the mean rate in g/s.' },
-      { id: 'q3', marks: 3, tex: 'Describe and explain the shape of a graph of gas volume against time for magnesium reacting with acid.' },
-      { id: 'q4', marks: 1, tex: 'In the disappearing cross practical, why does the cross disappear?' },
-      { id: 'q5', marks: 3, tex: 'Give the independent, dependent and one control variable for the disappearing cross practical investigating concentration.' },
-      { id: 'q6', marks: 2, tex: 'Suggest one improvement to the disappearing cross method and explain why it helps.' },
-      { id: 'q7', marks: 2, tex: 'Give two hazards in required practical 5 and how to reduce the risk.' },
-      { id: 'q8', marks: 2, tex: '(Higher) A tangent drawn at 30 s passes through (10, 20) and (50, 60) (time in s, volume in cm³). Find the rate at 30 s.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation into how the concentration of hydrochloric acid affects the rate of its reaction with magnesium ribbon, by measuring the volume of gas.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -58,15 +58,7 @@
         'Use evidence words: the theory is based on limited evidence because the timescale is so long',
         'Photosynthesis equation: balanced, with glucose C₆H₁₂O₆'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Give the approximate percentages of nitrogen and oxygen in today’s atmosphere.' },
-      { id: 'q2', marks: 2, tex: 'Describe the Earth’s early atmosphere according to one theory, and where it came from.' },
-      { id: 'q3', marks: 1, tex: 'How were the oceans formed?' },
-      { id: 'q4', marks: 4, tex: 'Explain how the amount of carbon dioxide in the atmosphere decreased.' },
-      { id: 'q5', marks: 2, tex: 'Explain how oxygen came to be in the atmosphere.' },
-      { id: 'q6', marks: 1, tex: 'Why are scientists unsure about the early atmosphere?' },
-      { id: 'q7', marks: 4, tex: 'Compare the Earth’s atmosphere today with its early atmosphere, and explain one of the differences.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -72,16 +72,7 @@
         'For a liquid, the temperature must lie between the melting and boiling points',
         'Use (aq) for solutions, not (l)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Describe the arrangement and movement of the particles in a liquid.' },
-      { id: 'q2', marks: 2, tex: 'Explain why gases can be compressed but solids cannot.' },
-      { id: 'q3', marks: 1, tex: 'Ethanol melts at −114 °C and boils at 78 °C. What is its state at 100 °C?' },
-      { id: 'q4', marks: 1, tex: 'Mercury melts at −39 °C and boils at 357 °C. What is its state at 20 °C?' },
-      { id: 'q5', marks: 2, tex: 'Substance A melts at 801 °C; substance B melts at −101 °C. What does this tell you about the forces between the particles in A and B?' },
-      { id: 'q6', marks: 2, tex: 'Give two limitations of the particle model.' },
-      { id: 'q7', marks: 2, tex: 'Add state symbols: Zn + H₂SO₄ → ZnSO₄ + H₂. Zinc sulfate is dissolved in water.' },
-      { id: 'q8', marks: 4, tex: 'Explain, in terms of particles and forces, what happens when ice at −10 °C is heated until it becomes water at 20 °C.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

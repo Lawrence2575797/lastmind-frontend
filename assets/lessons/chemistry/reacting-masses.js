@@ -53,14 +53,7 @@
         'Use the ratio the right way round: wanted ÷ known',
         'Do not use the mass ratio from the equation; always go through moles'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Calculate the mass of carbon dioxide made when 25 g of calcium carbonate decomposes. CaCO₃ → CaO + CO₂ ($M_r$: CaCO₃ 100, CO₂ 44)' },
-      { id: 'q2', marks: 3, tex: 'Calculate the mass of water made when 4.0 g of hydrogen burns completely. 2H₂ + O₂ → 2H₂O' },
-      { id: 'q3', marks: 4, tex: '5.6 g of iron reacts with 10.65 g of chlorine, Cl₂, to make 16.25 g of iron chloride, FeCl₃ ($M_r$ 162.5). Use moles to write the balanced equation.' },
-      { id: 'q4', marks: 4, tex: '4.0 g of hydrogen is mixed with 16 g of oxygen and ignited. 2H₂ + O₂ → 2H₂O. Which reactant is limiting, and what mass of water forms?' },
-      { id: 'q5', marks: 2, tex: 'Explain why a reactant is often used in excess.' },
-      { id: 'q6', marks: 4, tex: 'Aluminium is made by electrolysis: 2Al₂O₃ → 4Al + 3O₂. Calculate the mass of aluminium made from 51 kg of aluminium oxide. ($A_r$: Al 27, O 16)' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

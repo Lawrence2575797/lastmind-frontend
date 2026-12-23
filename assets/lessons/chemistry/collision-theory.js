@@ -66,16 +66,7 @@
         'Concentration, pressure, surface area: “more frequent collisions”, never “more energy”',
         'Catalysts do not “give particles more energy”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'State two conditions needed for particles to react.' },
-      { id: 'q2', marks: 3, tex: 'Explain why increasing the concentration of an acid increases the rate of reaction with magnesium.' },
-      { id: 'q3', marks: 3, tex: 'Explain why increasing the temperature increases the rate of a reaction.' },
-      { id: 'q4', marks: 2, tex: 'Explain why powdered marble reacts faster with acid than marble chips of the same mass.' },
-      { id: 'q5', marks: 2, tex: 'Explain how a catalyst increases the rate of reaction.' },
-      { id: 'q6', marks: 1, tex: 'How could you show that a catalyst is not used up in a reaction?' },
-      { id: 'q7', marks: 1, tex: 'Why is a catalyst not shown in the word equation?' },
-      { id: 'q8', marks: 4, tex: 'Explain, using collision theory, why a reaction between zinc and sulfuric acid goes faster when the acid is warmed and when powdered zinc is used in place of lumps.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

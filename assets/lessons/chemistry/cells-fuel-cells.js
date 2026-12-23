@@ -58,15 +58,7 @@
         'Do not say fuel cells are “completely clean”: think about where the hydrogen comes from',
         'Data on voltages: the metal pair furthest apart in the reactivity series gives the largest voltage'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Give two factors that affect the voltage of a chemical cell.' },
-      { id: 'q2', marks: 2, tex: 'Which pair gives the larger voltage, zinc and copper or iron and copper? Explain.' },
-      { id: 'q3', marks: 1, tex: 'Why does a non-rechargeable cell eventually stop working?' },
-      { id: 'q4', marks: 1, tex: 'What is the only product of a hydrogen fuel cell?' },
-      { id: 'q5', marks: 4, tex: 'Evaluate the use of hydrogen fuel cells instead of rechargeable batteries in cars.' },
-      { id: 'q6', marks: 2, tex: '(Higher) Write the half equations at each electrode of a hydrogen fuel cell (acid electrolyte).' },
-      { id: 'q7', marks: 4, tex: 'Compare a rechargeable battery with a non-rechargeable battery, explaining why one can be used again and the other cannot.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

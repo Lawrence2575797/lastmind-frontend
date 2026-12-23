@@ -98,19 +98,7 @@
         'A compound needs a chemical reaction to separate it; a mixture can be separated physically',
         'Write H₂, O₂, N₂, Cl₂ for those elements in equations, not H, O, N, Cl'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is an element?' },
-      { id: 'q2', marks: 2, tex: 'What is a compound?' },
-      { id: 'q3', marks: 3, tex: 'How many atoms of each element are in one formula unit of Al₂(SO₄)₃?' },
-      { id: 'q4', marks: 2, tex: 'Name the compounds with the formulae (a) KBr (b) MgCO₃' },
-      { id: 'q5', marks: 1, tex: 'Balance: Na + Cl₂ → NaCl' },
-      { id: 'q6', marks: 1, tex: 'Balance: H₂ + O₂ → H₂O' },
-      { id: 'q7', marks: 2, tex: 'Balance: Fe₂O₃ + CO → Fe + CO₂' },
-      { id: 'q8', marks: 2, tex: 'Balance: C₃H₈ + O₂ → CO₂ + H₂O' },
-      { id: 'q9', marks: 2, tex: 'Iron sulfide can be made by heating iron with sulfur. Explain why iron sulfide cannot be separated into iron and sulfur using a magnet, but a mixture of iron and sulfur can.' },
-      { id: 'q10', marks: 2, tex: 'A student says “when magnesium burns, its mass increases, so mass is created in the reaction”. Explain why the student is wrong.' },
-      { id: 'q11', marks: 4, tex: 'Lithium reacts with oxygen to make lithium oxide, Li₂O. Write the word equation and the balanced symbol equation, and explain why lithium oxide is a compound and not a mixture.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

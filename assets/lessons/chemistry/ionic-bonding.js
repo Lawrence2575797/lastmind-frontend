@@ -108,18 +108,7 @@
         'High melting point: “strong electrostatic forces between oppositely charged ions need a lot of energy to overcome”',
         'Check formulae: total positive charge = total negative charge'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Describe how sodium and chlorine atoms form sodium chloride. Refer to electrons.' },
-      { id: 'q2', marks: 2, tex: 'Calcium is in Group 2 and fluorine is in Group 7. Give the charges on their ions and the formula of calcium fluoride.' },
-      { id: 'q3', marks: 1, tex: 'Give the formula of aluminium oxide.' },
-      { id: 'q4', marks: 1, tex: 'Give the formula of magnesium hydroxide (hydroxide is OH⁻).' },
-      { id: 'q5', marks: 3, tex: 'Explain why sodium chloride has a high melting point.' },
-      { id: 'q6', marks: 3, tex: 'Explain why solid sodium chloride does not conduct electricity but sodium chloride solution does.' },
-      { id: 'q7', marks: 2, tex: 'Give the electronic structures of the ions in potassium sulfide. (K is 2,8,8,1; S is 2,8,6.)' },
-      { id: 'q8', marks: 2, tex: 'Give one advantage and one limitation of a dot and cross diagram for an ionic compound.' },
-      { id: 'q9', marks: 4, tex: 'Describe, in terms of electrons, how magnesium (2,8,2) and chlorine (2,8,7) form magnesium chloride, and give its formula.' },
-      { id: 'q10', marks: 4, tex: 'Solid potassium iodide does not conduct electricity and has a high melting point; its solution conducts. Explain these facts.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

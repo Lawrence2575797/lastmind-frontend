@@ -57,16 +57,7 @@
         'Check: the total electrons must equal the atomic number',
         'You can work out structures from the periodic table: period gives the number of shells, group gives the outer electrons'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Give the electronic structure of carbon (atomic number 6).' },
-      { id: 'q2', marks: 1, tex: 'Give the electronic structure of chlorine (atomic number 17).' },
-      { id: 'q3', marks: 1, tex: 'Give the electronic structure of potassium (atomic number 19).' },
-      { id: 'q4', marks: 2, tex: 'An element has the electronic structure 2,8,6. Which group and period is it in?' },
-      { id: 'q5', marks: 2, tex: 'Explain why lithium (2,1) and sodium (2,8,1) have similar chemical reactions.' },
-      { id: 'q6', marks: 1, tex: 'Which element has the electronic structure 2,8,8?' },
-      { id: 'q7', marks: 2, tex: 'Explain why the first electron shell fills before the second.' },
-      { id: 'q8', marks: 4, tex: 'Element Q has atomic number 12. Give its electronic structure, its group and period, and explain the charge on the ion it forms.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

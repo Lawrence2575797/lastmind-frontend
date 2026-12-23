@@ -74,15 +74,7 @@
         'Do not confuse with the ozone layer: they are different issues',
         'Evaluate methods to reduce a footprint: name the method, how it cuts emissions, and a problem'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Name three greenhouse gases.' },
-      { id: 'q2', marks: 4, tex: 'Explain how greenhouse gases keep the Earth warm.' },
-      { id: 'q3', marks: 2, tex: 'Give two human activities that increase the amount of methane in the atmosphere.' },
-      { id: 'q4', marks: 3, tex: 'Give three possible effects of global climate change.' },
-      { id: 'q5', marks: 1, tex: 'What is meant by carbon footprint?' },
-      { id: 'q6', marks: 2, tex: 'Give two ways of reducing carbon dioxide emissions and one reason why they are not always used.' },
-      { id: 'q7', marks: 6, tex: 'Human activity is increasing the Earth’s mean temperature. Explain how, and describe the possible effects.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

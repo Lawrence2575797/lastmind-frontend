@@ -44,15 +44,7 @@
         'Displacement: only happens if the free metal is <b>more</b> reactive than the metal in the compound',
         'In a fair comparison: same mass/surface area of metal, same concentration and volume of acid'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Zinc is heated in air to form zinc oxide. Write the word equation and say whether zinc is oxidised or reduced.' },
-      { id: 'q2', marks: 1, tex: 'Explain why copper does not react with dilute hydrochloric acid.' },
-      { id: 'q3', marks: 3, tex: 'Iron is added to copper sulfate solution. Predict what you would see, and write the word equation.' },
-      { id: 'q4', marks: 1, tex: 'Will copper react with zinc sulfate solution? Explain.' },
-      { id: 'q5', marks: 3, tex: 'Metal X displaces iron from iron sulfate, but not zinc from zinc sulfate. Metal Y displaces nothing. Put X, Y, iron and zinc in order of reactivity, most reactive first.' },
-      { id: 'q6', marks: 2, tex: 'Explain why potassium is more reactive than magnesium in terms of ions.' },
-      { id: 'q7', marks: 6, tex: 'Plan an investigation, using displacement reactions, to put copper, magnesium, zinc and iron in order of reactivity.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -36,14 +36,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['24 dm³ = 24 000 cm³: match the units to the question',
         'Only gases: do not use 24 dm³ for liquids or solids (water at RTP is a liquid)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What volume does 0.40 mol of nitrogen occupy at RTP?' },
-      { id: 'q2', marks: 2, tex: 'How many moles are in 600 cm³ of a gas at RTP?' },
-      { id: 'q3', marks: 3, tex: 'Calculate the volume of hydrogen made at RTP when 2.4 g of magnesium reacts with excess acid. Mg + 2HCl → MgCl₂ + H₂' },
-      { id: 'q4', marks: 2, tex: 'Propane burns: C₃H₈ + 5O₂ → 3CO₂ + 4H₂O. What volume of oxygen is needed to burn 20 cm³ of propane, and what volume of carbon dioxide forms? (Same conditions.)' },
-      { id: 'q5', marks: 2, tex: 'Calculate the mass of 3.6 dm³ of carbon dioxide at RTP. ($M_r$ 44)' },
-      { id: 'q6', marks: 4, tex: '(Higher) 5.0 g of calcium carbonate reacts with excess hydrochloric acid: CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂. Calculate the volume of carbon dioxide in cm³ at RTP. ($M_r$ CaCO₃ = 100; molar volume 24 dm³/mol)' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

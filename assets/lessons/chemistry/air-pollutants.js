@@ -54,15 +54,7 @@
         'CO is dangerous because it cannot be seen or smelled: say both',
         'Name a pollutant, its source and its effect for each mark'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain how carbon monoxide is produced when fuels burn.' },
-      { id: 'q2', marks: 3, tex: 'Explain why carbon monoxide is dangerous.' },
-      { id: 'q3', marks: 2, tex: 'Explain how oxides of nitrogen form in car engines.' },
-      { id: 'q4', marks: 2, tex: 'Where does sulfur dioxide come from, and what is one effect?' },
-      { id: 'q5', marks: 2, tex: 'Give two effects of particulates in the atmosphere.' },
-      { id: 'q6', marks: 2, tex: 'Write a balanced equation for the incomplete combustion of methane to carbon monoxide.' },
-      { id: 'q7', marks: 4, tex: 'A car burns petrol containing traces of sulfur. Explain how sulfur dioxide and oxides of nitrogen form, and describe two effects they have.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

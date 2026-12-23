@@ -96,16 +96,7 @@
         'Six-mark separation questions: name each step in order, say what is removed at each step and why',
         'Safety: heat with care, do not boil an evaporating basin dry (it spits), use a water bath for flammable liquids such as ethanol'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Give two differences between a mixture and a compound.' },
-      { id: 'q2', marks: 2, tex: 'Explain why filtration separates sand from salt solution.' },
-      { id: 'q3', marks: 3, tex: 'Describe how to obtain pure crystals of copper sulfate from copper sulfate solution.' },
-      { id: 'q4', marks: 3, tex: 'Explain how simple distillation gives pure water from sea water.' },
-      { id: 'q5', marks: 4, tex: 'A mixture contains ethanol (boiling point 78 °C) and water (100 °C). Explain how fractional distillation separates them.' },
-      { id: 'q6', marks: 4, tex: 'Rock salt is a mixture of salt and sand. Describe how to get pure, dry salt from rock salt.' },
-      { id: 'q7', marks: 1, tex: 'In a condenser, why does the cold water enter at the bottom?' },
-      { id: 'q8', marks: 2, tex: 'Air is a mixture. Explain why oxygen in air still supports burning, as pure oxygen does.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

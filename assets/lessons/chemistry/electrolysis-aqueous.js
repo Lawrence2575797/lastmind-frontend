@@ -75,17 +75,7 @@
         'Explain choices with “more / less reactive than hydrogen” and “halide ions present”',
         'Practical questions: name the gas test and the positive result'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Which two ions does water add to an aqueous electrolyte?' },
-      { id: 'q2', marks: 2, tex: 'Name the products at the cathode and anode when copper(II) chloride solution is electrolysed.' },
-      { id: 'q3', marks: 3, tex: 'Predict the products at each electrode when potassium nitrate solution is electrolysed. Explain the cathode product.' },
-      { id: 'q4', marks: 2, tex: 'Describe how to test for the gas formed at the anode when sodium chloride solution is electrolysed, and the result.' },
-      { id: 'q5', marks: 2, tex: 'Give two safety precautions for the electrolysis of sodium chloride solution.' },
-      { id: 'q6', marks: 2, tex: '(Higher) Write the half equation for the formation of oxygen at the anode.' },
-      { id: 'q7', marks: 3, tex: 'In the practical, identify the independent variable, the dependent variable and one control variable.' },
-      { id: 'q8', marks: 4, tex: 'Sodium chloride solution is electrolysed. Name the product at each electrode, explain why sodium is not produced, and name the substance left in solution.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation to find the products at the electrodes when solutions of copper(II) chloride, sodium chloride and sodium sulfate are electrolysed. Include how you would identify the products and work safely.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -51,15 +51,7 @@
         'Say “rates are equal”, not “amounts are equal”',
         'Same energy each way: the reverse of an exothermic change is endothermic by the same amount'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What does the symbol ⇌ mean in an equation?' },
-      { id: 'q2', marks: 3, tex: 'Blue hydrated copper sulfate is heated, then water is added to the product. Describe what you see and the energy changes.' },
-      { id: 'q3', marks: 2, tex: 'The forward reaction of a reversible reaction transfers 92 kJ to the surroundings. What happens in the reverse reaction?' },
-      { id: 'q4', marks: 2, tex: 'What is meant by equilibrium?' },
-      { id: 'q5', marks: 3, tex: 'Explain why a reversible reaction in a closed system reaches equilibrium.' },
-      { id: 'q6', marks: 1, tex: 'Why must the system be closed to reach equilibrium?' },
-      { id: 'q7', marks: 4, tex: 'Ammonium chloride is heated in a test tube. It disappears and a white solid forms near the cool top. NH₄Cl ⇌ NH₃ + HCl. Explain these observations, including the energy changes.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

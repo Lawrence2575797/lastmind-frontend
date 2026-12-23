@@ -79,17 +79,7 @@
         'A substance that stays on the start line is insoluble in that solvent',
         'Matching spots: same $R_f$ in the same solvent → may be the same substance'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain the difference between the chemist’s and the everyday meaning of “pure”.' },
-      { id: 'q2', marks: 2, tex: 'A sample of aspirin melts between 128 °C and 133 °C. Pure aspirin melts at 136 °C. What does this show? Explain.' },
-      { id: 'q3', marks: 2, tex: 'A spot moves 4.2 cm and the solvent moves 6.0 cm. Calculate the $R_f$ value.' },
-      { id: 'q4', marks: 2, tex: 'Why is the start line drawn in pencil and placed above the solvent level?' },
-      { id: 'q5', marks: 1, tex: 'What is a formulation? Give one example.' },
-      { id: 'q6', marks: 2, tex: 'An ink gives three spots on a chromatogram. What does this tell you, and how could you show a dye is pure?' },
-      { id: 'q7', marks: 2, tex: 'Name the stationary and mobile phases in paper chromatography.' },
-      { id: 'q8', marks: 6, tex: 'Plan a chromatography experiment to find out which food colourings are in an unknown mixture, and how to calculate their $R_f$ values.' },
-      { id: 'q9', marks: 4, tex: 'On a chromatogram, dye P moves 3.6 cm and dye Q moves 6.3 cm. The solvent moves 9.0 cm. Calculate both $R_f$ values, and explain why the dyes move different distances.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

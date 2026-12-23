@@ -48,15 +48,7 @@
         'In atom economy, multiply by the balancing numbers',
         'Three reasons for a low yield: reversible, lost when separating, side reactions'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'The theoretical yield of a reaction is 12.0 g. 9.0 g is collected. Calculate the percentage yield.' },
-      { id: 'q2', marks: 2, tex: 'Give two reasons why the percentage yield of a reaction is less than 100%.' },
-      { id: 'q3', marks: 2, tex: 'Calculate the atom economy for making iron: Fe₂O₃ + 3CO → 2Fe + 3CO₂. ($M_r$: Fe₂O₃ 160, CO 28; $A_r$ Fe 56)' },
-      { id: 'q4', marks: 2, tex: 'Hydrogen can be made by CH₄ + H₂O → CO + 3H₂. Calculate the atom economy for hydrogen.' },
-      { id: 'q5', marks: 2, tex: 'Explain why chemical companies prefer reactions with a high atom economy.' },
-      { id: 'q6', marks: 4, tex: '(Higher) 20 g of calcium carbonate is heated: CaCO₃ → CaO + CO₂. 10.1 g of calcium oxide is collected. Calculate the percentage yield.' },
-      { id: 'q7', marks: 4, tex: 'Ethanol can be made by C₂H₄ + H₂O → C₂H₅OH or by C₆H₁₂O₆ → 2C₂H₅OH + 2CO₂. Calculate the atom economy of each, and explain which is better for using resources. ($M_r$: C₂H₅OH 46, C₆H₁₂O₆ 180, C₂H₄ 28, H₂O 18)' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

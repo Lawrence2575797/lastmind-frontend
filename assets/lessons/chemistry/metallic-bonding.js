@@ -71,15 +71,7 @@
         'Alloy answers need: different-sized atoms → layers distorted → harder to slide → harder',
         'Malleable: layers of ions slide; it is not “the bonds are weak”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Describe the structure and bonding in a metal.' },
-      { id: 'q2', marks: 2, tex: 'Explain why copper is a good conductor of electricity.' },
-      { id: 'q3', marks: 2, tex: 'Explain why metals can be bent and shaped.' },
-      { id: 'q4', marks: 3, tex: 'Explain why an alloy is harder than the pure metal.' },
-      { id: 'q5', marks: 3, tex: 'Explain why iron has a high melting point.' },
-      { id: 'q6', marks: 1, tex: 'Why is pure gold rarely used for jewellery?' },
-      { id: 'q7', marks: 4, tex: 'Pure aluminium is soft; an aluminium alloy is used for aircraft. Explain, in terms of structure, why both conduct electricity and why the alloy is harder.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

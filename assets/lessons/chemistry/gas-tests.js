@@ -43,15 +43,7 @@
         'Burning splint for hydrogen, glowing splint for oxygen: do not swap them',
         'Litmus must be <b>damp</b>; limewater turns “milky” or “cloudy”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Describe the test for hydrogen and the result.' },
-      { id: 'q2', marks: 2, tex: 'Describe the test for oxygen and the result.' },
-      { id: 'q3', marks: 2, tex: 'Describe the test for carbon dioxide and the result.' },
-      { id: 'q4', marks: 2, tex: 'Describe the test for chlorine and the result.' },
-      { id: 'q5', marks: 2, tex: 'Explain why limewater turns milky with carbon dioxide.' },
-      { id: 'q6', marks: 1, tex: 'Why must the litmus paper be damp in the chlorine test?' },
-      { id: 'q7', marks: 4, tex: 'Four jars contain oxygen, hydrogen, carbon dioxide and chlorine. Describe how to identify each one.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

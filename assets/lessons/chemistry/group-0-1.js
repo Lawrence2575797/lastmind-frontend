@@ -53,16 +53,7 @@
         'Observations: what you would see (fizzing, floating, melting into a ball), not “hydrogen is made”',
         'Predicting: rubidium will react even more violently than potassium; its hydroxide is still alkaline'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain why the noble gases are unreactive.' },
-      { id: 'q2', marks: 2, tex: 'Describe and explain the trend in boiling points in Group 0.' },
-      { id: 'q3', marks: 2, tex: 'Write a balanced symbol equation for potassium reacting with water.' },
-      { id: 'q4', marks: 3, tex: 'Give three observations when a small piece of sodium is added to water.' },
-      { id: 'q5', marks: 4, tex: 'Explain why potassium is more reactive than sodium.' },
-      { id: 'q6', marks: 2, tex: 'Predict the reaction of caesium with water, and the pH of the solution formed.' },
-      { id: 'q7', marks: 1, tex: 'Why are Group 1 metals stored under oil?' },
-      { id: 'q8', marks: 6, tex: 'A teacher adds small pieces of lithium, sodium and potassium to water. Describe what is seen and explain the trend in reactivity.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

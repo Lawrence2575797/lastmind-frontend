@@ -54,16 +54,7 @@
         'Bromine water: say “orange to colourless”, never “clear”',
         'Why crack: supply of long chains exceeds demand; short chains and alkenes are in demand'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain why oil companies crack long-chain hydrocarbons.' },
-      { id: 'q2', marks: 1, tex: 'Complete: C₁₂H₂₆ → C₁₀H₂₂ + ___' },
-      { id: 'q3', marks: 1, tex: 'Complete: C₁₆H₃₄ → C₈H₁₈ + 2___' },
-      { id: 'q4', marks: 2, tex: 'Describe a test to show a gas is an alkene, with the result.' },
-      { id: 'q5', marks: 2, tex: 'What is meant by unsaturated? Give the general formula of alkenes.' },
-      { id: 'q6', marks: 2, tex: 'Name the product when propene reacts with (a) hydrogen, (b) steam.' },
-      { id: 'q7', marks: 2, tex: 'Give two conditions for catalytic cracking.' },
-      { id: 'q8', marks: 4, tex: 'Describe how long-chain alkanes are cracked, and explain why the products are useful.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

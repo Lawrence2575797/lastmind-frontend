@@ -41,14 +41,7 @@
         'Catalyst examples: iron in the Haber process is the one examiners expect',
         'From data you may be asked to identify a transition metal: coloured compounds and more than one ion charge are the giveaways'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Give three ways in which transition metals differ from Group 1 metals.' },
-      { id: 'q2', marks: 3, tex: 'Give three typical properties of transition metals that are not shared by Group 1 metals.' },
-      { id: 'q3', marks: 2, tex: 'Name the transition metal used as a catalyst in the Haber process, and the product made.' },
-      { id: 'q4', marks: 2, tex: 'Iron forms two oxides, FeO and Fe₂O₃. What are the charges on the iron ions in each? (Oxide is O²⁻.)' },
-      { id: 'q5', marks: 2, tex: 'A metal X has a melting point of 1495 °C, a density of 8.9 g/cm³ and forms a pink chloride. Is X a Group 1 metal or a transition metal? Give two reasons.' },
-      { id: 'q6', marks: 4, tex: 'Compare the properties of iron and potassium.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

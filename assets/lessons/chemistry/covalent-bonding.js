@@ -74,17 +74,7 @@
         'Count outer electrons on each atom: 8 (2 for hydrogen)',
         'Do not conduct: “no overall charge”, not just “no ions”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is a covalent bond, and between what kind of atoms does it form?' },
-      { id: 'q2', marks: 2, tex: 'Draw a dot and cross diagram for hydrogen chloride, HCl. Show outer electrons only.' },
-      { id: 'q3', marks: 2, tex: 'Draw a dot and cross diagram for methane, CH₄.' },
-      { id: 'q4', marks: 1, tex: 'How many covalent bonds does a nitrogen atom form, and why?' },
-      { id: 'q5', marks: 3, tex: 'Explain why methane has a low boiling point.' },
-      { id: 'q6', marks: 1, tex: 'Explain why methane does not conduct electricity.' },
-      { id: 'q7', marks: 2, tex: 'Explain why poly(ethene) is a solid at room temperature but ethene is a gas.' },
-      { id: 'q8', marks: 2, tex: 'Oxygen exists as O₂. Explain why there is a double bond between the atoms.' },
-      { id: 'q9', marks: 6, tex: 'Sodium chloride melts at 801 °C and conducts electricity when molten. Methane boils at −162 °C and does not conduct. Explain these properties in terms of structure and bonding.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

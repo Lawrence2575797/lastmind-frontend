@@ -74,18 +74,7 @@
         'Precipitate colours: always say “precipitate”',
         'For an unknown, give a test for the positive ion and a test for the negative ion'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'A compound gives a lilac flame and a cream precipitate with nitric acid and silver nitrate. Name it.' },
-      { id: 'q2', marks: 2, tex: 'Sodium hydroxide is added to a solution and a blue precipitate forms. Which ion is present? Write the ionic equation (Higher).' },
-      { id: 'q3', marks: 2, tex: 'How could you tell an aluminium salt from a magnesium salt using sodium hydroxide?' },
-      { id: 'q4', marks: 3, tex: 'Describe how to test a solution for sulfate ions, and explain why acid is added first.' },
-      { id: 'q5', marks: 2, tex: 'Why is nitric acid, not hydrochloric acid, added before silver nitrate in the halide test?' },
-      { id: 'q6', marks: 3, tex: 'Give three advantages of instrumental methods over chemical tests.' },
-      { id: 'q7', marks: 2, tex: 'Explain why flame emission spectroscopy can identify metal ions in a mixture but a flame test may not.' },
-      { id: 'q8', marks: 2, tex: 'Give two safety precautions for the hydroxide and halide tests.' },
-      { id: 'q9', marks: 6, tex: 'A white solid is either calcium chloride, potassium carbonate or sodium sulfate. Plan how to identify it, giving the expected results.' },
-      { id: 'q10', marks: 4, tex: 'Solution X gives a green precipitate with sodium hydroxide, and a white precipitate with dilute hydrochloric acid and barium chloride. Identify X, and write the ionic equation for the green precipitate.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

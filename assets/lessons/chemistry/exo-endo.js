@@ -76,16 +76,7 @@
         'The overall energy change arrow goes from reactants to products',
         'Explain improvements to the practical: insulate (lid, polystyrene), stir, use a more precise thermometer or a temperature probe'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'When ammonium nitrate dissolves in water, the temperature falls from 20 °C to 12 °C. Is this exothermic or endothermic? Explain.' },
-      { id: 'q2', marks: 2, tex: 'Give two examples of exothermic reactions.' },
-      { id: 'q3', marks: 2, tex: 'Sketch a reaction profile for an exothermic reaction, labelling the activation energy.' },
-      { id: 'q4', marks: 2, tex: 'Why is a polystyrene cup with a lid used in the temperature change practical?' },
-      { id: 'q5', marks: 3, tex: 'In the practical, identify the independent variable, the dependent variable and two control variables.' },
-      { id: 'q6', marks: 2, tex: 'Explain why the temperature falls when more alkali is added after neutralisation.' },
-      { id: 'q7', marks: 1, tex: 'Define activation energy.' },
-      { id: 'q8', marks: 6, tex: 'Plan an investigation into how the temperature change depends on the volume of sodium hydroxide solution added to dilute hydrochloric acid.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

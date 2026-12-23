@@ -41,14 +41,7 @@
         'Keep the sign: “−185 kJ/mol”, and say exothermic',
         'Common slip: forgetting that CO₂ has two C=O double bonds'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain, in terms of bonds, why a reaction is exothermic.' },
-      { id: 'q2', marks: 3, tex: 'N₂ + 3H₂ → 2NH₃. Bond energies: N≡N 945, H–H 436, N–H 391 kJ/mol. Calculate the energy change.' },
-      { id: 'q3', marks: 4, tex: '2HBr → H₂ + Br₂. Bond energies: H–Br 366, H–H 436, Br–Br 193 kJ/mol. Calculate the energy change and say whether the reaction is exothermic or endothermic.' },
-      { id: 'q4', marks: 1, tex: 'Is breaking a bond exothermic or endothermic?' },
-      { id: 'q5', marks: 3, tex: 'Hydrogen burns: 2H₂ + O₂ → 2H₂O. Bond energies: H–H 436, O=O 498, O–H 464 kJ/mol. Calculate the energy change.' },
-      { id: 'q6', marks: 4, tex: 'CH₄ + 2O₂ → CO₂ + 2H₂O. Bond energies in kJ/mol: C–H 413, O=O 498, C=O 805, O–H 464. Calculate the energy change and say whether the reaction is exothermic.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

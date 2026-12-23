@@ -60,15 +60,7 @@
         'Say why LCAs can be biased: value judgements, selective use',
         'Phytomining v bioleaching: plants v bacteria; ash v leachate'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: '(Higher) Describe how phytomining is used to obtain copper.' },
-      { id: 'q2', marks: 2, tex: '(Higher) Describe bioleaching.' },
-      { id: 'q3', marks: 2, tex: '(Higher) Why are phytomining and bioleaching used for copper?' },
-      { id: 'q4', marks: 4, tex: 'Name the four stages of a life cycle assessment.' },
-      { id: 'q5', marks: 2, tex: 'Explain why life cycle assessments are not always objective.' },
-      { id: 'q6', marks: 3, tex: 'Give three reasons why recycling aluminium cans is better than making new aluminium.' },
-      { id: 'q7', marks: 6, tex: 'A shop can use glass bottles, which are reused, or plastic bottles made from crude oil. Evaluate, using the stages of a life cycle assessment, which is better.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

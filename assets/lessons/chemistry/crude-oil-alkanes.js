@@ -72,16 +72,7 @@
         'Fractional distillation answers need evaporate, temperature gradient (hot bottom, cool top), condense at their boiling points',
         'Trends: say the direction for each property with chain length'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is a hydrocarbon?' },
-      { id: 'q2', marks: 2, tex: 'Give the formula of the alkane with 6 carbon atoms, and explain how you worked it out.' },
-      { id: 'q3', marks: 4, tex: 'Describe how crude oil is separated by fractional distillation.' },
-      { id: 'q4', marks: 3, tex: 'How do boiling point, viscosity and flammability change as the hydrocarbon chain gets longer?' },
-      { id: 'q5', marks: 2, tex: 'Write a balanced equation for the complete combustion of butane, C₄H₁₀.' },
-      { id: 'q6', marks: 1, tex: 'Why is crude oil described as a finite resource?' },
-      { id: 'q7', marks: 4, tex: 'Explain why a long-chain hydrocarbon such as C₂₀H₄₂ has a higher boiling point than hexane, and why hexane is the better fuel.' },
-      { id: 'q8', marks: 4, tex: 'Pentane, C₅H₁₂, burns completely in air. Write the balanced equation, and describe how you would test for both products.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -75,16 +75,7 @@
         'Models change because of <b>new evidence</b>: say what the evidence was',
         'Comparison questions: give the same feature for both models (where the mass is, where the charge is)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Which particle’s discovery led to the plum pudding model?' },
-      { id: 'q2', marks: 3, tex: 'Describe the plum pudding model of the atom.' },
-      { id: 'q3', marks: 6, tex: 'Describe the alpha scattering experiment and explain how its results led to the nuclear model of the atom.' },
-      { id: 'q4', marks: 2, tex: 'Give two differences between the plum pudding model and the nuclear model.' },
-      { id: 'q5', marks: 2, tex: 'Why was Bohr’s model of electrons in shells accepted by other scientists?' },
-      { id: 'q6', marks: 2, tex: 'Which scientist provided evidence for neutrons, and roughly how long after the nucleus was accepted?' },
-      { id: 'q7', marks: 2, tex: 'Explain why a few alpha particles bouncing back shows that the positive charge in an atom is concentrated in a very small volume.' },
-      { id: 'q8', marks: 4, tex: 'Compare the nuclear model of the atom today with the plum pudding model.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

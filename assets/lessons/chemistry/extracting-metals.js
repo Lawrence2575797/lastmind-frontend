@@ -46,16 +46,7 @@
         'Half equations: check the charges balance on both sides',
         'Name what is oxidised and what is reduced as the particle: “Cu²⁺ ions are reduced”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Why is gold found in the Earth as the metal itself?' },
-      { id: 'q2', marks: 2, tex: 'Explain why zinc oxide can be reduced by carbon but aluminium oxide cannot.' },
-      { id: 'q3', marks: 2, tex: 'Copper oxide is heated with carbon: 2CuO + C → 2Cu + CO₂. Which substance is oxidised and which is reduced?' },
-      { id: 'q4', marks: 1, tex: 'Why is extracting metals by electrolysis expensive?' },
-      { id: 'q5', marks: 3, tex: '(Higher) Zinc reacts with copper sulfate solution. Write the ionic equation and the two half equations.' },
-      { id: 'q6', marks: 2, tex: '(Higher) In terms of electrons, explain which species is oxidised when iron reacts with copper ions: Fe + Cu²⁺ → Fe²⁺ + Cu.' },
-      { id: 'q7', marks: 4, tex: 'Explain why iron is extracted by heating its oxide with carbon but aluminium is extracted by electrolysis, and why electrolysis costs more.' },
-      { id: 'q8', marks: 4, tex: '(Higher) Magnesium reacts with iron(II) sulfate solution. Write the ionic equation, the two half equations, and say which species is reduced.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

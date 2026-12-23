@@ -75,15 +75,7 @@
         'Why order by atomic weight failed: isotopes (different numbers of neutrons)',
         'Metal or non-metal from electronic structure: 1 to 3 outer electrons, lost to form positive ions, means metal'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'In what order are the elements arranged in the modern periodic table?' },
-      { id: 'q2', marks: 2, tex: 'Explain why elements in the same group have similar chemical properties.' },
-      { id: 'q3', marks: 4, tex: 'Describe how Mendeleev arranged his periodic table and why it came to be accepted.' },
-      { id: 'q4', marks: 2, tex: 'Explain why iodine is placed after tellurium even though tellurium has a higher relative atomic mass.' },
-      { id: 'q5', marks: 1, tex: 'What do metals form when they react?' },
-      { id: 'q6', marks: 3, tex: 'Element X has a low melting point, does not conduct electricity, and has 6 electrons in its outer shell. Is X a metal or a non-metal? Give three reasons.' },
-      { id: 'q7', marks: 4, tex: 'Compare the properties of metals and non-metals, and say where each is found in the periodic table.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

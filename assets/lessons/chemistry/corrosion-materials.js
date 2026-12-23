@@ -78,16 +78,7 @@
         'Rust experiment: say what each tube removes, and how',
         'Choosing materials: link the property to the use (low density → aircraft)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What two substances must be present for iron to rust?' },
-      { id: 'q2', marks: 2, tex: 'In the rusting experiment, why is the water boiled and covered with oil?' },
-      { id: 'q3', marks: 3, tex: 'Explain how blocks of magnesium protect a steel ship from rusting.' },
-      { id: 'q4', marks: 1, tex: 'What percentage of an 18 carat gold ring is gold?' },
-      { id: 'q5', marks: 2, tex: 'Explain why thermosetting polymers do not melt when heated.' },
-      { id: 'q6', marks: 2, tex: 'What is a composite? Give one example.' },
-      { id: 'q7', marks: 2, tex: 'Give the metals in brass and in bronze.' },
-      { id: 'q8', marks: 4, tex: 'A steel bridge is painted; a steel bucket is galvanised. Explain how each method prevents rusting, and why the bucket is still protected when scratched.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

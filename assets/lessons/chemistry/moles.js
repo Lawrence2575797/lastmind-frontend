@@ -46,15 +46,7 @@
         'Watch “atoms” v “molecules”: O₂ has 2 atoms per molecule',
         'Give answers in standard form to 3 significant figures for particle numbers'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'How many moles are in 8.0 g of sodium hydroxide, NaOH? ($M_r$ = 40)' },
-      { id: 'q2', marks: 2, tex: 'What is the mass of 0.15 mol of calcium carbonate, CaCO₃? ($M_r$ = 100)' },
-      { id: 'q3', marks: 3, tex: 'How many oxygen molecules are in 3.2 g of oxygen gas, O₂? ($A_r$ O = 16)' },
-      { id: 'q4', marks: 1, tex: 'How many atoms are in 3.2 g of oxygen gas?' },
-      { id: 'q5', marks: 2, tex: 'Which contains more atoms: 1 mol of helium or 0.5 mol of methane, CH₄? Show your reasoning.' },
-      { id: 'q6', marks: 3, tex: 'A sample of a compound has mass 4.9 g and contains 0.05 mol. Find its $M_r$ and suggest which of these it is: HCl ($M_r$ 36.5), H₂SO₄ ($M_r$ 98), HNO₃ ($M_r$ 63).' },
-      { id: 'q7', marks: 4, tex: 'A student has 11 g of carbon dioxide, CO₂. Calculate the number of moles, the number of molecules and the total number of atoms. ($A_r$: C 12, O 16; Avogadro constant $6.02 \\times 10^{23}$)' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

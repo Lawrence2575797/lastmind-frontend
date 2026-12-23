@@ -53,16 +53,7 @@
         'Ethanoic acid is a weak acid because it is partially ionised, not because it is dilute',
         'Esters: name the alcohol part first'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Give the functional group of the alcohols.' },
-      { id: 'q2', marks: 2, tex: 'Give two observations when sodium is added to ethanol.' },
-      { id: 'q3', marks: 3, tex: 'State the conditions needed to make ethanol by fermentation.' },
-      { id: 'q4', marks: 2, tex: 'Write a balanced equation for the complete combustion of ethanol.' },
-      { id: 'q5', marks: 2, tex: 'Ethanoic acid is added to sodium carbonate. Give one observation and name the gas.' },
-      { id: 'q6', marks: 2, tex: 'Name the ester made from ethanoic acid and ethanol, and give one use of esters.' },
-      { id: 'q7', marks: 2, tex: 'Explain why ethanoic acid has a higher pH than hydrochloric acid of the same concentration.' },
-      { id: 'q8', marks: 4, tex: 'Ethanol can be made by fermenting sugar or by reacting ethene with steam. Compare the two methods.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

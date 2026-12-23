@@ -59,16 +59,7 @@
         '“Explain why the mass increased”: oxygen (from the air) was added / combined',
         'Uncertainty: show the range, then halve it'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Calculate the relative formula mass of sodium hydroxide, NaOH. ($A_r$: Na 23, O 16, H 1)' },
-      { id: 'q2', marks: 1, tex: 'Calculate the $M_r$ of calcium carbonate, CaCO₃. ($A_r$: Ca 40, C 12, O 16)' },
-      { id: 'q3', marks: 2, tex: 'Calculate the $M_r$ of aluminium sulfate, Al₂(SO₄)₃. ($A_r$: Al 27, S 32, O 16)' },
-      { id: 'q4', marks: 2, tex: '10.0 g of calcium carbonate is heated until it has fully decomposed. 5.6 g of calcium oxide is left. Find the mass of carbon dioxide made and explain why the solid lost mass.' },
-      { id: 'q5', marks: 2, tex: 'A student heats copper in air. The mass of the solid increases. Explain why, and say whether mass is conserved.' },
-      { id: 'q6', marks: 3, tex: 'Four results for a mass: 3.42 g, 3.46 g, 3.44 g, 3.92 g. Give the mean with its uncertainty.' },
-      { id: 'q7', marks: 2, tex: 'Calculate the percentage by mass of nitrogen in ammonium nitrate, NH₄NO₃. ($A_r$: N 14, H 1, O 16)' },
-      { id: 'q8', marks: 4, tex: 'Calcium carbonate decomposes when heated: CaCO₃ → CaO + CO₂. Show, using relative formula masses, that mass is conserved, and explain why the mass in an open crucible falls. ($A_r$: Ca 40, C 12, O 16)' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

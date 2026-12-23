@@ -58,16 +58,7 @@
         'The catalyst does not increase yield; it increases rate',
         'Phosphate rock must be treated with acid because it is insoluble'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Give the sources of the nitrogen and hydrogen used in the Haber process.' },
-      { id: 'q2', marks: 3, tex: 'State the conditions used in the Haber process.' },
-      { id: 'q3', marks: 2, tex: 'How is ammonia separated from the unreacted gases, and what happens to those gases?' },
-      { id: 'q4', marks: 3, tex: '(Higher) Explain why 450 °C is used rather than a lower temperature.' },
-      { id: 'q5', marks: 2, tex: '(Higher) Explain why a pressure higher than 200 atm is not used.' },
-      { id: 'q6', marks: 3, tex: 'Name the elements in NPK fertilisers and give one source of each.' },
-      { id: 'q7', marks: 1, tex: 'Why is phosphate rock treated with acid before use as a fertiliser?' },
-      { id: 'q8', marks: 4, tex: 'Ammonium nitrate can be made in the laboratory and in industry. Compare the two, and say why farmers use NPK fertilisers rather than ammonium nitrate alone.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

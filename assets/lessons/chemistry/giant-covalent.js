@@ -77,16 +77,7 @@
         'Graphite is soft because there are <b>no covalent bonds between layers</b> (weak forces), not because its bonds are weak',
         'Compare structures: say what each atom is bonded to, then link to the property'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Explain why diamond is very hard and has a very high melting point.' },
-      { id: 'q2', marks: 2, tex: 'Explain why diamond does not conduct electricity.' },
-      { id: 'q3', marks: 3, tex: 'Explain why graphite conducts electricity.' },
-      { id: 'q4', marks: 2, tex: 'Explain why graphite is soft and slippery.' },
-      { id: 'q5', marks: 2, tex: 'Silicon dioxide melts at 1710 °C. Explain this in terms of structure and bonding.' },
-      { id: 'q6', marks: 2, tex: 'Give two properties of graphene and one use.' },
-      { id: 'q7', marks: 2, tex: 'Give two uses of fullerenes or carbon nanotubes, linked to a property.' },
-      { id: 'q8', marks: 6, tex: 'Compare diamond and graphite. Explain their hardness, melting points and electrical conductivity in terms of structure and bonding.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

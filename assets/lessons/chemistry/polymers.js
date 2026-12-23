@@ -75,15 +75,7 @@
         'Compare the two types: number of monomer types, functional groups, number of products',
         'DNA monomers are nucleotides'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain what happens to ethene molecules in addition polymerisation.' },
-      { id: 'q2', marks: 2, tex: 'Draw the repeating unit of poly(propene). Propene is CH₂=CHCH₃.' },
-      { id: 'q3', marks: 1, tex: 'The repeating unit of a polymer is –[CH₂–CHCl]–. Name or draw the monomer.' },
-      { id: 'q4', marks: 3, tex: '(Higher) Give three differences between addition and condensation polymerisation.' },
-      { id: 'q5', marks: 2, tex: '(Higher) Name the two functional groups in an amino acid and the type of polymer they form.' },
-      { id: 'q6', marks: 2, tex: 'Name the monomers of DNA and of starch.' },
-      { id: 'q7', marks: 4, tex: '(Higher) Compare the formation of poly(ethene) from ethene with the formation of a polyester from a diol and a dicarboxylic acid.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

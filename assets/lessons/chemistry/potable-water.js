@@ -66,17 +66,7 @@
         'Sterilise means kill microbes; filter means remove solids: keep the purposes apart',
         'Desalination: name the method and say it needs a lot of energy'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is potable water, and why is it not pure?' },
-      { id: 'q2', marks: 3, tex: 'Describe how potable water is produced from fresh water in the UK.' },
-      { id: 'q3', marks: 2, tex: 'Name two methods of desalination and give one disadvantage.' },
-      { id: 'q4', marks: 3, tex: 'Describe how sewage is treated.' },
-      { id: 'q5', marks: 2, tex: 'A 25.0 cm³ water sample leaves 0.050 g of solid when evaporated. Calculate the concentration of dissolved solids in g/dm³.' },
-      { id: 'q6', marks: 2, tex: 'How could you show that a sample of distilled water is pure?' },
-      { id: 'q7', marks: 2, tex: 'Give two safety precautions when distilling salty water.' },
-      { id: 'q8', marks: 4, tex: 'Compare producing potable water from fresh ground water with producing it from sea water.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation to find the mass of dissolved solids in three water samples and to purify the saltiest one.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }
