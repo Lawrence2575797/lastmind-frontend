@@ -63,11 +63,13 @@
     async function show() {
       var x = rows[at], set = await L().ideaSet(o.subject, of[x.id].id); if (host._lrGen !== gen) return;
       if (!set) return shell('<p class="ck-soft">Your weak points couldn’t load. Check your internet connection and try again.</p><div class="row"><button class="b" type="button" data-retry>Try again</button></div>'), host.querySelector('[data-retry]').addEventListener('click', show);
-      if (!set.data.C[x.id]) return next();
+      // an idea with no question of its own is only checked inside a worked question (a plan entry with parts): ask that one
+      var a = set.data.C[x.id], ask = !a ? [] : a.main || a.spare ? [x.id] : set.data.plan.filter(function (p) { return typeof p !== 'string' && (p.parts || []).indexOf(x.id) >= 0; }).slice(0, 1);
+      if (!ask.length) return next();
       shell('<div class="bk-nav"><button type="button" class="b o" data-prev' + (at ? '' : ' disabled') + '>← Previous</button><span>Weak point ' + (at + 1) + ' of ' + rows.length + '</span><button type="button" class="b o" data-skip>Skip →</button></div><div class="bk-q"></div>');
       host.querySelector('[data-prev]').addEventListener('click', function () { if (at > 0) { at--; show(); } });
       host.querySelector('[data-skip]').addEventListener('click', next);
-      L().questions(host.querySelector('.bk-q'), set.data, [x.id], { have: m, me: me, lesson: set.lesson.id, label: at < rows.length - 1 ? 'Next weak point' : 'Finish', done: next,
+      L().questions(host.querySelector('.bk-q'), set.data, ask, { have: m, me: me, lesson: set.lesson.id, label: at < rows.length - 1 ? 'Next weak point' : 'Finish', done: next,
         end: function (ok) { if (ok && S().now(m[x.id]) >= S().WEAK && !x.gone) { x.gone = 1; up++; } },
         note: function () { var c = S().now(m[x.id]), w = was[x.id]; return c >= S().WEAK ? 'Confidence is up from ' + w + '% to ' + c + '%, so this one leaves your weak points.' : c > w ? 'Confidence is up from ' + w + '% to ' + c + '%.' : 'This one stays on your list for now.'; } });
       host.scrollIntoView({ block: 'start' });
