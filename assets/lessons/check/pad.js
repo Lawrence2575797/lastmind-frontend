@@ -40,7 +40,7 @@
     var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
     // the last words can be "next line": write it
     t = t.replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
-    t = mended(t);
+    t = mended(t).replace(/([a-z])-([a-z])/g, '$1 $2').replace(/\*/g, ' × ').replace(/(\d)\s+x\s+(?=\d)/g, '$1 × ');
     // said as an instruction to carry out on the line above ('divide both sides by 4'): the words stay, and the line it makes is written
     if (/\bboth sides\b|\b(expand|factori[sz]e|collect|rearrange|substitute|complete the square)\b/.test(t)) return { t: convert(t.replace(/¶/g, ' '), true), lines: [], words: true, said: true, send: send };
     // a working described in words ('write 18 over 72 then multiply it by 100 giving 25') is written as that maths: 18/72 × 100 = 25.
@@ -172,21 +172,32 @@
   function mic(o) {
     if (!Rec) return null;
     if (live) live.stop();
-    var r = new Rec(), me = { stop: function () { me.off = true; try { r.stop(); } catch (e) {} } }, why = '';
-    r.lang = 'en-GB'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 5;
+    var r = new Rec(), me = { stop: function () { me.off = true; flush(); try { r.stop(); } catch (e) {} } }, why = '';
+    r.lang = 'en-GB'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 3;
+    // some browsers never mark what was said as finished: anything left unfinished for a moment is written as it is
+    var used = -1, hold = '', holdAt = -1, holdAll = '', timer = 0, ends = false, said = {};
+    var safe = function (f, v) { try { return f(v); } catch (err) { if (window.console) console.error('speech', err); } };
+    var flush = function () { clearTimeout(timer); timer = 0; if (!hold) return; var t = hold; hold = ''; said[holdAt] = holdAll; if (o.heard) safe(o.heard, ''); safe(o.text, t); };
     r.onresult = function (e) {
-      var fin = '', mid = '';
-      for (var i = e.resultIndex; i < e.results.length; i++) {
-        var x = e.results[i], alts = [].map.call(x, function (y) { return y.transcript; });
-        if (x.isFinal) fin += o.pick ? o.pick(alts) : alts[0]; else mid += alts[0];
+      var fin = '', mid = '', top = -1;
+      for (var i = Math.max(e.resultIndex, used + 1); i < e.results.length; i++) {
+        var x = e.results[i], alts = [];
+        for (var j = 0; j < x.length; j++) if (x[j] && x[j].transcript) alts.push(x[j].transcript);
+        if (!alts.length) continue;
+        // part of this result was already written after a pause: only what came after it is new
+        var whole = alts[0];
+        if (said[i] !== undefined) { if (whole.indexOf(said[i]) !== 0) continue; alts = [whole.slice(said[i].length)]; if (!alts[0].trim()) { if (x.isFinal) used = i; continue; } }
+        if (x.isFinal) { var pk = o.pick ? safe(o.pick, alts) : ''; fin += ' ' + (pk || alts[0]); used = i; ends = true; } else { mid += ' ' + alts[0]; top = i; holdAll = whole; }
       }
-      if (o.heard) o.heard(mid);
-      if (fin.trim()) o.text(fin.trim());
+      fin = fin.trim(); mid = mid.trim(); clearTimeout(timer); timer = 0; hold = '';
+      if (fin) safe(o.text, fin);
+      if (o.heard) safe(o.heard, mid);
+      if (mid) { hold = mid; holdAt = top; if (!ends) timer = setTimeout(flush, 1800); }
     };
     r.onnomatch = function () { if (o.miss) o.miss(); };
     r.onerror = function (e) { if (e.error === 'no-speech' && o.miss) o.miss(); why = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Allow the microphone for this site to say your working.' : e.error === 'no-speech' ? '' : e.error === 'audio-capture' ? 'No microphone was found.' : ''; };
     // the browser stops listening after a pause: carry on until they press stop
-    r.onend = function () { if (!me.off && !why) { try { r.start(); return; } catch (e) {} } if (live === me) live = null; if (o.heard) o.heard(''); o.state(false, why); };
+    r.onend = function () { flush(); used = -1; said = {}; if (!me.off && !why) { try { r.start(); return; } catch (e) {} } if (live === me) live = null; if (o.heard) o.heard(''); o.state(false, why); };
     try { r.start(); } catch (e) { return null; }
     live = me; o.state(true, ''); return me;
   }
