@@ -20,6 +20,7 @@
     done: ['All the way to the end. That was a lot to hold in your head, and you did it.', 'Every line follows. That’s lovely work.'],
     follows: ['Yes, that follows. What comes next?', 'Good, that’s true. Keep going.', 'That works. What’s the next line?'],
     written: ['Okay, that’s down. What comes next?', 'Got it. Where does that take you?', 'That’s written down. Keep going.'],
+    doneLoose: ['All the way to the end. That was a lot to hold in your head, and you did it.', 'That’s the right answer. Lovely work.'],   // a line was written down but couldn't be checked, so nothing is claimed about the lines
     doneAgain: ['You got to the end, even after it got tricky. That takes real patience.', 'You stuck with it, and you got there. Well done.'],
   };
   var pick = function (k, n) { return SAY[k][n % SAY[k].length]; };
@@ -321,7 +322,7 @@
           if (wsp && on) { h = pre + form(q, wsp); wsp = ''; pre = ''; }
           else if (S.phase === 'wrong') h += wrong(q);
           else if (framed(q) && S.phase === 'ask') h += frameHtml(q);
-          else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
+          else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : (S.lines || []).every(function (l) { return l.ok; }) ? 'done' : 'doneLoose', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else if (!h) h += form(q);
           h = pre + (wsp ? docked(wsp, h) : h);
         }

@@ -231,6 +231,24 @@
     return amounts.some(function (a) { return same(+a, base); });
   }
 
+  // 0.4 × 350 in "Find 4% of £350": an amount from the question multiplied or divided by the percentage with its decimal point in the wrong place.
+  // Only when the other number is one of the question's own amounts: 0.4 × 35 (0.4 lots of 10%) is right. Returns the percentage and the decimal, or null
+  function misplaced(q, raw) {
+    if (q.k !== 'num') return null;
+    var t = String(q.q).replace(/(\d),(\d{3})(?!\d)/g, '$1$2'), ps = (t.match(/\d*\.?\d+(?=\s*%)/g) || []).map(Number); if (!ps.length) return null;
+    var own = (t.replace(/\d*\.?\d+\s*%/g, ' ').match(/\d*\.?\d+/g) || []).map(Number), has = function (a, x) { return a.some(function (y) { return same(x, y); }); };
+    var fine = own.concat.apply(own, ps.map(function (p) { return [p / 100, 1 + p / 100, 1 - p / 100]; })), sides = norm(raw).replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/[£\s()]/g, '').split(/=|≈/), found = null;
+    sides.forEach(function (side) {
+      if (!/^[\d.×*÷^]+$/.test(side)) return;
+      var f = side.split(/[×*÷]/).map(function (x) { return x.replace(/\^.*$/, ''); }); if (f.length < 2 || !f.some(function (x) { return has(own, +x); })) return;
+      f.forEach(function (x) {
+        if (found || !/\./.test(x) || has(fine, +x)) return;
+        ps.forEach(function (p) { if (same(+x, p / 1000) || (p < 10 && (same(+x, p / 10) || same(+x, 1 + p / 10) || same(+x, 1 - p / 10)))) found = found || { p: p, d: x }; });
+      });
+    });
+    return found;
+  }
+
   // ---------- what to do with what was typed
   // o.gaps: an instruction may come back as { form } to fill in; o.form and o.vals: what was filled in
   function next(q, lines, typed, K, o) {
@@ -259,6 +277,10 @@
 
     var slip = q.k === 'expr' && g.why && !/fits no known error/.test(g.why) && !K.equiv(raw.replace(/^[a-z]\s*=/i, ''), q.a);   // a mistake this question expects
     if (slip) return no(g.mis, g.why);
+
+    var mp = misplaced(q, raw);
+    var mv = mp ? value(K, raw.split(/=|≈/)[0]) : NaN, mk = known(mv);           // 1%, 10% and 50% of an amount are ways in, so those only count when the question lists the mistake
+    if (mp && !(q.a.length === 1 && same(mv, q.a[0])) && (mk || !/^(0?\.0?1|0?\.5)0*$/.test(mp.d))) return no(mk && mk.mis, mk ? mk.why : 'Used ' + mp.d + ' for ' + mp.p + '%');
 
     if (/=|≈/.test(raw)) {
       var h = raw.split(/=|≈/).map(norm).filter(Boolean), end = last(h), L = lettersIn(raw), n;
@@ -295,14 +317,16 @@
     }
     var list = K.nums(raw);
     if (list && list.length > 2 && q.a.length === 1) return line(0);          // listing multiples, or values in order
-    var v = value(K, raw), op = ops(raw) > 0 && !/^-?\d+( \d+)?\/\d+$/.test(raw);
+    // 45/5 on the way to a whole number or an amount is a division to do, as 45÷5 is; where the answer is itself a fraction, it is an answer
+    var division = /^\d*\.?\d+\/\d*\.?\d+$/.test(raw) && !(q.w && raw in q.w) && !/fraction|probabilit|gradient|simplest|mixed number/i.test(q.q) && q.a.every(function (a) { return same(a, Math.round(a)) || (Math.abs(a) > 1 && same(a * 100, Math.round(a * 100)) && !/`[^`]*\d\/\d[^`]*`/.test(q.q)); });
+    var v = value(K, raw), op = ops(raw) > 0 && (division || !/^-?\d+( \d+)?\/\d+$/.test(raw));
     if (lettersIn(raw).length) return isFinite(value(K, raw, sample(lettersIn(raw), 1))) && /\d|[+\-×÷]/.test(raw) ? line(0) : { say: 'That couldn’t be read. Write the next line, or say what to do.' };
     if (!isFinite(v)) return g.unread ? { say: /\d/.test(raw) ? 'That couldn’t be read. Check how it is written.' : 'That couldn’t be read. Write the next line, or say what to do.' } : no(g.mis, g.why);
     var right = s.calc ? same(v, s.target) : q.a.length === 1 && same(v, q.a[0]);
     if (right) return line(1, v);                                             // the right size, not finished yet
     var kn = g.mis ? g : known(v), ask = function (r) { if (kn) { r.tell = 'That’s worked out. Is it what the question is asking for?'; r.mis = kn.mis; } return r; };
     if (prev && isFinite(prev.v) && !op && close(prev.v, v, '', raw)) { raw = '= ' + raw; return ask(line(0, v)); }
-    if (op) { if (kn && !s.calc) return line(0, v); if (kn) return no(kn.mis, kn.why); if (s.calc && (/\//.test(raw) || ops(raw) >= ops(cur || '')) && squash(cur).indexOf(squash(raw)) < 0) return no(null, 'Wrote “' + raw + '”, which is not equal to the line above'); return line(0, v); }
+    if (op) { if (kn && !s.calc) return line(0, v); if (kn) return no(kn.mis, kn.why); if (s.calc && ((/\//.test(raw) && !division) || ops(raw) >= ops(cur || '')) && squash(cur).indexOf(squash(raw)) < 0) return no(null, 'Wrote “' + raw + '”, which is not equal to the line above'); return line(0, v); }
     return no(g.mis, g.why || 'Wrote ' + raw);
   }
 
