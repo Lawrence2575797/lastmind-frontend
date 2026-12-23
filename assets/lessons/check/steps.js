@@ -6,7 +6,7 @@
   var IDEAS = [
     ['sub', 'subtract', 'minus', 'take', 'takeaway', 'difference', 'differ', 'change', 'decrease', 'increase', 'loss', 'lose', 'lost', 'profit', 'gain', 'less', 'fewer', 'reduce', 'reduction', 'deduct', 'left', 'remain', 'remaining', '-', '−'],
     ['add', 'add', 'plus', 'sum', 'total', 'altogether', 'together', 'combine', 'combined', '+'],
-    ['mul', 'multiply', 'multiplied', 'times', 'product', 'lot', 'double', 'triple', 'treble', 'multiplier', 'scale', '×', '*'],
+    ['mul', 'multiply', 'multiplied', 'times', 'product', 'lot', 'triple', 'treble', 'multiplier', 'scale', '×', '*'],
     ['div', 'divide', 'divided', 'division', 'share', 'shared', 'split', 'over', 'per', 'quotient', 'half', 'halve', 'each', 'into', '÷', '/'],
     ['back', 'back', 'before', 'previous', 'zeroth', 'backwards'],
     ['prime', 'prime', 'primes', 'tree', 'decompose', 'decomposition'],
@@ -23,6 +23,7 @@
     ['cts', 'cts'],
     ['disc', 'discriminant', 'disc'],
     ['formula', 'formula'],
+    ['dbl', 'double', 'twice', 'doubling', 'doubled'],
     ['surd', 'surd', 'surds'],
     ['sym', 'sym', 'symmetry', 'vertex'],
     ['brk', 'expand', 'factorise', 'factorize', 'factor', 'factorising', 'bracket', 'brackets', 'foil'],
@@ -86,6 +87,7 @@
     if (/\)\s*\^\s*\d/.test(x) && /[a-z]/.test(x)) o.brk = 1;
     if (/\(\s*[a-z]\s*[+\-−]\s*[\d.]+\s*\)\s*\^\s*2\s*[+\-−]\s*[\d.]/.test(x)) o.cts = 1;   // '(x + 3)^2 - 7'
     if (/b\s*\^\s*2\s*[-−]\s*4\s*ac/.test(x)) o.disc = 1;
+    if (/(^|[^\d.])2\s*×|×\s*2(?![\d.])/.test(x)) { o.dbl = 1; o.mul = 1; }
     if (/√\s*\(?\s*[\d□]+\s*\)?\s*=\s*[\d□]+\s*√/.test(x)) o.surd = 1;      // '√20 = 2√5'
     if (/[a-z]\s*=\s*\(.*√/.test(x)) o.formula = 1;                       // 'x = (4 + 2√5)/2'
     if (/^\s*[a-z](\s*\^\s*2)?\s*=[^=]*[a-z]/.test(x.replace(/sin|cos|tan|√/g, ''))) o.rearr = 1;   // a letter on its own on the left, letters on the right                // a bracket squared ('(n + 3)^2')
