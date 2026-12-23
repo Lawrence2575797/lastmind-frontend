@@ -313,22 +313,21 @@
       else {
         top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'opt' ? 'You’ve already shown this' + (known[S.row] && known[S.row] !== 'here' && D.titles[known[S.row]] ? ' in ' + esc(D.titles[known[S.row]]) : '') + ', so this one is up to you' : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (S.row && S.phase !== 'teach' ? sure(S.row) : '') + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + (S.role === 'opt' && S.phase !== 'teach' ? '<button type="button" data-do="skip">Skip it</button>' : '') + '</div>';
         h = flash ? '<p class="flash" role="status">' + flash + '</p>' : '';
-        if (S.phase === 'teach') {
-          var th = teach(), tm = th.match(/<!--ws-->([\s\S]*)<!--\/ws-->/);
-          h += tm ? th.replace(tm[0], docked(workspace('g' + S.q + S.L.row, sofar(S.gl)), tm[1])) : th;
-        }
+        if (S.phase === 'teach') h += teach();
         else {
           h += prompt(q);
-          var wsp = q.k === 'step' ? workspace(S.q, working(q, S.W, S.phase === 'wrong' ? S.typed : '')) : lined(q) ? workspace(S.q, sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', S.phase === 'ask')) : '', pre = h; h = '';
-          if (S.phase === 'wrong') h += wrong(q);
+          var on = S.phase === 'ask', liveLine = on ? live(q.k === 'step' ? esc(E.question(S.W.st) || 'Next line') : 'Next line', q.unit) : '';
+          var wsp = q.k === 'step' ? workspace(S.q, working(q, S.W, S.phase === 'wrong' ? S.typed : '') + liveLine) : lined(q) ? workspace(S.q, sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', on, liveLine)) : '', pre = h; h = '';
+          if (wsp && on) { h = pre + form(q, wsp); wsp = ''; pre = ''; }
+          else if (S.phase === 'wrong') h += wrong(q);
           else if (framed(q) && S.phase === 'ask') h += frameHtml(q);
           else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
-          else h += form(q);
+          else if (!h) h += form(q);
           h = pre + (wsp ? docked(wsp, h) : h);
         }
       }
       if (S.form) S.form = null;                                   // a gap line from a run saved before 2026-12-23: the plain box instead
-      sheet.innerHTML = top + h; if (sheet.querySelector('.ck-frame')) frameUp(); setBox(); restore();
+      sheet.innerHTML = top + h; base = null; if (sheet.querySelector('.ck-frame')) frameUp(); setBox(); restore();
       var wp = sheet.querySelector('[data-wp]'); if (wp && window.LMPad && padKey) LMPad.notes(wp, pads[padKey] = pads[padKey] || [], o.makeEditor, function () { var tip = wp.querySelector('.wp-tip'); if (tip) tip.remove(); });
       if (hearing) { if (sheet.querySelector('.ck-mic')) micState(true); else LMPad.stop(); }
       var f = box() || sheet.querySelector('[data-do=next], [data-do=try]') || sheet.querySelector('.box button'); if (f && ev.length > 1 && !(P && opened)) f.focus({ preventScroll: true }); opened = false;
@@ -341,9 +340,11 @@
         + '<div class="row"><button class="b" type="button" data-do="on">' + (P.label || (P.last ? 'Finish lesson' : 'Continue')) + '</button>'
         + '</div>';
     }
-    function form(q) {
+    // ws: the workspace for a question worked a line at a time, with the line being written already on it (live)
+    function form(q, ws) {
       var f = '', again = S.tries ? 'Take your time.' : '';
-      if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + spot(esc(E.question(S.W.st) || 'Next line')) + heardLine + '<div class="row"><button class="b">Write it</button>' + micBtn() + '<button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
+      if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + docked(ws, heardLine + '<div class="row">' + micBtn() + '<button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p>') + '</form>';
+      if (lined(q)) return '<form data-f="line" autocomplete="off">' + docked(ws, nudge() + heardLine + '<div class="row">' + (S.lines.length ? '<button class="b" type="button" data-do="submit">Submit</button>' : '') + micBtn() + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say ? '' : S.lines.length ? '' : again || 'Type or say each line, then press Enter for the next. Each one is checked as it goes down.') + '</p>') + '</form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
       if (q.k === 'text') { var nl = q.lines || Math.max(2, Math.ceil((q.marks || 1) * 1.5)); f = '<label class="ck-ruled" style="--n:' + nl + '"><span class="lab">Your answer <small>(' + (q.marks || 1) + ' mark' + ((q.marks || 1) === 1 ? '' : 's') + ')</small></span><span class="ck-rl">' + new Array(nl + 1).join('<i></i>') + '<textarea rows="' + nl + '" spellcheck="true" aria-label="Your answer">' + esc(draft.tx != null ? draft.tx : S.tries && typeof S.given === 'string' ? S.given : '') + '</textarea></span></label>'; }
@@ -369,13 +370,19 @@
     function teach() {
       var L = X.lesson(S.L.m, S.L.row), own = Q[S.after === 'work' && S.back ? S.back.q : S.q];
       if (!tried) return '<div class="teach">' + prompt(own) + '<p class="how">Here’s how it works</p><ul class="steps">' + L.teach.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ul><div class="row"><button class="b" type="button" data-do="try">I’m ready to try one</button></div></div>';
-      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + (worded(L) ? sofar(S.gl) : '<!--ws-->') + (worded(L) ? '' : nudge()) + '<form data-f="guided" autocomplete="off">' + (worded(L) ? '<label class="lab" for="' + uid + 'p">Your answer</label><input class="ck-plain" id="' + uid + 'p" type="text" autocomplete="off" spellcheck="true">' : spot('Next line') + heardLine) + '<div class="row"><button class="b">Write it</button>' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form><!--/ws--></div>';
+      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + (function () {
+        var said = '<p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p>';
+        if (worded(L)) return sofar(S.gl) + '<form data-f="guided" autocomplete="off"><label class="lab" for="' + uid + 'p">Your answer</label><input class="ck-plain" id="' + uid + 'p" type="text" autocomplete="off" spellcheck="true"><div class="row"><button class="b">Answer</button>' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div>' + said + '</form>';
+        return '<form data-f="guided" autocomplete="off">' + docked(workspace('g' + S.q + S.L.row, sofar(S.gl, '', '', false, live('Next line'))), nudge() + heardLine + '<div class="row">' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div>' + said) + '</form>';
+      })() + '</div>';
     }
     // the working written so far, starting from the question’s own expression
-    function sofar(a, src, struck, rm) {
-      if (!a.length && !struck) return '';
-      return '<div class="wk">' + (src ? '<div class="wl">' + nice(src, 1) + '</div>' : '') + a.map(function (l, i) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl">' + nice(l.t, 1) + (rm ? '<button type="button" class="wx" data-do="unline" data-i="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + '</div>';
+    function sofar(a, src, struck, rm, liveLine) {
+      if (!a.length && !struck && !liveLine) return '';
+      return '<div class="wk">' + (src ? '<div class="wl wl-src">' + nice(src, 1) + '</div>' : '') + a.map(function (l, i) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl' + (rm ? ' wl-ed' : '') + (l.bad ? ' wl-bad' : '') + '"' + (rm ? ' data-line="' + i + '" title="Click to change this line"' : '') + '><span class="wl-t">' + nice(l.t, 1) + '</span>' + (rm ? '<button type="button" class="wx" data-do="unline" data-i="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + (liveLine || '') + '</div>';
     }
+    // the line being written, on the workspace under the others: what is typed or said shows here as it is written
+    function live(label, unit) { return '<div class="wp-live' + (unit === '£' ? ' pre' : '') + '"><span class="wp-sr' + (label === 'Next line' ? '' : ' show') + '" id="' + uid + 'l">' + label + '</span><div class="ck-box"></div>' + (unit ? '<span class="ck-unit">' + T(unit) + '</span>' : '') + '</div>'; }
     // the workspace: the lines written so far in a neat column, and anywhere else on it the student can write their own notes (never marked)
     var pads = {}, padKey = '';
     function workspace(key, inner) {
@@ -420,7 +427,19 @@
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : q.k === 'text' ? 'Write your answer on the lines first.' : 'Type an answer first.'; return; }
       push({ e: 'answer', v: v }); if (S.phase === 'ask' && S.q === had && S.say) put(held); toTop();
     });
+    // a line on the workspace is changed where it is: click it, write, Enter (Escape leaves it as it was)
+    function editLine(wl, i) {
+      var l = S.lines[i], q = Q[S.q]; if (!l || !o.makeEditor || wl.querySelector('.math-shortcut-editor')) return;
+      var ed = o.makeEditor(' ', { hideShortcutHint: true, answer: true }), el = ed.container.querySelector('.math-shortcut-editor'), shut = false;
+      el.classList.add('ck-in', 'wl-in'); el.spellcheck = false; el.setAttribute('aria-label', 'Change line ' + (i + 1));
+      wl.innerHTML = ''; wl.appendChild(ed.container); ed.setHtml(window.LMPad ? LMPad.html(l.t) : esc(l.t));
+      el.focus(); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(el); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg);
+      var end = function (keep) { if (shut) return; shut = true; var t = read(el, q.k === 'expr'); if (keep && t && t !== l.t) push({ e: 'reline', i: i, t: t }); else paint(); };
+      el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopImmediatePropagation(); end(true); } else if (ev.key === 'Escape') { ev.preventDefault(); end(false); } }, true);
+      el.addEventListener('blur', function () { setTimeout(function () { if (!wl.contains(document.activeElement)) end(true); }, 0); });
+    }
     host.querySelector('.ck').addEventListener('click', function (e) {
+      var wl = e.target.closest('.wl[data-line]'); if (wl && !e.target.closest('button') && S.phase === 'ask') return editLine(wl, Number(wl.dataset.line));
       var b = e.target.closest('[data-do]'); if (!b) return; var d = b.dataset.do;
       if (d === 'undo') { if (ev.length < 2) return; ev.pop(); draft = {}; flash = ''; S = X.replay(ev); o.save(ev, known); if (P && P.finish) return P.again(S.at); paint(); }
       else if (d === 'on') P.next();
@@ -432,7 +451,7 @@
       else if (d === 'free') push({ e: 'free' });
       else if (d === 'unline') push({ e: 'unline', i: Number(b.dataset.i) });
       else if (d === 'fsub') sendFrame();
-      else if (d === 'mic') { if (hearing) LMPad.stop(); else hearing = LMPad.mic({ text: spoke, heard: function (t) { var x = sheet.querySelector('.ck-heard'); if (x) x.textContent = t ? '“' + t + '”' : ''; }, state: micState }); }
+      else if (d === 'mic') { if (hearing) LMPad.stop(); else { base = null; hearing = LMPad.mic({ text: spoke, heard: hearSoFar, miss: function () { tellHeard('I didn’t catch that. Say it again, or type it.'); }, state: micState }); } }
       else if (d === 'say') saidStep();
       else if (d === 'shownext') saidStep(true);
       else if (d === 'own') { own = S.q; paint(); }
@@ -447,15 +466,26 @@
       sheet.querySelectorAll('.ck-mic').forEach(function (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.querySelector('span').textContent = on ? 'Stop' : 'Say it'; });
       if (why) { var m = sheet.querySelector('.msg'); if (m) m.textContent = why; }
     }
+    // what is being said shows on the line as it is said, then is kept when the sentence ends
+    var base = null;
+    function tellHeard(t) { var x = sheet.querySelector('.ck-heard'); if (x) x.textContent = t; }
+    function hearSoFar(t) {
+      if (!t) return; var b = box(); tellHeard('“' + t + '”'); if (!b) return;
+      if (base === null) base = b.text() ? b.get() + ' ' : '';
+      var m = LMPad.maths(t); b.set(base + LMPad.html((m.lines || []).concat(m.t).join(' ')));
+    }
     function spoke(raw) {
       if (!sheet.isConnected) return LMPad.stop();
       var b = box(), plainIn = sheet.querySelector('.ck-plain'), m = LMPad.maths(raw);
+      if (b && base !== null) { b.set(base.replace(/ $/, '')); } base = null;
+      tellHeard(!m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : m.words ? 'I heard “' + raw + '”. If that isn’t right, say it again or type it.' : '');
       if (!b && plainIn) { plainIn.value = (plainIn.value ? plainIn.value + ' ' : '') + raw; plainIn.focus(); return; }
       if (!b || !m.t && !m.send) return;
       // whole lines said before the last one ('… so x = 4') go down first, each checked as it lands
       var f0 = sheet.querySelector('form[data-f="line"]');
       if (f0 && m.lines && m.lines.length) { var before = b.text(); for (var i = 0; i < m.lines.length; i++) { push({ e: 'line', t: (i === 0 && before ? before + ' ' : '') + m.lines[i], k: 1 }); if (S.phase !== 'ask') return; } b = box(); if (!b) return; b.set(''); }
       if (m.t) { var add = LMPad.html(m.t); b.set((b.text() ? b.get() + ' ' : '') + add); draft.box = b.get(); b.focus(); }
+      else if (!m.send) return;
       if (m.send && b.text()) { var f = sheet.querySelector('form[data-f]'); if (f) f.requestSubmit(); }
     }
     paint();

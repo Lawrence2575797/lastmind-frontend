@@ -47,7 +47,7 @@
       var ls = told.split(/\s*¶\s*/).map(function (x) { return x.replace(/^\s*=\s*/, '').trim(); }).filter(Boolean);
       return { t: ls.pop() || '', lines: ls, send: send };
     }
-    return { t: convert(t.replace(/¶/g, ' '), /\b(both sides|divide|multiply|add|adding|subtract|take away|expand|factori[sz]e|simplify|collect|substitute|rearrange|cancel|round)\b/.test(t)), send: send };
+    return { t: convert(t.replace(/¶/g, ' '), /\b(both sides|divide|multiply|add|adding|subtract|take away|expand|factori[sz]e|simplify|collect|substitute|rearrange|cancel|round)\b/.test(t)), lines: [], words: true, send: send };
   }
   // the steps of a working, said as things done, turned into the maths they write
   function described(t) {
@@ -71,7 +71,7 @@
       [/\bplus or minus\b/g, ' ± ', 1], [/\b(is )?less than or equal to\b/g, ' ≤ ', 1], [/\b(is )?(greater|more) than or equal to\b/g, ' ≥ ', 1], [/\b(is )?less than\b/g, ' < ', 1], [/\b(is )?(greater|more) than\b/g, ' > ', 1],
       [/\b(is )?equal to\b|\bequals?\b/g, ' = ', 1], [/\b(close|closed|end) (brackets?|parenthesis)\b/g, ' ) ', 1], [/\bopen (brackets?|parenthesis)\b/g, ' ( ', 1],
       [/\ball over\b/g, ' ⟋ ', 1], [/\bsquare root of\b|\bsquare root\b|\broot of\b/g, ' √ ', 1], [/\bsquared\b/g, ' ^ 2 '], [/\bcubed\b/g, ' ^ 3 '],
-      [/\b(to the power of|to the power|raised to the power of|raised to the|raised to|to the)\b/g, ' ^ '], [/\bmultiplied by\b|\btimes\b/g, ' × ', 1], [/\bdivided by\b/g, ' ÷ ', 1],
+      [/\b(to the power of|to the power|raised to the power of|raised to the|raised to|to the)\b/g, ' ^ '], [/\bmultiplied by\b|\btimes\b/g, ' × ', 1], [/\bdivided by\b/g, ' / ', 1],
       [/\bover\b/g, ' / ', 1], [/\bplus\b/g, ' + ', 1], [/\bminus\b/g, ' − ', 1], [/\bnegative\b/g, ' ⁻ '], [/\bper ?cent\b/g, ' % '], [/\bdegrees?\b/g, ' ° '], [/\bpi\b|\bpie\b/g, ' π '],
       [/\bex\b/g, ' x '], [/\bwhy\b/g, ' y '], [/\bzed\b/g, ' z '], [/\bpounds?\b/g, ' £ ', 1],
       [/\bcubic centimet(re|er)s?\b/g, ' cm^3 '], [/\bmicro ?met(re|er)s?\b|\bmicrons?\b/g, ' µm '], [/\bmillimet(re|er)s?\b/g, ' mm '], [/\bcentimet(re|er)s?\b/g, ' cm '], [/\bkilomet(re|er)s?\b/g, ' km '], [/\bkilograms?\b/g, ' kg '], [/\bmilligrams?\b/g, ' mg ']
@@ -150,7 +150,8 @@
       if (o.heard) o.heard(mid);
       if (fin.trim()) o.text(fin.trim());
     };
-    r.onerror = function (e) { why = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Allow the microphone for this site to say your working.' : e.error === 'no-speech' ? '' : e.error === 'audio-capture' ? 'No microphone was found.' : ''; };
+    r.onnomatch = function () { if (o.miss) o.miss(); };
+    r.onerror = function (e) { if (e.error === 'no-speech' && o.miss) o.miss(); why = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Allow the microphone for this site to say your working.' : e.error === 'no-speech' ? '' : e.error === 'audio-capture' ? 'No microphone was found.' : ''; };
     // the browser stops listening after a pause: carry on until they press stop
     r.onend = function () { if (!me.off && !why) { try { r.start(); return; } catch (e) {} } if (live === me) live = null; if (o.heard) o.heard(''); o.state(false, why); };
     try { r.start(); } catch (e) { return null; }

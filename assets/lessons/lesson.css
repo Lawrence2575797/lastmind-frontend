@@ -527,3 +527,17 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 @media (max-width: 600px) { .ck .ck-wp, .sf-wp { min-height: 150px; padding: 28px 10px 10px; } .ck .wp-dock { width: 100%; padding: 10px; } .wp-note { max-width: 92%; } .ck .ck-wp .wl { white-space: normal; } }
 .ck .wp-dock .row { gap: 8px; } .ck .wp-dock .b { padding: 8px 14px; }
 .ck .wp-dock:has(> .box) { padding: 0; border: 0; box-shadow: none; background: transparent; } .ck .wp-dock > .box { margin: 0; background: #fff; }
+/* the line being written sits on the workspace under the others (2026-12-23): typing and speech show there as they happen */
+.ck .wp-live { display: flex; align-items: flex-start; flex-wrap: wrap; column-gap: 10px; margin-top: 6px; }
+.ck .wp-live .ck-box { flex: 1 1 260px; min-width: 0; max-width: 520px; }
+.ck .wp-live .ck-unit { line-height: 50px; } .ck .wp-live.pre .ck-unit { order: 0; } .ck .wp-live.pre .ck-box { order: 1; }
+.ck .wp-live .ck-box .ck-in { min-height: 46px; border-style: dashed !important; background: rgba(255, 255, 255, .92) !important; }
+.ck .wp-live .ck-box .ck-in:focus { border-style: solid !important; }
+.wp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wp-sr.show { position: static; width: auto; height: auto; overflow: visible; clip: auto; flex: 0 0 100%; color: var(--soft, #55675f); font: .92rem/1.4 Arial, sans-serif; white-space: normal; }
+.ck .wl.wl-ed { cursor: text; border-radius: 6px; } .ck .wl.wl-ed:hover .wl-t { text-decoration: underline dotted rgba(44, 102, 75, .5); text-underline-offset: 6px; }
+.ck .wl.wl-bad .wl-t { text-decoration: underline wavy #a3342b; text-underline-offset: 6px; }
+.ck .wl .wl-in, .sf .sf-lt .sf-field { min-width: 200px; min-height: 40px; padding: 2px 8px !important; border: 1.6px solid var(--green, #2c664b) !important; border-radius: 8px; background: #fff !important; font: 1.2rem/1.6 var(--serif, Georgia) !important; color: var(--ink, #1d2a24) !important; outline: none; white-space: pre-wrap; }
+.ck .wl .math-shortcut-wrap { margin: 0; display: inline-block; }
+.sf .sf-lt { cursor: text; } .sf .sf-live { margin-top: 6px; } .sf .sf-lt .math-shortcut-wrap { margin: 0; display: inline-block; }
+.ck .ck-wp .wk { display: block; background: transparent; } .ck .ck-wp .wk .wl .wl-t { background: rgba(255, 255, 255, .85); }

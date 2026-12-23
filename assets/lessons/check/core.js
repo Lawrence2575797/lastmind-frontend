@@ -340,6 +340,16 @@
         if (w.say) return;
         S.lines.push(kept(w)); S.form = null; log(S, 'Wrote the line “' + S.lines[S.lines.length - 1].t + '”.'); return;
       }
+      // a line put right on the workspace (2026-12-23): it is read again where it stands, and so is every line after it. A line that no longer
+      // follows is kept, marked, and named; Submit will not mark the answer while one is there
+      if (e.e === 'reline') {
+        if (S.phase !== 'ask' || !S.lines[e.i] || !String(e.t || '').trim()) return;
+        var all = S.lines.map(function (l, i) { return i === e.i ? { t: e.t } : l; }); S.lines = []; S.say = ''; S.form = null; S.tell = '';
+        all.forEach(function (l, i) { var r = LN().next(q, S.lines, l.t, api, {}); var k = r.say ? { t: l.t, ok: 0 } : kept(r); if (l.said && i !== e.i) k.said = l.said; S.lines.push(k); });
+        var bad = -1; S.lines.some(function (l, i) { if (l.bad) { bad = i; return true; } return false; });
+        S.tell = bad >= 0 ? 'Line ' + (bad + 1) + ' isn’t right yet. Click it to put it right.' : 'ok';
+        log(S, 'Changed line ' + (e.i + 1) + ' to “' + e.t + '”.'); return;
+      }
       if (e.e === 'unline') {                                      // a line taken out: the ones after it are read again
         if (S.phase !== 'ask' || !S.lines[e.i]) return;
         var rest = S.lines.filter(function (l, i) { return i !== e.i; }); S.lines = []; S.say = ''; S.form = null;

@@ -123,7 +123,8 @@
       if (byPart[part].q.k === 'pick' || byPart[part].q.k === 'text') return plain(part);
       var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
       slot.innerHTML = '<div class="ck sf-steps"></div><div class="sf-wp"><div class="sf-ruled"></div><div class="wp-notes"></div><div class="sf-in wp-dock"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-arrow" aria-label="Move on after a fraction or power" title="Move on after a fraction or power">→</button><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><button type="button" class="sf-back sf-tosteps" hidden>Say the steps instead</button><span class="sf-msg" role="status"></span></div></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
-      var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg');
+      var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg'), liveEl = document.createElement('div');
+      liveEl.className = 'sf-live'; liveEl.appendChild(slot.querySelector('.sf-ed')); slot.querySelector('.sf-flag').remove(); slot.querySelector('.sf-add').style.display = 'none'; ruled.appendChild(liveEl);
       var ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true }), e = ed.container.querySelector('.math-shortcut-editor');
       e.classList.add('sf-field'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Next line of working, question ' + part); e.setAttribute('enterkeyhint', 'done'); e.setAttribute('autocomplete', 'off');
       slot.querySelector('.sf-ed').appendChild(ed.container);
@@ -144,11 +145,20 @@
       function paint() {
         var h = '';
         lines.forEach(function (l, i) {
-          h += '<div class="sf-l wp-line"><span>' + T(l.t) + '</span>' + (!shut && !flow.fin[part] && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + (!shut && !flow.fin[part] ? '<button type="button" class="sf-x" data-x="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
+          h += '<div class="sf-l wp-line"><span class="sf-lt" data-ed="' + i + '" title="Click to change this line">' + T(l.t) + '</span>' + (!shut && !flow.fin[part] && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + (!shut && !flow.fin[part] ? '<button type="button" class="sf-x" data-x="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
         });
-        ruled.innerHTML = h;
+        ruled.innerHTML = h; if (!flow.fin[part] && !shut) ruled.appendChild(liveEl); else if (liveEl.parentNode) liveEl.remove();
         ruled.querySelectorAll('[data-x]').forEach(function (b) { b.addEventListener('click', function () { var i = Number(b.dataset.x), l = lines[i]; if (grid && grid.i === i) grid = null; lines.splice(i, 1); if (l.grid && lines[i - 1]) lines[i - 1].set = false; save(); paint(); }); });
         ruled.querySelectorAll('[data-set]').forEach(function (b) { b.addEventListener('click', function () { openGrid(Number(b.dataset.set)); }); });
+        // click a line to change it: Enter keeps the change, Escape leaves it
+        ruled.querySelectorAll('[data-ed]').forEach(function (sp) { sp.addEventListener('click', function () {
+          if (shut || flow.fin[part] || sp.querySelector('.math-shortcut-editor')) return;
+          var i = Number(sp.dataset.ed), le = deps.makeEditor(' ', { hideShortcutHint: true, answer: true }), el = le.container.querySelector('.math-shortcut-editor'), done = false;
+          el.classList.add('sf-field'); sp.innerHTML = ''; sp.appendChild(le.container); le.setHtml(window.LMPad ? LMPad.html(lines[i].t) : esc(lines[i].t)); el.focus();
+          var end = function (keep) { if (done) return; done = true; var t = window.LMCheck.read(el, false); if (keep && t) { lines[i].t = t; save(); } paint(); };
+          el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopImmediatePropagation(); end(true); } else if (ev.key === 'Escape') end(false); }, true);
+          el.addEventListener('blur', function () { setTimeout(function () { if (!sp.contains(document.activeElement)) end(true); }, 0); });
+        }); });
         if (grid) { var sl = ruled.querySelector('[data-slot="' + grid.i + '"]'); if (sl) sl.appendChild(grid.box); }
         slot.classList.toggle('sf-finished', !!flow.fin[part] && !shut);
         fit();
@@ -177,9 +187,12 @@
         var hearing = null, state = function (on, why) { if (!on) hearing = null; mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on ? 'true' : 'false'); mb.querySelector('span').textContent = on ? 'Stop' : 'Say it'; if (why) msg.textContent = why; };
         mb.addEventListener('click', function () {
           if (hearing) return LMPad.stop();
-          hearing = LMPad.mic({ state: state, heard: function (t) { heard.textContent = t ? '“' + t + '”' : ''; fit(); }, text: function (raw) {
+          var base = null;
+          hearing = LMPad.mic({ state: state, miss: function () { heard.textContent = 'I didn’t catch that. Say it again, or type it.'; fit(); },
+            heard: function (t) { if (!t) return; heard.textContent = '“' + t + '”'; if (base === null) base = text(false) ? ed.getHtml() + ' ' : ''; var mm = LMPad.maths(t); ed.setHtml(base + LMPad.html((mm.lines || []).concat(mm.t).join(' '))); fit(); }, text: function (raw) {
             if (!slot.isConnected) return LMPad.stop();
-            var m = LMPad.maths(raw);
+            var m = LMPad.maths(raw); if (base !== null) ed.setHtml(base.replace(/ $/, '')); base = null;
+            heard.textContent = !m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : m.words ? 'I heard “' + raw + '”. If that isn’t right, say it again or type it.' : '';
             if (m.lines && m.lines.length) { var before = text(false); m.lines.forEach(function (l, i) { lines.push({ t: (i === 0 && before ? before + ' ' : '') + l }); }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); }
             if (m.t) { ed.setHtml((text(false) ? ed.getHtml() + ' ' : '') + LMPad.html(m.t)); flow.box[part] = ed.getHtml(); save(); e.focus({ preventScroll: true }); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(e); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
             if (m.send && text(false)) add();
