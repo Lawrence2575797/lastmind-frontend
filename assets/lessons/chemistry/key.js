@@ -9,4 +9,10 @@
   'group-0-1': ['kg0.unreactive', 'kg1.water', 'kg1.trend'],
   'group-7': ['kg7.ion', 'kg7.trend', 'kg7.displace'],
   'transition-metals': ['ktm.compare', 'ktm.ions', 'ktm.catalyst'],
+  'states-of-matter': ['ksm.forces', 'ksm.predict', 'ksm.symbols'],
+  'ionic-bonding': ['kib.formula', 'kib.mp', 'kib.conduct'],
+  'covalent-bonding': ['kcb.number', 'kcb.lowbp', 'kcb.conduct'],
+  'giant-covalent': ['kgc.giant', 'kgc.graphite', 'kgc.gconduct'],
+  'metallic-bonding': ['kmb.mp', 'kmb.conduct', 'kmb.alloy'],
+  'nanoparticles': ['knp.convert', 'knp.calc', 'knp.why'],
 };
