@@ -206,7 +206,7 @@
     // {value} for a gap that takes its own + or −; or '#×|23|47' for a written method in a grid (grid.js). The values are never shown: they only back
     // up the marking of a line that can't be read as maths. A set-up with more than one method is { m: [lines, lines] }; the first step said picks one.
     var own = null, fv = {}, grids = [], plans = {}, sayMsg = '';
-    var framed = function (q) { return lined(q) && q.f && (q.f.length || q.f.m) && own !== S.q && !!window.LMGrid && !!window.LMSteps; };
+    var framed = function () { return false; };   // set-ups with gaps were replaced by the workspace on 2026-12-23
     var planOf = function (qid) { return plans[qid] = plans[qid] || window.LMSteps.plan(Q[qid].f); };
     // a step that needs no deciding opens by itself: working the line above out ('= [v]'), or a last line that only gives the answer ('x ≈ [v]',
     // or the question's own maths '= [v]'). A question opens whole when saying its steps would only repeat the question: each step's name is
@@ -307,7 +307,7 @@
       push({ e: 'frame', ts: ts, x: xs, h: keep.shown }); toTop();
     }
     function paint() {
-      var q = S.q && Q[S.q], h = '', top = '';
+      var q = S.q && Q[S.q], h = '', top = ''; padKey = '';
       if (P && !P.finish && !inPart(S)) h = gate();
       else if (S.phase === 'done') h = result();
       else {
@@ -316,15 +316,18 @@
         if (S.phase === 'teach') h += teach();
         else {
           h += prompt(q);
-          if (q.k === 'step') h += working(q, S.W, S.phase === 'wrong' ? S.typed : '');
-          if (lined(q) && !(framed(q) && S.phase === 'ask')) h += sofar(S.lines, q.f && own !== S.q ? '' : window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', S.phase === 'ask');
+          if (q.k === 'step') h += workspace(S.q, working(q, S.W, S.phase === 'wrong' ? S.typed : ''));
+          if (lined(q)) h += workspace(S.q, sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', S.phase === 'ask'));
           if (S.phase === 'wrong') h += wrong(q);
           else if (framed(q) && S.phase === 'ask') h += frameHtml(q);
           else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else h += form(q);
         }
       }
+      if (S.form) S.form = null;                                   // a gap line from a run saved before 2026-12-23: the plain box instead
       sheet.innerHTML = top + h; if (sheet.querySelector('.ck-frame')) frameUp(); setBox(); restore();
+      var wp = sheet.querySelector('[data-wp]'); if (wp && window.LMPad && padKey) LMPad.notes(wp, pads[padKey] = pads[padKey] || [], o.makeEditor, function () { var tip = wp.querySelector('.wp-tip'); if (tip) tip.remove(); });
+      if (hearing) { if (sheet.querySelector('.ck-mic')) micState(true); else LMPad.stop(); }
       var f = box() || sheet.querySelector('[data-do=next], [data-do=try]') || sheet.querySelector('.box button'); if (f && ev.length > 1 && !(P && opened)) f.focus({ preventScroll: true }); opened = false;
     }
     // the end of a part
@@ -337,13 +340,13 @@
     }
     function form(q) {
       var f = '', again = S.tries ? 'Take your time.' : '';
-      if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + (S.form ? gapped() : spot(esc(E.question(S.W.st) || 'Next line'))) + '<div class="row"><button class="b">Write it</button>' + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
+      if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + spot(esc(E.question(S.W.st) || 'Next line')) + heardLine + '<div class="row"><button class="b">Write it</button>' + micBtn() + '<button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p></form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
       if (q.k === 'text') { var nl = q.lines || Math.max(2, Math.ceil((q.marks || 1) * 1.5)); f = '<label class="ck-ruled" style="--n:' + nl + '"><span class="lab">Your answer <small>(' + (q.marks || 1) + ' mark' + ((q.marks || 1) === 1 ? '' : 's') + ')</small></span><span class="ck-rl">' + new Array(nl + 1).join('<i></i>') + '<textarea rows="' + nl + '" spellcheck="true" aria-label="Your answer">' + esc(draft.tx != null ? draft.tx : S.tries && typeof S.given === 'string' ? S.given : '') + '</textarea></span></label>'; }
       if (lined(q) && S.form) f = gapped();
-      else if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line of working') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>';
-      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b' + (lined(q) && S.lines.length ? ' o' : '') + '">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) && S.lines.length ? '<button class="b" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button>' + (lined(q) && q.f && own === S.q ? '<button class="b o" type="button" data-do="frame">Use the set-up</button>' : '') + '</div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : q.f && own === S.q && !S.lines.length ? '' : S.lines.length ? 'Write each line, then Submit when you have the answer. Nothing is marked until then.' : again || 'You can write the line, or say the step and it will be set out for you.') : S.say || again) + '</p></form>';
+      else if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>' + heardLine;
+      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) ? micBtn() : '') + (lined(q) && S.lines.length ? '<button class="b o" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button>' + (lined(q) && q.f && own === S.q ? '<button class="b o" type="button" data-do="frame">Use the set-up</button>' : '') + '</div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : q.f && own === S.q && !S.lines.length ? '' : S.lines.length ? '' : again || 'Type or say each line. Each one is checked as it goes down.') : S.say || again) + '</p></form>';
     }
     // a written answer once marked: what they wrote, the marks, and which points earned them (a point not earned is never named: that would give it away)
     function marks(q) {
@@ -363,13 +366,22 @@
     function teach() {
       var L = X.lesson(S.L.m, S.L.row), own = Q[S.after === 'work' && S.back ? S.back.q : S.q];
       if (!tried) return '<div class="teach">' + prompt(own) + '<p class="how">Here’s how it works</p><ul class="steps">' + L.teach.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ul><div class="row"><button class="b" type="button" data-do="try">I’m ready to try one</button></div></div>';
-      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + sofar(S.gl) + (worded(L) ? '' : nudge()) + '<form data-f="guided" autocomplete="off">' + (worded(L) ? '<label class="lab" for="' + uid + 'p">Your answer</label><input class="ck-plain" id="' + uid + 'p" type="text" autocomplete="off" spellcheck="true">' : S.form ? gapped() : spot('Next line of working')) + '<div class="row"><button class="b">Write it</button>' + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form></div>';
+      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + (worded(L) ? sofar(S.gl) : workspace('g' + S.q + S.L.row, sofar(S.gl))) + (worded(L) ? '' : nudge()) + '<form data-f="guided" autocomplete="off">' + (worded(L) ? '<label class="lab" for="' + uid + 'p">Your answer</label><input class="ck-plain" id="' + uid + 'p" type="text" autocomplete="off" spellcheck="true">' : spot('Next line') + heardLine) + '<div class="row"><button class="b">Write it</button>' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form></div>';
     }
     // the working written so far, starting from the question’s own expression
     function sofar(a, src, struck, rm) {
       if (!a.length && !struck) return '';
       return '<div class="wk">' + (src ? '<div class="wl">' + nice(src, 1) + '</div>' : '') + a.map(function (l, i) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl">' + nice(l.t, 1) + (rm ? '<button type="button" class="wx" data-do="unline" data-i="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + '</div>';
     }
+    // the workspace: the lines written so far in a neat column, and anywhere else on it the student can write their own notes (never marked)
+    var pads = {}, padKey = '';
+    function workspace(key, inner) {
+      padKey = key; var n = (pads[key] || []).length;
+      return '<div class="ck-wp" data-wp>' + '<div class="wp-lines">' + inner + '</div><div class="wp-notes"></div>' + (n ? '' : '<span class="wp-tip">Tap anywhere here to write your own working</span>') + '</div>';
+    }
+    var micSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+    var micBtn = function () { return window.LMPad && LMPad.canHear() ? '<button class="b o ck-mic" type="button" data-do="mic" aria-pressed="false">' + micSvg + '<span>Say it</span></button>' : ''; };
+    var heardLine = '<p class="ck-heard" aria-live="polite"></p>';
     function nudge() { var t = S.say || (S.tell === 'ok' ? pick('follows', S.lines.length + S.gl.length) : S.tell === 'on' ? pick('written', S.lines.length + S.gl.length) : S.tell) || ''; return t ? '<p class="nudge" role="status">' + esc(t) + '</p>' : ''; }
     function row(r) {
       var R = S.rows[r.id], st = R.state === 'pending' || R.state === 'again' ? '' : R.state, m = R.m && D.MIS[R.m];
@@ -393,11 +405,11 @@
       e.preventDefault(); if (S.form && box() && !box().text()) { e.target.querySelector('.msg').textContent = 'Fill in every gap first.'; box().focus(); return; }
       var f = e.target, q = Q[S.q], b = box(), text = b ? b.text() : '', held = b ? b.get() : '', had = S.q, gap = !!S.form, vals = gap && b && b.vals ? b.vals() : null, sent = function (e) { if (vals) e.f = vals; return e; }, on = [].slice.call(f.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return Number(x.value); }), v;
       if (f.dataset.f === 'guided' && f.querySelector('.ck-plain')) { text = f.querySelector('.ck-plain').value.trim(); held = ''; };
-      if (f.dataset.f === 'step') { if (text) { var n = S.W.steps.length + S.W.part.length; push({ e: 'step', t: text, g: 1 }); if (S.phase === 'wrong' && gap) slip = held; if (S.phase === 'ask' && !!S.form === gap && S.W && S.W.steps.length + S.W.part.length === n) put(held); } return; }
-      if (f.dataset.f === 'guided') { if (text) { push(sent({ e: 'guided', v: text, w: 1, g: 1 })); if (S.phase === 'teach' && (S.say ? !/^Good idea/.test(S.say) : !S.tell) && !!S.form === gap) put(held); toTop(); } return; }
+      if (f.dataset.f === 'step') { if (text) { var n = S.W.steps.length + S.W.part.length; push({ e: 'step', t: text }); if (S.phase === 'wrong' && gap) slip = held; if (S.phase === 'ask' && !!S.form === gap && S.W && S.W.steps.length + S.W.part.length === n) put(held); } return; }
+      if (f.dataset.f === 'guided') { if (text) { push({ e: 'guided', v: text, w: 1 }); if (S.phase === 'teach' && (S.say ? !/^Good idea/.test(S.say) : !S.tell)) put(held); toTop(); } return; }
       if (f.dataset.f === 'line') {
         if (!text) { f.querySelector('.msg').textContent = 'Write the next line first.'; return; }
-        push(sent({ e: 'wline', t: text, g: 1 })); if (S.phase === 'wrong' && gap) slip = held; if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say) && !!S.form === gap) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
+        push({ e: 'line', t: text }); if (S.phase === 'wrong') slip = held; if (S.phase === 'ask' && S.q === had && S.say && !/^Good idea/.test(S.say)) put(held); if (S.q !== had || S.phase === 'teach') toTop(); else seen(); return;
       }
       v = q.k === 'text' ? f.querySelector('textarea').value.trim() : q.k === 'num' || q.k === 'expr' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : q.k === 'text' ? 'Write your answer on the lines first.' : 'Type an answer first.'; return; }
@@ -415,13 +427,29 @@
       else if (d === 'free') push({ e: 'free' });
       else if (d === 'unline') push({ e: 'unline', i: Number(b.dataset.i) });
       else if (d === 'fsub') sendFrame();
+      else if (d === 'mic') { if (hearing) LMPad.stop(); else hearing = LMPad.mic({ text: spoke, heard: function (t) { var x = sheet.querySelector('.ck-heard'); if (x) x.textContent = t ? '“' + t + '”' : ''; }, state: micState }); }
       else if (d === 'say') saidStep();
       else if (d === 'shownext') saidStep(true);
       else if (d === 'own') { own = S.q; paint(); }
       else if (d === 'frame') { own = null; paint(); }
-      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (tx && !S.form) { var n0 = S.lines.length; push({ e: 'wline', t: tx, g: 1 }); if (S.lines.length === n0) return; } push({ e: 'submit' }); toTop(); }
+      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx }); if (S.lines.length === n0 || S.phase !== 'ask') return; } push({ e: 'submit' }); toTop(); }
       else if (d === 'retry') { push({ e: 'retry' }); if (S.form && slip) put(slip); slip = null; } else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
+    // ---- saying the working: what is heard goes into the box as maths ('x squared' is written x²); "next line" writes it down
+    var hearing = null;
+    function micState(on, why) {
+      if (!on) hearing = null;
+      sheet.querySelectorAll('.ck-mic').forEach(function (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.querySelector('span').textContent = on ? 'Stop' : 'Say it'; });
+      if (why) { var m = sheet.querySelector('.msg'); if (m) m.textContent = why; }
+    }
+    function spoke(raw) {
+      if (!sheet.isConnected) return LMPad.stop();
+      var b = box(), plainIn = sheet.querySelector('.ck-plain'), m = LMPad.maths(raw);
+      if (!b && plainIn) { plainIn.value = (plainIn.value ? plainIn.value + ' ' : '') + raw; plainIn.focus(); return; }
+      if (!b || !m.t && !m.send) return;
+      if (m.t) { var add = LMPad.html(m.t); b.set((b.text() ? b.get() + ' ' : '') + add); draft.box = b.get(); b.focus(); }
+      if (m.send && b.text()) { var f = sheet.querySelector('form[data-f]'); if (f) f.requestSubmit(); }
+    }
     paint();
   }
   window.LMCheck = { mount: mount, read: read, text: T, nice: nice, kit: { parseLine: parseLine, given: given, named: named, autoOpen: autoOpen, lineAt: lineAt } };

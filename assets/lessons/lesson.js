@@ -562,7 +562,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '48';
+  var CHECK_V = '49';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -577,6 +577,7 @@
     if (!window.LMCheck) { if (!window.Engine && !(await script('/assets/lessons/check/engine.js?v=' + CHECK_V))) return null; if (!window.LMWords && !(await script('/assets/lessons/check/words.js?v=' + CHECK_V))) return false; if (!(await script('/assets/lessons/check/core.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/lines.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/check.js?v=' + CHECK_V))) return false; }
     if (!window.LMGrid) await script('/assets/lessons/check/grid.js?v=' + CHECK_V);
     if (!window.LMSteps) await script('/assets/lessons/check/steps.js?v=' + CHECK_V);
+    if (!window.LMPad) await script('/assets/lessons/check/pad.js?v=' + CHECK_V);
     return true;
   }
   async function loadCheck(subject, id) {
@@ -590,7 +591,7 @@
     }
     return D;
   }
-  var FRAMED = { maths: '29' };                                     // the version of each subject's frames.js
+  var FRAMED = {};                                                  // no set-ups since 2026-12-23 (the workspace replaced them); was { maths: '29' }
   var flows = {};                                                   // maths/flow.js holds LMFlow itself, so it always comes first; other subjects add their parts to LM_FLOW
   var loadFlow = function (subject) {
     var one = function (k) { return flows[k] || (flows[k] = script('/assets/lessons/' + k + '/flow.js?v=' + CHECK_V)); };
@@ -718,7 +719,7 @@
         notesView(read, Object.assign({}, lesson, { blocks: p.blocks }), function (k) { return key(k + ':' + p.id); }, true);
       }
       var ask = el('<div class="lx-ask"></div>'); page.appendChild(ask);
-      window.LMCheck.mount(ask, { data: D, known: run.known, events: run.ev, onResult: store, onIdeas: onIdeas, sure: sure, after: function () { var x = have[doneKey(lesson.id)]; return x ? 'It comes back for a short review in ' + inDays(Sure.days(x, Date.now())) + '.' : ''; }, onMap: back, makeEditor: deps && deps.makeEditor,
+      window.LMCheck.mount(ask, { data: D, known: run.known, events: run.ev, onResult: store, onIdeas: onIdeas, sure: sure, after: function () { var x = have[doneKey(lesson.id)]; return x ? 'It comes back for a short review in ' + inDays(Sure.days(x, Date.now())) + '.' : ''; }, onMap: back, makeEditor: deps && deps.makeEditor, mathInline: deps && deps.mathInline,
         save: function (ev, known) { run.ev = ev; run.known = known; save(); marks(); },
         again: async function (own) { D.second = true; D.oldSkip = false; run.v = 3; return knownFrom(have, own); },
         part: { from: p ? p.from : 0, to: p ? p.to : -1, last: past(i + 1) >= n, finish: !p, next: function () { go(past(i + 1)); },
@@ -756,7 +757,7 @@
     // not the question asked last time, when there are two
     if (!x.fixed) ids.forEach(function (c) { var a = C[c], p = a && askOrder(a, have[c] && have[c].n || 0); if (p) C[c] = Object.assign({}, a, { main: p[0], spare: p[1] }); });
     var data = Object.assign({}, D, { plan: ids, C: C, second: true }), ev = [{ e: 'start' }], ok = true;
-    window.LMCheck.mount(host, { data: data, known: {}, events: ev, save: function () {}, onMap: x.done, makeEditor: deps && deps.makeEditor, sure: function (c) { return Sure.now(have[c]); },
+    window.LMCheck.mount(host, { data: data, known: {}, events: ev, save: function () {}, onMap: x.done, makeEditor: deps && deps.makeEditor, mathInline: deps && deps.mathInline, sure: function (c) { return Sure.now(have[c]); },
       onIdeas: function (d) { if (x.track === false) { Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; }); return; } var now = Date.now(), ch = {}; Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; ch[c] = have[c] = x.notes ? Sure.lesson(have[c], d[c].how, d[c].pick, have[c] && have[c].from || x.lesson, now) : Sure.recall(have[c], d[c].how, x.lesson, now); }); keepMastery(x.me, ch); },
       onResult: function () { if (x.end) x.end(ok); return Promise.resolve(); }, again: async function () { return {}; },
       part: { from: 0, to: ids.length - 1, last: true, noUndo: true, label: x.label, note: x.note, next: x.done, again: function () {} } });

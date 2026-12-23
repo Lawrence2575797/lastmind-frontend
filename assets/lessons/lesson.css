@@ -499,3 +499,24 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .ck-score { margin: 0 0 4px; }
 .ck .ck-pts { margin: 0 0 8px; padding: 0; list-style: none; } .ck .ck-pts li::before { content: "✓ "; color: var(--lm, #2c664b); font-weight: 700; }
 .ck .ck-full { display: block; margin-top: 4px; font-weight: 400; }
+
+/* the workspace (pad.js, 2026-12-23): the lines written so far in a column, and the student's own notes anywhere on it; the box to write in sits under it */
+.ck .ck-wp, .sf-wp { position: relative; min-height: 190px; margin: 4px 0 14px; padding: 14px 16px 30px; border: 1.5px solid var(--line, #cfddd5); border-radius: 12px; background-color: #fff; background-image: linear-gradient(rgba(44, 102, 75, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(44, 102, 75, .07) 1px, transparent 1px); background-size: 22px 22px; cursor: text; }
+.ck .ck-wp .wk { margin: 0; position: relative; z-index: 1; display: inline-block; max-width: 100%; background: rgba(255, 255, 255, .88); }
+.ck .ck-wp .wk:empty { display: none; }
+.wp-notes { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.wp-note { position: absolute; min-width: 90px; max-width: 78%; pointer-events: auto; }
+.wp-note .math-shortcut-wrap { margin: 0; }
+.wp-note .math-shortcut-editor { --text: #34495e; --accent: var(--lm, #2c664b); min-height: 34px; padding: 3px 8px !important; border: 1.4px dashed transparent !important; border-radius: 8px; background: transparent !important; color: #34495e !important; caret-color: var(--lm, #2c664b); font: 1.1rem/1.5 'Lora', Georgia, serif !important; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
+.wp-note .math-shortcut-editor * { color: inherit !important; font-family: inherit !important; }
+.wp-note .math-shortcut-editor:focus { border-color: var(--lm, #2c664b) !important; background: rgba(255, 255, 255, .92) !important; }
+.wp-tip { position: absolute; right: 12px; bottom: 8px; color: #7b8c84; font: .8rem Arial, sans-serif; pointer-events: none; }
+.ck form[data-f="line"], .ck form[data-f="step"], .ck .teach form[data-f="guided"] { position: sticky; bottom: 0; z-index: 3; padding: 10px 0 4px; background: #fff; }
+.ck .ck-mic, .sf-mic { display: inline-flex; align-items: center; gap: 8px; }
+.ck .ck-mic svg, .sf-mic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.ck .ck-mic.on, .sf-mic.on { background: var(--green, var(--lm, #2c664b)) !important; color: #fff !important; }
+.ck .ck-mic.on svg, .sf-mic.on svg { animation: wp-pulse 1.2s ease-in-out infinite; }
+@keyframes wp-pulse { 50% { opacity: .35; } }
+.ck .ck-heard, .sf-heard { min-height: 0; margin: 6px 0 0; color: #55675f; font: italic .95rem/1.4 Arial, sans-serif; }
+.ck .ck-heard:empty, .sf-heard:empty { display: none; }
+@media (max-width: 600px) { .ck .ck-wp, .sf-wp { min-height: 150px; padding: 10px 10px 28px; } .wp-note { max-width: 92%; } .ck .ck-wp .wl { white-space: normal; } }

@@ -1,0 +1,165 @@
+/* Where maths is worked: one input box, and a workspace above it. Used by the lesson checks (check.js) and the starting test (startflow.js).
+   LMPad.maths(said): what was said, as a line of maths: 'x squared plus three x equals ten' → 'x^2 + 3x = 10'. Returns { t, send } (send: they said "next line").
+   LMPad.html(line): that line drawn for the maths box (powers, fractions, roots).
+   LMPad.mic(o): listens (the browser's own speech recognition, no AI service) until stopped. o.text(final), o.heard(so far), o.state(on, why). Returns { stop } or null.
+   LMPad.canHear(): whether this browser can listen at all.
+   LMPad.notes(wp, list, makeEditor, changed): tap anywhere on the workspace wp to write there with the maths keyboard. list: [{ x (% of width), y (px), h (html) }],
+   kept by the caller. These are the student's own notes and are never marked. */
+(function (root) {
+  // ---------- what was said, as maths
+  var ONES = { zero: 0, nought: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+  var TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  var BIG = { hundred: 100, thousand: 1000, million: 1e6 };
+  var PARTS = { half: 2, halves: 2, third: 3, thirds: 3, quarter: 4, quarters: 4, fourth: 4, fourths: 4, fifth: 5, fifths: 5, sixth: 6, sixths: 6, seventh: 7, sevenths: 7, eighth: 8, eighths: 8, ninth: 9, ninths: 9, tenth: 10, tenths: 10, hundredth: 100, hundredths: 100 };
+  var ORD = { second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
+
+  // 'three hundred and twelve' → '312', 'two point five' → '2.5'; other words are left as they are
+  function numbers(words) {
+    var out = [], i = 0;
+    while (i < words.length) {
+      var w = words[i];
+      if (!(w in ONES || w in TENS)) { out.push(w); i++; continue; }
+      if (!ONES[w] && w in ONES) { out.push('0'); i++; continue; }                 // zero is a number on its own: 0.05 is said 'zero point zero five'
+      var total = 0, cur = 0, j = i, any = false;
+      while (j < words.length) {
+        var x = words[j];
+        if (x in ONES) { if (any && cur % 10 && !(cur % 100 === 0)) break; cur += ONES[x]; any = true; j++; continue; }
+        if (x in TENS) { if (any && cur % 100) break; cur += TENS[x]; any = true; j++; continue; }
+        if (x in BIG && any) { if (BIG[x] === 100) cur *= 100; else { total += cur * BIG[x]; cur = 0; } j++; continue; }
+        if (x === 'and' && any && words[j + 1] && (words[j + 1] in ONES || words[j + 1] in TENS) && (total || cur >= 100)) { j++; continue; }
+        break;
+      }
+      out.push(String(total + cur)); i = j;
+    }
+    return out;
+  }
+
+  function maths(said) {
+    var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
+    // the last words can be "next line": write it
+    t = t.replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; });
+    // said as something to do ('divide both sides by 4'): the words stay, only the numbers and powers are written as maths
+    var doing = /\b(both sides|divide|multiply|add|adding|subtract|take away|expand|factori[sz]e|simplify|collect|substitute|rearrange|cancel|round)\b/.test(t);
+    var rep = [
+      [/\bplus or minus\b/g, ' ± ', 1], [/\b(is )?less than or equal to\b/g, ' ≤ ', 1], [/\b(is )?(greater|more) than or equal to\b/g, ' ≥ ', 1], [/\b(is )?less than\b/g, ' < ', 1], [/\b(is )?(greater|more) than\b/g, ' > ', 1],
+      [/\b(is )?equal to\b|\bequals?\b/g, ' = ', 1], [/\b(close|closed|end) (brackets?|parenthesis)\b/g, ' ) ', 1], [/\bopen (brackets?|parenthesis)\b/g, ' ( ', 1],
+      [/\ball over\b/g, ' ⟋ ', 1], [/\bsquare root of\b|\bsquare root\b|\broot of\b/g, ' √ ', 1], [/\bsquared\b/g, ' ^ 2 '], [/\bcubed\b/g, ' ^ 3 '],
+      [/\b(to the power of|to the power|raised to the power of|raised to the|raised to|to the)\b/g, ' ^ '], [/\bmultiplied by\b|\btimes\b/g, ' × ', 1], [/\bdivided by\b/g, ' ÷ ', 1],
+      [/\bover\b/g, ' / ', 1], [/\bplus\b/g, ' + ', 1], [/\bminus\b/g, ' − ', 1], [/\bnegative\b/g, ' ⁻ '], [/\bper ?cent\b/g, ' % '], [/\bdegrees?\b/g, ' ° '], [/\bpi\b|\bpie\b/g, ' π '],
+      [/\bex\b/g, ' x '], [/\bwhy\b/g, ' y '], [/\bzed\b/g, ' z '], [/\bpounds?\b/g, ' £ ', 1],
+      [/\bcubic centimet(re|er)s?\b/g, ' cm^3 '], [/\bmicro ?met(re|er)s?\b|\bmicrons?\b/g, ' µm '], [/\bmillimet(re|er)s?\b/g, ' mm '], [/\bcentimet(re|er)s?\b/g, ' cm '], [/\bkilomet(re|er)s?\b/g, ' km '], [/\bkilograms?\b/g, ' kg '], [/\bmilligrams?\b/g, ' mg ']
+    ];
+    rep.forEach(function (r) { if (!(doing && r[2])) t = t.replace(r[0], r[1]); });
+    var w = numbers(t.trim().split(/\s+/).filter(Boolean));
+    // fractions said in words: a half, three quarters, two fifths
+    for (var i = 0; i < w.length; i++) {
+      if (!(w[i] in PARTS) || !i) continue;
+      if (/^\d+$/.test(w[i - 1])) { w.splice(i - 1, 2, w[i - 1] + '/' + PARTS[w[i]]); i--; } else if (w[i - 1] === 'a') { w.splice(i - 1, 2, '1/' + PARTS[w[i]]); i--; }
+    }
+    // the power of a number said as an order: to the fourth
+    for (i = 1; i < w.length; i++) if (w[i - 1] === '^' && w[i] in ORD) w[i] = String(ORD[w[i]]);
+    t = ' ' + w.join(' ') + ' ';
+    t = t.replace(/(\d)\s+point\s+((?:\d\s*)+)/g, function (m, a, b) { return a + '.' + b.replace(/\s+/g, '') + ' '; }).replace(/\bpoint\s+((?:\d\s*)+)/g, function (m, b) { return '0.' + b.replace(/\s+/g, '') + ' '; });
+    t = t.replace(/\s+/g, ' ').trim();
+    // negative three squared is (−3)², as it is said
+    t = t.replace(/⁻\s*(\d+(?:\.\d+)?|[a-z])\s*\^/g, '(−$1)^').replace(/⁻\s*/g, '−');
+    // powers and roots sit on what is next to them
+    t = t.replace(/\s*\^\s*/g, '^').replace(/√\s*(\d+(?:\.\d+)?[a-zπ]?|[a-zπ])/g, '√($1)');
+    // all over: what came before (back to an = sign) is the top, what comes next is the bottom
+    t = t.split(/\s*=\s*/).map(function (side) {
+      var k = side.indexOf('⟋'); if (k < 0) return side;
+      var top = side.slice(0, k).trim(), rest = side.slice(k + 1).trim(), m = rest.match(/^(\([^()]*\)|[^\s]+)(.*)$/);
+      if (!m) return side.replace('⟋', '/');
+      return '(' + top + ')/(' + m[1].replace(/^\((.*)\)$/, '$1') + ')' + m[2];
+    }).join(' = ');
+    // fractions said with 'over' are written close up: 3/4, x/2
+    t = t.replace(/\s*\/\s*/g, '/');
+    // 3 x → 3x, 2 ( → 2(, ) ( → )(; a letter on its own next to a number is part of the term
+    t = t.replace(/(\d)\s+([a-zπ])(?![a-z])/g, '$1$2').replace(/([\da-z)])\s+\((?=[^)]*\))/g, function (m, a) { return /[a-z]{2}/.test(a) ? m : a + '('; }).replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
+    t = t.replace(/(^|[^\w/.)])(\d+\/\d+)(?=[a-zπ(√])/g, '$1($2)');            // three quarters x: the fraction is drawn, then the x
+    t = t.replace(/\s*%/g, '%').replace(/\s*°/g, '°').replace(/£\s*/g, '£').replace(/(^|[=(±×÷+−<>≤≥]\s?)−\s+(?=[\da-z(√π])/g, '$1−');
+    return { t: t.trim(), send: send };
+  }
+
+  // ---------- a line of maths as the maths box draws it: powers raised, fractions one over the other, roots with their bar
+  var escH = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  function atoms(s) {
+    var out = [], i = 0;
+    while (i < s.length) {
+      var c = s[i];
+      if (c === '(') { var d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '(') d++; else if (s[j] === ')' && !--d) break; } out.push({ k: 'g', s: s.slice(i + 1, j) }); i = j + 1; continue; }
+      if (c === '√') { out.push({ k: 'r' }); i++; continue; }
+      var m = s.slice(i).match(/^[\w.π]+/); if (m) { out.push({ k: 'w', s: m[0] }); i += m[0].length; continue; }
+      out.push({ k: 'o', s: c }); i++;
+    }
+    return out;
+  }
+  function html(s) {
+    var it = [], root = false;
+    atoms(String(s || '')).forEach(function (a) {
+      var x = a.k === 'g' ? { h: /^[\w.π^]+\/[\w.π^]+$/.test(a.s) ? html(a.s) : '(' + html(a.s) + ')', bare: html(a.s) } : a.k === 'w' ? { h: escH(a.s), bare: escH(a.s) } : a.k === 'r' ? null : { op: a.s };
+      if (a.k === 'r') { root = true; return; }
+      if (root && !x.op) { var r = '<span class="root"><span class="root-symbol">√</span><span class="root-radicand">' + x.bare + '</span></span>'; x = { h: r, bare: r }; root = false; }
+      it.push(x);
+    });
+    var fold = function (op, f) { for (var i = 1; i < it.length - 1; i++) if (it[i].op === op && !it[i - 1].op && !it[i + 1].op) { var y = f(it[i - 1], it[i + 1]); it.splice(i - 1, 3, { h: y, bare: y }); i--; } };
+    fold('^', function (a, b) { return a.h + '<sup>' + b.bare + '</sup>'; });
+    fold('/', function (a, b) { return '<span class="frac"><span class="frac-num">' + a.bare + '</span><span class="frac-den">' + b.bare + '</span></span>'; });
+    return it.map(function (x) { return x.op ? escH(x.op) : x.h; }).join('');
+  }
+
+  // ---------- listening
+  var Rec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  var live = null;
+  function canHear() { return !!Rec; }
+  function mic(o) {
+    if (!Rec) return null;
+    if (live) live.stop();
+    var r = new Rec(), me = { stop: function () { me.off = true; try { r.stop(); } catch (e) {} } }, why = '';
+    r.lang = 'en-GB'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    r.onresult = function (e) {
+      var fin = '', mid = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; if (x.isFinal) fin += x[0].transcript; else mid += x[0].transcript; }
+      if (o.heard) o.heard(mid);
+      if (fin.trim()) o.text(fin.trim());
+    };
+    r.onerror = function (e) { why = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Allow the microphone for this site to say your working.' : e.error === 'no-speech' ? '' : e.error === 'audio-capture' ? 'No microphone was found.' : ''; };
+    // the browser stops listening after a pause: carry on until they press stop
+    r.onend = function () { if (!me.off && !why) { try { r.start(); return; } catch (e) {} } if (live === me) live = null; if (o.heard) o.heard(''); o.state(false, why); };
+    try { r.start(); } catch (e) { return null; }
+    live = me; o.state(true, ''); return me;
+  }
+
+  // ---------- writing anywhere on the workspace
+  function notes(wp, list, makeEditor, changed) {
+    var layer = wp.querySelector('.wp-notes'); if (!layer || !makeEditor) return;
+    var tall = function () { var b = 0; layer.querySelectorAll('.wp-note').forEach(function (n) { b = Math.max(b, n.offsetTop + n.offsetHeight); }); wp.style.minHeight = b ? b + 40 + 'px' : ''; };
+    function put(n, focus) {
+      var box = document.createElement('div'); box.className = 'wp-note'; box.style.left = n.x + '%'; box.style.top = n.y + 'px';
+      var ed = makeEditor(' ', { hideShortcutHint: true, answer: true }), e = ed.container.querySelector('.math-shortcut-editor');
+      e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('aria-label', 'Your own working');
+      box.appendChild(ed.container); layer.appendChild(box);
+      if (n.h) ed.setHtml(n.h);
+      ed.onChange(function () { n.h = ed.getHtml(); tall(); if (changed) changed(); });
+      // phone keyboards send no key press for these, only the text: treat it as the key
+      var within = false;
+      box.addEventListener('beforeinput', function (ev) { if (within || !ev.cancelable || ev.isComposing || ev.inputType !== 'insertText' || !/^[\/^~]$/.test(ev.data || '')) return; ev.preventDefault(); ev.stopPropagation(); if (e.dispatchEvent(new KeyboardEvent('keydown', { key: ev.data, bubbles: true, cancelable: true }))) { within = true; document.execCommand('insertText', false, ev.data); within = false; } }, true);
+      e.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') e.blur(); });
+      e.addEventListener('blur', function () { setTimeout(function () { if (box.contains(document.activeElement)) return; if (!String(e.textContent || '').replace(/[\u200b\s]/g, '') && !e.querySelector('.frac, sup, .root')) { box.remove(); var k = list.indexOf(n); if (k >= 0) list.splice(k, 1); tall(); if (changed) changed(); } }, 0); });
+      if (focus) setTimeout(function () { e.focus(); }, 0);
+      return box;
+    }
+    list.forEach(function (n) { put(n); });
+    requestAnimationFrame(tall);
+    wp.addEventListener('click', function (ev) {
+      if (ev.target.closest('.wp-note, button, a, input, textarea, .wp-line, .wl, .said, [contenteditable]')) return;
+      // the page may be drawn smaller than it is (the test paper is scaled to fit): measure in its own size
+      var r = wp.getBoundingClientRect(), k = wp.offsetHeight ? r.height / wp.offsetHeight : 1, x = Math.max(0, Math.min(82, (ev.clientX - r.left - 6) / r.width * 100)), y = Math.max(0, (ev.clientY - r.top) / k - 18);
+      var n = { x: Math.round(x * 10) / 10, y: Math.round(y), h: '' }; list.push(n); put(n, true); tall();
+    });
+  }
+
+  var api = { maths: maths, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
+  root.LMPad = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

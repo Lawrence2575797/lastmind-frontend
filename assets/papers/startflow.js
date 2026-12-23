@@ -93,7 +93,7 @@
       if (sp) { var w = pages.createElement('div'); w.className = 'sf-pw'; w.dataset.q = q.dataset.q; sp.replaceWith(w); }
     });
     var how = pages.querySelector('.st-how');
-    if (how) how.innerHTML = paper.how ? paper.how.map(function (x) { return '<li>' + x + '</li>'; }).join('') : '<li>10 questions, 1 mark each. No calculator.</li><li>Say each step in words. Its line opens for you to fill in, and the last line is your answer. You can also write it your own way.</li><li>If you don’t know how to do one, leave it blank. That helps your lessons start in the right place.</li>';
+    if (how) how.innerHTML = paper.how ? paper.how.map(function (x) { return '<li>' + x + '</li>'; }).join('') : '<li>10 questions, 1 mark each. No calculator.</li><li>Type or say each line of working. Your last line is your answer. You can also tap anywhere in the space to write.</li><li>If you don’t know how to do one, leave it blank. That helps your lessons start in the right place.</li>';
     host.innerHTML = '<section class="lx lx-lesson sf"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>Starting test</h1></div><span class="lx-where"></span></header>'
       + '<div class="pp-scroll"><div class="pp-scale"><div class="pp-doc pp-start' + (W < 820 ? ' pp-narrow' : '') + '">' + pages.body.innerHTML + '</div></div></div><div class="pp-end"></div></section>';
     host.querySelector('[data-back]').addEventListener('click', function () { save(); o.onBack(); });
@@ -122,7 +122,7 @@
     function block(part) {
       if (byPart[part].q.k === 'pick' || byPart[part].q.k === 'text') return plain(part);
       var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
-      slot.innerHTML = '<div class="ck sf-steps"></div><div class="sf-ruled"></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-arrow" aria-label="Move on after a fraction or power" title="Move on after a fraction or power">→</button><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><button type="button" class="sf-back sf-tosteps" hidden>Say the steps instead</button><span class="sf-msg" role="status"></span></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
+      slot.innerHTML = '<div class="ck sf-steps"></div><div class="sf-wp"><div class="sf-ruled"></div><div class="wp-notes"></div></div><div class="sf-in"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-arrow" aria-label="Move on after a fraction or power" title="Move on after a fraction or power">→</button><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><button type="button" class="sf-back sf-tosteps" hidden>Say the steps instead</button><span class="sf-msg" role="status"></span></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
       var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg');
       var ed = deps.makeEditor(' ', { hideShortcutHint: true, answer: true }), e = ed.container.querySelector('.math-shortcut-editor');
       e.classList.add('sf-field'); e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Next line of working, question ' + part); e.setAttribute('enterkeyhint', 'done'); e.setAttribute('autocomplete', 'off');
@@ -144,7 +144,7 @@
       function paint() {
         var h = '';
         lines.forEach(function (l, i) {
-          h += '<div class="sf-l"><span>' + T(l.t) + '</span>' + (!shut && !flow.fin[part] && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + (!shut && !flow.fin[part] ? '<button type="button" class="sf-x" data-x="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
+          h += '<div class="sf-l wp-line"><span>' + T(l.t) + '</span>' + (!shut && !flow.fin[part] && sumOf(l.t) && !l.set ? '<button type="button" class="sf-set" data-set="' + i + '">Set out in columns</button>' : '') + (!shut && !flow.fin[part] ? '<button type="button" class="sf-x" data-x="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>' + (l.setting ? '<div class="sf-slot" data-slot="' + i + '"></div>' : '');
         });
         ruled.innerHTML = h;
         ruled.querySelectorAll('[data-x]').forEach(function (b) { b.addEventListener('click', function () { var i = Number(b.dataset.x), l = lines[i]; if (grid && grid.i === i) grid = null; lines.splice(i, 1); if (l.grid && lines[i - 1]) lines[i - 1].set = false; save(); paint(); }); });
@@ -167,6 +167,24 @@
         grid = { i: i, box: bx }; paint(); g.focus();
       }
       slot.querySelector('.sf-add').addEventListener('click', add);
+      // tap anywhere in the space to write there; saying the working puts it in the box as maths
+      flow.notes = flow.notes || {}; if (window.LMPad) LMPad.notes(slot.querySelector('.sf-wp'), flow.notes[part] = flow.notes[part] || [], deps.makeEditor, function () { save(); fit(); });
+      if (window.LMPad && LMPad.canHear()) {
+        var bar = slot.querySelector('.sf-bar'), mb = document.createElement('button'), heard = document.createElement('p');
+        mb.type = 'button'; mb.className = 'sf-back sf-mic'; mb.setAttribute('aria-pressed', 'false'); mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Say it</span>';
+        heard.className = 'sf-heard'; heard.setAttribute('aria-live', 'polite');
+        bar.insertBefore(mb, slot.querySelector('.sf-fin')); bar.parentNode.insertBefore(heard, bar.nextSibling);
+        var hearing = null, state = function (on, why) { if (!on) hearing = null; mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on ? 'true' : 'false'); mb.querySelector('span').textContent = on ? 'Stop' : 'Say it'; if (why) msg.textContent = why; };
+        mb.addEventListener('click', function () {
+          if (hearing) return LMPad.stop();
+          hearing = LMPad.mic({ state: state, heard: function (t) { heard.textContent = t ? '“' + t + '”' : ''; fit(); }, text: function (raw) {
+            if (!slot.isConnected) return LMPad.stop();
+            var m = LMPad.maths(raw);
+            if (m.t) { ed.setHtml((text(false) ? ed.getHtml() + ' ' : '') + LMPad.html(m.t)); flow.box[part] = ed.getHtml(); save(); e.focus({ preventScroll: true }); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(e); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
+            if (m.send && text(false)) add();
+          } });
+        });
+      }
       slot.querySelector('.sf-fin').addEventListener('click', function () {
         var t = text(false); if (t) { lines.push({ t: t }); ed.setHtml(''); flow.box[part] = ''; }
         if (!lines.length) { msg.textContent = 'Write a line of working or your answer first.'; return; }
@@ -176,7 +194,7 @@
       e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { var sel = getSelection(), n = sel.rangeCount && sel.getRangeAt(0).startContainer; n = n && (n.nodeType === 1 ? n : n.parentNode); if (n && n.closest && n.closest('.matrix-spec')) return; ev.preventDefault(); ev.stopPropagation(); add(); } }, true);
       // ---- the lesson way of working (when the question has a set-up): say each step in words, and its line opens with gaps to fill.
       // Nothing is marked while working and no step is ever shown, so the test still shows what the student can do on their own.
-      var kit = window.LMCheck.kit, P = q.f && window.LMSteps && kit ? window.LMSteps.plan(q.f) : null;
+      var kit = window.LMCheck.kit, P = null;                 // set-ups with gaps were replaced by the workspace on 2026-12-23
       var fr = flow.fr[part] = flow.fr[part] || { m: null, open: [], said: {}, named: {}, notes: [], g: {}, d: {}, miss: 0, own: false, fresh: true };
       if (P && fr.fresh) { fr.fresh = false; kit.autoOpen(fr, P, q.say); }
       var stepBox = slot.querySelector('.sf-steps'), stepMsg = '', grids = [];
