@@ -61,4 +61,8 @@
   'motors-loudspeakers': ['pml.turn', 'pml.commutator', 'pml.speaker'],
   'generator-effect': ['pgn.induce', 'pgn.bigger', 'pgn.alternator'],
   'transformers': ['ptf.how', 'ptf.turns', 'ptf.power'],
+  'solar-system': ['pso.nebula', 'pso.fusion', 'pso.stable'],
+  'star-life-cycle': ['psl.small', 'psl.supernova', 'psl.elements'],
+  'orbital-motion': ['por.gravity', 'por.velocity', 'por.radius'],
+  'red-shift': ['prz.why', 'prz.distance', 'prz.bigbang'],
 };

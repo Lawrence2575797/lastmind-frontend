@@ -61,4 +61,8 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'motors-loudspeakers': '0:|2:0,1|6=Dead point and speed:2,3|7:4,5,6|12:',
   'generator-effect': '0:|2:0,1|5=Size and direction:2,3|6:4,5|12:6|15:',
   'transformers': '0:|2:0|5:1,2,3|7:4|11:5|16:6|19:',
+  'solar-system': '0:|2:0,1|5=The Milky Way:2|6:3,4,5|10:',
+  'star-life-cycle': '0:|2:0|5:1,2|7:3,4|9:5|11:',
+  'orbital-motion': '0:|2:0,1|5:2|7:3|10:4,5|15:',
+  'red-shift': '0:|2:0,1,2|7=Space is expanding:3|8:4|11:5,6|13:',
 });
