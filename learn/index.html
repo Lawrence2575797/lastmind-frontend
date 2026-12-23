@@ -10941,7 +10941,7 @@
     //   { name: 'Biology', level: 'GCSE', board: 'AQA' }, { name: 'Chemistry', level: 'GCSE', board: 'AQA' }, { name: 'Physics', level: 'GCSE', board: 'AQA' }
     const OFFERED_COURSES = [
         { name: 'Maths', level: 'GCSE', board: 'Edexcel', key: 'maths' },
-        { name: 'Biology', level: 'GCSE', board: 'AQA', key: 'biology', building: true },    // building: only on the owner's accounts until it is finished
+        { name: 'Biology', level: 'GCSE', board: 'AQA', key: 'biology' },
     ];
     // the subjects this account can pick in the drop-down above the map, and the one picked (kept on this device)
     const pickableCourses = () => OFFERED_COURSES.filter((c) => (window.LM_COURSES || {})[c.key] && (!c.building || notesAllowed));
