@@ -80,7 +80,7 @@
     }
     var R = o.locked ? { done: {}, known: {}, due: {}, next: {}, open: {}, work: {}, tested: true, weak: 0, at: 0, started: false } : o.road, flat = [], stages = o.topics.map(function (t) { return t.lessons.map(function (l) { var x = { kind: 'lesson', id: l.id, title: l.title, i: flat.length }; flat.push(x); return x; }); });
     var over = R.at >= flat.length, doneCount = flat.filter(function (x) { return R.done[x.id]; }).length;
-    stages[stages.length - 1].push({ kind: 'end', title: 'Course complete', i: flat.length });
+    stages[stages.length - 1].push({ kind: 'end', title: 'Exam confidence', i: flat.length });
     var here = flat[Math.min(R.at, flat.length - 1)], go = over ? '' : (R.started ? 'Continue' : 'Start');
     var known = R.known || {}, due = R.due || {}, knownCount = flat.filter(function (x) { return known[x.id]; }).length, dueCount = flat.filter(function (x) { return due[x.id]; }).length;
     var papers = o.locked ? [] : o.papers || [], first = true, width = 0;
@@ -124,8 +124,9 @@
       html += '<ol class="rm-stops">' + S.map(function (s) {
         var it = s.it, st = stateOf(it), words = { done: 'complete', now: 'your next lesson', open: 'open', known: 'already known, from your starting test', locked: 'locked' }[st], when = it.kind === 'lesson' ? review(it) : '';
         var cls = 'rm-stop is-' + st + (when === 'Review due' ? ' has-review' : '') + ' at-' + s.side, pos = ' style="left:' + f1(s.x) + 'px;top:' + f1(s.y) + 'px' + (P.phone ? ';--w:' + (W - 138) + 'px' : '') + '"';
-        var inner = '<span class="rm-dot">' + (it.kind === 'end' ? ICON.flag : st === 'locked' ? ICON.lock : st === 'done' || st === 'known' ? ICON.tick : st === 'now' ? ICON.play : '<b>' + (it.i + 1) + '</b>') + (X && st === 'now' ? X.wreath() : '') + '</span><span class="rm-name">' + esc(it.title) + (st === 'now' ? '<em>' + go + '</em>' : when ? '<small>' + when + '</small>' : '') + '</span>';
-        return '<li class="' + cls + '"' + pos + '>' + (it.kind === 'end' ? '<div>' + inner + '</div>' : '<button type="button" data-i="' + it.i + '"' + (st === 'locked' ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(it.title + ', ' + words + (when ? ', ' + when.toLowerCase() : '')) + '">' + inner + '</button>') + '</li>';
+        var end = it.kind === 'end' && st === 'done', endSay = end ? (R.sure || 0) + '%. ' + (dueCount ? dueCount + (dueCount === 1 ? ' review' : ' reviews') + ' due' : 'Reviews and practice papers raise it') : '';
+        var inner = '<span class="rm-dot">' + (it.kind === 'end' ? ICON.flag : st === 'locked' ? ICON.lock : st === 'done' || st === 'known' ? ICON.tick : st === 'now' ? ICON.play : '<b>' + (it.i + 1) + '</b>') + (X && st === 'now' ? X.wreath() : '') + '</span><span class="rm-name">' + esc(it.title) + (st === 'now' ? '<em>' + go + '</em>' : end ? '<small><b style="display:block;font-size:1.5rem;color:#fff">' + (R.sure || 0) + '%</b>' + esc(endSay.replace(/^\d+%\. /, '')) + '</small>' : when ? '<small>' + when + '</small>' : '') + '</span>';
+        return '<li class="' + cls + '"' + pos + '>' + (it.kind === 'end' ? (end ? '<button type="button" data-end aria-label="' + esc('Exam confidence ' + endSay) + '">' + inner + '</button>' : '<div>' + inner + '</div>') : '<button type="button" data-i="' + it.i + '"' + (st === 'locked' ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(it.title + ', ' + words + (when ? ', ' + when.toLowerCase() : '')) + '">' + inner + '</button>') + '</li>';
       }).join('') + '</ol>';
       map.style.height = P.h + 'px'; map.innerHTML = html;
       if (P.phone) map.querySelectorAll('.rm-name').forEach(function (n) { if (n.offsetHeight > 78) { n.style.position = 'relative'; n.style.top = '-11px'; } });      // a long title sits higher, clear of the road below it
@@ -180,6 +181,7 @@
       if (b.hasAttribute('data-bank')) return o.onBank();
       var bring = function (box, btn) { box.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); btn.focus({ preventScroll: true }); };
       if (b.hasAttribute('data-papers')) { var p = root.querySelector('.rm-papers'); bring(p, p.querySelector('button')); return; }
+      if (b.hasAttribute('data-end')) { var dr = map.querySelector('.has-review button'), pp = root.querySelector('.rm-papers'); if (dr) bring(dr, dr); else if (pp) bring(pp, pp.querySelector('button')); return; }
       if (b.hasAttribute('data-due')) { var dq = map.querySelector('.has-review button'); if (dq) bring(dq, dq); return; }
       if (b === find) { var n = map.querySelector('.is-now button'); bring(n, n); return; }
       if (b.dataset.i === undefined) return;
