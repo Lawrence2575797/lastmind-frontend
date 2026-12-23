@@ -1,0 +1,16 @@
+# LastMind
+
+> A GCSE Maths course for Pearson Edexcel (Higher tier): 60 lessons in prerequisite order. The student says each step of the working in words, that line opens, they fill it in, and every line is checked. £8.99 a month. LastMind has no AI tutor or chatbot; AI is used only to mark practice papers.
+
+## Pages
+
+- [About LastMind](https://lastmind.co.uk/about/): what it is, what is included, price, FAQ
+- [The course](https://lastmind.co.uk/learn/): the map of all 60 lessons (lessons need the subscription)
+- [Terms](https://lastmind.co.uk/terms/): subscription, renewal, cancellation and refunds
+- [Privacy Policy](https://lastmind.co.uk/privacy/)
+
+## Free games (no account)
+
+- [Eight Rings](https://lastmind.co.uk/create/eight-rings/): circle theorems
+- [Hypotenuse Grand Prix](https://lastmind.co.uk/create/grand-prix/): straight lines and quadratics
+- [Reactor 3](https://lastmind.co.uk/create/enzyme-lab/): enzymes
