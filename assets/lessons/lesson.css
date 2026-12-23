@@ -487,3 +487,15 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .gd-bus .gd-dg { font: 500 1.4rem var(--serif); color: var(--ink); } .ck .gd-bus .gd-pt { position: absolute; left: -3px; bottom: 4px; } .ck .gd-dv.gd-hide { visibility: hidden; }
 @media (max-width: 520px) { .ck .gd-d { width: 1.9rem; height: 2.2rem; } .ck .gd-row .gd-dg, .ck .gd-row .gd-op { width: 1.9rem; } .ck .gd-bc { min-width: 3.6rem; } }
 .ck .ck-fm .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .2em; font-size: .9em; line-height: 1.25; } .ck .ck-fm .fr > span:first-child { border-bottom: 1.3px solid currentColor; padding: 0 .2em 2px; } .ck .ck-fm .fr > span:last-child { padding-top: 2px; }
+
+/* a written answer: ruled lines, like an exam paper */
+.ck .ck-ruled { display: block; margin: 4px 0 6px; }
+.ck .ck-ruled .lab { display: block; margin-bottom: 4px; font-weight: 700; } .ck .ck-ruled .lab small { font-weight: 400; opacity: .75; }
+.ck .ck-rl { position: relative; display: block; height: calc(var(--n) * 34px + 6px); cursor: text; }
+.ck .ck-rl i { display: block; height: 34px; border-bottom: 1.5px solid #9aa6a0; }
+.ck .ck-rl textarea { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 4px 4px 0; border: 0; background: none; outline: none; resize: none; overflow: hidden; font: 17px/34px 'Lora', Georgia, serif; color: var(--lm, #2c664b); }
+.ck .ck-rl:focus-within { box-shadow: -3px 0 0 var(--lm, #2c664b); }
+.ck .ck-wrote { margin: 0 0 8px; padding: 6px 12px; border-left: 3px solid #9aa6a0; font: italic 1rem/1.5 var(--serif, Georgia, serif); white-space: pre-wrap; }
+.ck .ck-score { margin: 0 0 4px; }
+.ck .ck-pts { margin: 0 0 8px; padding: 0; list-style: none; } .ck .ck-pts li::before { content: "✓ "; color: var(--lm, #2c664b); font-weight: 700; }
+.ck .ck-full { display: block; margin-top: 4px; font-weight: 400; }

@@ -562,7 +562,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '39';
+  var CHECK_V = '40';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -574,7 +574,7 @@
   // the code that asks and marks, without any one lesson’s questions
   async function checkReady() {
     window.LM_CHECKS = window.LM_CHECKS || {};
-    if (!window.LMCheck) { if (!window.Engine && !(await script('/assets/lessons/check/engine.js?v=' + CHECK_V))) return null; if (!(await script('/assets/lessons/check/core.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/lines.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/check.js?v=' + CHECK_V))) return false; }
+    if (!window.LMCheck) { if (!window.Engine && !(await script('/assets/lessons/check/engine.js?v=' + CHECK_V))) return null; if (!window.LMWords && !(await script('/assets/lessons/check/words.js?v=' + CHECK_V))) return false; if (!(await script('/assets/lessons/check/core.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/lines.js?v=' + CHECK_V)) || !(await script('/assets/lessons/check/check.js?v=' + CHECK_V))) return false; }
     if (!window.LMGrid) await script('/assets/lessons/check/grid.js?v=' + CHECK_V);
     if (!window.LMSteps) await script('/assets/lessons/check/steps.js?v=' + CHECK_V);
     return true;
@@ -590,8 +590,12 @@
     }
     return D;
   }
-  var FRAMED = { maths: '20' };                                     // the version of each subject's frames.js
-  var loadFlow = function (subject) { return window.LMFlow ? Promise.resolve(true) : script('/assets/lessons/' + subject + '/flow.js?v=' + CHECK_V); };
+  var FRAMED = { maths: '21' };                                     // the version of each subject's frames.js
+  var flows = {};                                                   // maths/flow.js holds LMFlow itself, so it always comes first; other subjects add their parts to LM_FLOW
+  var loadFlow = function (subject) {
+    var one = function (k) { return flows[k] || (flows[k] = script('/assets/lessons/' + k + '/flow.js?v=' + CHECK_V)); };
+    return one('maths').then(function (ok) { return ok && subject !== 'maths' ? one(subject) : ok; });
+  };
   // mastery of ideas and when lessons are due again, in this browser and with the account. What each entry holds is in check/sure.js.
   var ideasOf = function (subject) { return (window.LM_CHECK_IDEAS || {})[subject] || {}; };
   var lessonsOf = function (subject) { var a = []; window.LM_COURSES[subject].topics.forEach(function (t) { t.lessons.forEach(function (l) { a.push(l); }); }); return a; };

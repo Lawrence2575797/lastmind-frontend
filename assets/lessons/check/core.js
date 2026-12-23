@@ -101,6 +101,11 @@
   }
   function grade(q, v) {
     if (q.k === 'expr') return gradeExpr(q, v);
+    if (q.k === 'text') {                                         // a written answer, marked point by point (words.js)
+      if (!String(v || '').trim()) return { unread: 1 };
+      var mk = (typeof LMWords !== 'undefined' ? LMWords : (typeof window !== 'undefined' ? window : globalThis).LMWords).mark(q, v);
+      return mk.score >= mk.of ? { ok: 1, mk: mk } : { mis: mk.mis, why: mk.score + ' of ' + mk.of + ' marks. ' + mk.why, mk: mk };
+    }
     var i, o;
     if (q.k === 'pick') { o = q.o[v]; return o[1] === true ? { ok: 1 } : { mis: o[1] || null, why: o[2] || 'Chose ' + clean(o[0]) }; }
     if (q.k === 'many') {
@@ -199,7 +204,7 @@
     }
     function log(S, t) { S.log.push({ t: t, n: S.n }); }
     function ask(S, id, role, row) {
-      var q = Q[id]; S.q = id; S.role = role; S.row = row; S.tries = 0; S.off = []; S.lines = []; S.form = null; S.say = ''; S.phase = 'ask'; S.last = null; S.n++;
+      var q = Q[id]; S.q = id; S.role = role; S.row = row; S.tries = 0; S.off = []; S.lines = []; S.form = null; S.say = ''; S.phase = 'ask'; S.last = null; S.mk = null; S.n++;
       if (role === 'main') S.main++;
       if (q.k === 'step') { S.W = work(q); S.wrong = {}; S.helped = {}; }
       if (!has(S.seen, id)) S.seen.push(id); if (row) S.asked[row] = (S.asked[row] || 0) + 1;
@@ -296,7 +301,8 @@
       var alts = [L.g[1]].concat(String(L.g[3] || '').split('|').filter(Boolean)), n = nums(v);
       if (nums(L.g[1])) return !!n && alts.some(function (x) { var a = nums(x); return a && match(n, a, false); });
       var w = function (s) { return clean(s).toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim(); };
-      return w(v) === w(L.g[1]) || String(L.g[3] || '').split('|').some(function (x) { return x && w(v) === w(x); });
+      var said = ' ' + w(v) + ' ';                                 // words: the answer, or a sentence with it in ("it is the nucleus")
+      return [L.g[1]].concat(String(L.g[3] || '').split('|')).some(function (x) { return x && (w(v) === w(x) || said.indexOf(' ' + w(x) + ' ') >= 0); });
     }
 
     // a written line as kept: whether it follows is worked out now but only shown at Submit
@@ -372,7 +378,7 @@
       }
       if (e.e === 'answer') {
         var sub = S.sub; S.sub = 0; S.badAt = 0;
-        var g = grade(q, e.v); if (g.unread && sub) { S.say = 'End with a line that gives your answer, then submit.'; return; } if (g.unread) { S.say = q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v;
+        var g = grade(q, e.v); if (g.unread && sub) { S.say = 'End with a line that gives your answer, then submit.'; return; } if (g.unread) { S.say = q.k === 'text' ? 'Write your answer on the lines first.' : q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v; S.mk = g.mk || null;
         if (g.ok) {
           if (S.role === 'probe') { log(S, 'Right' + (S.tries ? ' on the second go' : '') + '.'); return probed(S, !S.tries); }
           if (S.tries === 0) { done(S, S.row, true); return next(S); }
