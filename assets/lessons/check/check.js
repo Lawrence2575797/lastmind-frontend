@@ -313,15 +313,18 @@
       else {
         top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'opt' ? 'You’ve already shown this' + (known[S.row] && known[S.row] !== 'here' && D.titles[known[S.row]] ? ' in ' + esc(D.titles[known[S.row]]) : '') + ', so this one is up to you' : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (S.row && S.phase !== 'teach' ? sure(S.row) : '') + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + (S.role === 'opt' && S.phase !== 'teach' ? '<button type="button" data-do="skip">Skip it</button>' : '') + '</div>';
         h = flash ? '<p class="flash" role="status">' + flash + '</p>' : '';
-        if (S.phase === 'teach') h += teach();
+        if (S.phase === 'teach') {
+          var th = teach(), tm = th.match(/<!--ws-->([\s\S]*)<!--\/ws-->/);
+          h += tm ? th.replace(tm[0], docked(workspace('g' + S.q + S.L.row, sofar(S.gl)), tm[1])) : th;
+        }
         else {
           h += prompt(q);
-          if (q.k === 'step') h += workspace(S.q, working(q, S.W, S.phase === 'wrong' ? S.typed : ''));
-          if (lined(q)) h += workspace(S.q, sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', S.phase === 'ask'));
+          var wsp = q.k === 'step' ? workspace(S.q, working(q, S.W, S.phase === 'wrong' ? S.typed : '')) : lined(q) ? workspace(S.q, sofar(S.lines, window.LMLines.setup(q, K).src, S.phase === 'wrong' ? S.given : '', S.phase === 'ask')) : '', pre = h; h = '';
           if (S.phase === 'wrong') h += wrong(q);
           else if (framed(q) && S.phase === 'ask') h += frameHtml(q);
           else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else h += form(q);
+          h = pre + (wsp ? docked(wsp, h) : h);
         }
       }
       if (S.form) S.form = null;                                   // a gap line from a run saved before 2026-12-23: the plain box instead
@@ -366,7 +369,7 @@
     function teach() {
       var L = X.lesson(S.L.m, S.L.row), own = Q[S.after === 'work' && S.back ? S.back.q : S.q];
       if (!tried) return '<div class="teach">' + prompt(own) + '<p class="how">Here’s how it works</p><ul class="steps">' + L.teach.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ul><div class="row"><button class="b" type="button" data-do="try">I’m ready to try one</button></div></div>';
-      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + (worded(L) ? sofar(S.gl) : workspace('g' + S.q + S.L.row, sofar(S.gl))) + (worded(L) ? '' : nudge()) + '<form data-f="guided" autocomplete="off">' + (worded(L) ? '<label class="lab" for="' + uid + 'p">Your answer</label><input class="ck-plain" id="' + uid + 'p" type="text" autocomplete="off" spellcheck="true">' : spot('Next line') + heardLine) + '<div class="row"><button class="b">Write it</button>' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form></div>';
+      return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + (worded(L) ? sofar(S.gl) : '<!--ws-->') + (worded(L) ? '' : nudge()) + '<form data-f="guided" autocomplete="off">' + (worded(L) ? '<label class="lab" for="' + uid + 'p">Your answer</label><input class="ck-plain" id="' + uid + 'p" type="text" autocomplete="off" spellcheck="true">' : spot('Next line') + heardLine) + '<div class="row"><button class="b">Write it</button>' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div><p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p></form><!--/ws--></div>';
     }
     // the working written so far, starting from the question’s own expression
     function sofar(a, src, struck, rm) {
@@ -377,8 +380,10 @@
     var pads = {}, padKey = '';
     function workspace(key, inner) {
       padKey = key; var n = (pads[key] || []).length;
-      return '<div class="ck-wp" data-wp>' + '<div class="wp-lines">' + inner + '</div><div class="wp-notes"></div>' + (n ? '' : '<span class="wp-tip">Tap anywhere here to write your own working</span>') + '</div>';
+      return '<div class="ck-wp" data-wp>' + '<div class="wp-lines">' + inner + '</div><div class="wp-notes"></div>' + (n ? '' : '<span class="wp-tip">Tap anywhere here to write your own working</span>') + '<!--dock--></div>';
     }
+    // the box to write in (and what is said back) sits in the bottom right of the workspace, under the lines, so it never covers them
+    var docked = function (w, inside) { return w.replace('<!--dock-->', '<div class="wp-dock">' + inside + '</div>'); };
     var micSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
     var micBtn = function () { return window.LMPad && LMPad.canHear() ? '<button class="b o ck-mic" type="button" data-do="mic" aria-pressed="false">' + micSvg + '<span>Say it</span></button>' : ''; };
     var heardLine = '<p class="ck-heard" aria-live="polite"></p>';

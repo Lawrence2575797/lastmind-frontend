@@ -312,7 +312,8 @@
 .pp-doc .sf-steps .ck-fm { white-space: normal; }   /* a long line wraps on the narrow paper instead of running off it */
 
 /* the starting test's workspace (pad.js): the lines in a column, notes anywhere on it */
-.pp-doc .sf-wp { min-height: 120px; margin: 4px 0 8px; padding: 6px 10px 26px; border-radius: 6px; }
+.pp-doc .sf-wp { min-height: 120px; margin: 4px 0 8px; padding: 26px 10px 10px; border-radius: 6px; }
+.pp-doc .sf-wp .sf-in.wp-dock { width: min(440px, 100%); margin-top: 14px; padding: 8px 10px 10px; border: 2px solid #111; border-radius: 4px; box-shadow: none; }
 .pp-doc .sf-wp .sf-ruled { position: relative; z-index: 1; }
 .pp-doc .sf-wp .sf-l { background: rgba(255, 255, 255, .85); }
 .pp-doc .sf-finished .sf-wp, .pp-doc .sf-shut .sf-wp { cursor: default; }

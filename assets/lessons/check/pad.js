@@ -179,7 +179,7 @@
     list.forEach(function (n) { put(n); });
     requestAnimationFrame(tall);
     wp.addEventListener('click', function (ev) {
-      if (ev.target.closest('.wp-note, button, a, input, textarea, .wp-line, .wl, .said, [contenteditable]')) return;
+      if (ev.target.closest('.wp-note, button, a, input, textarea, .wp-line, .wl, .said, .wp-dock, .sf-in, [contenteditable]')) return;
       // the page may be drawn smaller than it is (the test paper is scaled to fit): measure in its own size
       var r = wp.getBoundingClientRect(), k = wp.offsetHeight ? r.height / wp.offsetHeight : 1, x = Math.max(0, Math.min(82, (ev.clientX - r.left - 6) / r.width * 100)), y = Math.max(0, (ev.clientY - r.top) / k - 18);
       var n = { x: Math.round(x * 10) / 10, y: Math.round(y), h: '' }; list.push(n); put(n, true); tall();
