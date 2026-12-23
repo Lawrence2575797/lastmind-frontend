@@ -514,8 +514,10 @@
       if (a && ((a.strokes || []).length || (a.texts || []).length) || Array.isArray(ev) && ev.length > 1) work[id] = true;
     }));
     // exam confidence: how sure LastMind is, today, of every idea in the course (it fades without reviews, and rises with them)
-    var I = ideasOf(subject), all = []; ids.forEach(function (id) { all = all.concat(I[id] || []); }), sure = all.length ? window.LMSure.level(have, all, Date.now()) : 0;
-    return { sure: sure, done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: C.tested, weak: (function () { var mine = {}; Object.keys(ideasOf(subject)).forEach(function (l) { ideasOf(subject)[l].forEach(function (c) { mine[c] = true; }); }); return window.LMSure.weak(have, Date.now()).filter(function (x) { return mine[x.id]; }).length; })(), at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
+    var I = ideasOf(subject), all = []; ids.forEach(function (id) { all = all.concat(I[id] || []); }); var sure = all.length ? window.LMSure.level(have, all, Date.now()) : 0;
+    // confidence in each lesson finished or known, for its colour on the map
+    var lv = {}; ids.forEach(function (id) { if ((C.done[id] || C.known[id]) && (I[id] || []).length) lv[id] = window.LMSure.level(have, I[id], Date.now()); });
+    return { sure: sure, level: lv, done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: C.tested, weak: (function () { var mine = {}; Object.keys(ideasOf(subject)).forEach(function (l) { ideasOf(subject)[l].forEach(function (c) { mine[c] = true; }); }); return window.LMSure.weak(have, Date.now()).filter(function (x) { return mine[x.id]; }).length; })(), at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
   }
   // the lesson to open first. On a device with no records yet the account's are waited for, but not for long.
   async function dueLesson(subject) {
