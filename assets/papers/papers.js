@@ -8,6 +8,7 @@
   var LIST = {
     maths: [{ id: 'maths-practice-1', title: 'Practice Paper 1', spec: 'Non-calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-1.js?v=2' }, { id: 'maths-practice-2', title: 'Practice Paper 2', spec: 'Calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-2.js?v=1' }, { id: 'maths-practice-3', title: 'Practice Paper 3', spec: 'Calculator · Higher · 80 marks', src: '/assets/papers/maths/practice-3.js?v=1' }],
     biology: [{ id: 'biology-practice-1', title: 'Practice Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/biology/practice-1.js?v=1' }],
+    chemistry: [{ id: 'chemistry-practice-1', title: 'Practice Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/chemistry/practice-1.js?v=1' }],
     physics: [{ id: 'physics-practice-1', title: 'Practice Paper 1', spec: 'Higher · 100 marks · 1 hour 45 minutes', src: '/assets/papers/physics/practice-1.js?v=1' }, { id: 'physics-waves', title: 'Waves topic test', spec: 'Higher · 45 marks · 50 minutes', src: '/assets/papers/physics/waves.js?v=1' }],
   };
 
