@@ -21,4 +21,12 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'concentration': '0:|2:0,1,~2,~3|6:~4,~5,~6|11:',
   'yield-atom-economy': '0:|2:0,~1,2|7:3,~4,5|12:',
   'gas-volumes': '0:|2:0,~1,~2,~3|6:~4,~5|8:',
+  'reactivity-series': '0:|2:0,1|4:2,3,4|7:5,6|9:',
+  'extracting-metals': '0:|2:0|4:1,2,3|6:4,5,6|8:',
+  'acids-reactions': '0:|2:0,1|4:2,3,4,~5|7:6|9:',
+  'making-salts': '0:|2:0,1|4:2,3,4,5|6:6|7:',
+  'ph-strong-weak': '0:|2:0,1|5:2|7:3,4,5|10:6|12:',
+  'titrations': '0:|2:0,1|6:2,3,4|8:5|9:~6,~7|13:',
+  'electrolysis-molten': '0:|2:0,1|5:2,3|8:4,5,6|11:',
+  'electrolysis-aqueous': '0:|2:0|4:1,2,3,4|9:5,6|12:',
 });

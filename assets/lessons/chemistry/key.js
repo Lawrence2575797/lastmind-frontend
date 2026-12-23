@@ -21,4 +21,12 @@
   'concentration': ['kco.gdm3', 'kco.moles', 'kco.convert'],
   'yield-atom-economy': ['kya.yield', 'kya.why', 'kya.aecalc'],
   'gas-volumes': ['kgv.mass', 'kgv.back', 'kgv.solid'],
+  'reactivity-series': ['krs.order', 'krs.ions', 'krs.place'],
+  'extracting-metals': ['kxm.carbonwhy', 'kxm.electro', 'kxm.redox'],
+  'acids-reactions': ['kar.base', 'kar.carbonate', 'kar.formula'],
+  'making-salts': ['kms2.excess', 'kms2.filter', 'kms2.method'],
+  'ph-strong-weak': ['kph.neutral', 'kph.conc', 'kph.factor'],
+  'titrations': ['kti.concordant', 'kti.calc', 'kti.ratio'],
+  'electrolysis-molten': ['kel.electrodes', 'kel.halfm', 'kel.anodes'],
+  'electrolysis-aqueous': ['kea.cathode', 'kea.anode', 'kea.predict'],
 };
