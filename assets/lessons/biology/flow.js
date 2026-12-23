@@ -17,5 +17,8 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'coronary-heart-disease': '0:|2:0,1|5:2,3|7=Faulty heart valves:4|8=Heart transplants:5|9:',
   'plant-tissues': '0:|2:0,1|5:2,3,4,5|8:',
   'transpiration': '0:|2:0|4:1,5|7:2,3|9:4|14:6|16:',
+  'photosynthesis': '0:0|2:1|7:2|9:3,4|13:5|16:6|20:7|25:8|27:9|30:',
+  'respiration': '0:0,1|2:2|6:3,4,5|12:6|14:',
+  'exercise-metabolism': '0:|2:0|5:1,2,3|7:4,5|10:',
 });
 window.LM_FLOW_Q = window.LM_FLOW_Q || {};

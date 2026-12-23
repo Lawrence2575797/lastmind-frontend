@@ -17,4 +17,7 @@
   'coronary-heart-disease': ['ch.chain', 'ch.stent', 'ch.statin'],
   'plant-tissues': ['pt.tissues', 'pt.guard', 'pt.adapt'],
   'transpiration': ['tr.def', 'tr.factors', 'tr.trans'],
+  'photosynthesis': ['ps.eq', 'ps.limit', 'ps.uses'],
+  'respiration': ['rs.aerobic', 'rs.muscle', 'rs.less'],
+  'exercise-metabolism': ['ex.rates', 'ex.debt', 'ex.meta'],
 };
