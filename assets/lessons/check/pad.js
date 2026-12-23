@@ -37,7 +37,7 @@
 
   // ctx: { nums: the numbers in the question and the working so far }, used to put right what speech recognition runs together
   function maths(said, ctx) {
-    var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
+    var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
     // the last words can be "next line": write it
     t = t.replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
     t = mended(t).replace(/([a-z])-([a-z])/g, '$1 $2').replace(/\*/g, ' × ').replace(/(\d)\s+x\s+(?=\d)/g, '$1 × ');
@@ -117,7 +117,7 @@
       [/\b((thats|that is|which is|is|and)\s+)?(my|the)\s+(final\s+)?answer(\s+is)?\b|\bthats it\b/g, ' '],
       [/\b(i would|id|i will|ill|i|we|you|so|first(ly)?|now|okay|ok|um+|uh+|er+m?|and then|then|and|next|after that|lastly|finally)\b/g, ' '],
       [/\bsimplify\b(.+?)\b(to|into|as)\b/g, ' $1 equals '], [/\b(multiply|times)\s+(?!(it|that|this|by)\b)(.+?)\s+by\b/g, ' $3 times '], [/\bdivide\s+(?!(it|that|this|by)\b)(.+?)\s+by\b/g, ' $2 divided by '],
-      [/\b(write( down)?|put|start with|take|work out|calculate|do)\b/g, ' '],
+      [/\b(write( down)?|put|start with|take(?! away)|work out|calculate|do)\b/g, ' '],
       [/\bsimplify( (the|that|this) fraction| it| that| this)?( down)?( to| into| as| which is| giving| gives)?\b/g, ' = '],
       [/\b(multiply|times)( (it|that|this|everything|the (fraction|answer|top|result)))?( by)?\b/g, ' times '], [/\bdivide( (it|that|this|the (fraction|answer|result)))?( by)?\b/g, ' divided by '],
       [/\b(add|plus)( on)?\b/g, ' plus '], [/\b(subtract|take away)\b/g, ' minus '], [/\bsquare (it|that|this)\b/g, ' squared '],
