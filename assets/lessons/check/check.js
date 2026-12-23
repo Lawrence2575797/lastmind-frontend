@@ -345,7 +345,7 @@
     function form(q, ws) {
       var f = '', again = S.tries ? 'Take your time.' : '';
       if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + docked(ws, heardLine + '<div class="row">' + micBtn() + '<button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p>') + '</form>';
-      if (lined(q)) return '<form data-f="line" autocomplete="off">' + docked(ws, nudge() + heardLine + '<div class="row">' + (S.lines.length ? '<button class="b" type="button" data-do="submit">Submit</button>' : '') + micBtn() + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say ? '' : S.lines.length ? '' : again || 'Type or say each line, then press Enter for the next. Each one is checked as it goes down.') + '</p>') + '</form>';
+      if (lined(q)) return '<form data-f="line" autocomplete="off">' + docked(ws, nudge() + heardLine + '<div class="row"><button class="b" type="button" data-do="submit">Submit</button>' + micBtn() + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say ? '' : S.lines.length ? '' : again || 'Type or say each line, then press Enter for the next. Each one is checked as it goes down.') + '</p>') + '</form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
       if (q.k === 'text') { var nl = q.lines || Math.max(2, Math.ceil((q.marks || 1) * 1.5)); f = '<label class="ck-ruled" style="--n:' + nl + '"><span class="lab">Your answer <small>(' + (q.marks || 1) + ' mark' + ((q.marks || 1) === 1 ? '' : 's') + ')</small></span><span class="ck-rl">' + new Array(nl + 1).join('<i></i>') + '<textarea rows="' + nl + '" spellcheck="true" aria-label="Your answer">' + esc(draft.tx != null ? draft.tx : S.tries && typeof S.given === 'string' ? S.given : '') + '</textarea></span></label>'; }
@@ -457,7 +457,7 @@
       else if (d === 'shownext') saidStep(true);
       else if (d === 'own') { own = S.q; paint(); }
       else if (d === 'frame') { own = null; paint(); }
-      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx, k: 1 }); if (S.lines.length === n0 || S.phase !== 'ask') return; } push({ e: 'submit', k: 1 }); toTop(); }
+      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (!tx && !S.lines.length) { var mg = sheet.querySelector('.msg'); if (mg) mg.textContent = 'Write your answer on the line first.'; if (bx) bx.focus(); return; } if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx, k: 1 }); if (S.lines.length === n0 || S.phase !== 'ask') return; } push({ e: 'submit', k: 1 }); toTop(); }
       else if (d === 'retry') { push({ e: 'retry' }); if (S.form && slip) put(slip); slip = null; } else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
     // ---- saying the working: what is heard goes into the box as maths ('x squared' is written x²); "next line" writes it down
