@@ -562,7 +562,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '36';
+  var CHECK_V = '38';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -590,7 +590,7 @@
     }
     return D;
   }
-  var FRAMED = { maths: '17' };                                     // the version of each subject's frames.js
+  var FRAMED = { maths: '19' };                                     // the version of each subject's frames.js
   var loadFlow = function (subject) { return window.LMFlow ? Promise.resolve(true) : script('/assets/lessons/' + subject + '/flow.js?v=' + CHECK_V); };
   // mastery of ideas and when lessons are due again, in this browser and with the account. What each entry holds is in check/sure.js.
   var ideasOf = function (subject) { return (window.LM_CHECK_IDEAS || {})[subject] || {}; };
@@ -667,9 +667,10 @@
     // own: also leave out the ideas already shown in this lesson, to practise only what is left
     var knownFrom = function (m, own) { var k = {}; Object.keys(m).forEach(function (c) { if (Sure.isIdea(c) && (m[c].s === 'yes' || m[c].s === 'fixed') && (m[c].from === lesson.id ? own : Sure.now(m[c]) >= Sure.KNOWN)) k[c] = m[c].from === lesson.id ? 'here' : m[c].from; }); return k; };
     // a run belongs to the order of its questions: if the order has changed since, it starts again
-    var sign = D.plan.map(function (p) { return typeof p === 'string' ? D.C[p].main : p.work; }).join(), run = got[3] && got[3].sign === sign ? got[3] : { ev: [{ e: 'start' }], known: knownFrom(have), part: 0, sign: sign, v: 2 };
-    if (run.ev.length < 2) { run.known = knownFrom(have); run.v = 2; run.part = run.part || 0; }      // not started: what has been shown since counts
-    D.second = run.v === 2;                                                        // a run begun before the rule changed replays by the old one
+    var sign = D.plan.map(function (p) { return typeof p === 'string' ? D.C[p].main : p.work; }).join(), run = got[3] && got[3].sign === sign ? got[3] : { ev: [{ e: 'start' }], known: knownFrom(have), part: 0, sign: sign, v: 3 };
+    if (run.ev.length < 2) { run.known = knownFrom(have); run.v = 3; run.part = run.part || 0; }      // not started: what has been shown since counts
+    D.oldSkip = (run.v || 0) < 3;                                                  // begun before 2026-12-23: ideas already shown are left out, as they were then
+    D.second = run.v >= 2;                                                        // a run begun before the rule changed replays by the old one
     var save = function () { kv.set(key('flow'), run); }, state = function () { try { return window.LMCheckCore.make(D, run.known).replay(run.ev); } catch (e) { run.ev = [{ e: 'start' }]; return window.LMCheckCore.make(D, run.known).replay(run.ev); } };
     var ideas = []; D.plan.forEach(function (p) { ideas = ideas.concat(typeof p === 'string' ? [p] : p.parts); });
     var store = async function (res) {
@@ -681,9 +682,9 @@
     // each idea is kept as soon as it has been answered, with how sure LastMind now is of it
     var onIdeas = function (d) { var now = Date.now(), ch = {}; Object.keys(d).forEach(function (c) { ch[c] = have[c] = Sure.lesson(have[c], d[c].how, d[c].pick, lesson.id, now); }); keepMastery(me, ch); };
     var sure = function (c) { return Sure.now(have[c]); };
-    // parts whose every question has already been shown elsewhere are left out; their dots still open them
+    // parts whose every question has already been shown elsewhere are striped; they are still worked through, and their questions can be skipped
     var spare = parts.map(function (p) { return p.to >= p.from && D.plan.slice(p.from, p.to + 1).every(function (x) { return typeof x === 'string' && run.known[x] && run.known[x] !== lesson.id; }); });
-    var past = function (i) { var k = i; while (k < n && spare[k]) k++; return k; };
+    var past = function (i) { return i; };
     // how far the questions have got: a part opens once every question before it is done
     function reach() { var s = state(), at = s.phase === 'done' ? D.plan.length : s.at, i = 0; while (i < n && at > parts[i].to) i++; return i; }
     host.innerHTML = '<section class="lx lx-lesson"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>' + esc(lesson.title) + '</h1><div class="lx-dots" role="group" aria-label="Parts of this lesson">'
@@ -706,7 +707,7 @@
           page.insertAdjacentHTML('beforeend', afterHtml(subject, lesson.id));
           page.querySelectorAll('[data-after]').forEach(function (b) { b.addEventListener('click', function () { openLesson(host, b.dataset.after, o); }); });
           var gone = parts.filter(function (p, k) { return spare[k]; }).length;
-          if (gone) page.insertAdjacentHTML('beforeend', '<p class="lx-after"><span>' + (gone === 1 ? 'One part is' : gone + ' parts are') + ' left out because you’ve already shown ' + (gone === 1 ? 'it' : 'them') + '. The striped segments above open ' + (gone === 1 ? 'it' : 'them') + '.</span></p>');
+          if (gone) page.insertAdjacentHTML('beforeend', '<p class="lx-after"><span>You’ve already shown what ' + (gone === 1 ? 'one part covers' : gone + ' parts cover') + ' (the striped segments above). Their questions are there if you want them, and you can skip them.</span></p>');
           if (old && ((old.strokes || []).length || (old.texts || []).length || (old.ai || []).length)) { var w = el('<p class="lx-after"><button type="button">Open the page you wrote on before</button></p>'); page.appendChild(w); w.querySelector('button').addEventListener('click', earlier); }
         }
         var read = el('<div class="lx-read"></div>'); page.appendChild(read);
@@ -715,7 +716,7 @@
       var ask = el('<div class="lx-ask"></div>'); page.appendChild(ask);
       window.LMCheck.mount(ask, { data: D, known: run.known, events: run.ev, onResult: store, onIdeas: onIdeas, sure: sure, after: function () { var x = have[doneKey(lesson.id)]; return x ? 'It comes back for a short review in ' + inDays(Sure.days(x, Date.now())) + '.' : ''; }, onMap: back, makeEditor: deps && deps.makeEditor,
         save: function (ev, known) { run.ev = ev; run.known = known; save(); marks(); },
-        again: async function (own) { D.second = true; run.v = 2; return knownFrom(have, own); },
+        again: async function (own) { D.second = true; D.oldSkip = false; run.v = 3; return knownFrom(have, own); },
         part: { from: p ? p.from : 0, to: p ? p.to : -1, last: past(i + 1) >= n, finish: !p, next: function () { go(past(i + 1)); },
           again: function (at) { var k = 0; if (at >= 0) while (k < n - 1 && parts[k].to < at) k++; sparing(); go(at >= 0 ? k : first); } } });
       host.scrollIntoView({ block: 'start' });

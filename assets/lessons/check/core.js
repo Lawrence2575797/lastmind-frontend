@@ -208,7 +208,8 @@
       for (;;) {
         S.at++; var p = D.plan[S.at];
         if (p === undefined) { S.phase = 'done'; S.q = null; return; }
-        if (typeof p === 'string') { if (skip(p)) { log(S, C[p].t + ': already shown in ' + (D.titles[known[p]] || 'another lesson') + ', so not asked again.'); continue; } return ask(S, C[p].main, 'main', p); }
+        // an idea already shown elsewhere (another lesson, or the starting test) is still asked, but can be skipped (the 'skip' event)
+        if (typeof p === 'string') { if (skip(p)) { if (D.oldSkip) { log(S, C[p].t + ': already shown in ' + (D.titles[known[p]] || 'another lesson') + ', so not asked again.'); continue; } return ask(S, C[p].main, 'opt', p); } return ask(S, C[p].main, 'main', p); }
         S.wat = 0; return ask(S, p.work, 'main', null);
       }
     }
@@ -304,6 +305,11 @@
       var q = S.q && Q[S.q];
       if (e.e === 'start') { if (S.phase === 'idle') { log(S, 'Started.'); next(S); } return; }
       if (!q && e.e !== 'next' && e.e !== 'guided') return;
+      if (e.e === 'skip') {                                        // an optional question left: the idea stays as already shown
+        if (S.role !== 'opt' || S.phase === 'teach') return;
+        var sr = S.rows[S.row]; if (sr && sr.state !== 'yes' && sr.state !== 'no' && sr.state !== 'fixed') sr.state = 'known';
+        log(S, C[S.row].t + ': already shown in ' + (D.titles[known[S.row]] || 'another lesson') + ', so skipped.'); S.queue = null; return next(S);
+      }
       if (e.e === 'free') { S.form = null; S.say = ''; return; }     // would rather write the whole line
       if (e.e === 'step') {
         if (!S.W) return;

@@ -309,7 +309,7 @@
       if (P && !P.finish && !inPart(S)) h = gate();
       else if (S.phase === 'done') h = result();
       else {
-        top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (S.row && S.phase !== 'teach' ? sure(S.row) : '') + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + '</div>';
+        top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'opt' ? 'You’ve already shown this' + (known[S.row] && known[S.row] !== 'here' && D.titles[known[S.row]] ? ' in ' + esc(D.titles[known[S.row]]) : '') + ', so this one is up to you' : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (S.row && S.phase !== 'teach' ? sure(S.row) : '') + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + (S.role === 'opt' && S.phase !== 'teach' ? '<button type="button" data-do="skip">Skip it</button>' : '') + '</div>';
         h = flash ? '<p class="flash" role="status">' + flash + '</p>' : '';
         if (S.phase === 'teach') h += teach();
         else {
@@ -320,7 +320,6 @@
           else if (framed(q) && S.phase === 'ask') h += frameHtml(q);
           else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : 'done', S.n) + '</b></p></div><div class="row"><button class="b" type="button" data-do="next">Next question</button></div>';
           else h += form(q);
-          if (ev.length === 1 && !P) h += skipped();
         }
       }
       sheet.innerHTML = top + h; if (sheet.querySelector('.ck-frame')) frameUp(); setBox(); restore();
@@ -333,10 +332,6 @@
       return (flash ? '<p class="flash" role="status">' + flash.replace(' Last one now.', '') + '</p>' : '') + (P.note ? '<p class="ck-soft">' + esc(P.note()) + '</p>' : '') + (rows.length ? '<ul class="res">' + rows.map(row).join('') + '</ul>' : '')
         + '<div class="row"><button class="b" type="button" data-do="on">' + (P.label || (P.last ? 'Finish lesson' : 'Continue')) + '</button>'
         + '</div>';
-    }
-    function skipped() {
-      var k = X.ROWS.filter(function (r) { return S.rows[r.id].state === 'known' && known[r.id] !== 'here'; });
-      return k.length ? '<p class="ck-soft">Not asked, because you have already shown ' + (k.length === 1 ? 'it' : 'them') + ' in other lessons: ' + k.map(function (r) { return T(r.t); }).join('; ') + '.</p>' : '';
     }
     function form(q) {
       var f = '', again = S.tries ? 'Take your time.' : '';
@@ -404,6 +399,7 @@
       else if (d === 'map') Promise.resolve(kept).then(o.onMap);
       else if (d === 'try' || d === 'how') { tried = d === 'try'; flash = ''; draft = {}; paint(); toTop(); if (box()) box().focus(); }
       else if (d === 'next') { push({ e: 'next' }); toTop(); }
+      else if (d === 'skip') { push({ e: 'skip' }); toTop(); }
       else if (d === 'free') push({ e: 'free' });
       else if (d === 'unline') push({ e: 'unline', i: Number(b.dataset.i) });
       else if (d === 'fsub') sendFrame();
