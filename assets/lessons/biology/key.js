@@ -46,4 +46,13 @@
   'evolution-evidence': ['ee.lamarck', 'ee.speciation', 'ee.fossil'],
   'resistant-bacteria': ['rb.how', 'rb.reduce', 'rb.course'],
   'classification': ['cf.groups', 'cf.binomial', 'cf.tree'],
+  'communities': ['co.levels', 'co.compete', 'co.abiotic'],
+  'adaptations': ['ad.types', 'ad.sav', 'ad.arise'],
+  'feeding-relationships': ['fr.chain', 'fr.arrow', 'fr.cycle'],
+  'ecological-sampling': ['es.random', 'es.estimate', 'es.transect'],
+  'cycles-decay': ['cy.carbon', 'cy.decay', 'cy.milk'],
+  'trophic-levels': ['tl.pyramid', 'tl.loss', 'tl.eff'],
+  'human-impact': ['hi.biodiv', 'hi.peat', 'hi.deforest'],
+  'global-warming': ['gw.gases', 'gw.effects', 'gw.maintain'],
+  'food-production': ['fp.factory', 'fp.fish', 'fp.myco'],
 };

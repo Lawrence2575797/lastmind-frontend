@@ -562,7 +562,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '46';
+  var CHECK_V = '47';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -590,7 +590,7 @@
     }
     return D;
   }
-  var FRAMED = { maths: '27' };                                     // the version of each subject's frames.js
+  var FRAMED = { maths: '28' };                                     // the version of each subject's frames.js
   var flows = {};                                                   // maths/flow.js holds LMFlow itself, so it always comes first; other subjects add their parts to LM_FLOW
   var loadFlow = function (subject) {
     var one = function (k) { return flows[k] || (flows[k] = script('/assets/lessons/' + k + '/flow.js?v=' + CHECK_V)); };

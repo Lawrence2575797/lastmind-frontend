@@ -46,5 +46,14 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'evolution-evidence': '0:0,1|3:2|5:3|8:4|10:5|13:6|15:',
   'resistant-bacteria': '0:|2:0,1,2|6:3,4|8:',
   'classification': '0:0,1,2|3:3,4|5:5|8:',
+  'communities': '0:0|2:1,5|4:2|6:3|8:4|10:',
+  'adaptations': '0:0,5|2:1|4:2,3|6:4|8:|10:',
+  'feeding-relationships': '0:0|2:1,2|5:3,4|8:',
+  'ecological-sampling': '0:0|2:1,2,3|7:4,5|10:',
+  'cycles-decay': '0:0|2:1|5:2|7:3,4|9:5|12:6|14:',
+  'trophic-levels': '0:0,1|2:2|5:3,4,5|9:',
+  'human-impact': '0:0|2:1,2|4:3,4|6:5|8:',
+  'global-warming': '0:0,1,2|3:3|5:4,5|8:',
+  'food-production': '0:0|2:1,2|4:3|6:4,5|8:',
 });
 window.LM_FLOW_Q = window.LM_FLOW_Q || {};
