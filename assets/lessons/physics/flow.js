@@ -17,4 +17,9 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'electrical-power': '0:|2:0,1,2|10:3,4,5|16:6|18:',
   'national-grid': '0:|2:0,1,2|6:3,4|9.2=Only with a.c.:5|10:',
   'static-electricity': '0:|2:0,1|6:2|8:3,4|12:5,6|14:',
+  'density': '0:|2:0,1,2,3|8:4,5|11:6,7|20:',
+  'changes-of-state': '0:|2:0,1|6:2,3,4|10:5,6|14:',
+  'latent-heat': '0:|2:0,1,2,3|8=Several steps:4|9:5,6|13:',
+  'gas-pressure': '0:|2:0,1|6:2,3,4|9=Heated and cooled:5|10:',
+  'pressure-volume': '0:|2:0,1,2,3|10:4|12:5|15:',
 });

@@ -17,4 +17,9 @@
   'electrical-power': ['pep.i2r', 'pep.fuse', 'pep.chain'],
   'national-grid': ['png.chain', 'png.calc', 'png.ac'],
   'static-electricity': ['pst.sign', 'pst.forces', 'pst.spark'],
+  'density': ['pde.calc', 'pde.particles', 'pde.eureka'],
+  'changes-of-state': ['pcs.heat', 'pcs.evap', 'pcs.graph'],
+  'latent-heat': ['plh.calc', 'plh.vap', 'plh.multi'],
+  'gas-pressure': ['pgp.cause', 'pgp.explain', 'pgp.uses'],
+  'pressure-volume': ['ppv.why', 'ppv.calc', 'ppv.work'],
 };
