@@ -193,6 +193,7 @@
             if (!slot.isConnected) return LMPad.stop();
             var m = LMPad.maths(raw, ctx()); if (base !== null) ed.setHtml(base.replace(/ $/, '')); base = null;
             heard.textContent = !m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : '';
+            if (text(false) && LMPad.fresh(text(false), (m.lines && m.lines[0]) || m.t)) { lines.push({ t: text(false) }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); }
             if (m.lines && m.lines.length) { var before = text(false); m.lines.forEach(function (l, i) { lines.push({ t: i === 0 && before ? before + ' ' + l : LMPad.bare(l) }); }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); m.t = LMPad.bare(m.t); }
             if (m.t) { var on = !!text(false); ed.setHtml((on ? ed.getHtml() + ' ' : '') + LMPad.html(on ? m.t : LMPad.bare(m.t))); flow.box[part] = ed.getHtml(); save(); e.focus({ preventScroll: true }); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(e); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
             if (m.send && text(false)) add();

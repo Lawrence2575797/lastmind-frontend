@@ -41,17 +41,34 @@
     // the last words can be "next line": write it
     t = t.replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
     t = mended(t).replace(/([a-z])-([a-z])/g, '$1 $2').replace(/\*/g, ' × ').replace(/(\d)\s+x\s+(?=\d)/g, '$1 × ');
-    // said as an instruction to carry out on the line above ('divide both sides by 4'): the words stay, and the line it makes is written
-    if (/\bboth sides\b|\b(expand|factori[sz]e|collect|rearrange|substitute|complete the square)\b/.test(t)) return { t: convert(t.replace(/¶/g, ' '), true), lines: [], words: true, said: true, send: send };
     // a working described in words ('write 18 over 72 then multiply it by 100 giving 25') is written as that maths: 18/72 × 100 = 25.
     // Nothing is worked out: only what was said is written, and only maths: words left over are never written on the line
-    var keep = /^(mm|cm|km|kg|mg|µm|sin|cos|tan|of)$/;
-    var told = tidy(convert(described(t), false), ctx), left = (told.match(/\b[a-z]{2,}\b/g) || []).filter(function (w) { return !keep.test(w); });
-    told = told.replace(/\b[a-z]{2,}\b/g, function (w) { return keep.test(w) ? w : ' '; }).replace(/\s+/g, ' ');
+    var keep = /^(mm|cm|km|kg|mg|µm|sin|cos|tan|of)$/, left = [];
+    var told = tidy(convert(described(t), false), ctx);
+    // a short run of letters next to maths is letters multiplied ('y = kx', 'ab = 6'); any other word is talk, and is not written
+    var bits = told.split(/(\b[a-z]{2,}\b)/), sym = /[=×÷+\/−\-()^\d<>≤≥]/;
+    for (var bi = 1; bi < bits.length; bi += 2) {
+      var w = bits[bi], before = bits[bi - 1].replace(/\s+$/, ''), after = (bits[bi + 1] || '').replace(/^\s+/, '');
+      if (keep.test(w)) continue;
+      if (w.length <= 3 && !STOP.test(w) && (sym.test(before.slice(-1)) || sym.test(after.charAt(0)))) continue;
+      left.push(w); bits[bi] = ' ';
+    }
+    told = bits.join('').replace(/\s+/g, ' ');
+    // something to do to the line above ('divide both sides by 4') with no maths of its own: the words are written, so the line it makes can be worked out
+    if (!/=/.test(told) && /\bboth sides\b|\b(expand|factori[sz]e|collect|rearrange|substitute|complete the square)\b/.test(t)) return { t: convert(t.replace(/¶/g, ' '), true), lines: [], words: true, said: true, send: send };
+    // letters said apart are written together (k x → kx), and a new statement ('… = 17.5 y = …', '= 2.5 k = …') starts a new line
+    for (var jn = 0; jn < 3; jn++) told = told.replace(/(^|[^a-z])([a-z])\s+(?=[a-z]\b(?!\s*=))/g, '$1$2');
+    told = told.split(/\s*¶\s*/).map(function (ln) {
+      var i0 = ln.indexOf('='); if (i0 < 0) return ln;
+      var lhs = ln.slice(0, i0).replace(/sin|cos|tan|mm|cm|km|kg|mg/g, '').match(/[a-z]/g) || [];
+      // '… × 7 y = 17.5' or '… = 12 x = 4': the letter on the left starts again, so a new line begins there
+      return ln.slice(0, i0 + 1) + ln.slice(i0 + 1).replace(/(\d)\s*([a-z]{1,3})(\s*=)/g, function (m, d, v, eq) { return v.split('').every(function (c) { return lhs.indexOf(c) >= 0; }) ? d + ' ¶ ' + v + eq : m; }).replace(/([\d)a-z])\s+([a-z]{1,3})(\s*=)/g, function (m, d, v, eq, at, all) { return /(sin|cos|tan)$/.test(all.slice(0, at + 1)) ? m : d + ' ¶ ' + v + eq; });
+    }).join(' ¶ ');
     // the first piece keeps a sign it starts with ('which equals 25' carries on the line being written: = 25); the caller takes it off (bare) on an empty line
     var ls = told.split(/\s*¶\s*/).map(function (x, i) { x = x.replace(/\s*[=×÷+\/−]\s*$/, '').trim(); return i ? bare(x) : x; }).filter(function (x) { return /\d|(^|[^a-z])[a-z]([^a-z]|$)/.test(x); });
     return { t: ls.pop() || '', lines: ls, words: left.length > 0, send: send };
   }
+  var STOP = /^(is|to|it|so|an|as|at|be|by|do|go|if|in|me|my|no|on|or|up|us|we|am|the|and|but|for|you|are|can|now|our|out|get|got|has|had|was|let|put|say|see|use|two|one|six|ten|try|add|all|any|how|its|new|not|off|own|too|way|why|yes|now|then|that|this|than|with|from|gives|equal|will|just|okay|ok|um|uh|er|hmm|times|over|plus|minus)$/;
   var bare = function (t) { return String(t || '').replace(/^\s*[=×÷+\/]\s*/, ''); };
   // what was said, with the slips of speaking taken out: "to 90, uh, to 1/4" keeps "to 1/4"; "um", "sorry", "I mean" go
   function mended(t) {
@@ -231,7 +248,7 @@
     });
   }
 
-  var api = { maths: maths, bare: bare, best: best, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
+  var api = { maths: maths, bare: bare, fresh: function (prev, next) { return /=/.test(prev || '') && /=/.test(next || '') && !/^\s*[=×÷+\/−\-*^)]/.test(next) && !/[=×÷+\/−\-(]\s*$/.test(prev); }, best: best, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
   root.LMPad = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
