@@ -15,4 +15,10 @@
   'giant-covalent': ['kgc.giant', 'kgc.graphite', 'kgc.gconduct'],
   'metallic-bonding': ['kmb.mp', 'kmb.conduct', 'kmb.alloy'],
   'nanoparticles': ['knp.convert', 'knp.calc', 'knp.why'],
+  'conservation-of-mass': ['kcm.brackets', 'kcm.percent', 'kcm.loss'],
+  'moles': ['kmo.moles', 'kmo.atoms', 'kmo.ratio'],
+  'reacting-masses': ['krm.ratio', 'krm.find', 'krm.excess'],
+  'concentration': ['kco.gdm3', 'kco.moles', 'kco.convert'],
+  'yield-atom-economy': ['kya.yield', 'kya.why', 'kya.aecalc'],
+  'gas-volumes': ['kgv.mass', 'kgv.back', 'kgv.solid'],
 };
