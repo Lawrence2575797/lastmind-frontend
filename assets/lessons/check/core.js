@@ -231,13 +231,18 @@
       log(S, C[row].t + (ok ? (S.fixed[row] ? ': shown unaided after it was taught.' : ': shown unaided.') : ': not shown unaided.'));
     }
     function teach(S, m, row, after) {
-      S.phase = 'teach'; S.L = { m: m, row: row }; S.gw = 0; S.gl = []; S.form = null; S.say = ''; S.after = after; S.fixed[row] = 1;
+      S.phase = 'teach'; S.L = { m: m, row: row }; S.gw = 0; S.gl = []; S.form = null; S.say = ''; S.tell = ''; S.after = after; S.fixed[row] = 1;
       if (m && !has(S.taught, m)) S.taught.push(m); if (m && !has(S.found, m)) S.found.push(m);
       log(S, 'Taught: ' + (m ? '“' + MIS[m].t + '”' : C[row].t) + '.');
     }
+    // a question not asked yet, and not one belonging to another idea the student has already shown right (that would feel like being asked it again)
+    function fresh(S, x, row) {
+      if (!x || !Q[x] || has(S.seen, x)) return false;
+      return !Object.keys(C).some(function (r) { return r !== row && (C[r].main === x || C[r].spare === x) && S.rows[r] && /^(yes|fixed|known)$/.test(S.rows[r].state); });
+    }
     function follow(S, row) {
       S.rows[row].go2 = 1;
-      var m = S.rows[row].m, c = [m && MIS[m] && MIS[m].check, C[row].spare].filter(function (x) { return x && Q[x] && !has(S.seen, x); })[0];
+      var m = S.rows[row].m, c = [m && MIS[m] && MIS[m].check, C[row].spare].filter(function (x) { return fresh(S, x, row); })[0];
       if (c && (S.asked[row] || 0) < 3) { log(S, 'One more question on this, to tell a slip from a cause.'); return ask(S, c, 'follow', row); }
       done(S, row, false); next(S);
     }
@@ -275,9 +280,9 @@
           var sh = (WK && !S.row && WK.shape || []).filter(function (x) { return new RegExp(x[0]).test(wrote); })[0]; if (sh) return teach(S, sh[1], row, 'work');
         }
         if (S.W.taught && S.W.taught[row]) return reveal(S);
-        if (L && L.m && MIS[L.m].other && MIS[L.m].check && !has(S.seen, MIS[L.m].check)) { S.probes = [MIS[L.m].check]; S.pm = L.m; S.pfail = null; log(S, 'Before teaching, one question to see whether the solving itself is the problem.'); return probe(S, row); }
+        if (L && L.m && MIS[L.m].other && MIS[L.m].check && fresh(S, MIS[L.m].check, row)) { S.probes = [MIS[L.m].check]; S.pm = L.m; S.pfail = null; log(S, 'Before teaching, one question to see whether the solving itself is the problem.'); return probe(S, row); }
         if (L && L.m) return teach(S, L.m, row, 'work');
-        S.probes = (C[row].probes || []).filter(function (x) { return !has(S.seen, x); }); S.pm = null; S.pfail = null;
+        S.probes = (C[row].probes || []).filter(function (x) { return fresh(S, x, row); }); S.pm = null; S.pfail = null;
         if (S.probes.length) log(S, 'The cause is not clear, so the step is broken into a smaller question.');
         return probe(S, row);
       }
@@ -388,7 +393,7 @@
         // the workspace (e.k, since 2026-12-23): a line that reaches an answer is written down like any other, and Submit marks it
         if (e.k && y.line && y.done !== undefined) { var dl = y.line; dl.d = y.done; S.lines.push(dl); S.form = null; S.tell = 'If that’s your answer, press Submit.'; log(S, 'Wrote the line “' + dl.t + '”.'); return; }
         // on the workspace a line that doesn't follow is written down and marked, never handed in: Submit marks the answer, and not while it is there
-        if (e.k && y.wrong) { S.lines.push(kept(y)); S.form = null; S.tell = 'That line doesn’t follow from the one above. Click it to put it right.'; log(S, 'Wrote the line “' + (y.t || e.t) + '”, which doesn’t follow.'); return; }
+        if (e.k && y.wrong) { var lone = !S.lines.length; S.lines.push(kept(y)); S.form = null; S.tell = lone ? 'That isn’t right yet. Click the line to change it.' : 'That line doesn’t follow from the one above. Click it to put it right.'; log(S, 'Wrote the line “' + (y.t || e.t) + '”, which doesn’t follow.'); return; }
         if (y.wrong) { S.given = y.t; S.tries++; S.phase = 'wrong'; if (S.row && y.mis && MIS[y.mis]) S.rows[S.row].m = y.mis; return note(S, y.mis, y.why, S.row || S.prow); }
         e = { e: 'answer', v: y.done };
       }

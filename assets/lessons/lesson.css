@@ -541,3 +541,6 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 .ck .wl .math-shortcut-wrap { margin: 0; display: inline-block; }
 .sf .sf-lt { cursor: text; } .sf .sf-live { margin-top: 6px; } .sf .sf-lt .math-shortcut-wrap { margin: 0; display: inline-block; }
 .ck .ck-wp .wk { display: block; background: transparent; } .ck .ck-wp .wk .wl .wl-t { background: rgba(255, 255, 255, .85); }
+/* a short typed answer (the one to try after being shown how): full width, dark on white, easy to see */
+.ck .ck-plain { display: block; box-sizing: border-box; width: 100%; max-width: 520px; min-height: 50px; margin: 6px 0 4px; padding: 10px 14px; border: 1.6px solid var(--lm, #2c664b); border-radius: 10px; background: #fff; color: #1d2a24; font: 1.2rem/1.4 var(--serif, Georgia, serif); caret-color: var(--lm, #2c664b); }
+.ck .ck-plain:focus { outline: none; box-shadow: 0 0 0 3px rgba(var(--lm-rgb, 44, 102, 75), .25); }

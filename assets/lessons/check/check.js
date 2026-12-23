@@ -380,7 +380,7 @@
       return '<div class="teach"><p class="ask">' + T(L.g[0]) + '</p>' + (function () {
         var said = '<p class="msg" role="status">' + (S.gw > 1 ? T(L.g[2]) : S.gw ? 'Not yet, and that’s fine. Have another go, or look at how it works again.' : '') + '</p>';
         if (worded(L)) return sofar(S.gl) + '<form data-f="guided" autocomplete="off"><label class="lab" for="' + uid + 'p">Your answer</label><input class="ck-plain" id="' + uid + 'p" type="text" autocomplete="off" spellcheck="true"><div class="row"><button class="b">Answer</button>' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div>' + said + '</form>';
-        return '<form data-f="guided" autocomplete="off">' + docked(workspace('g' + S.q + S.L.row, sofar(S.gl, '', '', false, live('Next line'))), nudge() + heardLine + '<div class="row">' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div>' + said) + '</form>';
+        return '<form data-f="guided" autocomplete="off">' + docked(workspace('g' + S.q + S.L.row, sofar(S.gl, '', '', false, live('Next line'))), nudge() + heardLine + '<div class="row"><button class="b">Check</button>' + micBtn() + '<button class="b o" type="button" data-do="how">Show me how again</button></div><p class="ck-soft">Enter writes a line down and checks it.</p>' + said) + '</form>';
       })() + '</div>';
     }
     // the working written so far, starting from the question’s own expression
