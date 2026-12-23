@@ -8,4 +8,13 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'efficiency': '0:|2:0,1,2,5|8:3|10:4|11:6|13:',
   'thermal-insulation': '0:|2:0,1|4:2,3,4|8:5,6|15=Why the cooling slows:7|17:',
   'energy-resources': '0:|2:0|4:1|7:2,3,4,5|9:6,7|12:',
+  'circuits-charge': '0:|2:0,1|5:2|8=Q = It:3,4|9.2=Same current everywhere:5|10:6|12:',
+  'resistance': '0:|2:0,1|4=V = IR:2,3,4|8:5,6|16=Series and parallel:7|18:',
+  'iv-characteristics': '0:|2:0,1,2,3|6=Resistance from a curve:4|8:5,6|14:',
+  'series-parallel': '0:|2:0,1,2,3|9:4,5,6|15:7|17:',
+  'thermistors-ldrs': '0:|2:0,1,2|6:3,4,5|10:6|13:',
+  'mains-electricity': '0:|2:0,1|6:2,7|9:3,4|11:5,6|13:',
+  'electrical-power': '0:|2:0,1,2|10:3,4,5|16:6|18:',
+  'national-grid': '0:|2:0,1,2|6:3,4|9.2=Only with a.c.:5|10:',
+  'static-electricity': '0:|2:0,1|6:2|8:3,4|12:5,6|14:',
 });

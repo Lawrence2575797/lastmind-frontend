@@ -28,9 +28,9 @@
     return w;
   }
   function tokens(t) {
-    return String(t).toLowerCase().replace(/[’']/g, '').replace(/[µμ]m/g, ' micrometre ').replace(/(\d),(\d)/g, '$1$2').replace(/[^a-z0-9.%\-\s]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean).map(function (w) { return w.replace(/^\.+|\.+$/g, ''); }).filter(Boolean);
+    return String(t).toLowerCase().replace(/\bp\.\s?d\b\.?/g, 'pd').replace(/[’']/g, '').replace(/[µμ]m/g, ' micrometre ').replace(/(\d),(\d)/g, '$1$2').replace(/[^a-z0-9.%\-\s]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean).map(function (w) { return w.replace(/^\.+|\.+$/g, ''); }).filter(Boolean);
   }
-  function sentences(t) { return String(t).split(/[.;!?\n]+(?=\s|$)|\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function sentences(t) { return String(t).replace(/\bp\.\s?d\.?(?=[\s,;:)]|$)/gi, 'pd').replace(/\b(e)\.g\.|\b(i)\.e\./gi, '$1$2').split(/[.;!?\n]+(?=\s|$)|\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
   function dist(a, b) {
     if (Math.abs(a.length - b.length) > 1) return 2;
     var d = [], i, j; for (i = 0; i <= a.length; i++) { d[i] = [i]; for (j = 1; j <= b.length; j++) d[i][j] = i ? Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; }

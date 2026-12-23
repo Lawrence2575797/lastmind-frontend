@@ -8,4 +8,13 @@
   'efficiency': ['pef.calc', 'pef.useful', 'pef.input'],
   'thermal-insulation': ['pti.walls', 'pti.house', 'pti.curve'],
   'energy-resources': ['per.compare', 'per.base', 'per.data'],
+  'circuits-charge': ['pcc.qit', 'pcc.same', 'pcc.find'],
+  'resistance': ['prs.rearr', 'prs.length', 'prs.combo'],
+  'iv-characteristics': ['piv.lamp', 'piv.diode', 'piv.point'],
+  'series-parallel': ['psp.scalc', 'psp.pI', 'psp.pR'],
+  'thermistors-ldrs': ['ptl.chain', 'ptl.which', 'ptl.calc'],
+  'mains-electricity': ['pme.live', 'pme.earth', 'pme.pd'],
+  'electrical-power': ['pep.i2r', 'pep.fuse', 'pep.chain'],
+  'national-grid': ['png.chain', 'png.calc', 'png.ac'],
+  'static-electricity': ['pst.sign', 'pst.forces', 'pst.spark'],
 };
