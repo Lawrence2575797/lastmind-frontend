@@ -5,6 +5,7 @@
    A form is the words that must all be in ONE sentence of the answer, in this order:
      'partially permeable membrane'       every word, in order, anywhere in one sentence (words may come between)
      'release|transfer energy'            | gives other words that do the same job
+     'tail & swim|move'                    both, in either order, in one sentence (a feature with its job)
      'surface area => diffusion'          cause and effect: "surface area ... so/causes ... diffusion" or "diffusion ... because ... surface area"; said the other way round it is backwards
    Precision:
      - a word only counts if it is not cancelled by a "not", "no" or "n't" just before it
@@ -45,6 +46,7 @@
   function parse(form) {
     var sides = String(form).split('=>');
     var read = function (s) { return s.trim().split(/\s+/).map(function (slot) { return slot.split('|').map(function (alt) { var ws = tokens(alt.replace(/_/g, ' ')).map(stem); ws.forEach(function (x) { KNOWN[x] = 1; }); return ws; }); }); };
+    if (sides.length < 2 && /&/.test(form)) return { all: String(form).split('&').map(read) };
     return sides.length > 1 ? { cause: read(sides[0]), effect: read(sides[1]) } : { plain: read(sides[0]) };
   }
   // where in the words ws the slots are found in order, from index start: [first index, last index] or null. Tries every place each slot could be,
@@ -78,6 +80,7 @@
     sents.forEach(function (raw) {
       var rt = tokens(raw), ws = rt.map(stem);
       if (p.plain) { if (find(ws, p.plain)) best = 1; return; }
+      if (p.all) { if (p.all.every(function (x) { return find(ws, x); })) best = 1; return; }
       var c = find(ws, p.cause), e = find(ws, p.effect);
       if (!c || !e) return;
       var d = link(rt, c, e);
