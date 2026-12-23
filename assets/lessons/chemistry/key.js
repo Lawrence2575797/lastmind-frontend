@@ -36,4 +36,8 @@
   'collision-theory': ['kct.conc', 'kct.temp', 'kct.cat'],
   'reversible-reactions': ['krr.energy', 'krr.rates', 'krr.amounts'],
   'le-chatelier': ['klc.temp', 'klc.pressure', 'klc.cat'],
+  'crude-oil-alkanes': ['kol.hydro', 'kol.fd', 'kol.trends'],
+  'cracking-alkenes': ['kck.eq', 'kck.test', 'kck.steam'],
+  'alcohols-acids': ['kaa.ferment', 'kaa.cooh', 'kaa.ester'],
+  'polymers': ['kpy.repeat', 'kpy.condense', 'kpy.compare'],
 };
