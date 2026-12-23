@@ -36,5 +36,15 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'kidneys': '0:0,1|3:2|5:3|8:4|10:5|12:',
   'reproductive-hormones': '0:0|2:1,2|6:3,4|9:5|11:',
   'plant-hormones': '0:0,1,2|4:3|6:4|8:5|11:',
+  'reproduction-meiosis': '0:|2:0|4:1,2,3|9:4,5,6|12:',
+  'dna-protein-synthesis': '0:0,1|3:2|6:3,4,5|8:6|10:',
+  'genetic-inheritance': '0:0,1,2|3:3,4,6|8:5|10:',
+  'inherited-disorders': '0:|2:0,1,2,3|6:4|8:5|12:',
+  'variation-evolution': '0:0,1|3:2,3,4|8:',
+  'selective-breeding-gm': '0:0,1,2|3:3,4,5|8:',
+  'cloning': '0:|2:0,1|4:2,3,4|8:5|10:',
+  'evolution-evidence': '0:0,1|3:2|5:3|8:4|10:5|13:6|15:',
+  'resistant-bacteria': '0:|2:0,1,2|6:3,4|8:',
+  'classification': '0:0,1,2|3:3,4|5:5|8:',
 });
 window.LM_FLOW_Q = window.LM_FLOW_Q || {};
