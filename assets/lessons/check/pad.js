@@ -48,9 +48,11 @@
     var keep = /^(mm|cm|km|kg|mg|µm|sin|cos|tan|of)$/;
     var told = tidy(convert(described(t), false), ctx), left = (told.match(/\b[a-z]{2,}\b/g) || []).filter(function (w) { return !keep.test(w); });
     told = told.replace(/\b[a-z]{2,}\b/g, function (w) { return keep.test(w) ? w : ' '; }).replace(/\s+/g, ' ');
-    var ls = told.split(/\s*¶\s*/).map(function (x) { return x.replace(/^\s*[=×÷+\/]\s*/, '').replace(/\s*[=×÷+\/−]\s*$/, '').trim(); }).filter(function (x) { return /\d|(^|[^a-z])[a-z]([^a-z]|$)/.test(x); });
+    // the first piece keeps a sign it starts with ('which equals 25' carries on the line being written: = 25); the caller takes it off (bare) on an empty line
+    var ls = told.split(/\s*¶\s*/).map(function (x, i) { x = x.replace(/\s*[=×÷+\/−]\s*$/, '').trim(); return i ? bare(x) : x; }).filter(function (x) { return /\d|(^|[^a-z])[a-z]([^a-z]|$)/.test(x); });
     return { t: ls.pop() || '', lines: ls, words: left.length > 0, send: send };
   }
+  var bare = function (t) { return String(t || '').replace(/^\s*[=×÷+\/]\s*/, ''); };
   // what was said, with the slips of speaking taken out: "to 90, uh, to 1/4" keeps "to 1/4"; "um", "sorry", "I mean" go
   function mended(t) {
     var stop = '(?:uh+|um+|er+m?|erm|sorry|i mean|no wait|wait|actually|hang on|no)';
@@ -218,7 +220,7 @@
     });
   }
 
-  var api = { maths: maths, best: best, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
+  var api = { maths: maths, bare: bare, best: best, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
   root.LMPad = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

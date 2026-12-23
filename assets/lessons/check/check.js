@@ -475,7 +475,7 @@
     function hearSoFar(t) {
       if (!t) return; var b = box(); tellHeard('“' + t + '”'); if (!b) return;
       if (base === null) base = b.text() ? b.get() + ' ' : '';
-      var m = LMPad.maths(t, ctxNow()); b.set(base + LMPad.html((m.lines || []).concat(m.t).join(' ')));
+      var m = LMPad.maths(t, ctxNow()), all = (m.lines || []).concat(m.t).join(' '); b.set(base + LMPad.html(base ? all : LMPad.bare(all)));
     }
     function spoke(raw) {
       if (!sheet.isConnected) return LMPad.stop();
@@ -486,8 +486,8 @@
       if (!b || !m.t && !m.send) return;
       // whole lines said before the last one ('… so x = 4') go down first, each checked as it lands
       var f0 = sheet.querySelector('form[data-f="line"]');
-      if (f0 && m.lines && m.lines.length) { var before = b.text(); for (var i = 0; i < m.lines.length; i++) { push({ e: 'line', t: (i === 0 && before ? before + ' ' : '') + m.lines[i], k: 1 }); if (S.phase !== 'ask') return; } b = box(); if (!b) return; b.set(''); }
-      if (m.t) { var add = LMPad.html(m.t); b.set((b.text() ? b.get() + ' ' : '') + add); draft.box = b.get(); b.focus(); }
+      if (f0 && m.lines && m.lines.length) { var before = b.text(); for (var i = 0; i < m.lines.length; i++) { push({ e: 'line', t: i === 0 && before ? before + ' ' + m.lines[i] : LMPad.bare(m.lines[i]), k: 1 }); if (S.phase !== 'ask') return; } b = box(); if (!b) return; b.set(''); m.t = LMPad.bare(m.t); }
+      if (m.t) { var on = !!b.text(), add = LMPad.html(on ? m.t : LMPad.bare(m.t)); b.set((on ? b.get() + ' ' : '') + add); draft.box = b.get(); b.focus(); }
       else if (!m.send) return;
       if (m.send && b.text()) { var f = sheet.querySelector('form[data-f]'); if (f) f.requestSubmit(); }
     }
