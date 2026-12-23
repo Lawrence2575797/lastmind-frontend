@@ -1,6 +1,6 @@
 /* Set-ups for the line-by-line questions: the method laid out with gaps (rules in check/check.js, frameHtml). [v] is a gap, {v} a gap with its own sign. */
 (window.LM_FRAMES = window.LM_FRAMES || {})['congruence-similarity'] = {
-  'CS-3a': ['scale factor :: 10 ÷ 4 = [2.5]', 'x = 6 × [2.5] = [15]'],
+  'CS-3a': { m: [['scale factor :: 10 ÷ 4 = [2.5]', 'x = 6 × [2.5] = [15]'], ['within the shape :: 6 ÷ 4 = [1.5]', 'x = 10 × [1.5] = [15]']] },
   'CS-3c': ['10 ÷ 4 = [2.5]'],
   'CS-3b': ['scale factor :: 12 ÷ 3 = [4]', 'the longest side :: 7 × [4] = [28]'],
   'RV-cs.scale': ['scale factor :: 9 ÷ 6 = [1.5]', 'the longest side :: 10 × [1.5] = [15]'],
