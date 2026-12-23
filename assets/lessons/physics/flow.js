@@ -22,4 +22,11 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'latent-heat': '0:|2:0,1,2,3|8=Several steps:4|9:5,6|13:',
   'gas-pressure': '0:|2:0,1|6:2,3,4|9=Heated and cooled:5|10:',
   'pressure-volume': '0:|2:0,1,2,3|10:4|12:5|15:',
+  'nuclear-atom': '0:|2:0,1,2|5:3,4|8:5,6|12:',
+  'atom-models': '0:|2:0,1|5:2,3,4|9:5,6|11:',
+  'radioactive-decay': '0:|2:0,1|4:2,3,4|8:5,6,7|15:',
+  'half-life': '0:|2:0,1|6:2,3|10=Fractions and background:4,5|12:6|14:',
+  'radiation-hazards': '0:|2:0,1|5:2,3|7:4|9:5|12:6|14:',
+  'radiation-uses': '0:|2:0,1,2|6:3,4,5|10:6|12:',
+  'fission-fusion': '0:|2:0,1,2,3|7:4,5|11:6|13:',
 });

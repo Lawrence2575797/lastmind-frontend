@@ -22,4 +22,11 @@
   'latent-heat': ['plh.calc', 'plh.vap', 'plh.multi'],
   'gas-pressure': ['pgp.cause', 'pgp.explain', 'pgp.uses'],
   'pressure-volume': ['ppv.why', 'ppv.calc', 'ppv.work'],
+  'nuclear-atom': ['pna.levels', 'pna.numbers', 'pna.isotope'],
+  'atom-models': ['pam.deflect', 'pam.back', 'pam.change'],
+  'radioactive-decay': ['prd.penetrate', 'prd.alpha', 'prd.beta'],
+  'half-life': ['phl.after', 'phl.find', 'phl.background'],
+  'radiation-hazards': ['prh.cont', 'prh.inout', 'prh.background'],
+  'radiation-uses': ['pru.gamma', 'pru.smoke', 'pru.thick'],
+  'fission-fusion': ['pff.chain', 'pff.fusion', 'pff.hard'],
 };
