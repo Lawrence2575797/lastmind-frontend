@@ -296,6 +296,8 @@
       paint();
       // what is handed in: what is in the box if anything is, else the end of the last line written
       var api = {
+        // what is written in the notes on the space, lowest first: an answer written there counts too
+        notes: function () { return (flow.notes[part] || []).filter(function (n) { return n.h; }).slice().sort(function (a, b) { return b.y - a.y; }).map(function (n) { var d = document.createElement('div'); d.innerHTML = n.h; var t = String(window.LMCheck.read(d, false) || '').split(/=/).pop().trim().replace(/^£/, '').replace(/°$/, ''); if (q.pct && /^[\d.]+\s*%$/.test(t)) t = String(parseFloat(t) / 100); return t; }).filter(Boolean); },
         answer: function () {
           var v = stepping() ? stepAnswer() : text(q.q.k === 'expr'); if (!v && !stepping() && lines.length) v = String(lines[lines.length - 1].t).split(/=/).pop().trim();
           v = String(v || '').replace(/^£/, '').replace(/°$/, '');
@@ -319,6 +321,7 @@
       var out = {}, odd = [];
       only.forEach(function (p) {
         var v = blocks[p].answer(), g = v ? K.grade(byPart[p].q, v) : { blank: 1 };
+        if (!g.ok && blocks[p].notes) blocks[p].notes().some(function (t) { var gn = K.grade(byPart[p].q, t); if (gn.ok) { v = t; g = gn; return true; } return false; });
         if (g.unread) odd.push(p);
         out[p] = { v: v, ok: !!g.ok, blank: !!g.blank };
       });

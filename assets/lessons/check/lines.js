@@ -224,6 +224,8 @@
     }).replace(/(^|[^\d.])1(?=[a-z])/g, '$1');
   }
 
+  // "0.25 × 100 = 25%": a side that is just a percentage is that number of per cent, so the side worked out to 25 equals it
+  var asPct = function (a, b, A, B) { var P = /^\s*(-?\d*\.?\d+)\s*%\s*$/; var m = P.exec(B); if (m && !/%/.test(A) && same(a, +m[1])) return true; m = P.exec(A); return !!(m && !/%/.test(B) && same(b, +m[1])); };
   // "1% = 3.5" in "Find 4% of £350": the % stands for that share of the amount in the question, so it is a line of working, not an equation of plain numbers
   function percentOf(q, h, n) {
     if (h.length !== 2 || !/^\d*\.?\d+\s*%$/.test(h[0]) || /%/.test(h[1]) || !n[0]) return false;
@@ -288,7 +290,7 @@
       if (!L.length) {
         n = h.map(function (x) { return value(K, x); });
         if (h.length < 2 || !n.every(isFinite)) return /\d/.test(raw) ? (ge.ok ? { done: end, line: { t: raw, said: said, ok: 1 } } : line(0)) : { say: 'That couldn’t be read. Check how it is written.' };
-        if (!n.every(function (x, i) { return !i || close(n[i - 1], x, h[i - 1], h[i], /≈/.test(raw)); }) && !percentOf(q, h, n)) return no(ge.mis, 'The two sides of “' + raw + '” are not equal');
+        if (!n.every(function (x, i) { return !i || close(n[i - 1], x, h[i - 1], h[i], /≈/.test(raw)) || asPct(n[i - 1], x, h[i - 1], h[i]); }) && !percentOf(q, h, n)) return no(ge.mis, 'The two sides of “' + raw + '” are not equal');
         return ge.ok ? { done: end, line: { t: raw, said: said, ok: 1 } } : (function () { var r = line(s.calc ? same(n[0], s.target) : 0, last(n)), k = !s.calc && !ops(end) && known(last(n)); if (k) { r.mis = k.mis; r.tell = 'That’s worked out. Is it what the question is asking for?'; } return r; })();
       }
       if (q.k === 'expr' && !s.eq) {                               // 3(2x-5)=6x-15

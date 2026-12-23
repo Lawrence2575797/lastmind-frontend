@@ -204,7 +204,7 @@
     }
     function log(S, t) { S.log.push({ t: t, n: S.n }); }
     function ask(S, id, role, row) {
-      var q = Q[id]; S.q = id; S.role = role; S.row = row; S.tries = 0; S.off = []; S.lines = []; S.form = null; S.say = ''; S.phase = 'ask'; S.last = null; S.mk = null; S.n++;
+      var q = Q[id]; S.q = id; S.role = role; S.row = row; S.tries = 0; S.off = []; S.lines = []; S.form = null; S.say = ''; S.phase = 'ask'; S.last = null; S.mk = null; S.endWrong = 0; S.n++;
       if (role === 'main') S.main++;
       if (q.k === 'step') { S.W = work(q); S.wrong = {}; S.helped = {}; }
       if (!has(S.seen, id)) S.seen.push(id); if (row) S.asked[row] = (S.asked[row] || 0) + 1;
@@ -373,9 +373,11 @@
       if (e.e === 'submit') {
         if (S.phase !== 'ask' || !S.lines.length) return;
         var bi = -1; S.lines.some(function (l, i) { if (l.bad) { bi = i; return true; } return false; });
-        if (bi >= 0) { var bl = S.lines[bi]; S.lines = S.lines.slice(0, bi); S.given = bl.t; S.badAt = bi + 1; S.tries++; S.phase = 'wrong'; if (S.row && bl.bad.mis && MIS[bl.bad.mis]) S.rows[S.row].m = bl.bad.mis; return note(S, bl.bad.mis, bl.bad.why, S.row || S.prow); }
-        var fl = S.lines[S.lines.length - 1], sides = String(fl.t).split(/=|≈/);
-        S.sub = 1; S.keep = !!e.k; e = { e: 'answer', v: fl.d !== undefined ? fl.d : sides[sides.length - 1].trim() };
+        if (bi >= 0) { var bl = S.lines[bi]; S.lines = S.lines.slice(0, bi); S.given = bl.t; S.badAt = bi + 1; S.endWrong = 0; S.tries++; S.phase = 'wrong'; if (S.row && bl.bad.mis && MIS[bl.bad.mis]) S.rows[S.row].m = bl.bad.mis; return note(S, bl.bad.mis, bl.bad.why, S.row || S.prow); }
+        var fl = S.lines[S.lines.length - 1], sides = String(fl.t).split(/=|≈/), fv = fl.d !== undefined ? fl.d : sides[sides.length - 1].trim();
+        // an answer written in a note on the workspace counts too (e.n: the notes, lowest on the page first)
+        if (e.n && e.n.length && !grade(q, fv).ok) e.n.some(function (t) { var ns = String(t).split(/=|≈/), nv = ns[ns.length - 1].trim(); if (nv && grade(q, nv).ok) { fv = nv; return true; } return false; });
+        S.sub = 1; S.keep = !!e.k; e = { e: 'answer', v: fv };
       }
       if (e.e === 'line') {                                        // one line of working; it goes on until a line reaches the answer
         if (S.phase !== 'ask') return;
@@ -385,11 +387,13 @@
         if (y.line && y.done === undefined) { S.lines.push(y.line); S.form = null; S.lineMis = y.mis || null; S.tell = y.tell || (y.line.ok ? 'ok' : 'on'); log(S, 'Wrote the line “' + y.line.t + '”.'); return; }
         // the workspace (e.k, since 2026-12-23): a line that reaches an answer is written down like any other, and Submit marks it
         if (e.k && y.line && y.done !== undefined) { var dl = y.line; dl.d = y.done; S.lines.push(dl); S.form = null; S.tell = 'If that’s your answer, press Submit.'; log(S, 'Wrote the line “' + dl.t + '”.'); return; }
+        // on the workspace a line that doesn't follow is written down and marked, never handed in: Submit marks the answer, and not while it is there
+        if (e.k && y.wrong) { S.lines.push(kept(y)); S.form = null; S.tell = 'That line doesn’t follow from the one above. Click it to put it right.'; log(S, 'Wrote the line “' + (y.t || e.t) + '”, which doesn’t follow.'); return; }
         if (y.wrong) { S.given = y.t; S.tries++; S.phase = 'wrong'; if (S.row && y.mis && MIS[y.mis]) S.rows[S.row].m = y.mis; return note(S, y.mis, y.why, S.row || S.prow); }
         e = { e: 'answer', v: y.done };
       }
       if (e.e === 'answer') {
-        var sub = S.sub, keep = S.keep; S.sub = 0; S.keep = false; S.badAt = 0;
+        var sub = S.sub, keep = S.keep; S.sub = 0; S.keep = false; S.badAt = 0; S.endWrong = 0;
         var g = grade(q, e.v); if (g.unread && sub) { S.say = 'End with a line that gives your answer, then submit.'; return; } if (g.unread) { S.say = q.k === 'text' ? 'Write your answer on the lines first.' : q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v; S.mk = g.mk || null;
         if (g.ok) {
           if (S.role === 'probe') { log(S, 'Right' + (S.tries ? ' on the second go' : '') + '.'); return probed(S, !S.tries); }
@@ -397,13 +401,13 @@
           if (D.second && S.tries === 1) { S.rows[S.row].go2 = 1; log(S, 'Right on the second go, which is fine.'); done(S, S.row, true); if (keep) { S.phase = 'marked'; return; } return next(S); }
           log(S, 'Right on the second go. That could be a slip, or could be elimination.'); return follow(S, S.row);
         }
-        if (sub) S.given = S.lines.pop().t;                       // the last line is the one struck through
+        if (sub) { S.given = S.lines.pop().t; S.endWrong = 1; }                       // the last line is the one struck through
         S.tries++; if (q.k === 'pick') S.off.push(e.v); S.phase = 'wrong';
         if (S.role === 'probe' && !S.pfail) S.pfail = g.mis && MIS[g.mis] ? g.mis : null;
         if (S.row && g.mis && MIS[g.mis]) S.rows[S.row].m = g.mis;
         return note(S, g.mis || null, g.why, S.row || S.prow);
       }
-      if (e.e === 'retry') { if (S.phase === 'wrong') { S.phase = 'ask'; S.last = null; } return; }
+      if (e.e === 'retry') { if (S.phase === 'wrong') { S.phase = 'ask'; S.last = null; S.endWrong = 0; } return; }
       if (e.e === 'help') { if (S.phase === 'teach' || S.phase === 'marked') return; if (!S.last) log(S, q.k === 'step' ? 'Pressed “I’m stuck”.' : 'Said they were not sure.'); return help(S); }
       if (e.e === 'guided') {
         if (S.phase !== 'teach') return;

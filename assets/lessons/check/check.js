@@ -16,6 +16,7 @@
     stuck: ['That’s okay. Let’s work it out together.', 'No problem at all. We’ll take it slowly.', 'Good on you for saying so. Let’s look at it together.'],
     wrong: ['Not quite, but don’t worry. Have another look at it.', 'Ah, not this time. That’s all right, have another go.', 'Not that one. Take a breath, and look at it again.'],
     twice: ['This one has caught you again, and that’s okay. Shall we look at it together?', 'Same snag as before. It happens to everyone, so let’s sort it out together.'],
+    end: ['Each line follows, but that isn’t the answer yet. What does the question ask for?', 'Your working holds together. Read the question again: is that what it asks for?'],
     line: ['Hmm, that line doesn’t follow from the one above. Easily done, so have another look.', 'Something slipped in that line. Check it against the one above.'],
     done: ['All the way to the end. That was a lot to hold in your head, and you did it.', 'Every line follows. That’s lovely work.'],
     follows: ['Yes, that follows. What comes next?', 'Good, that’s true. Keep going.', 'That works. What’s the next line?'],
@@ -350,13 +351,13 @@
     function form(q, ws) {
       var f = '', again = S.tries ? 'Take your time.' : '';
       if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + docked(ws, heardLine + '<div class="row">' + micBtn() + '<button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p>') + '</form>';
-      if (lined(q)) return '<form data-f="line" autocomplete="off">' + docked(ws, nudge() + heardLine + '<div class="row"><button class="b" type="button" data-do="submit">Submit</button>' + micBtn() + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say ? '' : S.lines.length ? '' : again || 'Type or say each line, then press Enter for the next. Each one is checked as it goes down.') + '</p>') + '</form>';
+      if (lined(q)) return '<form data-f="line" autocomplete="off">' + docked(ws, nudge() + heardLine + '<div class="row"><button class="b" type="button" data-do="submit">Submit</button>' + micBtn() + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say ? '' : S.lines.length ? '' : again || 'Enter writes a line down. Submit marks your answer.') + '</p>') + '</form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
       if (q.k === 'text') { var nl = q.lines || Math.max(2, Math.ceil((q.marks || 1) * 1.5)); f = '<label class="ck-ruled" style="--n:' + nl + '"><span class="lab">Your answer <small>(' + (q.marks || 1) + ' mark' + ((q.marks || 1) === 1 ? '' : 's') + ')</small></span><span class="ck-rl">' + new Array(nl + 1).join('<i></i>') + '<textarea rows="' + nl + '" spellcheck="true" aria-label="Your answer">' + esc(draft.tx != null ? draft.tx : S.tries && typeof S.given === 'string' ? S.given : '') + '</textarea></span></label>'; }
       if (lined(q) && S.form) f = gapped();
       else if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>' + heardLine;
-      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) ? micBtn() : '') + (lined(q) && S.lines.length ? '<button class="b o" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button>' + (lined(q) && q.f && own === S.q ? '<button class="b o" type="button" data-do="frame">Use the set-up</button>' : '') + '</div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : q.f && own === S.q && !S.lines.length ? '' : S.lines.length ? '' : again || 'Type or say each line. Each one is checked as it goes down.') : S.say || again) + '</p></form>';
+      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) ? micBtn() : '') + (lined(q) && S.lines.length ? '<button class="b o" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button>' + (lined(q) && q.f && own === S.q ? '<button class="b o" type="button" data-do="frame">Use the set-up</button>' : '') + '</div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : q.f && own === S.q && !S.lines.length ? '' : S.lines.length ? '' : again || 'Enter writes a line down. Submit marks your answer.') : S.say || again) + '</p></form>';
     }
     // a written answer once marked: what they wrote, the marks, and which points earned them (a point not earned is never named: that would give it away)
     function marks(q) {
@@ -368,7 +369,7 @@
     }
     function wrong(q) {
       var twice = S.last && S.last.twice, g = S.given, a = q.k === 'num' || q.k === 'expr' ? '<p>' + (S.badAt ? 'Line ' + S.badAt + ' isn’t right: ' : 'You wrote ') + (q.k === 'expr' ? T('`' + g + '`') : nice(g)) + '.</p>' : q.k === 'pick' ? '<p>You chose ' + T(q.o[g][0]) + '.</p>' : q.k === 'many' ? '<p>You ticked ' + (g.length ? g.map(function (i) { return T(q.o[i][0]); }).join(', ') : 'nothing') + '.</p>' : q.k === 'text' ? marks(q) : '';
-      var t = twice ? pick('twice', S.n) : pick(q.k === 'step' || lined(q) && S.lines.length ? 'line' : 'wrong', S.n + (S.tries || 1) - 1);
+      var t = twice ? pick('twice', S.n) : pick(S.endWrong ? 'end' : q.k === 'step' || lined(q) && S.lines.length ? 'line' : 'wrong', S.n + (S.tries || 1) - 1);
       var tr = '<button class="b' + (twice ? ' o' : '') + '" type="button" data-do="retry">Try again</button>', sh = '<button class="b' + (twice ? '' : ' o') + '" type="button" data-do="help">Show me</button>';
       return '<div class="box" role="status">' + a + '<p><b>' + t + '</b></p>' + '<div class="row">' + (twice ? sh + tr : tr + sh) + '</div></div>';
     }
@@ -391,6 +392,10 @@
     function live(label, unit) { return '<div class="wp-live' + (unit === '£' ? ' pre' : '') + '"><span class="wp-sr' + (label === 'Next line' ? '' : ' show') + '" id="' + uid + 'l">' + label + '</span><div class="ck-box"></div>' + (unit ? '<span class="ck-unit">' + T(unit) + '</span>' : '') + '</div>'; }
     // the workspace: the lines written so far in a neat column, and anywhere else on it the student can write their own notes (never marked)
     var pads = {}, padKey = '';
+    // what is written in the notes on the workspace, lowest on the page first: Submit reads them too, so an answer written there counts
+    function noteTexts() {
+      return (pads[padKey] || []).filter(function (n) { return n.h; }).slice().sort(function (a, b) { return b.y - a.y; }).map(function (n) { var d = document.createElement('div'); d.innerHTML = n.h; return read(d, false); }).filter(Boolean);
+    }
     function workspace(key, inner) {
       padKey = key; var n = (pads[key] || []).length;
       return '<div class="ck-wp" data-wp>' + '<div class="wp-lines">' + inner + '</div><div class="wp-notes"></div>' + (n ? '' : '<span class="wp-tip">Tap anywhere here to write your own working</span>') + '<!--dock--></div>';
@@ -463,7 +468,7 @@
       else if (d === 'shownext') saidStep(true);
       else if (d === 'own') { own = S.q; paint(); }
       else if (d === 'frame') { own = null; paint(); }
-      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (!tx && !S.lines.length) { var mg = sheet.querySelector('.msg'); if (mg) mg.textContent = 'Write your answer on the line first.'; if (bx) bx.focus(); return; } if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx, k: 1 }); if (S.lines.length === n0 || S.phase !== 'ask') return; } push({ e: 'submit', k: 1 }); toTop(); }
+      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (!tx && !S.lines.length) { var mg = sheet.querySelector('.msg'); if (mg) mg.textContent = 'Write your answer on the line first.'; if (bx) bx.focus(); return; } if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx, k: 1 }); if (S.lines.length === n0 || S.phase !== 'ask') return; } push({ e: 'submit', k: 1, n: noteTexts() }); toTop(); }
       else if (d === 'retry') { push({ e: 'retry' }); if (S.form && slip) put(slip); slip = null; } else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
     // ---- saying the working: what is heard goes into the box as maths ('x squared' is written x²); "next line" writes it down
