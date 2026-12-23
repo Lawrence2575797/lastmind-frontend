@@ -56,18 +56,7 @@
         'Check which axis is which: some questions plot V against I',
         'A straight line only proves “directly proportional” if it goes through the origin'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is an ohmic conductor?' },
-      { id: 'q2', marks: 3, tex: 'Explain why the resistance of a filament lamp increases as the current increases.' },
-      { id: 'q3', marks: 2, tex: 'Describe how a diode behaves when a p.d. is applied in each direction.' },
-      { id: 'q4', marks: 2, tex: 'A lamp carries 0.25 A at 3.0 V and 0.40 A at 8.0 V. Calculate its resistance at 8.0 V.' },
-      { id: 'q5', marks: 2, tex: 'What is the job of the variable resistor in the I–V practical?' },
-      { id: 'q6', marks: 2, tex: 'Why is a protective resistor used when testing a diode?' },
-      { id: 'q7', marks: 4, tex: 'Compare the I–V characteristics of a resistor at constant temperature and a filament lamp.' },
-      { id: 'q8', marks: 3, tex: 'A graph of current against p.d. for a wire is a straight line through the origin and through (4.0 V, 0.80 A). Calculate the resistance, and the current at 7.0 V.' },
-      { id: 'q9', marks: 6, tex: 'Describe how you would find the I–V characteristic of a filament lamp, including the circuit, the measurements and how to make the results reliable.' },
-      { id: 'q10', marks: 3, tex: 'A component has a current of 0 A at −2.0 V and 0.20 A at +0.80 V. Identify the component and explain your answer, and calculate its resistance at +0.80 V.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

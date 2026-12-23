@@ -42,18 +42,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Match each observation to its conclusion: “some deflected, so positive charge concentrated”',
         'Always say why the old model failed: it predicted something the experiment did not show'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Which discovery led to the plum pudding model?' },
-      { id: 'q2', marks: 2, tex: 'Describe the plum pudding model of the atom.' },
-      { id: 'q3', marks: 3, tex: 'In the alpha scattering experiment, what do these results show: most pass through, some are deflected, a few bounce back?' },
-      { id: 'q4', marks: 2, tex: 'Explain why the plum pudding model was replaced.' },
-      { id: 'q5', marks: 1, tex: 'Who provided evidence for the existence of neutrons?' },
-      { id: 'q6', marks: 2, tex: 'What did Bohr add to the nuclear model?' },
-      { id: 'q7', marks: 2, tex: 'Why did it take about 20 years after the discovery of the nucleus for neutrons to be discovered?' },
-      { id: 'q8', marks: 4, tex: 'Compare the plum pudding model with the nuclear model.' },
-      { id: 'q9', marks: 6, tex: 'Describe the alpha scattering experiment, and explain how the results led to the nuclear model replacing the plum pudding model.' },
-      { id: 'q10', marks: 4, tex: 'Describe how Bohr and Chadwick each changed the nuclear model of the atom, and why scientists accepted the changes.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

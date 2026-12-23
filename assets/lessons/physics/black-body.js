@@ -39,16 +39,7 @@
         '“Good absorber = good emitter”',
         'The Earth: compare rates, not amounts'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is a perfect black body?' },
-      { id: 'q2', marks: 2, tex: 'Describe how the emission spectrum of an object changes as it gets hotter.' },
-      { id: 'q3', marks: 1, tex: 'Why is a good absorber of radiation also a good emitter?' },
-      { id: 'q4', marks: 2, tex: '(Higher) What can be said about the rates of absorption and emission of radiation for an object at constant temperature?' },
-      { id: 'q5', marks: 2, tex: 'Explain why the tungsten in a lamp first glows red and then white as it gets hotter.' },
-      { id: 'q6', marks: 3, tex: '(Higher) Explain how an increase in greenhouse gases affects the temperature of the Earth.' },
-      { id: 'q7', marks: 4, tex: 'Two stars have surface temperatures of 4000 K and 8000 K. Compare their emission spectra, and say which would look redder.' },
-      { id: 'q8', marks: 3, tex: '(Higher) A black plate in sunlight reaches a constant temperature. Explain why the temperature stops rising.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -48,18 +48,7 @@
         'For devices, follow the chain: current → magnetised → attracts → contact',
         'Iron core, not steel: it loses its magnetism when the current stops'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is a solenoid?' },
-      { id: 'q2', marks: 2, tex: 'State two ways of increasing the strength of the field around a straight wire at a given point or near it.' },
-      { id: 'q3', marks: 2, tex: 'Describe the magnetic field inside a solenoid.' },
-      { id: 'q4', marks: 3, tex: 'Give three ways to make the magnetic field of a solenoid stronger.' },
-      { id: 'q5', marks: 2, tex: 'Explain why adding an iron core makes the field of a solenoid stronger.' },
-      { id: 'q6', marks: 3, tex: 'A wire runs vertically through a card and carries a current upwards. Describe the field on the card and how its strength changes.' },
-      { id: 'q7', marks: 2, tex: 'Explain why an electromagnet, rather than a permanent magnet, is used in a scrap-yard crane.' },
-      { id: 'q8', marks: 4, tex: 'Explain how a relay allows a small current to switch on a large current.' },
-      { id: 'q9', marks: 4, tex: 'Explain how an electric bell keeps ringing while its switch is closed.' },
-      { id: 'q10', marks: 6, tex: 'Plan an investigation into how the number of turns on an electromagnet affects its strength.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

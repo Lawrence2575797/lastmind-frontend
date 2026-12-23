@@ -35,17 +35,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Always say the particles hit the <b>walls</b> “more frequently and with more force”',
         'Temperature increase means a higher <b>average</b> kinetic energy, not that every particle is faster'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Describe the motion of the particles of a gas.' },
-      { id: 'q2', marks: 3, tex: 'Explain how gas particles cause a pressure on the walls of their container.' },
-      { id: 'q3', marks: 3, tex: 'A sealed can of gas is heated. Explain why the pressure increases.' },
-      { id: 'q4', marks: 1, tex: 'What property of the particles is the temperature of a gas related to?' },
-      { id: 'q5', marks: 2, tex: 'A balloon is put in a freezer. Explain why it shrinks.' },
-      { id: 'q6', marks: 2, tex: 'A car tyre’s pressure is measured when cold and after a long drive. Explain why it is higher after the drive.' },
-      { id: 'q7', marks: 2, tex: 'Why does doubling the number of particles in a fixed volume increase the pressure, at the same temperature?' },
-      { id: 'q8', marks: 4, tex: 'Plan how a student could show that the pressure of a fixed volume of air increases with its temperature.' },
-      { id: 'q9', marks: 3, tex: 'A sealed, rigid container of gas is cooled. Explain what happens to the pressure.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

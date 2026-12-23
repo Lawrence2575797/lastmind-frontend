@@ -45,19 +45,7 @@
         '“Absorbed by water” is why a microwave cooks',
         'Do not confuse infrared and ultraviolet'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Give one use of infrared radiation.' },
-      { id: 'q2', marks: 2, tex: 'Explain why X-rays are used to make images of broken bones.' },
-      { id: 'q3', marks: 2, tex: 'Why do microwave ovens cook food throughout, rather than only at the surface?' },
-      { id: 'q4', marks: 2, tex: 'Explain why visible light is used in optical fibres.' },
-      { id: 'q5', marks: 2, tex: 'Ultraviolet light can be used to find forged bank notes. Explain how.' },
-      { id: 'q6', marks: 3, tex: 'Describe the dangers to the skin of ultraviolet radiation, and give one way of reducing the risk.' },
-      { id: 'q7', marks: 2, tex: 'Give two ways in which a radiographer reduces their exposure to X-rays.' },
-      { id: 'q8', marks: 4, tex: 'Compare the use of microwaves and infrared in cooking, and explain why a metal tray must not be put in a microwave oven.' },
-      { id: 'q9', marks: 4, tex: 'Explain why gamma rays can be used both to cause harm and to treat cancer.' },
-      { id: 'q10', marks: 6, tex: 'A hospital uses X-rays for imaging, gamma for treating tumours and ultraviolet to kill bacteria on instruments. Discuss how each wave is suited to its use and how risks are reduced.' },
-      { id: 'q11', marks: 4, tex: 'Compare X-rays and gamma rays with ultraviolet in terms of their uses in hospitals and their hazards.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

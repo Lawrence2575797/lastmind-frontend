@@ -55,18 +55,7 @@
         'To keep temperature constant: low current, and switch off between readings',
         'Say current is <b>through</b> a component and p.d. is <b>across</b> it'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Calculate the potential difference across a 15 Ω resistor carrying 0.40 A.' },
-      { id: 'q2', marks: 2, tex: 'The p.d. across a lamp is 12 V and the current is 2.0 A. Calculate its resistance.' },
-      { id: 'q3', marks: 1, tex: 'What happens to the current in a resistor if the p.d. is doubled and the resistance stays the same?' },
-      { id: 'q4', marks: 2, tex: 'Explain, in terms of electrons, why a longer wire has a greater resistance.' },
-      { id: 'q5', marks: 3, tex: 'A current of 25 mA flows in a 220 Ω resistor. Calculate the potential difference.' },
-      { id: 'q6', marks: 2, tex: 'In the wire practical, why is the switch opened between readings?' },
-      { id: 'q7', marks: 3, tex: 'A student’s graph of resistance against length is a straight line that crosses the resistance axis at 0.4 Ω. Explain what this shows and suggest a cause.' },
-      { id: 'q8', marks: 2, tex: 'A 0.40 m length of wire has a resistance of 2.4 Ω. Predict the resistance of 1.00 m of the same wire.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation into how the length of a wire affects its resistance.' },
-      { id: 'q10', marks: 3, tex: 'A current of 40 mA flows through a resistor with a p.d. of 6.0 V across it. Calculate the resistance.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

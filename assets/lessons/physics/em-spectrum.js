@@ -45,17 +45,7 @@
         'All have the same speed in a vacuum; do not say light is fastest',
         'Ionising starts at ultraviolet'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Which type of electromagnetic wave has the longest wavelength?' },
-      { id: 'q2', marks: 2, tex: 'Give two properties that all electromagnetic waves have in common.' },
-      { id: 'q3', marks: 3, tex: 'List the seven groups of electromagnetic waves in order of increasing frequency.' },
-      { id: 'q4', marks: 2, tex: 'Why does a microwave have a lower frequency than visible light?' },
-      { id: 'q5', marks: 2, tex: 'Give two effects of X-rays or gamma rays on living cells.' },
-      { id: 'q6', marks: 3, tex: '(Higher) Describe how radio waves are produced and how they can make a current in a receiver.' },
-      { id: 'q7', marks: 2, tex: 'Calculate the wavelength of an electromagnetic wave of frequency $5.0 \\times 10^{9}$ Hz. ($3.0 \\times 10^8$ m/s)' },
-      { id: 'q8', marks: 4, tex: 'Compare radio waves and gamma rays. Include wavelength, frequency, source and one hazard or use of each.' },
-      { id: 'q9', marks: 4, tex: 'Explain how the hazards of ultraviolet, X-rays and gamma rays can be reduced, and why the same precautions are not needed for radio waves.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

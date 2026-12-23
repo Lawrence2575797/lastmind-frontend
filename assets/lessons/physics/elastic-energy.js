@@ -47,18 +47,7 @@
         'Convert cm to m before squaring: it is the most common lost mark',
         'Chain questions: work out the joules once, then set them equal to the next store'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What does the spring constant of a spring tell you?' },
-      { id: 'q2', marks: 2, tex: 'A spring with spring constant 60 N/m is stretched by 0.10 m. Calculate the energy stored.' },
-      { id: 'q3', marks: 3, tex: 'A spring is 8.0 cm long unstretched and 14.0 cm long when stretched. Its spring constant is 250 N/m. Calculate the elastic potential energy.' },
-      { id: 'q4', marks: 2, tex: 'The extension of a spring is doubled. Explain what happens to the energy stored.' },
-      { id: 'q5', marks: 3, tex: 'A spring stores 4.5 J when its extension is 0.15 m. Calculate its spring constant.' },
-      { id: 'q6', marks: 2, tex: 'Why might the equation give the wrong energy for a spring stretched a long way?' },
-      { id: 'q7', marks: 4, tex: 'A catapult with spring constant 450 N/m is stretched by 0.20 m and fires a 0.050 kg stone. Calculate the maximum speed of the stone.' },
-      { id: 'q8', marks: 2, tex: 'Describe the energy changes when a trampolinist is at the lowest point and then moves upwards off the trampoline.' },
-      { id: 'q9', marks: 4, tex: 'A 60 kg bungee jumper falls 40 m from rest to the lowest point. At that point all the energy is in the elastic store of the cord, which has stretched 20 m. Calculate the spring constant of the cord. (g = 9.8 N/kg)' },
-      { id: 'q10', marks: 3, tex: 'Two springs are stretched by the same extension. Spring B has twice the spring constant of spring A. Compare the energy stored, and state what would happen to the energy in A if its extension were doubled.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -44,17 +44,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Every choice needs radiation <b>and</b> half-life, and the reason for each',
         '“Gamma can be detected outside the body” and “less ionising” are two different points'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Which type of radiation is used in a medical tracer?' },
-      { id: 'q2', marks: 3, tex: 'Give three properties of a suitable isotope for a medical tracer and one reason for any of them.' },
-      { id: 'q3', marks: 2, tex: 'Explain why an alpha emitter would not be used as a tracer.' },
-      { id: 'q4', marks: 2, tex: 'Explain why the gamma beam is directed at a tumour from several directions.' },
-      { id: 'q5', marks: 2, tex: 'A smoke alarm contains an alpha source with a long half-life. Give a reason for each choice.' },
-      { id: 'q6', marks: 3, tex: 'Explain why beta, rather than alpha or gamma, is used to check the thickness of cardboard.' },
-      { id: 'q7', marks: 2, tex: 'Why is a source with a short half-life unsuitable for a thickness gauge?' },
-      { id: 'q8', marks: 4, tex: 'Compare the use of a gamma beam outside the body with a small beta source inside the tumour to treat cancer.' },
-      { id: 'q9', marks: 6, tex: 'A hospital has isotopes A (gamma, half-life 6 hours), B (alpha, half-life 3 days) and C (beta, half-life 8 years). Discuss which one is best as a tracer in a kidney scan and why the others are less suitable.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

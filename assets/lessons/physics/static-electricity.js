@@ -50,18 +50,7 @@
         'Same amount, opposite sign',
         'Field arrows go from positive to negative; draw lines touching the surface at right angles'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is an electric field?' },
-      { id: 'q2', marks: 3, tex: 'Explain how rubbing a polythene rod with a cloth gives the rod a negative charge.' },
-      { id: 'q3', marks: 2, tex: 'Two charged balloons hang close together and move apart. What does this tell you about their charges? Explain.' },
-      { id: 'q4', marks: 2, tex: 'Describe how the strength of an electric field changes with distance from a charged sphere.' },
-      { id: 'q5', marks: 2, tex: 'Describe the electric field pattern around an isolated negative sphere.' },
-      { id: 'q6', marks: 2, tex: 'Why is an aircraft earthed while it is being refuelled?' },
-      { id: 'q7', marks: 4, tex: 'Explain how a spark jumps from a charged metal dome to an earthed metal rod held close to it.' },
-      { id: 'q8', marks: 2, tex: 'A student rubs a metal rod held in a bare hand, but it does not become charged. Explain why.' },
-      { id: 'q9', marks: 3, tex: 'Two charged plates attract. A thin sheet of paper between them starts to move towards one plate. Explain, in terms of charge and force, why the force on it changes as it moves.' },
-      { id: 'q10', marks: 3, tex: 'Two charged balls hang side by side on threads and move apart. State what this shows about their charges, and explain what happens as they are moved further from each other.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

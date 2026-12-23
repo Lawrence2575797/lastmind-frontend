@@ -63,18 +63,7 @@
         'Particle answers: say “closer together” or “more mass in each unit of volume”',
         'In the eureka can method, name what is measured and what it equals'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Define density.' },
-      { id: 'q2', marks: 2, tex: 'A 0.60 kg block has a volume of 0.00025 m³. Calculate its density.' },
-      { id: 'q3', marks: 2, tex: 'Explain, using particles, why a gas has a much lower density than a solid.' },
-      { id: 'q4', marks: 3, tex: 'A metal cube has sides of 4.0 cm and a mass of 0.50 kg. Calculate its density in kg/m³.' },
-      { id: 'q5', marks: 2, tex: 'Why must a eureka can be filled until water just runs out of the spout before the object is lowered in?' },
-      { id: 'q6', marks: 3, tex: 'A student adds oil to a measuring cylinder on a zeroed balance: 50 cm³ has a mass of 45 g. Calculate the density in g/cm³ and the mass of 2.0 m³ of the oil.' },
-      { id: 'q7', marks: 3, tex: 'A crown has a mass of 1.93 kg and displaces 120 cm³ of water. Gold has a density of 19.3 g/cm³. Is it pure gold? Show your working.' },
-      { id: 'q8', marks: 4, tex: 'Describe how to find the density of a small irregular stone.' },
-      { id: 'q9', marks: 6, tex: 'Plan how to find the density of a regular metal block and of an oil, so that the results are accurate.' },
-      { id: 'q10', marks: 3, tex: 'A stone of mass 130 g is lowered into a measuring cylinder and the reading rises from 60 cm³ to 110 cm³. Calculate the density of the stone in kg/m³.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

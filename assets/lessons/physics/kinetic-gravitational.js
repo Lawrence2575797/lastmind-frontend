@@ -58,18 +58,7 @@
         'Convert g to kg, kJ to J, km to m <b>before</b> substituting',
         'If the real speed is lower than you calculated: energy was dissipated to the surroundings by friction or air resistance'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Calculate the kinetic energy of an 80 kg runner moving at 6.0 m/s.' },
-      { id: 'q2', marks: 2, tex: 'Calculate the change in gravitational potential energy when a 25 kg box is lifted 1.8 m. (g = 9.8 N/kg)' },
-      { id: 'q3', marks: 3, tex: 'A 1500 kg car has 300 kJ of kinetic energy. Calculate its speed.' },
-      { id: 'q4', marks: 1, tex: 'A car doubles its speed. How many times bigger is its kinetic energy?' },
-      { id: 'q5', marks: 3, tex: 'A 0.15 kg apple has 5.9 J more gravitational potential energy than when it was on the ground. Calculate its height. (g = 9.8 N/kg)' },
-      { id: 'q6', marks: 4, tex: 'A 0.20 kg ball is dropped from 5.0 m. Calculate its speed just before it lands, ignoring air resistance. (g = 9.8 N/kg)' },
-      { id: 'q7', marks: 2, tex: 'The measured speed of the ball was less than the value calculated. Explain why.' },
-      { id: 'q8', marks: 2, tex: 'Two balls of different mass are dropped from the same height. Ignoring air resistance, explain why they land at the same speed.' },
-      { id: 'q9', marks: 4, tex: 'A 50 kg skateboarder starts from rest at the top of a ramp 2.5 m high and reaches the bottom at 6.0 m/s. Calculate the energy dissipated. (g = 9.8 N/kg)' },
-      { id: 'q10', marks: 3, tex: 'A 0.50 kg ball falls 5.0 m from rest. Calculate its speed at the bottom, ignoring air resistance (g = 9.8 N/kg).' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

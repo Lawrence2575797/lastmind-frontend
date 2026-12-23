@@ -37,16 +37,7 @@
         'Black = no light reflected',
         'Colour filters never add colour; they take it away'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Why does a black object look black?' },
-      { id: 'q2', marks: 2, tex: 'Explain why a green leaf looks green in white light.' },
-      { id: 'q3', marks: 2, tex: 'Describe what a red filter does to white light.' },
-      { id: 'q4', marks: 2, tex: 'A red book is viewed in green light only. Explain its appearance.' },
-      { id: 'q5', marks: 2, tex: 'What is the difference between a transparent and a translucent material?' },
-      { id: 'q6', marks: 3, tex: 'A white shirt with blue stripes is seen through a blue filter. Describe and explain the appearance of the stripes and the shirt.' },
-      { id: 'q7', marks: 2, tex: 'Explain why a yellow filter transmits more than one wavelength of light.' },
-      { id: 'q8', marks: 4, tex: 'Explain, in terms of wavelengths, the colour seen when a red filter is placed over a blue filter and a lamp shines through both.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

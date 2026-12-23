@@ -49,17 +49,7 @@
         'Keep distance and temperature the same: it is a control',
         '“Good emitter” explains why a kettle’s shiny surface keeps it hotter'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Which surface is the best emitter of infrared radiation?' },
-      { id: 'q2', marks: 2, tex: 'Explain why houses in hot countries are often painted white.' },
-      { id: 'q3', marks: 2, tex: 'Describe the difference between a matt black and a shiny silver surface as absorbers and emitters.' },
-      { id: 'q4', marks: 2, tex: 'Explain why an object hotter than its surroundings cools down.' },
-      { id: 'q5', marks: 3, tex: 'In the Leslie cube practical, name the independent variable, the dependent variable and two control variables.' },
-      { id: 'q6', marks: 2, tex: 'Why must the detector be at the same distance from each face of the cube?' },
-      { id: 'q7', marks: 2, tex: 'Give two hazards in this practical and how to reduce the risk from each.' },
-      { id: 'q8', marks: 4, tex: 'A teapot is available in matt black or shiny silver. Explain which keeps tea hot longer, and how a student could test this fairly.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation to compare how well four different surfaces emit infrared radiation.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

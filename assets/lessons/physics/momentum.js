@@ -44,18 +44,7 @@
         '“They stick together” → one mass after',
         'Explosion: starts from rest, so total momentum is zero'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: '(Higher) What is the unit of momentum?' },
-      { id: 'q2', marks: 2, tex: '(Higher) Calculate the momentum of a 0.16 kg cricket ball at 30 m/s.' },
-      { id: 'q3', marks: 2, tex: '(Higher) State the principle of conservation of momentum.' },
-      { id: 'q4', marks: 3, tex: '(Higher) A 2.0 kg trolley at 3.0 m/s collides with a 4.0 kg trolley at rest and they stick together. Calculate their common velocity.' },
-      { id: 'q5', marks: 3, tex: '(Higher) A 60 kg skater at rest pushes a 40 kg skater who moves off at 1.5 m/s. Calculate the velocity of the 60 kg skater.' },
-      { id: 'q6', marks: 3, tex: '(Higher) A 5.0 kg gun fires a 0.020 kg bullet at 400 m/s. Calculate the recoil velocity of the gun.' },
-      { id: 'q7', marks: 4, tex: '(Higher) A 1200 kg car travelling at 15 m/s to the right hits a 1800 kg van travelling at 5.0 m/s to the left. They stick together. Calculate their velocity after the collision.' },
-      { id: 'q8', marks: 2, tex: '(Higher) Explain why momentum is conserved in a collision, using Newton’s third law.' },
-      { id: 'q9', marks: 2, tex: '(Higher) A firework explodes into two pieces from rest. Explain why they move in opposite directions.' },
-      { id: 'q10', marks: 3, tex: '(Higher) A 60 kg skater at rest pushes a 40 kg skater, who moves off at 1.5 m/s. Calculate the velocity of the 60 kg skater.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

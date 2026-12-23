@@ -52,17 +52,7 @@
         'Current is <b>not</b> passed through the iron: it carries the field',
         'Secondary current goes down when p.d. goes up'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: '(Higher) Describe the structure of a transformer.' },
-      { id: 'q2', marks: 1, tex: '(Higher) Why is the core of a transformer made of iron?' },
-      { id: 'q3', marks: 2, tex: '(Higher) Explain why a transformer does not work with a direct current.' },
-      { id: 'q4', marks: 2, tex: '(Higher) A transformer has 200 primary turns and 4000 secondary turns. The primary p.d. is 12 V. Calculate the secondary p.d.' },
-      { id: 'q5', marks: 3, tex: '(Higher) A 100% efficient transformer has a primary p.d. of 230 V. The secondary supplies 4.6 A at 10 V. Calculate the primary current.' },
-      { id: 'q6', marks: 3, tex: '(Higher) Explain why electrical energy is transmitted at a high p.d.' },
-      { id: 'q7', marks: 4, tex: '(Higher) Explain how an alternating p.d. across the primary coil causes a p.d. across the secondary.' },
-      { id: 'q8', marks: 4, tex: '(Higher) A transformer steps 25 kV down to 250 V. The secondary has 120 turns and supplies 400 A. Calculate the number of primary turns and the primary current, assuming 100% efficiency.' },
-      { id: 'q9', marks: 6, tex: '(Higher) Explain how transformers are used in the National Grid, including how a transformer works and why the p.d. is changed.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

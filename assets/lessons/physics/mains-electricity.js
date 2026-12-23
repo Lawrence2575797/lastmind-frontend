@@ -48,18 +48,7 @@
         'Give the p.d. between: live and neutral 230 V, live and earth 230 V, neutral and earth 0 V',
         'Say “current flows through you to earth”, not “electricity”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'State the frequency and the potential difference of the UK mains supply.' },
-      { id: 'q2', marks: 2, tex: 'What is the difference between direct and alternating potential difference?' },
-      { id: 'q3', marks: 3, tex: 'Give the colour of the insulation on each wire in a three-core cable.' },
-      { id: 'q4', marks: 2, tex: 'What is the function of the neutral wire and of the earth wire?' },
-      { id: 'q5', marks: 3, tex: 'Explain why touching the live wire can be fatal even when the appliance is switched off.' },
-      { id: 'q6', marks: 1, tex: 'What is the potential difference between the neutral wire and the earth wire?' },
-      { id: 'q7', marks: 4, tex: 'The live wire in a metal toaster touches its case. Explain how the earth wire and fuse protect the user.' },
-      { id: 'q8', marks: 2, tex: 'A hairdryer has a plastic case and no earth wire. Explain why it is safe.' },
-      { id: 'q9', marks: 2, tex: 'Explain why a fuse should be fitted in the live wire and not in the neutral wire.' },
-      { id: 'q10', marks: 3, tex: 'Explain why touching the live wire is dangerous even if the appliance is switched off.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

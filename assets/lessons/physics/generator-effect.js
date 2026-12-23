@@ -46,16 +46,7 @@
         'Say p.d. induced; a current only if the circuit is complete',
         'Alternator: slip rings, a.c. Dynamo: commutator, d.c.'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: '(Higher) What is the generator effect?' },
-      { id: 'q2', marks: 3, tex: '(Higher) Give three ways of increasing the p.d. induced when a magnet moves into a coil.' },
-      { id: 'q3', marks: 1, tex: '(Higher) A magnet is held still inside a coil. What is the induced p.d.?' },
-      { id: 'q4', marks: 2, tex: '(Higher) Why must work be done to push a magnet into a coil that is part of a complete circuit?' },
-      { id: 'q5', marks: 3, tex: '(Higher) Compare an alternator with a dynamo.' },
-      { id: 'q6', marks: 3, tex: '(Higher) Explain the effect on the graph of p.d. against time of turning a generator faster.' },
-      { id: 'q7', marks: 4, tex: '(Higher) Explain how a moving-coil microphone turns sound into an electrical signal.' },
-      { id: 'q8', marks: 4, tex: '(Higher) Explain why the p.d. from an alternator is alternating.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

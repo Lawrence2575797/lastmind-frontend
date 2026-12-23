@@ -41,18 +41,7 @@
         '“Electricity flows” is too vague: say charge, current or electrons',
         'Change minutes and mA before substituting'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is electric current?' },
-      { id: 'q2', marks: 2, tex: 'State two things needed for a current to flow in a circuit.' },
-      { id: 'q3', marks: 2, tex: 'A current of 2.5 A flows for 40 s. Calculate the charge that flows.' },
-      { id: 'q4', marks: 3, tex: 'A charge of 90 C flows through a lamp in 10 minutes. Calculate the current.' },
-      { id: 'q5', marks: 2, tex: 'Draw the circuit symbols for a resistor and a variable resistor.' },
-      { id: 'q6', marks: 2, tex: 'How should an ammeter and a voltmeter be connected to measure the current in a lamp and the potential difference across it?' },
-      { id: 'q7', marks: 2, tex: 'The current before a lamp in a series circuit is 0.30 A. A student says the current after the lamp will be less because the lamp uses some up. Explain why the student is wrong.' },
-      { id: 'q8', marks: 3, tex: 'How long does it take for 240 C to flow when the current is 80 mA? Give your answer in minutes.' },
-      { id: 'q9', marks: 4, tex: 'A phone battery can supply 10 800 C in total. The phone takes a steady current of 0.25 A. Calculate how many hours the battery lasts, and explain what is moving in the wires.' },
-      { id: 'q10', marks: 3, tex: 'The current at one point in a single closed loop is 0.30 A. State the current elsewhere in the loop, and calculate the time for 54 C to pass.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

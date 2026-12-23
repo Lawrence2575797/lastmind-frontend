@@ -45,17 +45,7 @@
         'Moving to the Moon changes weight, not mass',
         'g is given in the paper; use its value'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is the unit of weight?' },
-      { id: 'q2', marks: 2, tex: 'Give two differences between mass and weight.' },
-      { id: 'q3', marks: 2, tex: 'Calculate the weight of a 4.0 kg cat on Earth. (g = 9.8 N/kg)' },
-      { id: 'q4', marks: 2, tex: 'An object weighs 80 N on the Moon, where g = 1.6 N/kg. Calculate its mass.' },
-      { id: 'q5', marks: 3, tex: 'A rock has a mass of 12 kg. Its weight on Mars is 44.4 N. Calculate the gravitational field strength on Mars, and compare the rock’s mass on Earth and Mars.' },
-      { id: 'q6', marks: 2, tex: 'Describe how the weight of an object changes when its mass is doubled, and how you know.' },
-      { id: 'q7', marks: 3, tex: 'Describe how to find the centre of mass of a flat irregular card.' },
-      { id: 'q8', marks: 4, tex: 'A space probe has a weight of 1960 N on Earth (g = 9.8 N/kg). It lands on a planet where its weight is 740 N. Calculate the gravitational field strength on the planet, and explain why the probe’s mass on the planet is the same as on Earth.' },
-      { id: 'q9', marks: 3, tex: 'An astronaut weighs 784 N on Earth (g = 9.8 N/kg). Calculate the weight on Mars (g = 3.7 N/kg).' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

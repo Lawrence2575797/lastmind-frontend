@@ -44,17 +44,7 @@
         'Ions: lost electrons → positive',
         'Emission and absorption: say which way the electron moves and why'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is the approximate radius of an atom?' },
-      { id: 'q2', marks: 3, tex: 'Name the two particles in the nucleus and give the charge of each, and the charge of the nucleus.' },
-      { id: 'q3', marks: 2, tex: 'An atom has 19 protons and 20 neutrons. Give its atomic number and mass number.' },
-      { id: 'q4', marks: 2, tex: 'Explain why an atom has no overall charge.' },
-      { id: 'q5', marks: 3, tex: 'Explain how an electron can move to a higher energy level and what happens when it falls back.' },
-      { id: 'q6', marks: 3, tex: 'Atoms of chlorine can be $^{35}_{17}\\text{Cl}$ or $^{37}_{17}\\text{Cl}$. Compare the numbers of protons, neutrons and electrons in each and state the word that describes them.' },
-      { id: 'q7', marks: 2, tex: 'How does an atom become a positive ion?' },
-      { id: 'q8', marks: 4, tex: 'A nucleus has a radius of $6.0 \\times 10^{-15}$ m and its atom has a radius of $1.5 \\times 10^{-10}$ m. Calculate how many times bigger the atom is, and explain what this shows about the atom.' },
-      { id: 'q9', marks: 3, tex: 'An atom has 17 protons and a mass number of 37. State its numbers of neutrons and electrons, and compare it with an isotope of mass number 35.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

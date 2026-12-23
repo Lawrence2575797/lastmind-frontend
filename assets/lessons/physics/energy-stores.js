@@ -60,18 +60,7 @@
         '“Light” and “sound” are transfers by radiation, not stores',
         'Never say energy is “lost” or “used up” without saying where it went'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Which energy store increases when a spring is stretched?' },
-      { id: 'q2', marks: 2, tex: 'State the principle of conservation of energy.' },
-      { id: 'q3', marks: 2, tex: 'Give two ways in which energy can be transferred from one store to another.' },
-      { id: 'q4', marks: 3, tex: 'A ball is dropped and lands on sand, where it stops. Describe the changes in the energy stores.' },
-      { id: 'q5', marks: 2, tex: 'A car travels at a constant speed along a level road. Explain why its engine must keep transferring energy.' },
-      { id: 'q6', marks: 2, tex: 'What is meant by a closed system, and what is true of its energy?' },
-      { id: 'q7', marks: 2, tex: 'A battery-powered fan is switched on. Describe the energy transfers.' },
-      { id: 'q8', marks: 4, tex: 'A pendulum is released and swings to and fro, each swing a little lower than the last, until it stops. Explain this in terms of energy stores.' },
-      { id: 'q9', marks: 6, tex: 'A cyclist pedals up a hill, freewheels down the other side, and then brakes to a stop. Describe the changes in energy stores at each stage.' },
-      { id: 'q10', marks: 3, tex: 'A ball is thrown upwards and caught at the same height. Describe the changes in energy stores, ignoring air resistance.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

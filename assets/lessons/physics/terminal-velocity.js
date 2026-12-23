@@ -43,17 +43,7 @@
         'The acceleration is <b>decreasing</b> while speed is still increasing',
         'At terminal velocity the resultant force is zero, but the object is still moving'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is meant by terminal velocity?' },
-      { id: 'q2', marks: 2, tex: 'Explain why a falling object does not keep accelerating at 9.8 m/s² through the air.' },
-      { id: 'q3', marks: 4, tex: 'A skydiver jumps from a plane. Describe and explain how the forces and speed change until terminal velocity is reached.' },
-      { id: 'q4', marks: 3, tex: 'Explain why a skydiver slows down when the parachute opens.' },
-      { id: 'q5', marks: 2, tex: 'A 90 kg skydiver falls at terminal velocity. Calculate the air resistance. (g = 9.8 N/kg)' },
-      { id: 'q6', marks: 2, tex: 'Two objects of the same size and shape have different masses. Which has the larger terminal velocity? Explain.' },
-      { id: 'q7', marks: 3, tex: 'Explain the shape of the velocity–time graph of a skydiver before the parachute opens.' },
-      { id: 'q8', marks: 6, tex: 'Describe and explain the motion of a skydiver from leaving the plane until landing, after the parachute has opened. Include the forces.' },
-      { id: 'q9', marks: 4, tex: 'Explain why a falling skydiver reaches a terminal velocity.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

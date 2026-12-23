@@ -41,17 +41,7 @@
         'Amplitude is from the <b>rest</b> position',
         'Longitudinal wavelength: centre of one compression to the centre of the next'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Describe the difference between transverse and longitudinal waves.' },
-      { id: 'q2', marks: 2, tex: 'Give one example of a transverse wave and one of a longitudinal wave.' },
-      { id: 'q3', marks: 1, tex: 'What is meant by the amplitude of a wave?' },
-      { id: 'q4', marks: 2, tex: 'Define wavelength and frequency.' },
-      { id: 'q5', marks: 2, tex: 'A wave has a frequency of 25 Hz. Calculate its period.' },
-      { id: 'q6', marks: 2, tex: 'Describe evidence that a ripple on water does not carry the water along with it.' },
-      { id: 'q7', marks: 3, tex: '18 waves pass a point in 6.0 s. Calculate the frequency and the period.' },
-      { id: 'q8', marks: 3, tex: 'Describe what compressions and rarefactions are, and how they show the wavelength of a sound wave.' },
-      { id: 'q9', marks: 4, tex: 'A student draws a transverse wave. The distance from the top of a crest to the bottom of a trough is 8.0 cm, and 5 complete waves take up 60 cm. Calculate the amplitude and the wavelength, and describe how a particle of the medium moves.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

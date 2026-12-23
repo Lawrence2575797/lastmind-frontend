@@ -46,18 +46,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Flat part of the graph → use $mL$; sloping part → use $mc\\Delta\\theta$',
         'Definition: 1 kg, change of state, <b>no change in temperature</b>'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Define specific latent heat of vaporisation.' },
-      { id: 'q2', marks: 2, tex: 'Calculate the energy needed to melt 0.40 kg of ice at 0 °C. (L = 334 000 J/kg)' },
-      { id: 'q3', marks: 3, tex: '180 800 J boils away a mass of water at 100 °C. Calculate the mass. (L = 2 260 000 J/kg)' },
-      { id: 'q4', marks: 2, tex: 'Explain why steam at 100 °C causes a worse burn than water at 100 °C.' },
-      { id: 'q5', marks: 2, tex: 'Explain why the specific latent heat of vaporisation is much greater than that of fusion.' },
-      { id: 'q6', marks: 1, tex: 'What is the unit of specific latent heat?' },
-      { id: 'q7', marks: 4, tex: 'How much energy is needed to change 0.50 kg of ice at 0 °C into water at 20 °C? (L = 334 000 J/kg, c = 4200 J/kg °C)' },
-      { id: 'q8', marks: 3, tex: 'A 100 W heater melts 0.090 kg of ice in 5 minutes. Calculate the specific latent heat of fusion found.' },
-      { id: 'q9', marks: 3, tex: 'A heater melts ice in a funnel. A second funnel of ice is used without a heater. Explain the purpose of the second funnel and how it changes the calculation.' },
-      { id: 'q10', marks: 3, tex: 'A 2000 W kettle boils water for 113 s. Calculate the mass of water turned to steam, assuming no losses. Specific latent heat of vaporisation = 2 260 000 J/kg.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

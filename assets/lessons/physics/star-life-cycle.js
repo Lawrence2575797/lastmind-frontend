@@ -45,17 +45,7 @@
         'Up to iron in stars; heavier in a supernova',
         'Say balanced forces for the main sequence'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What determines the life cycle that a star follows?' },
-      { id: 'q2', marks: 2, tex: 'Name the stages after the main sequence for a star the size of the Sun, in order.' },
-      { id: 'q3', marks: 3, tex: 'Name the stages after the main sequence for a star much more massive than the Sun.' },
-      { id: 'q4', marks: 2, tex: 'Explain why a main sequence star is stable.' },
-      { id: 'q5', marks: 2, tex: 'Explain how elements heavier than iron are formed and spread.' },
-      { id: 'q6', marks: 3, tex: 'Explain why a star becomes a red giant.' },
-      { id: 'q7', marks: 2, tex: 'What is a black hole?' },
-      { id: 'q8', marks: 4, tex: 'Compare the life cycle of a star like the Sun with that of a much more massive star.' },
-      { id: 'q9', marks: 6, tex: 'Describe the life cycle of a star much more massive than the Sun, explaining the changes in terms of forces and fusion.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

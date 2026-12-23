@@ -25,8 +25,8 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#1d3a5f">
 <script>
-    // each subject has its own colour (--lm): Maths navy, Biology green. Set before anything is drawn, from the subject last chosen.
-    window.LM_LOOK = { maths: ['#1d3a5f', '29, 58, 95'], biology: ['#2c664b', '44, 102, 75'] };
+    // each subject has its own colour (--lm): Maths navy, Biology green, Physics purple. Set before anything is drawn, from the subject last chosen.
+    window.LM_LOOK = { maths: ['#1d3a5f', '29, 58, 95'], biology: ['#2c664b', '44, 102, 75'], physics: ['#5a3d7a', '90, 61, 122'] };
     window.lmLook = function (k) { var c = LM_LOOK[k] || LM_LOOK.maths, r = document.documentElement.style; r.setProperty('--lm', c[0]); r.setProperty('--lm-rgb', c[1]); document.documentElement.dataset.subject = LM_LOOK[k] ? k : 'maths'; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c[0]; };
     try { lmLook(localStorage.getItem('lm-subject') || 'maths'); } catch (e) { lmLook('maths'); }
 </script>
@@ -7139,7 +7139,7 @@
 <script src="/assets/lessons/warwick-finance/course.js?v=64fbbde8"></script>
 <script src="/assets/lessons/maths-a/course.js?v=9c0f4fef"></script>
 <script src="/assets/lessons/economics/course.js?v=ab985457"></script>
-<script src="/assets/lessons/physics/course.js?v=82347a4b"></script>
+<script src="/assets/lessons/physics/course.js?v=a045ec5d"></script>
 <script src="/assets/lessons/physics/checks/index.js?v=f4164b93"></script>
 <script src="/assets/lessons/chemistry/course.js?v=71fa207b"></script>
 <script src="/assets/lessons/biology/course.js?v=7729cc84"></script>
@@ -7152,7 +7152,7 @@
 <script src="/assets/map/map.js?v=14"></script>
 <script src="/assets/lessons/check/pad.js?v=57"></script>
 <script src="/assets/papers/startflow.js?v=18"></script>
-<script src="/assets/papers/papers.js?v=24"></script>
+<script src="/assets/papers/papers.js?v=25"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -10936,6 +10936,7 @@
     const OFFERED_COURSES = [
         { name: 'Maths', level: 'GCSE', board: 'Edexcel', key: 'maths' },
         { name: 'Biology', level: 'GCSE', board: 'AQA', key: 'biology' },
+        { name: 'Physics', level: 'GCSE', board: 'AQA', key: 'physics' },
     ];
     // the subjects this account can pick in the drop-down above the map, and the one picked (kept on this device)
     const pickableCourses = () => OFFERED_COURSES.filter((c) => (window.LM_COURSES || {})[c.key] && (!c.building || notesAllowed));
@@ -10981,7 +10982,7 @@
             return;
         }
         const draw = (road) => {
-            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; roadAt = null; homeAsked = false; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: { maths: 'maths-start', biology: 'biology-start' }[key] && window.LMPapers && window.LMPapers.has({ maths: 'maths-start', biology: 'biology-start' }[key]) ? { maths: 'maths-start', biology: 'biology-start' }[key] : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onBank: window.LMBank ? () => open('question-bank') : null });
+            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; roadAt = null; homeAsked = false; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: { maths: 'maths-start', biology: 'biology-start', physics: 'physics-start' }[key] && window.LMPapers && window.LMPapers.has({ maths: 'maths-start', biology: 'biology-start', physics: 'physics-start' }[key]) ? { maths: 'maths-start', biology: 'biology-start', physics: 'physics-start' }[key] : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onBank: window.LMBank ? () => open('question-bank') : null });
             roadAt = road.at;
         };
         view.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';

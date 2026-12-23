@@ -45,16 +45,7 @@
         'Orbit radius = planet radius + height',
         'Change the speed → the radius must change'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What force keeps a satellite in orbit?' },
-      { id: 'q2', marks: 2, tex: 'Give one similarity and one difference between a moon and an artificial satellite.' },
-      { id: 'q3', marks: 2, tex: 'In which direction does the force on an orbiting planet act, and what provides it?' },
-      { id: 'q4', marks: 3, tex: '(Higher) Explain how a satellite moving at constant speed can be accelerating.' },
-      { id: 'q5', marks: 3, tex: '(Higher) A satellite is moved to a stable orbit of smaller radius. Explain how its speed must change.' },
-      { id: 'q6', marks: 3, tex: 'The Moon orbits at a radius of $3.8 \\times 10^8$ m in 27 days. Calculate its speed.' },
-      { id: 'q7', marks: 4, tex: 'A satellite orbits 600 km above the Earth’s surface in 97 minutes. The Earth’s radius is 6400 km. Calculate its orbital speed.' },
-      { id: 'q8', marks: 4, tex: '(Higher) Two planets orbit the same star. Planet P is much closer to the star than planet Q. Compare their speeds and the times for one orbit, with reasons.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

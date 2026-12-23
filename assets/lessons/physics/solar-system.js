@@ -38,15 +38,7 @@
         'Moons orbit planets; planets orbit the Sun',
         'Fusion, not fission, and not burning'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'How many planets are there in the solar system?' },
-      { id: 'q2', marks: 2, tex: 'What is the difference between a planet and a moon?' },
-      { id: 'q3', marks: 2, tex: 'What is a galaxy, and which galaxy contains the Sun?' },
-      { id: 'q4', marks: 2, tex: 'Why does the temperature rise as a nebula collapses?' },
-      { id: 'q5', marks: 3, tex: 'Explain why the Sun is stable.' },
-      { id: 'q6', marks: 2, tex: 'List in order of increasing size: galaxy, planet, universe, star, solar system.' },
-      { id: 'q7', marks: 4, tex: 'Describe how the Sun formed from a nebula.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

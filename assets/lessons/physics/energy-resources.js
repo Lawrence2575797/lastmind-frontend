@@ -69,19 +69,7 @@
         '“Renewable” does not mean “reliable”: say which you mean',
         '“It is bad for the environment” scores nothing: say how (carbon dioxide → global warming, flooding → habitats lost)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is meant by a renewable energy resource?' },
-      { id: 'q2', marks: 2, tex: 'Name two renewable and two non-renewable energy resources.' },
-      { id: 'q3', marks: 2, tex: 'Give one advantage and one disadvantage of wind power compared with gas.' },
-      { id: 'q4', marks: 2, tex: 'Explain why gas-fired power stations are useful when demand suddenly rises.' },
-      { id: 'q5', marks: 2, tex: 'Explain why bio-fuel can be described as carbon neutral.' },
-      { id: 'q6', marks: 2, tex: 'Give one advantage and one disadvantage of tidal power.' },
-      { id: 'q7', marks: 3, tex: 'Describe how a coal-fired power station produces electricity.' },
-      { id: 'q8', marks: 4, tex: 'Compare a nuclear power station with a wind farm as ways of generating electricity.' },
-      { id: 'q9', marks: 4, tex: 'A village plans to use a small river for hydro-electricity rather than solar panels. Give four points about both resources that the village should consider.' },
-      { id: 'q10', marks: 6, tex: 'A country generates most of its electricity from coal. It plans to replace coal with wind and nuclear power. Evaluate this plan.' },
-      { id: 'q11', marks: 4, tex: 'Compare wind turbines and gas power stations for generating electricity.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

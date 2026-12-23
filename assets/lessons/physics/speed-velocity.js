@@ -47,18 +47,7 @@
         'On a graph use a large gradient triangle, and read from the line, not from data points',
         '“Constant speed in a circle” still has a changing velocity'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is the difference between distance and displacement?' },
-      { id: 'q2', marks: 2, tex: 'A sprinter runs 100 m in 12.5 s. Calculate the average speed.' },
-      { id: 'q3', marks: 2, tex: 'Calculate the distance travelled in 4.0 minutes at 6.0 m/s.' },
-      { id: 'q4', marks: 1, tex: 'What does a horizontal line on a distance–time graph show?' },
-      { id: 'q5', marks: 2, tex: 'Convert 72 km/h into m/s.' },
-      { id: 'q6', marks: 3, tex: 'On a distance–time graph, an object moves from 10 m at 5.0 s to 45 m at 12.0 s in a straight line. Calculate its speed.' },
-      { id: 'q7', marks: 2, tex: '(Higher) Explain why a car moving round a bend at a constant 15 m/s is accelerating.' },
-      { id: 'q8', marks: 4, tex: 'A boy walks 600 m to school at 1.5 m/s, waits 2 minutes for a friend, then runs the remaining 600 m at 3.0 m/s. Calculate the total time and his average speed for the journey.' },
-      { id: 'q9', marks: 3, tex: 'A distance–time graph is curved and gets steeper with time. Describe the motion and explain how the speed at a point can be found.' },
-      { id: 'q10', marks: 3, tex: 'A cyclist travels 600 m in 50 s and then rests for 25 s. Calculate the average speed for the whole journey.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

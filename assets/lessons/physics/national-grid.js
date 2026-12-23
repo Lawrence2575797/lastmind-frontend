@@ -36,17 +36,7 @@
         'Do not say “it goes faster”: it does not',
         'A transformer changes the p.d. and current; the power is the same (if ideal)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is the National Grid?' },
-      { id: 'q2', marks: 2, tex: 'What is the job of a step-up transformer and of a step-down transformer?' },
-      { id: 'q3', marks: 4, tex: 'Explain why electricity is transmitted at a very high potential difference.' },
-      { id: 'q4', marks: 2, tex: 'Explain why step-down transformers are used before electricity reaches homes.' },
-      { id: 'q5', marks: 2, tex: '20 MW of power is transmitted at 400 000 V. Calculate the current.' },
-      { id: 'q6', marks: 2, tex: 'Calculate the power wasted in cables of resistance 8.0 Ω when the current is 50 A.' },
-      { id: 'q7', marks: 3, tex: 'Transmission at 132 000 V carries 66 MW. The cable resistance is 2.0 Ω. Calculate the power wasted.' },
-      { id: 'q8', marks: 3, tex: 'A cable wastes 40 kW when it carries 200 A. Calculate its resistance, and the power wasted if the current is halved.' },
-      { id: 'q9', marks: 4, tex: 'A village is supplied with 4.0 MW from a power station through cables of total resistance 2.0 Ω. Compare the power wasted at 10 kV with that at 40 kV, and state the conclusion.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

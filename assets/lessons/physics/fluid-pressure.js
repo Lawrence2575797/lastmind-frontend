@@ -66,17 +66,7 @@
         'Explain upthrust with <b>pressure difference</b>, not just “water pushes up”',
         'Height h is depth below the surface, in metres'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is the unit of pressure?' },
-      { id: 'q2', marks: 2, tex: 'Calculate the pressure when a 240 N force acts on an area of 0.60 m².' },
-      { id: 'q3', marks: 2, tex: 'A pressure of 50 000 Pa acts on an area of 0.30 m². Calculate the force.' },
-      { id: 'q4', marks: 3, tex: '(Higher) Calculate the pressure due to the water at the bottom of a pool 2.5 m deep. (density of water = 1000 kg/m³, g = 9.8 N/kg)' },
-      { id: 'q5', marks: 3, tex: '(Higher) Explain why an object in water experiences upthrust.' },
-      { id: 'q6', marks: 2, tex: 'Explain why atmospheric pressure decreases as height increases.' },
-      { id: 'q7', marks: 2, tex: 'Explain why a drawing pin is easier to push into wood with its point than with its flat head.' },
-      { id: 'q8', marks: 4, tex: '(Higher) A diver goes from 5 m to 15 m below the surface of sea water of density 1030 kg/m³. Calculate the increase in pressure due to the water, and the force this causes on a 0.020 m² window. (g = 9.8 N/kg)' },
-      { id: 'q9', marks: 4, tex: '(Higher) A wooden block floats in water but a steel block of the same volume sinks. Explain why, in terms of density, weight and upthrust.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

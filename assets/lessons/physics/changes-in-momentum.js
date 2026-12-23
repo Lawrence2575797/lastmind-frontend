@@ -42,17 +42,7 @@
         'Include units of time',
         'A rebound has more momentum change than a stop'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: '(Higher) Write the equation linking force, change in momentum and time, and state the units.' },
-      { id: 'q2', marks: 2, tex: '(Higher) A force of 50 N acts on an object for 0.20 s. Calculate the change in momentum.' },
-      { id: 'q3', marks: 3, tex: '(Higher) A 0.50 kg ball moving at 18 m/s is stopped in 0.060 s. Calculate the force.' },
-      { id: 'q4', marks: 3, tex: '(Higher) Explain how an air bag reduces injury, using momentum.' },
-      { id: 'q5', marks: 3, tex: '(Higher) A 1000 kg car travelling at 14 m/s hits a wall and stops in 0.35 s. Calculate the average force.' },
-      { id: 'q6', marks: 4, tex: '(Higher) A 0.045 kg golf ball at rest is hit and moves off at 60 m/s. The club is in contact for 0.50 ms. Calculate the change in momentum and the average force.' },
-      { id: 'q7', marks: 2, tex: '(Higher) Explain why gymnasts land on a thick mat.' },
-      { id: 'q8', marks: 2, tex: '(Higher) A cricketer pulls their hands back while catching a fast ball. Explain why.' },
-      { id: 'q9', marks: 6, tex: '(Higher) Describe and explain how the features of a car protect passengers in a collision.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

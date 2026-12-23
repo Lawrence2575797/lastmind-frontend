@@ -49,17 +49,7 @@
         'Check whether a question asks what is <b>left</b> or what has <b>decayed</b>',
         'From a graph: read two different starting points to check'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Define half-life.' },
-      { id: 'q2', marks: 2, tex: 'A source has a count-rate of 400 per second and a half-life of 6 hours. What is its count-rate after 12 hours?' },
-      { id: 'q3', marks: 2, tex: 'The count-rate of a source falls from 900 to 225 in 40 minutes. Find its half-life.' },
-      { id: 'q4', marks: 3, tex: '(Higher) A sample has a mass of 64 g of a radioactive isotope with half-life 5 years. Find the mass that remains after 25 years, and the ratio of the starting mass to the mass left.' },
-      { id: 'q5', marks: 1, tex: 'Two sources have half-lives of 2 hours and 20 years. Which will have an activity that falls most quickly?' },
-      { id: 'q6', marks: 3, tex: 'A detector reads 95 counts per minute from a sample at the start and 35 after 12 hours. The background count is 15 per minute. Find the half-life.' },
-      { id: 'q7', marks: 4, tex: 'A medical tracer with a half-life of 6 hours is injected with an activity of 480 MBq. Find its activity after 24 hours and the fraction that has decayed, and explain why a half-life of 6 hours is suitable.' },
-      { id: 'q8', marks: 2, tex: 'Explain why radioactive waste with a long half-life is a problem.' },
-      { id: 'q9', marks: 3, tex: 'A source has an activity of 1600 Bq and a half-life of 6.0 hours. Calculate its activity after one day.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

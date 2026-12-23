@@ -43,17 +43,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Draw the rays precisely with a ruler; put arrows on',
         'State three properties: real or virtual, upright or inverted, magnified or diminished'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is the focal length of a lens?' },
-      { id: 'q2', marks: 2, tex: 'Describe what happens to parallel rays passing through (a) a convex lens and (b) a concave lens.' },
-      { id: 'q3', marks: 2, tex: 'An object is 4.0 cm tall and its image is 10.0 cm tall. Calculate the magnification.' },
-      { id: 'q4', marks: 2, tex: 'What is the difference between a real and a virtual image?' },
-      { id: 'q5', marks: 3, tex: 'Describe the image formed by a convex lens when the object is between the lens and the principal focus.' },
-      { id: 'q6', marks: 2, tex: 'A concave lens always gives the same type of image. Describe it.' },
-      { id: 'q7', marks: 4, tex: 'Describe how to draw a ray diagram to find the image of an object placed more than twice the focal length from a convex lens.' },
-      { id: 'q8', marks: 2, tex: 'An image has magnification 0.25 and is 1.5 cm tall. Calculate the height of the object.' },
-      { id: 'q9', marks: 3, tex: 'Explain why a magnifying glass produces an image that cannot be shown on a screen.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

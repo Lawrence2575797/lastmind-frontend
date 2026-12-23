@@ -66,17 +66,7 @@
         'Give arrows on rays',
         '“Towards the normal when it slows down; away when it speeds up”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'State the law of reflection.' },
-      { id: 'q2', marks: 2, tex: 'A ray hits a mirror at an angle of 35° to the mirror’s surface. Calculate the angle of reflection.' },
-      { id: 'q3', marks: 2, tex: 'What happens to the speed and direction of light passing from air into glass at an angle?' },
-      { id: 'q4', marks: 2, tex: 'Describe the difference between specular and diffuse reflection.' },
-      { id: 'q5', marks: 2, tex: 'A ray enters a glass block along the normal. Describe what happens.' },
-      { id: 'q6', marks: 3, tex: '(Higher) Explain, using wavefronts, why light refracts when it enters glass at an angle.' },
-      { id: 'q7', marks: 2, tex: 'In the refraction practical, why are two crosses marked far apart on each ray?' },
-      { id: 'q8', marks: 4, tex: 'A ray of light passes through a rectangular glass block at an angle. Describe the path of the ray, including the change of direction at each surface, and explain why it leaves parallel to its original direction.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation into how the angle of refraction in glass depends on the angle of incidence, and describe how you would make it accurate and safe.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

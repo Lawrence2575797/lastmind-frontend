@@ -49,18 +49,7 @@
         'Square the velocities first',
         'Counting squares: estimate, and say how many'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What does the gradient of a velocity–time graph show?' },
-      { id: 'q2', marks: 2, tex: 'A cyclist speeds up from 3.0 m/s to 9.0 m/s in 4.0 s. Calculate the acceleration.' },
-      { id: 'q3', marks: 2, tex: 'A car’s acceleration is 2.5 m/s² for 6.0 s from rest. Calculate its final speed.' },
-      { id: 'q4', marks: 3, tex: 'A velocity–time graph shows constant velocity of 12 m/s for 10 s, then uniform deceleration to rest in 5.0 s. Calculate the distance travelled.' },
-      { id: 'q5', marks: 2, tex: 'Explain what a negative gradient on a velocity–time graph shows.' },
-      { id: 'q6', marks: 3, tex: 'A car accelerates uniformly at 4.0 m/s² from rest over 50 m. Calculate its final speed.' },
-      { id: 'q7', marks: 3, tex: 'A ball is dropped from a bridge and lands after falling 20 m, with negligible air resistance. Calculate its speed just before landing. (a = 9.8 m/s²)' },
-      { id: 'q8', marks: 4, tex: 'A train brakes uniformly from 40 m/s to rest over 800 m. Calculate the deceleration and the time taken.' },
-      { id: 'q9', marks: 4, tex: 'Describe how you could use a velocity–time graph to find the distance travelled during the first 30 s of a journey in which the velocity increases unevenly.' },
-      { id: 'q10', marks: 3, tex: 'A car accelerates uniformly from 8.0 m/s to 20 m/s over 84 m. Calculate its acceleration.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

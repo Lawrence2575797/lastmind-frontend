@@ -45,17 +45,7 @@
         'State the scale on a scale drawing; label the axes',
         '“Balanced” means the resultant is zero, so speed does not change (not “no forces act”)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is meant by the resultant force on an object?' },
-      { id: 'q2', marks: 2, tex: 'Find the resultant of 30 N to the right and 12 N to the left.' },
-      { id: 'q3', marks: 2, tex: 'A car’s driving force is 1800 N and its resistive forces total 1800 N. Describe its motion and give the resultant.' },
-      { id: 'q4', marks: 2, tex: '(Higher) What is a free body diagram?' },
-      { id: 'q5', marks: 3, tex: '(Higher) Forces of 6.0 N east and 8.0 N north act on a point. Calculate the size of the resultant and its direction.' },
-      { id: 'q6', marks: 2, tex: '(Higher) A 20 N force acts at 60° to the horizontal. Explain what is meant by its components and find the size of its horizontal one using scale drawing or calculation.' },
-      { id: 'q7', marks: 4, tex: 'Two dogs pull a sledge: one with 120 N east, the other with 50 N west; friction is 40 N west. Calculate the resultant, and describe the effect on the sledge.' },
-      { id: 'q8', marks: 3, tex: '(Higher) A 100 N weight hangs from two ropes, at 45° to the vertical on each side. By scale drawing, or by thinking about components, find the tension in each rope.' },
-      { id: 'q9', marks: 4, tex: '(Higher) Forces of 30 N east and 40 N north act on an object. Describe how to find the resultant with a scale diagram, and give its size.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

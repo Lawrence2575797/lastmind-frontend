@@ -42,17 +42,7 @@
         'Two separate facts: moving away; further = faster',
         'It is evidence that supports the theory, not proof'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is meant by red-shift?' },
-      { id: 'q2', marks: 2, tex: 'What two things does red-shift tell us about distant galaxies?' },
-      { id: 'q3', marks: 2, tex: 'State the Big Bang theory.' },
-      { id: 'q4', marks: 3, tex: 'Explain how red-shift provides evidence that the universe is expanding.' },
-      { id: 'q5', marks: 2, tex: 'Galaxy X has a larger red-shift than galaxy Y. Compare their distances and speeds.' },
-      { id: 'q6', marks: 2, tex: 'What did observations of supernovae since 1998 suggest?' },
-      { id: 'q7', marks: 3, tex: 'Explain why scientists have suggested that dark matter exists, and why they are still unsure.' },
-      { id: 'q8', marks: 4, tex: 'Explain how observations of galaxies led scientists to the Big Bang theory.' },
-      { id: 'q9', marks: 3, tex: 'Describe a model using a balloon that shows the expansion of the universe, and give one limitation.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

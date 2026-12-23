@@ -44,17 +44,7 @@
         'Constant velocity means zero resultant force, not zero force',
         'Do not mix a balanced pair with a third law pair'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'State Newton’s first law.' },
-      { id: 'q2', marks: 1, tex: 'A book is on a table. Which force is equal and opposite to the book’s weight under Newton’s third law?' },
-      { id: 'q3', marks: 2, tex: 'State Newton’s third law.' },
-      { id: 'q4', marks: 2, tex: 'A cyclist moves at a constant 6 m/s on level ground. Explain what you can say about the forces on the cyclist.' },
-      { id: 'q5', marks: 3, tex: 'A man leans on a wall with a force of 80 N to the left. Give the size and direction of the force of the wall on the man, and explain.' },
-      { id: 'q6', marks: 3, tex: 'Explain how a rocket moves upwards, using Newton’s third law.' },
-      { id: 'q7', marks: 2, tex: '(Higher) What is meant by inertia, and how does it relate to mass?' },
-      { id: 'q8', marks: 2, tex: 'Explain why passengers move forward when a bus brakes suddenly.' },
-      { id: 'q9', marks: 4, tex: 'A student says “if a force acts on an object it will move, and if no force acts it will stop”. Discuss whether the student is correct.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

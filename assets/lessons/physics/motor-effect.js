@@ -45,16 +45,7 @@
         'Use only the length <b>inside</b> the field, in metres',
         'State that the wire is at right angles when using $F = BIl$'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: '(Higher) What is the motor effect?' },
-      { id: 'q2', marks: 3, tex: '(Higher) State what each of the three fingers stands for in Fleming’s left-hand rule.' },
-      { id: 'q3', marks: 2, tex: '(Higher) Calculate the force on 0.20 m of wire carrying 3.0 A at right angles to a field of 0.15 T.' },
-      { id: 'q4', marks: 3, tex: '(Higher) A 4.0 cm wire at right angles to a field of 0.50 T has a force of 0.10 N on it. Calculate the current.' },
-      { id: 'q5', marks: 2, tex: '(Higher) Give two ways of reversing the direction of the force on a wire in a magnetic field.' },
-      { id: 'q6', marks: 1, tex: '(Higher) A wire carrying a current is parallel to the field lines. What is the force on it?' },
-      { id: 'q7', marks: 3, tex: '(Higher) A horizontal wire of weight 0.030 N and length 0.10 m lies at right angles to a field of 0.20 T. Calculate the current needed for the magnetic force to support the wire.' },
-      { id: 'q8', marks: 4, tex: '(Higher) A magnet rests on a balance. A fixed wire with 6.0 cm in the field carries 2.5 A, and the reading rises by 3.0 g. Calculate the magnetic flux density (g = 9.8 N/kg), and explain why the reading changes.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

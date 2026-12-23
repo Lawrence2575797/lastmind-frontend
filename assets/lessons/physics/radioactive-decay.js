@@ -50,18 +50,7 @@
         'Random means you cannot predict which or when; but you can predict how many of a large number',
         'Check that top and bottom numbers add up on both sides'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is the unit of activity?' },
-      { id: 'q2', marks: 2, tex: 'What is an alpha particle made of?' },
-      { id: 'q3', marks: 3, tex: 'Name the radiation that (a) is stopped by paper, (b) is stopped by a few millimetres of aluminium, (c) is only reduced by thick lead.' },
-      { id: 'q4', marks: 2, tex: 'Radium-226 ($Z$ = 88) decays by emitting an alpha particle. Give the mass number and atomic number of the new nucleus.' },
-      { id: 'q5', marks: 2, tex: 'Strontium-90 ($Z$ = 38) emits a beta particle. Give the mass number and atomic number of the new nucleus.' },
-      { id: 'q6', marks: 3, tex: 'Compare the ionising power and range in air of alpha, beta and gamma radiation.' },
-      { id: 'q7', marks: 2, tex: 'Explain what is meant by saying radioactive decay is random.' },
-      { id: 'q8', marks: 4, tex: 'Describe an experiment to find which types of radiation a source emits.' },
-      { id: 'q9', marks: 3, tex: 'A nucleus emits a beta particle and then a gamma ray. Explain how its number of protons and of neutrons changes at each stage.' },
-      { id: 'q10', marks: 3, tex: 'Compare alpha, beta and gamma radiation in terms of what will stop them.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

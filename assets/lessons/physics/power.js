@@ -46,18 +46,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Change minutes to seconds and kW to W first',
         '“More powerful” means more energy transferred <b>each second</b>, not more energy in total'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Define power.' },
-      { id: 'q2', marks: 2, tex: 'A motor transfers 7200 J in 40 s. Calculate its power.' },
-      { id: 'q3', marks: 2, tex: 'How much energy does a 1.5 kW heater transfer in 10 minutes?' },
-      { id: 'q4', marks: 2, tex: 'A 25 W motor does 400 J of work. Calculate the time taken.' },
-      { id: 'q5', marks: 3, tex: 'A 65 kg student climbs stairs of vertical height 4.0 m in 5.2 s. Calculate the student’s power. (g = 9.8 N/kg)' },
-      { id: 'q6', marks: 2, tex: 'Two cranes lift identical loads through the same height. Crane X takes 30 s and crane Y takes 45 s. Compare the work done and the power.' },
-      { id: 'q7', marks: 3, tex: 'A 900 W microwave oven transfers 108 kJ. Calculate how long it was on, in minutes.' },
-      { id: 'q8', marks: 4, tex: 'A 2.0 kW electric motor lifts a 120 kg load at a steady speed. All of its output power is used to lift the load. Calculate the height the load rises in 6.0 s. (g = 9.8 N/kg)' },
-      { id: 'q9', marks: 4, tex: 'Describe how you could measure the power of a student running up a flight of stairs.' },
-      { id: 'q10', marks: 3, tex: 'A motor lifts a 20 kg load through 3.0 m in 4.0 s. Calculate its useful power (g = 9.8 N/kg).' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

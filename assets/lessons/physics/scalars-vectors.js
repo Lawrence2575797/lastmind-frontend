@@ -47,16 +47,7 @@
         'A velocity answer needs a direction',
         '“Mass” is a scalar; “weight” is a force, so a vector'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is the difference between a scalar and a vector quantity?' },
-      { id: 'q2', marks: 2, tex: 'Sort into scalars and vectors: mass, velocity, temperature, force.' },
-      { id: 'q3', marks: 2, tex: 'Give two contact forces and two non-contact forces.' },
-      { id: 'q4', marks: 2, tex: 'A student walks 30 m north then 40 m south. Give the distance and the displacement.' },
-      { id: 'q5', marks: 2, tex: 'Describe how a vector arrow shows the magnitude and direction of a force.' },
-      { id: 'q6', marks: 3, tex: 'A car travels round a roundabout at a constant speed. Explain why its velocity is not constant.' },
-      { id: 'q7', marks: 2, tex: 'A magnet attracts a nail without touching. Explain what kind of force this is and describe the interaction.' },
-      { id: 'q8', marks: 4, tex: 'A box rests on the floor and is pulled to the right by a rope, but does not move. Name four forces on the box and give the direction of each.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

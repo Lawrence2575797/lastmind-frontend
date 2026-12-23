@@ -47,17 +47,7 @@
         'Say “light intensity”, not just “light”',
         'The two p.d.s in series always add up to the supply p.d.'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What happens to the resistance of an LDR when the light gets brighter?' },
-      { id: 'q2', marks: 1, tex: 'What happens to the resistance of a thermistor when it is cooled?' },
-      { id: 'q3', marks: 2, tex: 'Give one use of a thermistor and one use of an LDR.' },
-      { id: 'q4', marks: 4, tex: 'A thermistor and a fixed resistor are in series across a battery. Explain what happens to the p.d. across the fixed resistor when the thermistor gets hotter.' },
-      { id: 'q5', marks: 3, tex: 'A 9.0 V battery is connected across an LDR of resistance 1000 Ω in series with a 500 Ω resistor. Calculate the current, and the p.d. across the LDR.' },
-      { id: 'q6', marks: 2, tex: 'An LDR is in series with a fixed resistor. Where should a lamp’s switching circuit be connected so that it receives a larger p.d. in the dark? Explain.' },
-      { id: 'q7', marks: 2, tex: 'Describe one difference between the way the resistance of a filament lamp and of a thermistor changes when heated.' },
-      { id: 'q8', marks: 4, tex: 'Describe how you would find how the resistance of a thermistor changes with temperature between 0 °C and 80 °C.' },
-      { id: 'q9', marks: 3, tex: 'Design a circuit, using an LDR, a fixed resistor and a battery in series, that turns on a lamp when it gets dark. State across which component the lamp’s switching circuit is connected, and explain why.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

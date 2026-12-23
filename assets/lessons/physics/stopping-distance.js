@@ -54,18 +54,7 @@
         'Link: speed affects <b>both</b>',
         'If speed doubles, thinking doubles but braking is about 4 times'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Define thinking distance and braking distance.' },
-      { id: 'q2', marks: 2, tex: 'Calculate the thinking distance at 15 m/s with a reaction time of 0.80 s.' },
-      { id: 'q3', marks: 2, tex: 'Give two factors that increase the thinking distance and one factor that increases the braking distance.' },
-      { id: 'q4', marks: 3, tex: 'Explain why doubling the speed of a car makes its braking distance about four times as long.' },
-      { id: 'q5', marks: 2, tex: 'Explain why a driver using a phone is more likely to have an accident.' },
-      { id: 'q6', marks: 4, tex: 'A 1200 kg car is travelling at 25 m/s. It is stopped by a braking force of 7500 N. Calculate the kinetic energy and the braking distance.' },
-      { id: 'q7', marks: 2, tex: 'Explain how braking makes brakes hot.' },
-      { id: 'q8', marks: 2, tex: 'State two dangers of very large braking forces.' },
-      { id: 'q9', marks: 6, tex: 'A driver travels at 30 m/s. Explain how tiredness, the condition of the car and the road, and the speed affect the stopping distance, and how the braking process transfers energy.' },
-      { id: 'q10', marks: 4, tex: 'Explain how the stopping distance changes when a car travels faster on a wet road.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

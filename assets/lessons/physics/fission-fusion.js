@@ -45,18 +45,7 @@
         'Say neutron absorbed <b>before</b> the split, and two or three released after',
         'Both release energy because some mass is converted to energy'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is nuclear fusion?' },
-      { id: 'q2', marks: 2, tex: 'Name two products, other than the two smaller nuclei, of the fission of uranium-235.' },
-      { id: 'q3', marks: 3, tex: 'Describe how a fission chain reaction happens.' },
-      { id: 'q4', marks: 2, tex: 'Why are neutrons used to start fission?' },
-      { id: 'q5', marks: 2, tex: 'Explain why very high temperatures are needed for fusion.' },
-      { id: 'q6', marks: 2, tex: 'How is the chain reaction in a nuclear reactor kept under control?' },
-      { id: 'q7', marks: 2, tex: 'What is the difference between a controlled and an uncontrolled chain reaction?' },
-      { id: 'q8', marks: 4, tex: 'Compare fission and fusion.' },
-      { id: 'q9', marks: 6, tex: 'Explain how energy is released in a fission reactor and in the Sun, and why power stations do not yet use fusion.' },
-      { id: 'q10', marks: 3, tex: 'Explain why very high temperatures and pressures are needed for nuclear fusion.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

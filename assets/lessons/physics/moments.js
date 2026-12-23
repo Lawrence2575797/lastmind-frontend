@@ -51,18 +51,7 @@
         'For equilibrium state “clockwise = anticlockwise” first, then substitute',
         'A force through the pivot has no moment'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is a moment?' },
-      { id: 'q2', marks: 2, tex: 'A 15 N force acts 0.40 m from a pivot. Calculate the moment.' },
-      { id: 'q3', marks: 2, tex: 'State the principle of moments.' },
-      { id: 'q4', marks: 3, tex: 'A 250 N child sits 2.0 m from the pivot of a seesaw. How far from the pivot must a 400 N adult sit to balance?' },
-      { id: 'q5', marks: 2, tex: 'Explain why a long-handled spanner makes it easier to undo a nut.' },
-      { id: 'q6', marks: 2, tex: 'How do the moments and speeds of a large gear compare with those of the small gear driving it?' },
-      { id: 'q7', marks: 4, tex: 'A uniform 2.0 m plank weighs 80 N and is pivoted at its centre. A 60 N box is 0.50 m to the left of the centre. Where must a 40 N box be placed to balance?' },
-      { id: 'q8', marks: 3, tex: 'A wheelbarrow has a load of 500 N acting 0.40 m from the wheel, which is the pivot. The handles are 1.6 m from the wheel. Calculate the upward force needed to lift the handles.' },
-      { id: 'q9', marks: 3, tex: 'Explain why gears are used to change the turning effect.' },
-      { id: 'q10', marks: 3, tex: 'A small gear with 12 teeth drives a larger gear with 36 teeth. Compare the moment and the speed of rotation of the two gears.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

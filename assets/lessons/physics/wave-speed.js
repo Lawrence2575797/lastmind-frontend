@@ -66,17 +66,7 @@
         'Echo: the sound travels there <b>and back</b>, so double the distance',
         'In the practical: “measure several and divide” scores the accuracy mark'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Calculate the speed of a wave of frequency 12 Hz and wavelength 0.25 m.' },
-      { id: 'q2', marks: 3, tex: 'Sound travels at 340 m/s. Calculate the wavelength of a sound of frequency 1.7 kHz.' },
-      { id: 'q3', marks: 2, tex: 'Light of wavelength $5.0 \\times 10^{-7}$ m travels at $3.0 \\times 10^8$ m/s. Calculate its frequency.' },
-      { id: 'q4', marks: 2, tex: 'In the ripple tank, why is the length of ten waves measured rather than one?' },
-      { id: 'q5', marks: 3, tex: 'A student claps 120 m from a wall and hears the echo 0.71 s later. Calculate the speed of sound.' },
-      { id: 'q6', marks: 2, tex: 'A wave passes from deep to shallow water and slows down. Explain what happens to its frequency and wavelength.' },
-      { id: 'q7', marks: 1, tex: 'Give one hazard when using a ripple tank and how to reduce the risk.' },
-      { id: 'q8', marks: 4, tex: 'On a string, 5 loops are 1.50 m long when the frequency is 30 Hz. Calculate the wavelength and the speed, and predict the number of loops on the same length at 60 Hz.' },
-      { id: 'q9', marks: 6, tex: 'Describe how you would measure the frequency, wavelength and speed of waves in a ripple tank, including how to make the results accurate and how to work safely.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

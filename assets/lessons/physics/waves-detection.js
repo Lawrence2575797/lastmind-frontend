@@ -46,15 +46,7 @@
         'S-waves not reaching a detector → liquid layer',
         'Partial reflection at each boundary gives an image'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: '(Higher) What is ultrasound?' },
-      { id: 'q2', marks: 3, tex: '(Higher) Explain how ultrasound is used to find the depth of a boundary inside the body.' },
-      { id: 'q3', marks: 2, tex: '(Higher) A ship’s echo takes 0.16 s to return from the sea bed. Speed of sound in water is 1500 m/s. Calculate the depth.' },
-      { id: 'q4', marks: 2, tex: '(Higher) Describe two differences between P-waves and S-waves.' },
-      { id: 'q5', marks: 3, tex: '(Higher) Explain how seismic waves show that the outer core is liquid.' },
-      { id: 'q6', marks: 2, tex: '(Higher) Why is ultrasound preferred to X-rays for scanning a fetus?' },
-      { id: 'q7', marks: 4, tex: '(Higher) A pulse of ultrasound is sent into a metal casting of depth 0.12 m. The speed of ultrasound in the metal is 6000 m/s. A crack reflects a pulse after 0.000030 s. Calculate the depth of the crack, and explain why the pulse from the far side takes longer.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

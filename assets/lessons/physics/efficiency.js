@@ -43,18 +43,7 @@
         'If your answer is more than 1, you have divided the wrong way up',
         '“Increase efficiency” answers need the mechanism: “oil reduces friction, so less energy is dissipated”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Why does efficiency have no unit?' },
-      { id: 'q2', marks: 2, tex: 'A motor takes in 500 J and does 350 J of useful work. Calculate its efficiency.' },
-      { id: 'q3', marks: 2, tex: 'A kettle is 90% efficient and takes in 200 kJ. Calculate the useful energy transferred to the water.' },
-      { id: 'q4', marks: 2, tex: 'A television has a power input of 120 W and wastes 48 W. Calculate its efficiency.' },
-      { id: 'q5', marks: 3, tex: 'A petrol engine is 28% efficient. It transfers 42 kJ usefully. Calculate the energy supplied by the petrol, and the energy wasted.' },
-      { id: 'q6', marks: 2, tex: 'A student calculates the efficiency of a pulley as 1.15. Explain why this must be wrong.' },
-      { id: 'q7', marks: 2, tex: '(Higher) Suggest two ways to increase the efficiency of a bicycle.' },
-      { id: 'q8', marks: 4, tex: 'A motor of input power 400 W lifts a 20 kg load by 15 m in 12 s. Calculate the efficiency. (g = 9.8 N/kg)' },
-      { id: 'q9', marks: 3, tex: 'A 2.0 kW kettle is 85% efficient. How long does it take to transfer 340 kJ to the water?' },
-      { id: 'q10', marks: 3, tex: 'A lamp has an efficiency of 0.40 and is supplied with 60 J each second. Calculate the energy wasted in 10 s.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

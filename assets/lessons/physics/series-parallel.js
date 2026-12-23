@@ -49,18 +49,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Two-loop problems: find what is the same first (current in series, p.d. in parallel)',
         '“Why does total resistance fall when a resistor is added in parallel?” → more paths → more total current for the same p.d.'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Two resistors of 5 Ω and 8 Ω are in series. What is their total resistance?' },
-      { id: 'q2', marks: 2, tex: 'Two lamps are in parallel across a 6 V battery. What is the p.d. across each lamp, and why?' },
-      { id: 'q3', marks: 3, tex: 'A 9.0 V battery is connected to 10 Ω and 20 Ω resistors in series. Calculate the current and the p.d. across the 20 Ω resistor.' },
-      { id: 'q4', marks: 2, tex: 'Explain why adding a resistor in parallel decreases the total resistance of a circuit.' },
-      { id: 'q5', marks: 3, tex: 'Resistors of 6.0 Ω and 3.0 Ω are in parallel across 6.0 V. Calculate the current from the battery.' },
-      { id: 'q6', marks: 2, tex: 'Give two reasons why lights in a house are wired in parallel.' },
-      { id: 'q7', marks: 2, tex: 'Three 1.5 V cells in series are connected to a 9.0 Ω resistor. Calculate the current.' },
-      { id: 'q8', marks: 4, tex: 'A 12 V supply is connected to a 5.0 Ω resistor in series with a lamp. The current is 0.80 A. Calculate the p.d. across the lamp and its resistance.' },
-      { id: 'q9', marks: 4, tex: 'Two identical lamps can be connected in series or in parallel to the same battery. Explain which arrangement makes them brighter.' },
-      { id: 'q10', marks: 3, tex: 'A 4.0 Ω and an 8.0 Ω resistor are in series with a 6.0 V battery. Calculate the p.d. across the 8.0 Ω resistor.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -60,18 +60,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Insulation <b>slows</b> the transfer; it does not “stop” it or “keep the cold out”',
         'Link both parts: “trapped air has a low thermal conductivity, so energy is transferred at a lower rate”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What effect does a higher thermal conductivity have on the rate of energy transfer through a material?' },
-      { id: 'q2', marks: 2, tex: 'Give two factors that affect how quickly a building cools.' },
-      { id: 'q3', marks: 2, tex: 'Explain how oiling a bicycle chain reduces wasted energy.' },
-      { id: 'q4', marks: 2, tex: 'Explain how cavity wall insulation reduces energy transfer.' },
-      { id: 'q5', marks: 3, tex: 'In the insulation practical, name the independent variable, the dependent variable and one control variable when comparing materials.' },
-      { id: 'q6', marks: 2, tex: 'Why is a lid used in the insulation practical?' },
-      { id: 'q7', marks: 2, tex: 'Explain why the temperature of the hot water falls quickly at first and then more slowly.' },
-      { id: 'q8', marks: 3, tex: 'Water cools from 80 °C to 62 °C in 12 minutes in beaker A and from 80 °C to 71 °C in beaker B. Calculate the mean rate of cooling of each, and say which is better insulated.' },
-      { id: 'q9', marks: 2, tex: 'Give one hazard in this practical and how to reduce the risk.' },
-      { id: 'q10', marks: 6, tex: 'Plan an investigation into how the number of layers of newspaper affects the rate of cooling of hot water.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

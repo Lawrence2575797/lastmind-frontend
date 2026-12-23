@@ -44,18 +44,7 @@
         'Mass is conserved in a change of state, but volume and density change',
         'Particles do not get bigger or hotter: say they move faster or further apart'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is internal energy?' },
-      { id: 'q2', marks: 2, tex: 'Why is a change of state a physical change and not a chemical change?' },
-      { id: 'q3', marks: 2, tex: 'Name the change from (a) solid to liquid, (b) gas to liquid.' },
-      { id: 'q4', marks: 3, tex: 'Explain why the temperature of a pure substance stays constant while it is melting, even though it is being heated.' },
-      { id: 'q5', marks: 2, tex: 'A sealed bottle holds 0.50 kg of ice. The ice melts. What is the mass of the water, and why?' },
-      { id: 'q6', marks: 2, tex: 'Describe what happens to the particles of a solid as its temperature rises.' },
-      { id: 'q7', marks: 3, tex: '63 000 J is supplied to 3.0 kg of water at 20 °C. Calculate its final temperature. (c = 4200 J/kg °C)' },
-      { id: 'q8', marks: 3, tex: 'Explain why sweating cools the skin.' },
-      { id: 'q9', marks: 4, tex: 'A substance is heated from a solid at 20 °C to a gas. Describe the shape of a graph of temperature against time and explain it in terms of particles.' },
-      { id: 'q10', marks: 3, tex: 'A beaker of water is heated from 20 °C to 80 °C and then boiled at 100 °C. Describe how the kinetic and potential energy of the particles change in each stage.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

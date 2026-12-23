@@ -46,18 +46,7 @@
         'Use the distance <b>along the force</b>',
         'If a question gives mass and height, use weight × height'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is the unit of work done?' },
-      { id: 'q2', marks: 2, tex: 'A force of 40 N moves a box 3.0 m. Calculate the work done.' },
-      { id: 'q3', marks: 2, tex: 'A man pushes a car with 200 N but it does not move. How much work is done? Explain.' },
-      { id: 'q4', marks: 2, tex: 'Calculate the work done by a person of mass 55 kg climbing 4.0 m. (g = 9.8 N/kg)' },
-      { id: 'q5', marks: 2, tex: 'A steady force of 15 N does 600 J of work. Calculate the distance moved.' },
-      { id: 'q6', marks: 3, tex: 'A box is pulled at constant speed across a floor with a force of 30 N for 6.0 m. Calculate the work done, and state where the energy goes.' },
-      { id: 'q7', marks: 2, tex: 'Explain why brakes get hot when a car stops.' },
-      { id: 'q8', marks: 4, tex: 'A 900 kg car travelling at 20 m/s stops in 45 m. Calculate the kinetic energy lost and the average braking force.' },
-      { id: 'q9', marks: 4, tex: 'A 60 kg student pulls a 20 kg sledge, with the rope horizontal, a distance of 50 m along level snow with a force of 70 N. Friction is 70 N. Describe the energy transfers, and calculate the work done by the student.' },
-      { id: 'q10', marks: 3, tex: 'A 15 N force moves a box 240 cm along the floor at a steady speed. Calculate the work done and state the energy store that increases.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

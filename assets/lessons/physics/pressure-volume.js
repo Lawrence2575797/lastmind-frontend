@@ -50,18 +50,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['State both conditions: <b>fixed mass</b> and <b>constant temperature</b>',
         'Explain with particles: “hit the walls more frequently”, not “harder”, because the temperature is constant'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'A gas’s volume is halved at constant temperature. What happens to its pressure?' },
-      { id: 'q2', marks: 2, tex: 'Explain, in terms of particles, why decreasing the volume of a gas at constant temperature increases its pressure.' },
-      { id: 'q3', marks: 2, tex: 'A gas has a volume of 0.20 m³ at 150 kPa. Its volume becomes 0.60 m³ at the same temperature. Calculate the new pressure.' },
-      { id: 'q4', marks: 3, tex: 'Air at 100 kPa in a 250 cm³ bottle is compressed until its pressure is 400 kPa, at constant temperature. Calculate its volume.' },
-      { id: 'q5', marks: 2, tex: 'Why must the plunger be pushed in slowly in the pV practical?' },
-      { id: 'q6', marks: 3, tex: '(Higher) Explain why a bicycle pump gets warm when used quickly.' },
-      { id: 'q7', marks: 2, tex: 'Results: 100 kPa, 30 cm³; 120 kPa, 25 cm³; 150 kPa, 20 cm³. Show that pV is constant.' },
-      { id: 'q8', marks: 4, tex: '(Higher) A diver’s air bubble of volume 2.0 cm³ rises from a depth where the pressure is 500 kPa to the surface at 100 kPa, at constant temperature. Calculate its volume at the surface, and explain in terms of particles why it grows.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation into how the pressure of a fixed mass of gas depends on its volume at constant temperature.' },
-      { id: 'q10', marks: 3, tex: 'A gas at 100 kPa has a volume of 60 cm³. It is compressed to 24 cm³ at constant temperature. Calculate the new pressure.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -47,18 +47,7 @@
         'Square only the <b>current</b> in $I^2 R$',
         'Change kW to W and minutes to seconds before using $E = P t$'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'A lamp works at 12 V and carries 3.0 A. Calculate its power.' },
-      { id: 'q2', marks: 2, tex: 'A 1.15 kW hairdryer works on 230 V. Calculate the current.' },
-      { id: 'q3', marks: 2, tex: 'Calculate the power transferred in a 25 Ω resistor carrying 2.0 A.' },
-      { id: 'q4', marks: 1, tex: 'A heater’s normal current is 9.6 A. Which fuse should it have: 3 A, 5 A or 13 A?' },
-      { id: 'q5', marks: 3, tex: 'A 60 W lamp is on for 2.5 hours. Calculate the energy transferred.' },
-      { id: 'q6', marks: 2, tex: '300 C of charge flows through a component with 9.0 V across it. Calculate the energy transferred.' },
-      { id: 'q7', marks: 3, tex: 'A motor with p.d. 24 V transfers 3600 J in 50 s. Calculate the current.' },
-      { id: 'q8', marks: 2, tex: 'The current in a cable is doubled. Explain what happens to the power wasted by heating the cable.' },
-      { id: 'q9', marks: 4, tex: 'An electric kettle takes 12 A from a 230 V supply. It heats 1.5 kg of water from 20 °C to 100 °C. Ignoring energy wasted, calculate the time taken. (c of water = 4200 J/kg °C)' },
-      { id: 'q10', marks: 3, tex: 'A 2.3 kW kettle is connected to the 230 V mains. Calculate its resistance.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

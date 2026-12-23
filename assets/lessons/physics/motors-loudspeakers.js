@@ -43,16 +43,7 @@
         'Commutator: “reverses the current each half turn so it keeps turning the same way”',
         'Loudspeaker needs a.c.; with d.c. the cone moves once and stays'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: '(Higher) Explain why the forces on the two sides of a motor coil are in opposite directions.' },
-      { id: 'q2', marks: 2, tex: '(Higher) What is the purpose of the split-ring commutator in a d.c. motor?' },
-      { id: 'q3', marks: 3, tex: '(Higher) Give three ways of making a motor turn faster.' },
-      { id: 'q4', marks: 1, tex: '(Higher) Give one way of reversing the direction of rotation of a d.c. motor.' },
-      { id: 'q5', marks: 2, tex: '(Higher) What energy or signal change does a loudspeaker make?' },
-      { id: 'q6', marks: 3, tex: '(Higher) Explain why a loudspeaker does not give a continuous sound when connected to a battery.' },
-      { id: 'q7', marks: 4, tex: '(Higher) Explain how a d.c. motor rotates continuously.' },
-      { id: 'q8', marks: 6, tex: '(Higher) Explain how a loudspeaker turns an alternating current into sound, and how the frequency and size of the current affect the sound.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

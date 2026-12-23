@@ -59,18 +59,7 @@
         'Change g to kg before using',
         '“State the relationship”: directly proportional needs straight line through origin'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'State Newton’s second law in words or as an equation.' },
-      { id: 'q2', marks: 2, tex: 'A resultant force of 20 N acts on a 5.0 kg mass. Calculate the acceleration.' },
-      { id: 'q3', marks: 2, tex: 'Calculate the resultant force needed to accelerate a 900 kg car at 3.0 m/s².' },
-      { id: 'q4', marks: 3, tex: 'A 1200 kg car has an engine force of 4500 N and resistive forces of 900 N. Calculate its acceleration.' },
-      { id: 'q5', marks: 4, tex: 'A 60 kg sprinter reaches 8.0 m/s from rest in 1.6 s. Calculate the acceleration and the resultant force.' },
-      { id: 'q6', marks: 2, tex: 'In the practical, why are masses moved from the trolley to the hanging holder when the force is changed?' },
-      { id: 'q7', marks: 1, tex: 'Why is the track tilted slightly in the practical?' },
-      { id: 'q8', marks: 3, tex: 'Describe how light gates are used to measure the acceleration of a trolley.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation into how the resultant force on a trolley affects its acceleration.' },
-      { id: 'q10', marks: 3, tex: 'The same resultant force acts on a 2.0 kg trolley and an 8.0 kg trolley. The 2.0 kg trolley accelerates at 6.0 m/s². Calculate the force and the acceleration of the 8.0 kg trolley.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

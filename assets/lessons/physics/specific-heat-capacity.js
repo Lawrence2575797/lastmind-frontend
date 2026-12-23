@@ -60,18 +60,7 @@
         'In the definition say “1 kg” and “1 °C”',
         'Measured value too high? Energy was transferred to the surroundings, so say where it went'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Define specific heat capacity.' },
-      { id: 'q2', marks: 2, tex: 'Calculate the energy needed to heat 0.80 kg of water from 15 °C to 65 °C. (c of water = 4200 J/kg °C)' },
-      { id: 'q3', marks: 3, tex: '11 550 J is supplied to 0.60 kg of copper at 20 °C. Calculate its final temperature. (c of copper = 385 J/kg °C)' },
-      { id: 'q4', marks: 3, tex: 'A 2.0 kg block of metal is given 26 000 J and warms from 18 °C to 44 °C. Calculate its specific heat capacity, with its unit.' },
-      { id: 'q5', marks: 2, tex: 'Water has a high specific heat capacity. Explain why this makes it useful in central heating.' },
-      { id: 'q6', marks: 2, tex: 'In the practical, why is the block wrapped in insulation, and why is water put in the thermometer hole?' },
-      { id: 'q7', marks: 1, tex: 'Give one safety precaution when using the immersion heater.' },
-      { id: 'q8', marks: 4, tex: 'A 50 W heater runs for 8.0 minutes in a 1.0 kg block. The temperature rises by 25 °C. Calculate the specific heat capacity, and explain why the true value is lower.' },
-      { id: 'q9', marks: 6, tex: 'Plan an experiment to find the specific heat capacity of a metal block. Include the measurements, how you would use them, and how you would make the result accurate.' },
-      { id: 'q10', marks: 3, tex: '8400 J is transferred to 0.50 kg of water (4200 J/kg°C) at 18 °C. Calculate its final temperature.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

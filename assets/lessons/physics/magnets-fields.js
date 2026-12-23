@@ -54,16 +54,7 @@
         'Field lines never cross or touch',
         'Compass points in the direction of the field, N to S'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Name two magnetic materials other than iron.' },
-      { id: 'q2', marks: 2, tex: 'State what happens when (a) two north poles and (b) a north and a south pole are brought together.' },
-      { id: 'q3', marks: 2, tex: 'What is the difference between a permanent magnet and an induced magnet?' },
-      { id: 'q4', marks: 2, tex: 'Where is the field of a bar magnet strongest, and how do field lines show this?' },
-      { id: 'q5', marks: 3, tex: 'A metal bar is attracted to a magnet. Describe how to find out whether the bar is itself a permanent magnet.' },
-      { id: 'q6', marks: 2, tex: 'Explain why induced magnetism always causes attraction.' },
-      { id: 'q7', marks: 2, tex: 'How does a compass provide evidence about the Earth’s core?' },
-      { id: 'q8', marks: 4, tex: 'Describe how to use a plotting compass to draw one field line of a bar magnet.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

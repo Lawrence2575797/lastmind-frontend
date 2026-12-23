@@ -40,16 +40,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Pitch → frequency; loudness → amplitude',
         'Sound needs a medium; light does not'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: '(Higher) What is the range of human hearing?' },
-      { id: 'q2', marks: 2, tex: '(Higher) Explain why sound cannot travel through a vacuum.' },
-      { id: 'q3', marks: 3, tex: '(Higher) Describe how sound waves in the air are converted to nerve signals in the ear.' },
-      { id: 'q4', marks: 2, tex: '(Higher) Describe how pitch and loudness relate to a sound wave.' },
-      { id: 'q5', marks: 2, tex: '(Higher) A sound has frequency 2.0 kHz and its speed in air is 340 m/s. Calculate its wavelength.' },
-      { id: 'q6', marks: 3, tex: '(Higher) A sound wave travels from air (340 m/s) into steel (5100 m/s). Its frequency is 850 Hz. Compare its wavelength in each.' },
-      { id: 'q7', marks: 2, tex: '(Higher) Explain why older people may not hear high-pitched sounds.' },
-      { id: 'q8', marks: 4, tex: '(Higher) Explain why we hear a limited range of frequencies, and what happens when a sound with a frequency of 25 kHz reaches a person’s ear.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

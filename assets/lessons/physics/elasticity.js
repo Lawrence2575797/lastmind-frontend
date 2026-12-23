@@ -62,18 +62,7 @@
         'Convert cm to m',
         'Answer in N/m for $k$; extension is the <b>increase</b>, not the length'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is meant by elastic deformation?' },
-      { id: 'q2', marks: 2, tex: 'A 12 N force stretches a spring by 0.30 m. Calculate its spring constant.' },
-      { id: 'q3', marks: 2, tex: 'A spring has k = 250 N/m. Calculate the force that extends it by 8.0 cm.' },
-      { id: 'q4', marks: 2, tex: 'A spring is 18 cm long with no load and 24 cm with a 3.0 N load. Calculate its spring constant.' },
-      { id: 'q5', marks: 2, tex: 'Describe the graph of force against extension for a spring, up to and beyond its limit of proportionality.' },
-      { id: 'q6', marks: 2, tex: 'In the practical, why is a pointer used and the length read at eye level?' },
-      { id: 'q7', marks: 3, tex: 'Give three hazards in the spring practical and how to reduce the risk of each.' },
-      { id: 'q8', marks: 4, tex: 'A spring of spring constant 80 N/m is stretched by 12 cm. Calculate the force and the energy stored.' },
-      { id: 'q9', marks: 6, tex: 'Plan an investigation into how the extension of a spring depends on the force applied to it. Include how you would find the spring constant.' },
-      { id: 'q10', marks: 3, tex: 'A spring of constant 50 N/m and natural length 12 cm has a 2.0 N weight hung on it. Calculate its new length.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }
