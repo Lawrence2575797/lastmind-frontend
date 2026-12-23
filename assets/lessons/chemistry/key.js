@@ -43,4 +43,7 @@
   'purity-chromatography': ['kpc.mp', 'kpc.spots', 'kpc.rf'],
   'gas-tests': ['kgt.h2', 'kgt.o2', 'kgt.cl2'],
   'identifying-ions': ['kii.naoh', 'kii.halide', 'kii.acidfirst'],
+  'atmosphere-evolution': ['kav.today', 'kav.co2', 'kav.o2'],
+  'greenhouse-climate': ['kgh.mechanism', 'kgh.co2', 'kgh.footprint'],
+  'air-pollutants': ['kap.co', 'kap.nox', 'kap.acid'],
 };
