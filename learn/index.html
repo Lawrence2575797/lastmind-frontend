@@ -7125,8 +7125,8 @@
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=46">
-<link rel="stylesheet" href="/assets/map/map.css?v=6">
-<link rel="stylesheet" href="/assets/season/christmas.css?v=2">
+<link rel="stylesheet" href="/assets/map/map.css?v=7">
+<link rel="stylesheet" href="/assets/season/christmas.css?v=3">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=22">
 <script src="/assets/lessons/maths/course.js?v=2b2330ea"></script>
 <script src="/assets/lessons/maths/checks/index.js?v=9291a40b"></script>
@@ -7148,7 +7148,7 @@
 <script src="/assets/lessons/check/sure.js?v=2"></script>
 <script src="/assets/map/learner.js?v=4"></script>
 <script src="/assets/map/bank.js?v=3"></script>
-<script src="/assets/map/map.js?v=12"></script>
+<script src="/assets/map/map.js?v=13"></script>
 <script src="/assets/papers/startflow.js?v=9"></script>
 <script src="/assets/papers/papers.js?v=23"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
@@ -10952,7 +10952,8 @@
     const offeredLevel = (name) => (OFFERED_COURSES.find((c) => c.name === name) || {}).level || '';
     const railSubject = () => { const c = pickedCourse(); window.lmLook(c.key); return { key: c.key, title: c.name }; };
     // the drop-down's list: every subject this account can pick, the one shown first marked
-    const subjectChoices = (key) => pickableCourses().map((c) => ({ key: c.key, title: 'GCSE ' + c.name, board: c.board, count: window.LM_COURSES[c.key].topics.reduce((n, t) => n + t.lessons.length, 0), colour: (window.LM_LOOK[c.key] || [])[0], on: c.key === key }));
+    // a course still being written is listed for everyone, as coming soon, and opens only for the owner accounts
+    const subjectChoices = (key) => OFFERED_COURSES.filter((c) => (window.LM_COURSES || {})[c.key]).map((c) => ({ key: c.key, title: 'GCSE ' + c.name, board: c.board, count: window.LM_COURSES[c.key].topics.reduce((n, t) => n + t.lessons.length, 0), colour: (window.LM_LOOK[c.key] || [])[0], on: c.key === key, soon: c.building && !notesAllowed }));
     async function renderSubjectHome(contentInner) {
         document.getElementById('topbarTitle').textContent = '';
         const { key, title } = railSubject();
@@ -35956,7 +35957,7 @@
 
         // Everyone has the same account. The older features are kept to the owner's accounts, which the backend (never the browser) decides.
         const enteredNow = enterOnce();
-        const openNotes = () => { if (notesAllowed) return; notesAllowed = true; document.body.classList.add('lm-notes'); notesEnsureLoaded().then(renderMyNotesTree); const ci = document.getElementById('contentInner'); if (ci && ci.querySelector('.subject-home .rm') && pickableCourses().length > 1 && !ci.querySelector('.rm-subj')) renderSubjectHome(ci); };   // the drop-down appears once the account is known
+        const openNotes = () => { if (notesAllowed) return; notesAllowed = true; document.body.classList.add('lm-notes'); notesEnsureLoaded().then(renderMyNotesTree); const ci = document.getElementById('contentInner'); if (ci && ci.querySelector('.subject-home .rm-menu .soon')) renderSubjectHome(ci); };   // a course marked coming soon opens once the account is known
         // The backend can be asleep or down, and the notes must not vanish with it: its last answer for this account is remembered here, and until it
         // has answered once, notes already kept on this device for this account are enough. Its next answer always replaces this.
         const notesUid = !isGuestUser && supabaseSession && supabaseSession.user ? supabaseSession.user.id : null, notesAnswerKey = 'lastmind-notes-account:' + notesUid;

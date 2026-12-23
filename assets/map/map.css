@@ -125,3 +125,6 @@
 .rm-menu small { font-size: .85rem; color: #55625b; }
 .rm-menu svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .rm-subj, .rm-subj svg { transition: none; } }
+
+.rm-menu button.soon { cursor: default; opacity: .6; }
+.rm-menu button.soon:hover { background: none; }

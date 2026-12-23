@@ -73,7 +73,7 @@
       if (!many) return '<h1>' + esc(o.title) + '</h1>';
       return '<div class="rm-pick"><h1><button type="button" class="rm-subj" aria-haspopup="listbox" aria-expanded="false" aria-label="' + esc(o.title) + ', change subject">' + esc(o.title) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></h1>'
         + '<ul class="rm-menu" role="listbox" aria-label="Subjects" hidden>' + o.subjects.map(function (c) {
-          return '<li role="option" aria-selected="' + (c.on ? 'true' : 'false') + '"><button type="button" data-subject="' + esc(c.key) + '" style="--c:' + esc(c.colour || '#fff') + '"><i aria-hidden="true"></i><span><b>' + esc(c.title) + '</b><small>' + esc(c.board) + ' · ' + c.count + ' lessons</small></span>' + (c.on ? ICON.tick : '') + '</button></li>';
+          return '<li role="option" aria-selected="' + (c.on ? 'true' : 'false') + '"' + (c.soon ? ' aria-disabled="true"' : '') + '><button type="button"' + (c.soon ? ' class="soon" disabled' : ' data-subject="' + esc(c.key) + '"') + ' style="--c:' + esc(c.colour || '#fff') + '"><i aria-hidden="true"></i><span><b>' + esc(c.title) + '</b><small>' + esc(c.board) + ' · ' + (c.soon ? 'Coming soon' : c.count + ' lessons') + '</small></span>' + (c.on ? ICON.tick : '') + '</button></li>';
         }).join('') + '</ul></div>';
     }
     var R = o.locked ? { done: {}, known: {}, due: {}, next: {}, open: {}, work: {}, tested: true, weak: 0, at: 0, started: false } : o.road, flat = [], stages = o.topics.map(function (t) { return t.lessons.map(function (l) { var x = { kind: 'lesson', id: l.id, title: l.title, i: flat.length }; flat.push(x); return x; }); });

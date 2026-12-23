@@ -43,3 +43,4 @@
 .xmas .lx .lx-h { position: relative; }
 .xmas .lx .lx-h::after { content: ""; position: absolute; left: 0; bottom: -8px; width: 64px; height: 5px; border-radius: 99px; background: var(--cane); }
 @media (max-width: 820px) { .xmas .lx:not(.pp) .lx-body:has(> .ck) { background: none; } }
+.xmas .rm-top, .rm-top { position: relative; z-index: 3; }   /* the subject drop-down opens over the map below it */
