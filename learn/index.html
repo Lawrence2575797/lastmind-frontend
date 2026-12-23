@@ -7817,9 +7817,6 @@
             <button class="acct-close" id="cancelAccountSettingsBtn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
         </div>
 
-        <div class="acct-row" id="accountUsageRow" hidden>
-            <div class="acct-line"><span>Usage this month</span><em id="accountUsageText" style="font-style:normal;font-size:.9rem"></em></div>
-        </div>
         <div class="acct-row">
             <div class="acct-line"><span>Password</span><button class="acct-btn" id="changePasswordBtn" type="button" aria-expanded="false" aria-controls="changePasswordFields">Change</button></div>
             <div class="acct-more" id="changePasswordFields" hidden>
@@ -10786,13 +10783,8 @@
 
     // ─── The library: every game, filed by subject. The home page is the greeting and one card per subject; a subject's page is its games. ───
     const LIBRARY = [
-        { key: 'maths', title: 'Maths', image: '/assets/create/subject-maths.jpg', accent: '#b23f38', colour: '#2b3d57', games: [
-            { title: 'Eight Rings: Circle Theorems', image: '/assets/create/eight-rings.jpg', alt: 'A glowing yellow shape flying towards a ring in a dark room', href: '/create/eight-rings/' },
-            { title: 'Hypotenuse Grand Prix', image: '/assets/create/grand-prix.jpg', alt: 'A blue and a red racing car side by side on a sunny circuit', href: '/create/grand-prix/' },
-        ] },
-        { key: 'biology', title: 'Biology', image: '/assets/create/subject-biology.jpg', accent: '#b9772a', colour: '#2c4636', games: [
-            { title: 'Reactor 3: Enzymes', image: '/assets/create/enzyme-lab.jpg?v=2', alt: 'A reactor screen with three enzymes and floating food molecules', href: '/create/enzyme-lab/' },
-        ] },
+        { key: 'maths', title: 'Maths', image: '/assets/create/subject-maths.jpg', accent: '#b23f38', colour: '#2b3d57', games: [] },
+        { key: 'biology', title: 'Biology', image: '/assets/create/subject-biology.jpg', accent: '#b9772a', colour: '#2c4636', games: [] },
         { key: 'chemistry', title: 'Chemistry', image: '/assets/create/subject-chemistry.jpg', accent: '#bd5a34', colour: '#1f4650', games: [] },
         { key: 'physics', title: 'Physics', image: '/assets/create/subject-physics.jpg', accent: '#b8434f', colour: '#2f2f5c', games: [] },
         { key: 'computer-science', title: 'Computer Science', image: '/assets/create/subject-computer-science.jpg', accent: '#2f8577', colour: '#33424a', games: [] },
@@ -18476,8 +18468,7 @@
     function refreshSidebarUsageBar(data) {
         const bar = document.getElementById('sidebarUsageBar');
         if (!bar) { console.warn('sidebarUsageBar element not found'); return; }
-        document.getElementById('accountUsageRow').hidden = !data || !data.allotment;
-        if (!data || !data.allotment) {
+        if (true) {   // token counts are no longer shown anywhere (2026-12-23)
             bar.style.display = 'none';
             return;
         }
@@ -18486,7 +18477,7 @@
         const used = Math.max(0, data.allotment - data.balance);
         const pct = Math.min(100, Math.round((used / data.allotment) * 100));
         const overBudget = data.balance < 0;
-        document.getElementById('sidebarUsageBarText').textContent = document.getElementById('accountUsageText').textContent = `${remaining.toLocaleString('en-GB')} LM tokens left`;
+        document.getElementById('sidebarUsageBarText').textContent = `${remaining.toLocaleString('en-GB')} LM tokens left`;
         const fill = document.getElementById('sidebarUsageBarFill');
         fill.style.width = `${pct}%`;
         fill.classList.toggle('over-budget', overBudget);
