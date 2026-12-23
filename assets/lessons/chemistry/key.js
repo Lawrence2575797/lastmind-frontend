@@ -40,4 +40,7 @@
   'cracking-alkenes': ['kck.eq', 'kck.test', 'kck.steam'],
   'alcohols-acids': ['kaa.ferment', 'kaa.cooh', 'kaa.ester'],
   'polymers': ['kpy.repeat', 'kpy.condense', 'kpy.compare'],
+  'purity-chromatography': ['kpc.mp', 'kpc.spots', 'kpc.rf'],
+  'gas-tests': ['kgt.h2', 'kgt.o2', 'kgt.cl2'],
+  'identifying-ions': ['kii.naoh', 'kii.halide', 'kii.acidfirst'],
 };

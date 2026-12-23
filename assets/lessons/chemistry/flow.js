@@ -40,4 +40,7 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'cracking-alkenes': '0:|2:0,1,2|5:3,4|8:5,6,7|10:',
   'alcohols-acids': '0:|2:0,1,2|5:3,4,5|7:6|9:',
   'polymers': '0:|2:0,1,2|6:3,4|8:5,6|10:',
+  'purity-chromatography': '0:|2:0,1|4:2|6:3,4,5|11:6|14:',
+  'gas-tests': '0:|2:0,1,2,3|7:4|9:',
+  'identifying-ions': '0:|2:0,1|4:2,3|6:4,5,6,7|10:8|12:',
 });
