@@ -35,19 +35,47 @@
     return out;
   }
 
-  function maths(said) {
+  // ctx: { nums: the numbers in the question and the working so far }, used to put right what speech recognition runs together
+  function maths(said, ctx) {
     var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
     // the last words can be "next line": write it
     t = t.replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
+    t = mended(t);
+    // said as an instruction to carry out on the line above ('divide both sides by 4'): the words stay, and the line it makes is written
+    if (/\bboth sides\b|\b(expand|factori[sz]e|collect|rearrange|substitute|complete the square)\b/.test(t)) return { t: convert(t.replace(/¶/g, ' '), true), lines: [], words: true, said: true, send: send };
     // a working described in words ('write 18 over 72 then multiply it by 100 giving 25') is written as that maths: 18/72 × 100 = 25.
-    // Nothing is worked out: only what was said is written. If words are still left over ('divide both sides by 4'), the words stay as they are.
-    var told = convert(described(t), false), left = told.replace(/\b(mm|cm|km|kg|mg|µm|sin|cos|tan|of)\b/g, '').match(/[a-z]{2,}/);
-    if (!left && /\d|[a-z]/.test(told)) {
-      // 'so', 'therefore' and 'next line' start a new line: the ones before it are written down first (lines)
-      var ls = told.split(/\s*¶\s*/).map(function (x) { return x.replace(/^\s*=\s*/, '').trim(); }).filter(Boolean);
-      return { t: ls.pop() || '', lines: ls, send: send };
-    }
-    return { t: convert(t.replace(/¶/g, ' '), /\b(both sides|divide|multiply|add|adding|subtract|take away|expand|factori[sz]e|simplify|collect|substitute|rearrange|cancel|round)\b/.test(t)), lines: [], words: true, send: send };
+    // Nothing is worked out: only what was said is written, and only maths: words left over are never written on the line
+    var keep = /^(mm|cm|km|kg|mg|µm|sin|cos|tan|of)$/;
+    var told = tidy(convert(described(t), false), ctx), left = (told.match(/\b[a-z]{2,}\b/g) || []).filter(function (w) { return !keep.test(w); });
+    told = told.replace(/\b[a-z]{2,}\b/g, function (w) { return keep.test(w) ? w : ' '; }).replace(/\s+/g, ' ');
+    var ls = told.split(/\s*¶\s*/).map(function (x) { return x.replace(/^\s*[=×÷+\/]\s*/, '').replace(/\s*[=×÷+\/−]\s*$/, '').trim(); }).filter(function (x) { return /\d|(^|[^a-z])[a-z]([^a-z]|$)/.test(x); });
+    return { t: ls.pop() || '', lines: ls, words: left.length > 0, send: send };
+  }
+  // what was said, with the slips of speaking taken out: "to 90, uh, to 1/4" keeps "to 1/4"; "um", "sorry", "I mean" go
+  function mended(t) {
+    var stop = '(?:uh+|um+|er+m?|erm|sorry|i mean|no wait|wait|actually|hang on|no)';
+    for (var k = 0; k < 4; k++) t = t.replace(new RegExp('\\b(to|equals|is|gives|giving|times|over|plus|minus|by|and)\\b(?:\\s+\\S+){1,5}?\\s+' + stop + '\\s+\\1\\b', 'g'), '$1');
+    return t.replace(new RegExp('\\b' + stop + '\\b', 'g'), ' ').replace(/\b(\w+) \1\b/g, '$1');
+  }
+  // after converting: two values said one after another (18/72, 2/8, 1/4) are equal steps; a number that is two of the question's numbers run together
+  // (1872 for "18 over 72") is put back as the fraction they were said as
+  function tidy(t, ctx) {
+    var nums = (ctx && ctx.nums || []).map(String);
+    if (nums.length) t = t.replace(/(^|[^\d.\/])(\d{3,})(?![\d.\/])/g, function (m, p, n) {
+      if (nums.indexOf(n) >= 0) return m;
+      for (var i = 1; i < n.length; i++) { var a = n.slice(0, i), b = n.slice(i); if (b[0] !== '0' && nums.indexOf(a) >= 0 && nums.indexOf(b) >= 0) return p + a + '/' + b; }
+      return m;
+    });
+    return t.replace(/(\d[\d.]*\/\d[\d.]*)\s+(?=\(?\d[\d.]*\/\d)/g, '$1 = ').replace(/(\d[\d.]*\/\d[\d.]*)\s+(?=\d[\d.]*(?![\d\/.]))/g, '$1 = ');
+  }
+  // of what speech recognition offers, the one that reads most like the working: maths left with no words, numbers from the question
+  function best(alts, ctx) {
+    var nums = (ctx && ctx.nums || []).map(String), score = function (a) {
+      var m = maths(a, ctx); if (!m.t) return 99;
+      var own = (m.t.match(/\d+(\.\d+)?/g) || []).filter(function (n) { return nums.indexOf(n) < 0 && !/^(0|1|2|3|4|5|10|100)$/.test(n); }).length;
+      return (m.words ? 3 : 0) + own;
+    };
+    return alts.slice().sort(function (a, b) { return score(a) - score(b); })[0] || '';
   }
   // the steps of a working, said as things done, turned into the maths they write
   function described(t) {
@@ -143,10 +171,13 @@
     if (!Rec) return null;
     if (live) live.stop();
     var r = new Rec(), me = { stop: function () { me.off = true; try { r.stop(); } catch (e) {} } }, why = '';
-    r.lang = 'en-GB'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    r.lang = 'en-GB'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 5;
     r.onresult = function (e) {
       var fin = '', mid = '';
-      for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; if (x.isFinal) fin += x[0].transcript; else mid += x[0].transcript; }
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var x = e.results[i], alts = [].map.call(x, function (y) { return y.transcript; });
+        if (x.isFinal) fin += o.pick ? o.pick(alts) : alts[0]; else mid += alts[0];
+      }
       if (o.heard) o.heard(mid);
       if (fin.trim()) o.text(fin.trim());
     };
@@ -187,7 +218,7 @@
     });
   }
 
-  var api = { maths: maths, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
+  var api = { maths: maths, best: best, html: html, mic: mic, canHear: canHear, notes: notes, stop: function () { if (live) live.stop(); } };
   root.LMPad = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -187,12 +187,12 @@
         var hearing = null, state = function (on, why) { if (!on) hearing = null; mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on ? 'true' : 'false'); mb.querySelector('span').textContent = on ? 'Stop' : 'Say it'; if (why) msg.textContent = why; };
         mb.addEventListener('click', function () {
           if (hearing) return LMPad.stop();
-          var base = null;
-          hearing = LMPad.mic({ state: state, miss: function () { heard.textContent = 'I didn’t catch that. Say it again, or type it.'; fit(); },
-            heard: function (t) { if (!t) return; heard.textContent = '“' + t + '”'; if (base === null) base = text(false) ? ed.getHtml() + ' ' : ''; var mm = LMPad.maths(t); ed.setHtml(base + LMPad.html((mm.lines || []).concat(mm.t).join(' '))); fit(); }, text: function (raw) {
+          var base = null, ctx = function () { return { nums: (String(q.q.q || '') + ' ' + lines.map(function (l) { return l.t; }).join(' ')).replace(/`/g, ' ').match(/\d+(?:\.\d+)?/g) || [] }; };
+          hearing = LMPad.mic({ state: state, pick: function (alts) { return LMPad.best(alts, ctx()); }, miss: function () { heard.textContent = 'I didn’t catch that. Say it again, or type it.'; fit(); },
+            heard: function (t) { if (!t) return; heard.textContent = '“' + t + '”'; if (base === null) base = text(false) ? ed.getHtml() + ' ' : ''; var mm = LMPad.maths(t, ctx()); ed.setHtml(base + LMPad.html((mm.lines || []).concat(mm.t).join(' '))); fit(); }, text: function (raw) {
             if (!slot.isConnected) return LMPad.stop();
-            var m = LMPad.maths(raw); if (base !== null) ed.setHtml(base.replace(/ $/, '')); base = null;
-            heard.textContent = !m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : m.words ? 'I heard “' + raw + '”. If that isn’t right, say it again or type it.' : '';
+            var m = LMPad.maths(raw, ctx()); if (base !== null) ed.setHtml(base.replace(/ $/, '')); base = null;
+            heard.textContent = !m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : '';
             if (m.lines && m.lines.length) { var before = text(false); m.lines.forEach(function (l, i) { lines.push({ t: (i === 0 && before ? before + ' ' : '') + l }); }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); }
             if (m.t) { ed.setHtml((text(false) ? ed.getHtml() + ' ' : '') + LMPad.html(m.t)); flow.box[part] = ed.getHtml(); save(); e.focus({ preventScroll: true }); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(e); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
             if (m.send && text(false)) add();

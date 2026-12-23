@@ -451,7 +451,7 @@
       else if (d === 'free') push({ e: 'free' });
       else if (d === 'unline') push({ e: 'unline', i: Number(b.dataset.i) });
       else if (d === 'fsub') sendFrame();
-      else if (d === 'mic') { if (hearing) LMPad.stop(); else { base = null; hearing = LMPad.mic({ text: spoke, heard: hearSoFar, miss: function () { tellHeard('I didn’t catch that. Say it again, or type it.'); }, state: micState }); } }
+      else if (d === 'mic') { if (hearing) LMPad.stop(); else { base = null; hearing = LMPad.mic({ text: spoke, heard: hearSoFar, pick: function (alts) { return LMPad.best(alts, ctxNow()); }, miss: function () { tellHeard('I didn’t catch that. Say it again, or type it.'); }, state: micState }); } }
       else if (d === 'say') saidStep();
       else if (d === 'shownext') saidStep(true);
       else if (d === 'own') { own = S.q; paint(); }
@@ -468,17 +468,19 @@
     }
     // what is being said shows on the line as it is said, then is kept when the sentence ends
     var base = null;
+    // the numbers in the question and the working so far: speech recognition runs "18 over 72" together as 1872, and these put it right
+    function ctxNow() { var q = S.q && Q[S.q], tx = (q ? q.q : '') + ' ' + (S.phase === 'teach' && S.L ? X.lesson(S.L.m, S.L.row).g[0] : '') + ' ' + (S.lines || []).concat(S.gl || []).map(function (l) { return l.t; }).join(' '); return { nums: tx.replace(/`/g, ' ').match(/\d+(?:\.\d+)?/g) || [] }; }
     function tellHeard(t) { var x = sheet.querySelector('.ck-heard'); if (x) x.textContent = t; }
     function hearSoFar(t) {
       if (!t) return; var b = box(); tellHeard('“' + t + '”'); if (!b) return;
       if (base === null) base = b.text() ? b.get() + ' ' : '';
-      var m = LMPad.maths(t); b.set(base + LMPad.html((m.lines || []).concat(m.t).join(' ')));
+      var m = LMPad.maths(t, ctxNow()); b.set(base + LMPad.html((m.lines || []).concat(m.t).join(' ')));
     }
     function spoke(raw) {
       if (!sheet.isConnected) return LMPad.stop();
-      var b = box(), plainIn = sheet.querySelector('.ck-plain'), m = LMPad.maths(raw);
+      var b = box(), plainIn = sheet.querySelector('.ck-plain'), m = LMPad.maths(raw, ctxNow());
       if (b && base !== null) { b.set(base.replace(/ $/, '')); } base = null;
-      tellHeard(!m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : m.words ? 'I heard “' + raw + '”. If that isn’t right, say it again or type it.' : '');
+      tellHeard(!m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : '');
       if (!b && plainIn) { plainIn.value = (plainIn.value ? plainIn.value + ' ' : '') + raw; plainIn.focus(); return; }
       if (!b || !m.t && !m.send) return;
       // whole lines said before the last one ('… so x = 4') go down first, each checked as it lands
