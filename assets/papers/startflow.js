@@ -189,12 +189,12 @@
           if (hearing) return LMPad.stop();
           var base = null, ctx = function () { return { nums: (String(q.q.q || '') + ' ' + lines.map(function (l) { return l.t; }).join(' ')).replace(/`/g, ' ').match(/\d+(?:\.\d+)?/g) || [] }; };
           hearing = LMPad.mic({ state: state, pick: function (alts) { return LMPad.best(alts, ctx()); }, miss: function () { heard.textContent = 'I didn’t catch that. Say it again, or type it.'; fit(); },
-            heard: function (t) { if (!t) return; heard.textContent = '“' + t + '”'; if (base === null) base = text(false) ? ed.getHtml() + ' ' : ''; var mm = LMPad.maths(t, ctx()); ed.setHtml(base + LMPad.html((mm.lines || []).concat(mm.t).join(' '))); fit(); }, text: function (raw) {
+            heard: function (t) { if (!t) return; heard.textContent = '“' + t + '”'; if (base === null) base = text(false) ? ed.getHtml() + ' ' : ''; var mm = LMPad.maths(t, ctx()), all = (mm.lines || []).concat(mm.t).join(' '); ed.setHtml(base + LMPad.html(base ? all : LMPad.bare(all))); fit(); }, text: function (raw) {
             if (!slot.isConnected) return LMPad.stop();
             var m = LMPad.maths(raw, ctx()); if (base !== null) ed.setHtml(base.replace(/ $/, '')); base = null;
             heard.textContent = !m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : '';
-            if (m.lines && m.lines.length) { var before = text(false); m.lines.forEach(function (l, i) { lines.push({ t: (i === 0 && before ? before + ' ' : '') + l }); }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); }
-            if (m.t) { ed.setHtml((text(false) ? ed.getHtml() + ' ' : '') + LMPad.html(m.t)); flow.box[part] = ed.getHtml(); save(); e.focus({ preventScroll: true }); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(e); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
+            if (m.lines && m.lines.length) { var before = text(false); m.lines.forEach(function (l, i) { lines.push({ t: i === 0 && before ? before + ' ' + l : LMPad.bare(l) }); }); ed.setHtml(''); flow.box[part] = ''; save(); paint(); m.t = LMPad.bare(m.t); }
+            if (m.t) { var on = !!text(false); ed.setHtml((on ? ed.getHtml() + ' ' : '') + LMPad.html(on ? m.t : LMPad.bare(m.t))); flow.box[part] = ed.getHtml(); save(); e.focus({ preventScroll: true }); var sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(e); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
             if (m.send && text(false)) add();
           } });
         });
