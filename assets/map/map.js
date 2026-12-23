@@ -16,13 +16,13 @@
   var f1 = function (n) { return Math.round(n * 10) / 10; };
 
   // where everything goes, for a page W wide: the stops in order, the stage headings and the height
-  function plan(W, stages) {
+  function plan(W, stages, titles) {
     var stops = [], heads = [], y = 0, right = false;
     if (W < 640) {
       var side = 0;
       stages.forEach(function (st, s) {
         if (s) side = 1 - side;                                                     // a new stage starts on the side the last one ended, with its heading beside the road
-        heads.push({ y: y, s: s, beside: s ? (side ? 'l' : 'r') : '' }); y += s ? 166 : 176;                 // the first heading is centred above the road, so its lesson needs room for a long title and the Start button
+        heads.push({ y: y, s: s, beside: s ? (side ? 'l' : 'r') : '' }); y += s ? 184 : 176;                 // the first heading is centred above the road, so its lesson needs room for a long title and the Start button
         st.forEach(function (it) { stops.push({ it: it, s: s, x: side ? W - 62 : 62, y: y, side: side ? 'l' : 'r' }); side = 1 - side; y += 158; });
         y -= 48;
       });
@@ -30,7 +30,9 @@
     }
     var m = Math.min(170, W * 0.17), most = Math.max(2, Math.min(5, Math.floor((W - 2 * m) / 200) + 1));
     stages.forEach(function (st, s) {
-      heads.push({ y: y, s: s }); y += 128;
+      // the stage name, its count and then the first row: room for the heading (two lines when a long name wraps) above the lesson circles and their snow caps
+      var two = titles && String(titles[s] || '').length * 12.6 > Math.min(W * 0.62, 640);
+      heads.push({ y: y, s: s }); y += two ? 196 : 164;
       // rows of even length, each running edge to edge so the road always turns at the side
       var rows = Math.ceil(st.length / most), left = st.length, i = 0;
       for (var r = 0; r < rows; r++) {
@@ -102,7 +104,7 @@
     }
     function draw() {
       var W = map.clientWidth; if (!W || W === width) return; width = W;
-      var P = plan(W, stages), S = P.stops, from = first && typeof o.from === 'number' && o.from < R.at && !calm() ? o.from : -1;
+      var P = plan(W, stages, o.topics.map(function (t) { return t.title; })), S = P.stops, from = first && typeof o.from === 'number' && o.from < R.at && !calm() ? o.from : -1;
       S.forEach(function (s) { s.room = Math.min(s.x, W - s.x) - 18; });
       var d = 'M' + f1(S[0].x) + ' ' + f1(S[0].y), ds = [d], legs = [], bars = [];
       for (var k = 1; k < S.length; k++) { var lg = leg(S[k - 1], S[k], P.phone); d += lg; ds.push(d); legs.push([S[k - 1].x, S[k - 1].y].concat(lg.slice(1).split(' ').map(Number))); }
