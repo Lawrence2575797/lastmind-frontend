@@ -75,17 +75,7 @@
         'Compare the diabetes types on cause <b>and</b> treatment',
         'Glucagon is Higher tier only'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Compare the way hormones and nerves carry messages around the body.' },
-      { id: 'q2', marks: 3, tex: 'Name the glands that produce: insulin; thyroxine; adrenaline.' },
-      { id: 'q3', marks: 2, tex: 'Why is the pituitary gland called a “master gland”?' },
-      { id: 'q4', marks: 4, tex: 'Explain how blood glucose concentration is lowered after a meal.' },
-      { id: 'q5', marks: 3, tex: '(Higher) Explain how blood glucose concentration is raised when it falls too low.' },
-      { id: 'q6', marks: 4, tex: 'Compare Type 1 and Type 2 diabetes, including how each is treated.' },
-      { id: 'q7', marks: 2, tex: 'A graph shows blood glucose after a glucose drink in two people. One stays high for several hours. Explain this.' },
-      { id: 'q8', marks: 1, tex: 'Name a risk factor for Type 2 diabetes.' },
-      { id: 'q9', marks: 2, tex: '(Higher) Explain how insulin and glucagon work together in negative feedback.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

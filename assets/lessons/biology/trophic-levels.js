@@ -55,15 +55,7 @@
         'Draw pyramids to scale with level 1 at the bottom, and label each bar',
         'Efficiency: next level ÷ previous level × 100'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'What is meant by a producer, a primary consumer and an apex predator?' },
-      { id: 'q2', marks: 2, tex: 'Describe how decomposers feed.' },
-      { id: 'q3', marks: 4, tex: 'Explain why only about 10% of biomass is transferred from one trophic level to the next.' },
-      { id: 'q4', marks: 2, tex: 'Biomass of rabbits is 200 g/m² and of stoats is 20 g/m². Calculate the efficiency of biomass transfer.' },
-      { id: 'q5', marks: 2, tex: 'Explain why food chains rarely have more than five trophic levels.' },
-      { id: 'q6', marks: 2, tex: 'Producers transfer only about 1% of the light energy they receive. Give two reasons.' },
-      { id: 'q7', marks: 3, tex: 'Draw a pyramid of biomass for: oak tree 5000 g/m², caterpillars 500 g/m², birds 50 g/m².' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

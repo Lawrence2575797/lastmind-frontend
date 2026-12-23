@@ -61,15 +61,7 @@
         'Random quadrats for abundance; a transect for how distribution changes with a factor',
         'Always say how you make the placement random'] },
     ],
-    questions: [
-      { id: 'q1', marks: 4, tex: 'A field measures 20 m by 30 m. Students placed 10 quadrats, each 0.5 m × 0.5 m, at random and found a mean of 3 dandelions per quadrat. Estimate the number of dandelions in the field.' },
-      { id: 'q2', marks: 2, tex: 'Explain why quadrats should be placed at random when estimating population size.' },
-      { id: 'q3', marks: 2, tex: 'Describe how to place quadrats at random in a field.' },
-      { id: 'q4', marks: 6, tex: 'Describe how you could investigate how the distribution of a plant species changes with distance from a tree.' },
-      { id: 'q5', marks: 1, tex: 'Why might ecologists estimate percentage cover instead of counting plants?' },
-      { id: 'q6', marks: 3, tex: 'The numbers of daisies in 7 quadrats were 2, 5, 3, 3, 8, 4, 3. Find the mean, median and mode.' },
-      { id: 'q7', marks: 1, tex: 'Why do more quadrats give a better estimate?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

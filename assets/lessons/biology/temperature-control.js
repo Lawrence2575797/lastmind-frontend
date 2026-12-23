@@ -58,15 +58,7 @@
         'Sweat cools by <b>evaporating</b>: say so',
         'Shivering warms because muscle <b>respiration</b> transfers energy'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Where is body temperature monitored, and what does the control centre detect?' },
-      { id: 'q2', marks: 4, tex: 'Explain how the body responds when its temperature rises too high.' },
-      { id: 'q3', marks: 4, tex: 'Explain how the body responds when its temperature falls too low.' },
-      { id: 'q4', marks: 2, tex: 'Explain why it is important to keep body temperature at about 37 °C.' },
-      { id: 'q5', marks: 3, tex: '(Higher) A swimmer in cold water looks pale and is shivering. Explain both observations.' },
-      { id: 'q6', marks: 2, tex: 'Explain why a person sweats more on a humid day, but feels hotter.' },
-      { id: 'q7', marks: 1, tex: 'What is vasodilation?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

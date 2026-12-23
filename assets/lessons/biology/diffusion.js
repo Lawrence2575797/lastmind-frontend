@@ -82,17 +82,7 @@
         'For an exchange surface, name the feature and link it: “many villi, giving a large surface area, so more absorption”',
         'Blood supply: say it keeps the concentration gradient steep (high), not just “brings blood”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Define diffusion.' },
-      { id: 'q2', marks: 3, tex: 'Give three factors that affect the rate of diffusion, and say how each one changes it.' },
-      { id: 'q3', marks: 3, tex: 'Calculate the surface area to volume ratio of a cube with sides of 3 cm. Give your answer as a ratio in its simplest form.' },
-      { id: 'q4', marks: 3, tex: 'Explain why a large multicellular organism needs a transport system, but a single-celled organism does not.' },
-      { id: 'q5', marks: 4, tex: 'Explain how the alveoli in the lungs are adapted for efficient gas exchange.' },
-      { id: 'q6', marks: 3, tex: 'Explain how the small intestine is adapted for absorbing digested food.' },
-      { id: 'q7', marks: 2, tex: 'Give two ways fish gills are adapted for gas exchange.' },
-      { id: 'q8', marks: 1, tex: 'Name one waste product that diffuses from body cells into the blood plasma.' },
-      { id: 'q9', marks: 2, tex: 'Explain why diffusion is faster at a higher temperature.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

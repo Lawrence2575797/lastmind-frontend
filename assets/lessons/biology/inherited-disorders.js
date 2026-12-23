@@ -53,16 +53,7 @@
         'Ethics questions: give points for and against, then a conclusion; use the information in the question',
         'The probability is the same for each child, however many children came before'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What causes polydactyly, and what is its effect?' },
-      { id: 'q2', marks: 2, tex: 'What type of allele causes cystic fibrosis, and what part of cells does it affect?' },
-      { id: 'q3', marks: 4, tex: 'Two parents are carriers of cystic fibrosis. Use a Punnett square to find the probability that their child will have the disorder.' },
-      { id: 'q4', marks: 3, tex: 'A man with polydactyly (heterozygous) has children with a woman who does not have it. What is the probability that a child has polydactyly? Show your working.' },
-      { id: 'q5', marks: 3, tex: 'Explain why two parents who do not have cystic fibrosis can have a child with it.' },
-      { id: 'q6', marks: 4, tex: 'Evaluate the use of embryo screening for inherited disorders.' },
-      { id: 'q7', marks: 3, tex: 'Use a genetic cross to show that there is a 50% chance of a baby being a boy.' },
-      { id: 'q8', marks: 2, tex: 'How many pairs of chromosomes are in a human body cell, and how many pairs determine sex?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

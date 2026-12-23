@@ -65,14 +65,7 @@
         'The clone is identical to the animal that gave the <b>body cell nucleus</b>, not the egg donor or the surrogate',
         'Embryo transplants: split the cells <b>before they specialise</b>'] },
     ],
-    questions: [
-      { id: 'q1', marks: 5, tex: 'Describe how adult cell cloning is used to produce a cloned animal.' },
-      { id: 'q2', marks: 3, tex: 'Describe how embryo transplants are used to produce cloned cattle.' },
-      { id: 'q3', marks: 2, tex: 'A sheep is cloned using a skin cell nucleus from sheep A, an egg cell from sheep B and is carried by sheep C. Which sheep is the clone genetically identical to? Explain.' },
-      { id: 'q4', marks: 2, tex: 'Give two reasons why tissue culture is used.' },
-      { id: 'q5', marks: 4, tex: 'Evaluate the use of cloning in agriculture.' },
-      { id: 'q6', marks: 2, tex: 'Describe how a gardener takes cuttings.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

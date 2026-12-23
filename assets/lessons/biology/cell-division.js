@@ -64,17 +64,7 @@
         'Always say the two cells are genetically identical',
         'Mitosis and meiosis are marked as different words: spell them clearly'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is a chromosome made of?' },
-      { id: 'q2', marks: 2, tex: 'How many chromosomes are in a human body cell, and how are they arranged?' },
-      { id: 'q3', marks: 4, tex: 'Describe what happens during the cell cycle.' },
-      { id: 'q4', marks: 2, tex: 'Give two reasons why mitosis is important in multicellular organisms.' },
-      { id: 'q5', marks: 2, tex: 'Explain why the two cells made by the cell cycle are genetically identical.' },
-      { id: 'q6', marks: 3, tex: 'In a root tip, 12 of 80 cells are in mitosis. The cell cycle lasts 24 hours. Estimate how long mitosis lasts.' },
-      { id: 'q7', marks: 2, tex: 'Before a cell divides, it increases the number of mitochondria and ribosomes. Suggest why.' },
-      { id: 'q8', marks: 1, tex: 'What is a gene?' },
-      { id: 'q9', marks: 2, tex: 'A cut in the skin heals. Explain the role of cell division in this.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

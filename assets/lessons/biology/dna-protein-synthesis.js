@@ -69,17 +69,7 @@
         'Mutation chain (Higher): change in bases → different amino acid → different protein shape → e.g. active site no longer fits substrate',
         'Base pairs: A–T and C–G only'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Describe the structure of DNA.' },
-      { id: 'q2', marks: 1, tex: 'What is a genome?' },
-      { id: 'q3', marks: 3, tex: 'Give three reasons why understanding the human genome is important.' },
-      { id: 'q4', marks: 3, tex: 'Describe the structure of a nucleotide.' },
-      { id: 'q5', marks: 2, tex: 'Explain how the order of bases in DNA controls the protein made.' },
-      { id: 'q6', marks: 1, tex: '(Higher) A strand of DNA has the bases ACGTTA. Write the bases on the complementary strand.' },
-      { id: 'q7', marks: 4, tex: '(Higher) Describe how a protein is made on a ribosome.' },
-      { id: 'q8', marks: 4, tex: '(Higher) Explain how a mutation could stop an enzyme from working.' },
-      { id: 'q9', marks: 2, tex: '(Higher) Explain how a variant in non-coding DNA can affect the phenotype.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

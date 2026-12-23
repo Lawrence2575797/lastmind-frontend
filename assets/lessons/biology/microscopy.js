@@ -82,17 +82,7 @@
         'Check the answer is sensible: a cell is 10–100 µm, not 50 mm',
         'Electron microscopes: say “higher resolution”, not only “higher magnification”, to explain why they show more detail'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'A cell’s image is 20 mm wide when viewed at × 400. Calculate the real width of the cell in micrometres.' },
-      { id: 'q2', marks: 2, tex: 'In an electron micrograph at × 30 000, a mitochondrion’s image is 15 mm long. Calculate its real length in millimetres. Give your answer in standard form.' },
-      { id: 'q3', marks: 2, tex: 'A cell is 25 µm long. Its image in a drawing is 50 mm long. Calculate the magnification of the drawing.' },
-      { id: 'q4', marks: 2, tex: 'What is meant by the resolution of a microscope?' },
-      { id: 'q5', marks: 3, tex: 'Explain why an electron microscope has increased our understanding of sub-cellular structures.' },
-      { id: 'q6', marks: 2, tex: 'Give two advantages of a light microscope compared with an electron microscope.' },
-      { id: 'q7', marks: 6, tex: 'Describe how to prepare a slide of onion epidermis cells and observe the cells using a light microscope.' },
-      { id: 'q8', marks: 1, tex: 'The eyepiece lens is × 10 and the objective lens is × 40. Calculate the total magnification.' },
-      { id: 'q9', marks: 3, tex: 'Give three rules for making a scientific drawing of cells seen under a microscope.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

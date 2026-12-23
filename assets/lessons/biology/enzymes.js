@@ -77,17 +77,7 @@
         'Never say the enzyme is “killed” or “dies”: enzymes are not alive',
         'At low temperature the enzyme is not denatured, just slower: fewer collisions'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is an enzyme?' },
-      { id: 'q2', marks: 3, tex: 'Use the lock and key model to explain why each enzyme catalyses only one reaction.' },
-      { id: 'q3', marks: 4, tex: 'Explain why the rate of an enzyme-controlled reaction falls rapidly above 40 °C.' },
-      { id: 'q4', marks: 2, tex: 'Explain why the rate increases as temperature rises from 10 °C to 30 °C.' },
-      { id: 'q5', marks: 2, tex: 'In an investigation, the starch was all digested after 120 seconds. Calculate the rate of reaction. Give the unit.' },
-      { id: 'q6', marks: 6, tex: 'Describe how you would investigate the effect of pH on the rate of reaction of amylase.' },
-      { id: 'q7', marks: 2, tex: 'Why is iodine solution used in this investigation, and what colour change shows starch is present?' },
-      { id: 'q8', marks: 1, tex: 'Give one limitation of sampling every 30 seconds.' },
-      { id: 'q9', marks: 2, tex: 'Stomach protease works best at pH 2, but amylase at pH 7. Explain why the stomach protease stops working in the small intestine.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

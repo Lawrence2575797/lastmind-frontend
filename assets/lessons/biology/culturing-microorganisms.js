@@ -77,17 +77,7 @@
         'Number of divisions = total time ÷ division time; then use $2^n$',
         'Area of a circle uses the <b>radius</b>: halve the diameter first'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'A bacterium divides every 20 minutes. Calculate how many bacteria there will be after 4 hours, starting from one bacterium.' },
-      { id: 'q2', marks: 3, tex: '(Higher) A culture starts with 50 bacteria that divide every 30 minutes. Calculate the number of bacteria after 3 hours. Give your answer in standard form.' },
-      { id: 'q3', marks: 4, tex: 'Explain two steps of aseptic technique used when transferring bacteria onto an agar plate.' },
-      { id: 'q4', marks: 2, tex: 'Give two reasons why the lid of a Petri dish is taped but not completely sealed.' },
-      { id: 'q5', marks: 2, tex: 'Explain why cultures in school laboratories are incubated at 25 °C and not at 37 °C.' },
-      { id: 'q6', marks: 2, tex: 'The clear zone around an antibiotic disc has a diameter of 12 mm. Calculate its area.' },
-      { id: 'q7', marks: 6, tex: 'Describe how you could investigate which of three antiseptics is most effective at killing a type of bacterium.' },
-      { id: 'q8', marks: 1, tex: 'Why is a paper disc soaked in sterile water included in this investigation?' },
-      { id: 'q9', marks: 2, tex: 'Why is it important to use an uncontaminated culture when testing antibiotics?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -51,15 +51,7 @@
         'Evaluate: efficiency and cheaper food vs welfare, disease and antibiotics, then a conclusion',
         'Mycoprotein: Fusarium, glucose syrup, aerobic, harvested and purified'] },
     ],
-    questions: [
-      { id: 'q1', marks: 4, tex: 'Give four biological factors that threaten food security.' },
-      { id: 'q2', marks: 4, tex: 'Explain why keeping chickens indoors in warm, crowded sheds increases the efficiency of food production.' },
-      { id: 'q3', marks: 3, tex: 'Give three ethical objections to factory farming.' },
-      { id: 'q4', marks: 4, tex: 'Explain how controlling net size and fishing quotas help to maintain fish stocks.' },
-      { id: 'q5', marks: 4, tex: 'Describe how mycoprotein is produced.' },
-      { id: 'q6', marks: 2, tex: 'How are GM bacteria used to help people with diabetes?' },
-      { id: 'q7', marks: 2, tex: 'What is golden rice, and why was it developed?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

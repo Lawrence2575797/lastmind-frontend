@@ -51,16 +51,7 @@
         'Name pollutants specifically: sewage, fertiliser, toxic chemicals, smoke, acidic gases',
         'Evaluation questions: give both sides (e.g. cheap compost for food vs habitat and CO₂), then a conclusion'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is biodiversity, and why does a high biodiversity make an ecosystem stable?' },
-      { id: 'q2', marks: 2, tex: 'Explain why more waste is produced now than in the past.' },
-      { id: 'q3', marks: 3, tex: 'Give one pollutant of water, one of air and one of land.' },
-      { id: 'q4', marks: 4, tex: 'Explain why destroying peat bogs to produce compost harms the environment.' },
-      { id: 'q5', marks: 2, tex: 'Give two reasons for large-scale deforestation in tropical areas.' },
-      { id: 'q6', marks: 4, tex: 'Explain how deforestation increases the amount of carbon dioxide in the atmosphere.' },
-      { id: 'q7', marks: 3, tex: 'Name three ways humans reduce the land available for other species.' },
-      { id: 'q8', marks: 4, tex: 'Evaluate the use of peat compost by farmers and gardeners.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

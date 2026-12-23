@@ -50,15 +50,7 @@
         'Bacteria do not “become resistant” because of the antibiotic: the mutation happens by chance first; the antibiotic selects it',
         'Three ways to reduce resistance: appropriate prescribing, finishing the course, restricting farm use'] },
     ],
-    questions: [
-      { id: 'q1', marks: 5, tex: 'Explain how a population of bacteria can become resistant to an antibiotic.' },
-      { id: 'q2', marks: 3, tex: 'Describe three ways to reduce the development of antibiotic-resistant bacteria.' },
-      { id: 'q3', marks: 2, tex: 'Explain why patients should finish their course of antibiotics even if they feel better.' },
-      { id: 'q4', marks: 2, tex: 'Why can bacteria evolve much faster than animals?' },
-      { id: 'q5', marks: 2, tex: 'Explain why a resistant strain spreads quickly once it appears.' },
-      { id: 'q6', marks: 1, tex: 'Name an antibiotic-resistant bacterium.' },
-      { id: 'q7', marks: 2, tex: 'Why is the development of new antibiotics unlikely to solve the problem of resistance?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -56,16 +56,7 @@
         'For a change in a factor, follow the chain: factor changes → one population changes → those that depend on it change',
         'Abiotic = non-living; biotic = living'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Define an ecosystem.' },
-      { id: 'q2', marks: 4, tex: 'Name two things plants compete for, and two things animals compete for.' },
-      { id: 'q3', marks: 3, tex: 'Explain what is meant by interdependence, using an example.' },
-      { id: 'q4', marks: 3, tex: 'Give three abiotic factors that affect a community.' },
-      { id: 'q5', marks: 3, tex: 'Give three biotic factors that affect a community.' },
-      { id: 'q6', marks: 3, tex: 'Explain why fewer plants grow on the floor of a dense forest than in a clearing.' },
-      { id: 'q7', marks: 2, tex: 'What is a stable community?' },
-      { id: 'q8', marks: 3, tex: 'A new predator is introduced to an island. Suggest how this could affect the community.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

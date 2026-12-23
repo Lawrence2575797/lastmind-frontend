@@ -57,15 +57,7 @@
         'Explain why the hybridoma is useful: it can divide <b>and</b> make the antibody',
         'For a treatment or test you have not met, use specificity: the antibody binds only to its antigen'] },
     ],
-    questions: [
-      { id: 'q1', marks: 4, tex: 'Describe how monoclonal antibodies are produced.' },
-      { id: 'q2', marks: 2, tex: 'Explain why a lymphocyte is fused with a tumour cell.' },
-      { id: 'q3', marks: 2, tex: 'Why are monoclonal antibodies all specific to the same antigen?' },
-      { id: 'q4', marks: 3, tex: 'Explain how monoclonal antibodies can be used to treat cancer without harming healthy cells.' },
-      { id: 'q5', marks: 3, tex: 'Give three uses of monoclonal antibodies other than treating cancer.' },
-      { id: 'q6', marks: 4, tex: 'Evaluate the use of monoclonal antibodies.' },
-      { id: 'q7', marks: 2, tex: 'A pregnancy test contains monoclonal antibodies that bind to the hormone hCG. Explain why a coloured line only appears if the woman is pregnant.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

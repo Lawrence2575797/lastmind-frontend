@@ -50,16 +50,7 @@
         'Evaluating treatments: give a benefit and a drawback of each, then a conclusion that fits the patient in the question',
         'Statins prevent; stents treat an existing narrowing'] },
     ],
-    questions: [
-      { id: 'q1', marks: 4, tex: 'Explain how coronary heart disease can lead to a heart attack.' },
-      { id: 'q2', marks: 2, tex: 'What is a stent, and how does it help a patient with coronary heart disease?' },
-      { id: 'q3', marks: 2, tex: 'Explain how statins reduce the risk of coronary heart disease.' },
-      { id: 'q4', marks: 6, tex: 'A patient has narrowed coronary arteries. Evaluate the use of stents and statins to treat them.' },
-      { id: 'q5', marks: 3, tex: 'Explain why a person with a leaking heart valve may feel tired.' },
-      { id: 'q6', marks: 4, tex: 'Compare mechanical and biological replacement heart valves.' },
-      { id: 'q7', marks: 2, tex: 'Give two reasons why an artificial heart might be used.' },
-      { id: 'q8', marks: 2, tex: 'Give two disadvantages of a heart transplant.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

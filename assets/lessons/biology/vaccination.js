@@ -52,15 +52,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['The full sequence: dead or inactive pathogen → white blood cells make antibodies → same pathogen later → white blood cells respond quickly with the correct antibodies → pathogen destroyed before you are ill',
         'A vaccine contains antigens, not antibodies (that would be a different treatment)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 4, tex: 'Explain how vaccination prevents a person from becoming ill with a disease.' },
-      { id: 'q2', marks: 2, tex: 'Why are dead or inactive pathogens used in vaccines?' },
-      { id: 'q3', marks: 3, tex: 'Explain why vaccinating a large proportion of a population protects people who are not vaccinated.' },
-      { id: 'q4', marks: 3, tex: 'A graph shows antibody levels after a vaccine and after a later infection with the same pathogen. Describe and explain the difference between the two responses.' },
-      { id: 'q5', marks: 4, tex: 'Evaluate the use of vaccination to prevent disease worldwide.' },
-      { id: 'q6', marks: 1, tex: 'Does a vaccine contain antigens or antibodies?' },
-      { id: 'q7', marks: 2, tex: 'Poultry in the UK are vaccinated against salmonella. Suggest how this protects humans.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

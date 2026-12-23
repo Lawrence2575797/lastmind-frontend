@@ -73,16 +73,7 @@
         'Dialysis fluid has <b>no urea</b> but the <b>normal</b> glucose and ion concentrations: explain with diffusion and concentration gradients',
         'Ureter, urethra and urea are different: spell them clearly'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Name three ways the body loses water, and say which one the body controls.' },
-      { id: 'q2', marks: 2, tex: 'Explain why it is important to control the water content of the body.' },
-      { id: 'q3', marks: 3, tex: 'Describe how the kidneys produce urine.' },
-      { id: 'q4', marks: 3, tex: '(Higher) Explain how urea is formed in the body.' },
-      { id: 'q5', marks: 4, tex: '(Higher) Explain how ADH reduces water loss when the blood is too concentrated.' },
-      { id: 'q6', marks: 4, tex: 'Explain how dialysis removes urea from the blood without removing glucose.' },
-      { id: 'q7', marks: 6, tex: 'Evaluate the treatment of kidney failure by dialysis and by kidney transplant.' },
-      { id: 'q8', marks: 2, tex: 'A table shows that glucose is filtered from the blood but none is found in urine. Explain this.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

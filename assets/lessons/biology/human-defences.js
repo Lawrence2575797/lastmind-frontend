@@ -59,16 +59,7 @@
         'Non-specific defences: name the organ and how it works (“cilia move mucus up the trachea”)',
         'Antigen and antibody: one letter apart, and confused often; spell them carefully'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Describe how the trachea and bronchi help to prevent pathogens entering the lungs.' },
-      { id: 'q2', marks: 2, tex: 'Explain how the stomach helps to defend the body against pathogens.' },
-      { id: 'q3', marks: 2, tex: 'Give two ways the skin protects the body from pathogens.' },
-      { id: 'q4', marks: 3, tex: 'Describe three ways white blood cells defend the body against pathogens.' },
-      { id: 'q5', marks: 3, tex: 'Explain how antibodies help destroy a particular pathogen.' },
-      { id: 'q6', marks: 1, tex: 'What is an antitoxin?' },
-      { id: 'q7', marks: 2, tex: 'Explain why a person feels ill the first time they are infected with a pathogen, but not the second time.' },
-      { id: 'q8', marks: 2, tex: 'What is the difference between an antigen and an antibody?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

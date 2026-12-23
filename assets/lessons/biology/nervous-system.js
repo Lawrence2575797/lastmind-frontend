@@ -74,16 +74,7 @@
         'Impulses are electrical along neurones but chemical across synapses',
         'Effectors are muscles or glands: name which in the example'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Define homeostasis.' },
-      { id: 'q2', marks: 3, tex: 'Name three conditions in the human body controlled by homeostasis.' },
-      { id: 'q3', marks: 3, tex: 'Describe the roles of receptors, coordination centres and effectors in a control system.' },
-      { id: 'q4', marks: 4, tex: 'A person touches a hot plate and pulls their hand away. Describe the pathway of this reflex.' },
-      { id: 'q5', marks: 3, tex: 'Explain how an impulse passes across a synapse.' },
-      { id: 'q6', marks: 2, tex: 'Explain why reflex actions are important.' },
-      { id: 'q7', marks: 6, tex: 'Plan an investigation into the effect of caffeine on reaction time.' },
-      { id: 'q8', marks: 1, tex: 'What makes up the central nervous system?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

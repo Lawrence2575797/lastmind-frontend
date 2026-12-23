@@ -57,16 +57,7 @@
         'Give probability as a fraction, decimal or percentage; ratio as “3 : 1”',
         'Define the letters you use (“B = black allele”)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain the difference between a dominant and a recessive allele.' },
-      { id: 'q2', marks: 2, tex: 'What is the difference between genotype and phenotype?' },
-      { id: 'q3', marks: 2, tex: 'Give the meaning of homozygous and heterozygous.' },
-      { id: 'q4', marks: 4, tex: 'In mice, black fur (B) is dominant to brown fur (b). Two heterozygous black mice are crossed. Use a Punnett square to find the probability that an offspring is brown.' },
-      { id: 'q5', marks: 3, tex: 'A heterozygous black mouse is crossed with a brown mouse. What ratio of black to brown offspring is expected? Show your working.' },
-      { id: 'q6', marks: 2, tex: 'Two parents without a condition have a child with it. What does this tell you about the allele for the condition and the parents?' },
-      { id: 'q7', marks: 1, tex: 'Most human characteristics are not controlled by a single gene. What controls them?' },
-      { id: 'q8', marks: 2, tex: 'A cross predicts a 3 : 1 ratio, but a litter of 8 has 4 black and 4 brown. Explain why.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

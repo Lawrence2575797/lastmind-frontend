@@ -67,6 +67,15 @@
   }
 
   function render(host, o) {
+    // the course name; with more than one subject to pick, it opens a list of them
+    var many = o.subjects && o.subjects.length > 1;
+    function title() {
+      if (!many) return '<h1>' + esc(o.title) + '</h1>';
+      return '<div class="rm-pick"><h1><button type="button" class="rm-subj" aria-haspopup="listbox" aria-expanded="false" aria-label="' + esc(o.title) + ', change subject">' + esc(o.title) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></h1>'
+        + '<ul class="rm-menu" role="listbox" aria-label="Subjects" hidden>' + o.subjects.map(function (c) {
+          return '<li role="option" aria-selected="' + (c.on ? 'true' : 'false') + '"><button type="button" data-subject="' + esc(c.key) + '" style="--c:' + esc(c.colour || '#fff') + '"><i aria-hidden="true"></i><span><b>' + esc(c.title) + '</b><small>' + esc(c.board) + ' · ' + c.count + ' lessons</small></span>' + (c.on ? ICON.tick : '') + '</button></li>';
+        }).join('') + '</ul></div>';
+    }
     var R = o.locked ? { done: {}, known: {}, due: {}, next: {}, open: {}, work: {}, tested: true, weak: 0, at: 0, started: false } : o.road, flat = [], stages = o.topics.map(function (t) { return t.lessons.map(function (l) { var x = { kind: 'lesson', id: l.id, title: l.title, i: flat.length }; flat.push(x); return x; }); });
     var over = R.at >= flat.length, doneCount = flat.filter(function (x) { return R.done[x.id]; }).length;
     stages[stages.length - 1].push({ kind: 'end', title: 'Course complete', i: flat.length });
@@ -74,7 +83,7 @@
     var known = R.known || {}, due = R.due || {}, knownCount = flat.filter(function (x) { return known[x.id]; }).length, dueCount = flat.filter(function (x) { return due[x.id]; }).length;
     var papers = o.locked ? [] : o.papers || [], first = true, width = 0;
 
-    host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id"><h1>' + esc(o.title) + '</h1><p>' + (o.locked ? flat.length + ' lessons. Log in to open them.' : doneCount + ' of ' + flat.length + ' lessons complete') + (!o.locked && knownCount ? ', ' + knownCount + ' already known' : '') + (!o.locked && dueCount ? ', <button type="button" class="rm-due" data-due>' + dueCount + (dueCount === 1 ? ' review' : ' reviews') + ' due</button>' : '') + '</p>'
+    host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id">' + title() + '<p>' + (o.locked ? flat.length + ' lessons. Log in to open them.' : doneCount + ' of ' + flat.length + ' lessons complete') + (!o.locked && knownCount ? ', ' + knownCount + ' already known' : '') + (!o.locked && dueCount ? ', <button type="button" class="rm-due" data-due>' + dueCount + (dueCount === 1 ? ' review' : ' reviews') + ' due</button>' : '') + '</p>'
       + '<div class="rm-bar" role="progressbar" aria-label="Lessons complete" aria-valuemin="0" aria-valuemax="' + flat.length + '" aria-valuenow="' + doneCount + '"><i style="width:' + (doneCount / flat.length * 100) + '%"></i></div></div>'
       + '<div class="rm-acts">' + (o.locked ? '<a class="rm-b" href="/account/?mode=login&returnTo=%2Flearn%2F" data-login>Log in</a><a class="rm-b rm-o" href="/account/?mode=signup&returnTo=%2Flearn%2F" data-login>Create an account</a>' : '') + (o.locked ? '' : o.test && !R.tested ? '<button type="button" class="rm-b" data-test>Starting test<span>10 questions to find your level</span></button>' : '') + (o.locked ? '' : '<button type="button" class="rm-b rm-o" data-weak>Weak points' + (R.weak ? '<i class="rm-n">' + R.weak + '</i>' : '') + '</button>') + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + (o.onBank && !o.locked ? '<button type="button" class="rm-b rm-o" data-bank>Practice questions</button>' : '') + '</div></header>'
       + '<div class="rm-map"></div>'
@@ -143,10 +152,26 @@
       if (first ? R.at > 2 : inView) now.firstElementChild.scrollIntoView({ block: 'center' });
       first = false;
     }
+    function setMenu(on) {
+      var btn = root.querySelector('.rm-subj'), menu = root.querySelector('.rm-menu'); if (!btn) return;
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false'); menu.hidden = !on;
+      if (on) (menu.querySelector('[aria-selected="true"] button') || menu.querySelector('button')).focus();
+    }
+    if (many) {
+      document.addEventListener('pointerdown', function shut(e) { if (!root.isConnected) return document.removeEventListener('pointerdown', shut); if (!e.target.closest('.rm-pick')) setMenu(false); });
+      root.querySelector('.rm-pick').addEventListener('keydown', function (e) {
+        var items = [].slice.call(root.querySelectorAll('.rm-menu button')), at = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') { setMenu(false); root.querySelector('.rm-subj').focus(); }
+        else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !root.querySelector('.rm-menu').hidden) { e.preventDefault(); items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+        else if (e.key === 'ArrowDown' && e.target.classList.contains('rm-subj')) { e.preventDefault(); setMenu(true); }
+      });
+    }
     function tell(t) { say.textContent = t; say.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(function () { say.classList.remove('on'); }, 3200); }
 
     root.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('rm-subj')) { setMenu(b.getAttribute('aria-expanded') !== 'true'); return; }
+      if (b.dataset.subject) { setMenu(false); if (b.closest('[aria-selected="true"]')) return; return o.onSubject(b.dataset.subject); }
       if (b.dataset.paper) return o.onPaper(b.dataset.paper);
       if (b.hasAttribute('data-test')) return o.onPaper(o.test);
       if (b.hasAttribute('data-weak')) return o.onWeak();

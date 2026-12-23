@@ -49,16 +49,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Link each ion to what it makes: nitrate → protein → growth; magnesium → chlorophyll → photosynthesis',
         'Classify defences: physical (barriers), chemical (substances), mechanical (structures that deter or move)'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Explain why a plant lacking nitrate ions shows stunted growth.' },
-      { id: 'q2', marks: 3, tex: 'A plant has yellow leaves. Explain how a lack of magnesium could cause this, and the effect on the plant.' },
-      { id: 'q3', marks: 3, tex: '(Higher) Give three signs that a plant may be diseased.' },
-      { id: 'q4', marks: 3, tex: '(Higher) Describe three ways a plant disease can be identified.' },
-      { id: 'q5', marks: 3, tex: 'Describe three physical defences plants have against pathogens.' },
-      { id: 'q6', marks: 2, tex: 'Give one chemical defence and one mechanical defence of plants.' },
-      { id: 'q7', marks: 2, tex: 'Explain how aphids damage plants.' },
-      { id: 'q8', marks: 2, tex: 'Compare tobacco mosaic virus and black spot.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

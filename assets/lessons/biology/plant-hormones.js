@@ -71,16 +71,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Explain a tropism step by step: auxin moves to one side → effect on elongation there (promotes in shoots, inhibits in roots) → that side grows faster or slower → the bend',
         'Say “unequal distribution of auxin” and “cell elongation”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 4, tex: 'Explain why a shoot grows towards light coming from one side.' },
-      { id: 'q2', marks: 3, tex: 'A root is placed horizontally. Explain why it grows downwards.' },
-      { id: 'q3', marks: 2, tex: 'Explain why phototropism and gravitropism are useful to a plant.' },
-      { id: 'q4', marks: 3, tex: '(Higher) Give three uses of auxins in agriculture and horticulture.' },
-      { id: 'q5', marks: 2, tex: '(Higher) Explain how ethene is used in the food industry.' },
-      { id: 'q6', marks: 3, tex: '(Higher) Give three uses of gibberellins.' },
-      { id: 'q7', marks: 6, tex: 'Describe how you could investigate the effect of light on the growth of newly germinated cress seedlings.' },
-      { id: 'q8', marks: 2, tex: '(Higher) Explain how using auxin weedkillers can reduce biodiversity.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -89,17 +89,7 @@
         '>large surface area, many mitochondria, a shape, missing structures',
         'Always link the feature to the function: “… so that …”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Explain how a sperm cell is adapted to its function.' },
-      { id: 'q2', marks: 2, tex: 'Explain why muscle cells contain many mitochondria.' },
-      { id: 'q3', marks: 3, tex: 'Explain how a root hair cell is adapted to absorb water and mineral ions.' },
-      { id: 'q4', marks: 3, tex: 'Describe how the structure of xylem is related to its function.' },
-      { id: 'q5', marks: 2, tex: 'Phloem companion cells contain many mitochondria. Suggest why.' },
-      { id: 'q6', marks: 2, tex: 'Explain how a nerve cell is adapted to carry impulses around the body.' },
-      { id: 'q7', marks: 1, tex: 'What is meant by differentiation?' },
-      { id: 'q8', marks: 3, tex: 'Compare cell differentiation in animals and in plants.' },
-      { id: 'q9', marks: 2, tex: 'Put these in order from smallest to largest, and define a tissue: organ, cell, organ system, tissue.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

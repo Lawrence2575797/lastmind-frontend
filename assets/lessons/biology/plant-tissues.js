@@ -58,16 +58,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Name the tissue and give its job linked to its structure: “palisade mesophyll, packed with chloroplasts, so most photosynthesis happens there”',
         'Stomata are mostly on the lower surface, where it is cooler and shaded, so less water evaporates'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain why palisade mesophyll cells are near the upper surface of the leaf.' },
-      { id: 'q2', marks: 2, tex: 'Explain how the spongy mesophyll is adapted for gas exchange.' },
-      { id: 'q3', marks: 2, tex: 'What is the function of guard cells?' },
-      { id: 'q4', marks: 4, tex: 'Name four tissues in a leaf and give the function of each.' },
-      { id: 'q5', marks: 3, tex: 'Explain how the leaf is adapted for photosynthesis.' },
-      { id: 'q6', marks: 1, tex: 'Where is meristem tissue found?' },
-      { id: 'q7', marks: 2, tex: 'Suggest why most stomata are on the lower surface of a leaf.' },
-      { id: 'q8', marks: 1, tex: 'Why is a leaf described as an organ?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

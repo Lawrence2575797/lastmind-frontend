@@ -88,18 +88,7 @@
         'Humidity is the one that slows transpiration when it increases',
         'A potometer measures water <b>uptake</b>, not exactly transpiration: say why if asked'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Define transpiration.' },
-      { id: 'q2', marks: 3, tex: 'Explain why the rate of transpiration increases on a windy day.' },
-      { id: 'q3', marks: 2, tex: 'Explain why transpiration slows when the air is humid.' },
-      { id: 'q4', marks: 2, tex: 'Explain why transpiration is faster in bright light.' },
-      { id: 'q5', marks: 2, tex: 'In a potometer, the bubble moves 15 mm in 5 minutes. Calculate the rate of water uptake.' },
-      { id: 'q6', marks: 3, tex: 'The capillary tube in the potometer has a radius of 0.5 mm. Use the result above to calculate the volume of water taken up per minute.' },
-      { id: 'q7', marks: 1, tex: 'Give one reason why a potometer does not measure the exact rate of transpiration.' },
-      { id: 'q8', marks: 3, tex: 'Compare transport in the xylem and the phloem.' },
-      { id: 'q9', marks: 2, tex: 'Explain how guard cells reduce water loss when a plant is short of water.' },
-      { id: 'q10', marks: 2, tex: 'A student counts a mean of 16 stomata in a field of view of area 0.1 mm². Calculate the number of stomata per mm².' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

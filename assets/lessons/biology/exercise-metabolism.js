@@ -62,16 +62,7 @@
         'Lactic acid is taken to the <b>liver</b> (Higher), not the kidneys',
         'A lipid is one glycerol plus <b>three</b> fatty acids'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Explain why heart rate and breathing rate increase during exercise.' },
-      { id: 'q2', marks: 3, tex: 'Explain why muscles may respire anaerobically during vigorous exercise, and what this causes.' },
-      { id: 'q3', marks: 2, tex: '(Higher) What is oxygen debt?' },
-      { id: 'q4', marks: 2, tex: '(Higher) Describe what happens to lactic acid after exercise.' },
-      { id: 'q5', marks: 1, tex: 'What is meant by metabolism?' },
-      { id: 'q6', marks: 4, tex: 'Give four examples of reactions that are part of metabolism.' },
-      { id: 'q7', marks: 2, tex: 'Which molecules are joined to make a lipid, and how many of each?' },
-      { id: 'q8', marks: 2, tex: 'A student’s heart rate stays high for several minutes after exercise. Explain why.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

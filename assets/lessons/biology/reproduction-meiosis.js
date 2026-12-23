@@ -72,16 +72,7 @@
         'Mitosis vs meiosis is a favourite comparison: write both halves of each point',
         'For a new organism, apply the advantages: favourable conditions → asexual; changing environment → sexual'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Compare sexual and asexual reproduction.' },
-      { id: 'q2', marks: 4, tex: 'Describe what happens when a cell divides by meiosis.' },
-      { id: 'q3', marks: 2, tex: 'Explain why gametes must have half the normal number of chromosomes.' },
-      { id: 'q4', marks: 4, tex: 'Compare mitosis and meiosis.' },
-      { id: 'q5', marks: 3, tex: 'Give three advantages of asexual reproduction.' },
-      { id: 'q6', marks: 2, tex: 'Explain why sexual reproduction gives a survival advantage when the environment changes.' },
-      { id: 'q7', marks: 3, tex: 'Malarial parasites reproduce asexually in humans and sexually in mosquitoes. Suggest an advantage of each.' },
-      { id: 'q8', marks: 2, tex: 'Describe what happens after fertilisation to form an embryo.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

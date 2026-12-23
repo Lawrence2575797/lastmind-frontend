@@ -65,16 +65,7 @@
         'Valves are in veins (and the heart), not arteries',
         'For gas exchange, use the four ideas: surface area, short distance, blood supply, ventilation'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Explain how the structure of an artery is related to its function.' },
-      { id: 'q2', marks: 3, tex: 'Explain how veins are adapted to return blood to the heart.' },
-      { id: 'q3', marks: 2, tex: 'Explain why capillaries have walls only one cell thick.' },
-      { id: 'q4', marks: 4, tex: 'Explain how the lungs are adapted for efficient gas exchange.' },
-      { id: 'q5', marks: 3, tex: 'Describe the route taken by air from the trachea to the alveoli.' },
-      { id: 'q6', marks: 2, tex: '2.4 cm³ of blood flows through a vessel in 8 seconds. Calculate the rate of blood flow.' },
-      { id: 'q7', marks: 2, tex: 'Describe the direction in which oxygen and carbon dioxide diffuse in the alveoli.' },
-      { id: 'q8', marks: 2, tex: 'Explain why a good blood supply around the alveoli increases the rate of gas exchange.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -57,16 +57,7 @@
         'Inbreeding → less variation → more inherited defects and disease',
         'Selective breeding uses existing variation; genetic engineering adds a gene from another organism'] },
     ],
-    questions: [
-      { id: 'q1', marks: 4, tex: 'Describe how a farmer could use selective breeding to produce cows that give more milk.' },
-      { id: 'q2', marks: 3, tex: 'Explain why selective breeding can lead to health problems in a breed.' },
-      { id: 'q3', marks: 2, tex: 'Give two characteristics that plants or animals are selectively bred for.' },
-      { id: 'q4', marks: 2, tex: 'Define genetic engineering.' },
-      { id: 'q5', marks: 4, tex: '(Higher) Describe the main steps in producing bacteria that make human insulin.' },
-      { id: 'q6', marks: 4, tex: 'Evaluate the growing of GM crops.' },
-      { id: 'q7', marks: 2, tex: '(Higher) Why are genes inserted into plant or animal cells at an early stage of development?' },
-      { id: 'q8', marks: 2, tex: 'Compare selective breeding and genetic engineering.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

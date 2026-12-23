@@ -194,20 +194,7 @@
         'In graph questions, quote numbers from the graph, with units',
         'Never say the plant “makes energy” or that light energy is “turned into” glucose'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Name the green pigment in chloroplasts that absorbs light.' },
-      { id: 'q2', marks: 2, tex: 'Write the word equation for photosynthesis.' },
-      { id: 'q3', marks: 2, tex: 'Explain why photosynthesis is an endothermic reaction.' },
-      { id: 'q4', marks: 3, tex: 'A student counted 36 bubbles of oxygen from some pondweed in 4 minutes. (a) Calculate the rate of photosynthesis. Give the unit. (b) Give one reason why measuring the volume of gas would be more accurate than counting bubbles.' },
-      { id: 'q5', marks: 3, tex: '(Higher) A lamp is moved from 10 cm to 30 cm away from some pondweed. Use the inverse square law to work out how the light intensity changes.' },
-      { id: 'q6', marks: 6, tex: 'Describe a method to investigate the effect of light intensity on the rate of photosynthesis using pondweed.' },
-      { id: 'q7', marks: 4, tex: 'Explain why the rate of photosynthesis decreases when the temperature rises above about 45 °C.' },
-      { id: 'q8', marks: 3, tex: '(Higher) At 0.04% carbon dioxide, the rate of photosynthesis rises as light intensity increases and then levels off. At 0.10% carbon dioxide, it levels off at a much higher rate. Explain what limits the rate at low light intensity, and what limits it at high light intensity at 0.04% carbon dioxide.' },
-      { id: 'q9', marks: 4, tex: '(Higher) A tomato grower burns paraffin in a greenhouse in winter. Explain how this increases the yield, and why burning more paraffin will not always be worth the cost.' },
-      { id: 'q10', marks: 5, tex: 'Describe five ways a plant uses the glucose made in photosynthesis.' },
-      { id: 'q11', marks: 2, tex: 'Explain why plants store glucose as starch.' },
-      { id: 'q12', marks: 2, tex: 'Name the ions a plant absorbs from the soil to make proteins, and say which part of the plant absorbs them.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

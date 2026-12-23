@@ -54,16 +54,7 @@
         'Know the order: preclinical (cells, tissues, animals) → clinical (healthy volunteers, low dose → patients, optimum dose) → peer review',
         'Explain why each step exists: toxicity, efficacy, dose, bias'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain why antibiotics cannot be used to treat viral diseases such as measles.' },
-      { id: 'q2', marks: 2, tex: 'Why is it difficult to develop drugs that kill viruses?' },
-      { id: 'q3', marks: 2, tex: 'What is the difference between an antibiotic and a painkiller?' },
-      { id: 'q4', marks: 3, tex: 'Give the plant or microorganism that each of these drugs originally came from: aspirin, digitalis, penicillin.' },
-      { id: 'q5', marks: 3, tex: 'New drugs are tested for toxicity, efficacy and dose. Explain what each of these means.' },
-      { id: 'q6', marks: 6, tex: 'Describe how a new drug is tested before it can be prescribed to patients.' },
-      { id: 'q7', marks: 3, tex: 'What is a double-blind trial, and why are they used?' },
-      { id: 'q8', marks: 1, tex: 'Why are results of drug trials peer reviewed before they are published?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

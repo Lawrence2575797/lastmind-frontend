@@ -61,15 +61,7 @@
         '“Uses energy” alone is weaker: say where the energy comes from',
         'Data clue: if uptake stops when oxygen or respiration is removed, it is active transport'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Define active transport.' },
-      { id: 'q2', marks: 3, tex: 'Explain why root hair cells need to use active transport to absorb mineral ions.' },
-      { id: 'q3', marks: 2, tex: 'Root hair cells contain many mitochondria. Explain why.' },
-      { id: 'q4', marks: 4, tex: 'Compare diffusion, osmosis and active transport.' },
-      { id: 'q5', marks: 2, tex: 'Give one example of active transport in animals, and say why it is needed.' },
-      { id: 'q6', marks: 2, tex: 'A plant’s roots are treated with a poison that stops respiration. Explain the effect on the uptake of mineral ions.' },
-      { id: 'q7', marks: 2, tex: 'Name two mineral ions plants absorb, and give the use of one of them.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

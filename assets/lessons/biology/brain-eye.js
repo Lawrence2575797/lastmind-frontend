@@ -97,17 +97,7 @@
         'Near → contract, loosen, thick, strongly; far → relax, tight, thin, slightly',
         'Brain regions: name the region <b>and</b> its function'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Give the function of the cerebral cortex, the cerebellum and the medulla.' },
-      { id: 'q2', marks: 3, tex: '(Higher) Describe three methods neuroscientists have used to map the regions of the brain.' },
-      { id: 'q3', marks: 2, tex: '(Higher) Explain why brain disorders are difficult to treat.' },
-      { id: 'q4', marks: 4, tex: 'Describe how the eye focuses on a near object.' },
-      { id: 'q5', marks: 3, tex: 'Describe how the eye focuses on a distant object.' },
-      { id: 'q6', marks: 3, tex: 'Explain what causes myopia and how it is corrected.' },
-      { id: 'q7', marks: 2, tex: 'Give the function of the retina and of the optic nerve.' },
-      { id: 'q8', marks: 2, tex: 'Explain how the eye adjusts to dim light.' },
-      { id: 'q9', marks: 2, tex: 'Give two treatments for defects of vision other than spectacles.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

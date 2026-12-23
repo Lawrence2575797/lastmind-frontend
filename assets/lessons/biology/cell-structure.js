@@ -99,18 +99,7 @@
         '“Compare”: give points about both cells, e.g. “both have ribosomes, but only the plant cell has a cell wall made of cellulose”',
         'Release energy, never “make energy”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'Which structure in a plant cell contains chlorophyll?' },
-      { id: 'q2', marks: 3, tex: 'Name three structures found in plant cells that are not found in animal cells.' },
-      { id: 'q3', marks: 2, tex: 'Describe the function of the mitochondria.' },
-      { id: 'q4', marks: 2, tex: 'Describe the functions of the nucleus and of the ribosomes.' },
-      { id: 'q5', marks: 4, tex: 'Compare the structure of a bacterial cell with the structure of an animal cell.' },
-      { id: 'q6', marks: 2, tex: 'A cell is 0.025 mm wide. Give its width in micrometres, and in metres in standard form.' },
-      { id: 'q7', marks: 2, tex: 'A plant cell is 100 µm long and a bacterium is 1 µm long. How many orders of magnitude bigger is the plant cell? Show your working.' },
-      { id: 'q8', marks: 2, tex: 'Explain why the cells in a plant root do not contain chloroplasts.' },
-      { id: 'q9', marks: 2, tex: 'Describe what a plasmid is and what it can carry.' },
-      { id: 'q10', marks: 2, tex: 'Give the function of the cell wall, and the substance it is made of in plant cells.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

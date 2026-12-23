@@ -75,16 +75,7 @@
         'Why Darwin’s ideas were not accepted: religion, too little evidence, no known mechanism',
         'Fossil record incomplete: soft-bodied organisms; destroyed by geological activity'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Give Darwin’s three main observations behind the theory of evolution by natural selection.' },
-      { id: 'q2', marks: 3, tex: 'Give three reasons why Darwin’s theory was only gradually accepted.' },
-      { id: 'q3', marks: 3, tex: 'Compare Lamarck’s theory with Darwin’s.' },
-      { id: 'q4', marks: 4, tex: 'Describe how a new species can form.' },
-      { id: 'q5', marks: 2, tex: 'Explain why the importance of Mendel’s work was not recognised until after his death.' },
-      { id: 'q6', marks: 3, tex: 'Describe three ways fossils can form.' },
-      { id: 'q7', marks: 2, tex: 'Explain why scientists cannot be certain how life began on Earth.' },
-      { id: 'q8', marks: 3, tex: 'Give three factors that can lead to the extinction of a species.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

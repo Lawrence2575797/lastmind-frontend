@@ -59,15 +59,7 @@
         'Never say an organism “adapts” or “mutates on purpose” to survive: the variation is already there, by chance',
         'Talk about the population changing, not individuals'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Variation can have genetic causes, environmental causes or both. Give an example of each.' },
-      { id: 'q2', marks: 2, tex: 'Where do all genetic variants come from, and what effect do most of them have?' },
-      { id: 'q3', marks: 2, tex: 'Define evolution.' },
-      { id: 'q4', marks: 5, tex: 'Some rabbits have thicker fur than others. Explain how, over many generations, a population of rabbits in a cold climate could come to have thick fur.' },
-      { id: 'q5', marks: 2, tex: 'When are two populations said to have become different species?' },
-      { id: 'q6', marks: 2, tex: 'Explain why a mutation can sometimes lead to a rapid change in a species.' },
-      { id: 'q7', marks: 1, tex: 'How long ago did the first simple life forms develop, according to the theory of evolution?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

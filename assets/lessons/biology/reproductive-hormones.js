@@ -72,16 +72,7 @@
         'The contraceptive pill works by inhibiting FSH, so no eggs mature',
         'Evaluate IVF from the patient’s and the doctor’s point of view'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Name the main female and male reproductive hormones and where each is produced.' },
-      { id: 'q2', marks: 4, tex: 'Describe the roles of FSH, LH, oestrogen and progesterone in the menstrual cycle.' },
-      { id: 'q3', marks: 4, tex: '(Higher) Explain how oestrogen and progesterone interact with FSH and LH in the menstrual cycle.' },
-      { id: 'q4', marks: 2, tex: 'Explain how the oral contraceptive pill prevents pregnancy.' },
-      { id: 'q5', marks: 4, tex: 'Evaluate the use of condoms and of hormone implants as contraception.' },
-      { id: 'q6', marks: 4, tex: '(Higher) Describe the stages of IVF treatment.' },
-      { id: 'q7', marks: 3, tex: '(Higher) Give three disadvantages of IVF.' },
-      { id: 'q8', marks: 2, tex: 'Explain why questions about contraception cannot be answered by science alone.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

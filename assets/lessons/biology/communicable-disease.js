@@ -66,17 +66,7 @@
         'Viruses damage cells by reproducing inside them; bacteria by releasing toxins',
         'Antibiotics do not work on viruses: never suggest them for measles, HIV or TMV'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is a pathogen? Name the four types.' },
-      { id: 'q2', marks: 2, tex: 'Explain how bacteria and viruses make us feel ill.' },
-      { id: 'q3', marks: 3, tex: 'Describe how HIV affects the body if it is not treated.' },
-      { id: 'q4', marks: 3, tex: 'Explain how tobacco mosaic virus reduces the growth of a tomato plant.' },
-      { id: 'q5', marks: 3, tex: 'Describe the symptoms of salmonella food poisoning and how its spread is controlled in the UK.' },
-      { id: 'q6', marks: 3, tex: 'Gonorrhoea is a sexually transmitted disease. Give its symptoms and two ways its spread is controlled.' },
-      { id: 'q7', marks: 3, tex: 'Describe how rose black spot is spread and how it can be treated.' },
-      { id: 'q8', marks: 4, tex: 'Malaria is caused by a protist. Explain how the spread of malaria can be reduced.' },
-      { id: 'q9', marks: 2, tex: 'How is measles spread, and how is it prevented?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

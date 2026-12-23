@@ -81,17 +81,7 @@
         'Osmosis is always about <b>water</b>, never about the solute moving',
         'From a graph: where the line crosses zero, there is no net movement, so the concentrations inside and outside are equal'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Define osmosis.' },
-      { id: 'q2', marks: 2, tex: 'A potato cylinder’s mass changed from 2.50 g to 2.80 g. Calculate the percentage change in mass.' },
-      { id: 'q3', marks: 2, tex: 'Another cylinder went from 2.40 g to 2.10 g. Calculate its percentage change in mass.' },
-      { id: 'q4', marks: 3, tex: 'Explain why potato cylinders placed in pure water gain mass.' },
-      { id: 'q5', marks: 2, tex: 'Explain why students calculate percentage change in mass rather than change in mass.' },
-      { id: 'q6', marks: 2, tex: 'Explain why the cylinders are blotted dry before they are reweighed.' },
-      { id: 'q7', marks: 2, tex: 'In a graph of % change in mass against concentration, the line crosses zero at 0.32 mol/dm³. What does this tell you?' },
-      { id: 'q8', marks: 4, tex: 'Compare what happens to an animal cell and a plant cell placed in pure water.' },
-      { id: 'q9', marks: 6, tex: 'Describe a method to find out how the concentration of sugar solution affects the mass of potato tissue.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -51,15 +51,7 @@
         'Surface area to volume ratio explains a lot: small SA:V keeps heat in (cold), large SA:V loses heat (hot)',
         'Classify if asked: structural, behavioural or functional'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Adaptations can be structural, behavioural or functional. Give one example of each.' },
-      { id: 'q2', marks: 4, tex: 'Explain how a cactus is adapted to survive in the desert.' },
-      { id: 'q3', marks: 3, tex: 'Explain how a polar bear is adapted to live in the Arctic.' },
-      { id: 'q4', marks: 2, tex: 'What is an extremophile? Give an example.' },
-      { id: 'q5', marks: 2, tex: 'Bacteria in hot springs have enzymes that work at 80 °C. Explain why this is an adaptation.' },
-      { id: 'q6', marks: 3, tex: 'A desert fox has very large ears. Explain how this helps it survive.' },
-      { id: 'q7', marks: 2, tex: 'Explain how adaptations arise in a population.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -51,14 +51,7 @@
         'Predator–prey graphs: describe the pattern, then explain each change with food supply and being eaten',
         'Say why the predator peak lags behind the prey peak'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Why does every food chain begin with a producer?' },
-      { id: 'q2', marks: 3, tex: 'In the food chain grass → rabbit → stoat → fox, identify the producer, the primary consumer and the secondary consumer.' },
-      { id: 'q3', marks: 1, tex: 'What do the arrows in a food chain show?' },
-      { id: 'q4', marks: 4, tex: 'Explain the pattern of a predator–prey cycle.' },
-      { id: 'q5', marks: 2, tex: 'Explain why the peak in the predator population comes after the peak in the prey population.' },
-      { id: 'q6', marks: 2, tex: 'What is the difference between a predator and prey?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

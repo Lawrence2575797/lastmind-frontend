@@ -73,17 +73,7 @@
         'Lipids → glycerol <b>and</b> fatty acids: both are needed for the mark',
         'Bile: two jobs, neutralises acid and emulsifies fat; neither is digestion'] },
     ],
-    questions: [
-      { id: 'q1', marks: 1, tex: 'What is a tissue?' },
-      { id: 'q2', marks: 2, tex: 'Put these in order of size, smallest first, and give an example of each from the digestive system: organ, cell, organ system, tissue.' },
-      { id: 'q3', marks: 3, tex: 'Name the enzyme that digests starch, the place where it is made, and the products.' },
-      { id: 'q4', marks: 2, tex: 'What are the products of lipid digestion?' },
-      { id: 'q5', marks: 4, tex: 'Explain how bile helps the digestion of fats.' },
-      { id: 'q6', marks: 2, tex: 'Where is bile made, and where is it stored?' },
-      { id: 'q7', marks: 2, tex: 'Explain why large food molecules must be digested.' },
-      { id: 'q8', marks: 2, tex: 'Give two functions of the hydrochloric acid in the stomach.' },
-      { id: 'q9', marks: 2, tex: 'Describe how the products of digestion are used by the body.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

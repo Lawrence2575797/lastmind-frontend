@@ -81,17 +81,7 @@
         'Decay conditions: warm, moist, oxygen. Explain each with enzymes or respiration',
         'RP10: the fatty acids from fat digestion lower the pH'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Explain the role of microorganisms in cycling materials.' },
-      { id: 'q2', marks: 4, tex: 'Describe how carbon is cycled between the atmosphere and living things.' },
-      { id: 'q3', marks: 3, tex: 'Describe the water cycle.' },
-      { id: 'q4', marks: 3, tex: 'Explain how temperature, water and oxygen affect the rate of decay.' },
-      { id: 'q5', marks: 2, tex: 'How do gardeners make compost decay quickly?' },
-      { id: 'q6', marks: 2, tex: 'What is biogas, and how is it produced?' },
-      { id: 'q7', marks: 3, tex: 'In the milk decay practical, explain why the pH falls.' },
-      { id: 'q8', marks: 2, tex: 'The pH of milk fell from 8.0 to 6.4 in 8 minutes. Calculate the rate of pH change.' },
-      { id: 'q9', marks: 2, tex: '(Higher) Give two environmental changes that can affect the distribution of species, and one cause of such changes.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

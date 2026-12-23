@@ -52,15 +52,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Adrenaline: name the gland, the trigger, and the effects (heart rate; oxygen and glucose to brain and muscles)',
         'In a feedback diagram, follow the arrows and say what happens at each step, then that the level returns to normal'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Describe the effects of adrenaline on the body and explain why they are useful.' },
-      { id: 'q2', marks: 2, tex: 'Name the gland that produces adrenaline, and when it is released.' },
-      { id: 'q3', marks: 2, tex: 'Give two roles of thyroxine.' },
-      { id: 'q4', marks: 4, tex: 'Explain how the level of thyroxine in the blood is controlled by negative feedback.' },
-      { id: 'q5', marks: 1, tex: 'What is meant by negative feedback?' },
-      { id: 'q6', marks: 2, tex: 'Give two other examples of negative feedback in the human body.' },
-      { id: 'q7', marks: 2, tex: 'A person has an underactive thyroid. Suggest two symptoms and explain one of them.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -49,16 +49,7 @@
         'Benedict’s is the only test that needs heating',
         'Iodine is orange-brown, not “clear”; biuret is blue, not “colourless”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Describe how to test a food solution for starch, and give the positive result.' },
-      { id: 'q2', marks: 3, tex: 'Describe the test for a reducing sugar such as glucose.' },
-      { id: 'q3', marks: 2, tex: 'Which reagent tests for protein, and what is a positive result?' },
-      { id: 'q4', marks: 2, tex: 'Describe a test for lipids.' },
-      { id: 'q5', marks: 3, tex: 'Describe how to prepare a solution from a solid food so that it can be tested.' },
-      { id: 'q6', marks: 2, tex: 'Give two safety precautions when carrying out food tests.' },
-      { id: 'q7', marks: 3, tex: 'A food sample turns Benedict’s green, leaves iodine orange-brown, and turns biuret purple. What does it contain?' },
-      { id: 'q8', marks: 1, tex: 'Why should you test a tube of distilled water alongside the food samples?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

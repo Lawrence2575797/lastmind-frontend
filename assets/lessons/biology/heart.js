@@ -65,17 +65,7 @@
         'The pulmonary artery carries deoxygenated blood; the pulmonary vein carries oxygenated blood',
         'The left ventricle’s wall is thicker because it pumps blood further, round the whole body, at higher pressure: say “further” or “whole body”, not “harder”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Describe what is meant by a double circulatory system.' },
-      { id: 'q2', marks: 4, tex: 'Describe the path of blood from the vena cava to the aorta.' },
-      { id: 'q3', marks: 2, tex: 'Explain why the wall of the left ventricle is thicker than the wall of the right ventricle.' },
-      { id: 'q4', marks: 2, tex: 'Where is the natural pacemaker, and what does it do?' },
-      { id: 'q5', marks: 1, tex: 'What is the function of the valves in the heart?' },
-      { id: 'q6', marks: 2, tex: 'Name the blood vessels that supply the heart muscle with blood, and say what they provide.' },
-      { id: 'q7', marks: 2, tex: 'A student counts 18 heartbeats in 15 seconds. Calculate the heart rate in beats per minute.' },
-      { id: 'q8', marks: 2, tex: '6000 cm³ of blood passes through the heart in 80 seconds. Calculate the rate of blood flow.' },
-      { id: 'q9', marks: 1, tex: 'What is an artificial pacemaker?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

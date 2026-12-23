@@ -47,16 +47,7 @@
         'Anaerobic in muscles produces no carbon dioxide: only lactic acid',
         '“Less energy because glucose is not completely oxidised” is the full explanation'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Write the word equation for aerobic respiration.' },
-      { id: 'q2', marks: 1, tex: 'Write the word equation for anaerobic respiration in muscle cells.' },
-      { id: 'q3', marks: 2, tex: 'Write the word equation for anaerobic respiration in yeast.' },
-      { id: 'q4', marks: 3, tex: 'Give three uses of the energy transferred by respiration in a mammal.' },
-      { id: 'q5', marks: 4, tex: 'Compare aerobic and anaerobic respiration in humans.' },
-      { id: 'q6', marks: 2, tex: 'Explain why anaerobic respiration transfers less energy than aerobic respiration.' },
-      { id: 'q7', marks: 2, tex: 'Explain why fermentation is important in making bread.' },
-      { id: 'q8', marks: 1, tex: 'Why is respiration described as exothermic?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

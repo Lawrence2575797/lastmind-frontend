@@ -58,15 +58,7 @@
         'Why classification changed: better microscopes; biochemistry and DNA analysis',
         'Trees: find where two branches join; the more recent the join, the closer the relationship'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'List the seven groups in the Linnaean classification system, from largest to smallest.' },
-      { id: 'q2', marks: 2, tex: 'The lion is <i>Panthera leo</i>. What does each part of this name tell you?' },
-      { id: 'q3', marks: 2, tex: 'The tiger is <i>Panthera tigris</i> and the cheetah is <i>Acinonyx jubatus</i>. Which is more closely related to the lion? Explain.' },
-      { id: 'q4', marks: 3, tex: 'Name the three domains proposed by Carl Woese and give an example of what is in each.' },
-      { id: 'q5', marks: 2, tex: 'Explain why new classification systems have been developed since Linnaeus.' },
-      { id: 'q6', marks: 2, tex: 'In an evolutionary tree, species B and C share a branch point that is closer to the tips than any other. What does this show?' },
-      { id: 'q7', marks: 1, tex: 'What evidence is used to build evolutionary trees for extinct organisms?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

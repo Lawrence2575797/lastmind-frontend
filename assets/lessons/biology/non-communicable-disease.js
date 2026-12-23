@@ -74,17 +74,7 @@
         'Benign vs malignant: the key difference is spreading (in the blood) to form secondary tumours',
         'Use data: quote values from the graph or table, with units'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is the difference between a communicable and a non-communicable disease? Give an example of each.' },
-      { id: 'q2', marks: 3, tex: 'Give three examples of how different types of disease can interact.' },
-      { id: 'q3', marks: 1, tex: 'What is a risk factor?' },
-      { id: 'q4', marks: 3, tex: 'Name a disease linked to each of these risk factors: obesity; alcohol; ionising radiation.' },
-      { id: 'q5', marks: 3, tex: 'A scatter graph shows that people who smoke more cigarettes have a higher risk of lung disease. Describe the correlation, and explain why it does not on its own prove that smoking causes lung disease.' },
-      { id: 'q6', marks: 4, tex: 'Compare benign and malignant tumours.' },
-      { id: 'q7', marks: 2, tex: 'Give two effects on an unborn baby of the mother smoking or drinking alcohol during pregnancy.' },
-      { id: 'q8', marks: 4, tex: 'Discuss the human and financial costs of non-communicable diseases.' },
-      { id: 'q9', marks: 2, tex: 'Why do scientists use large, random samples when studying risk factors?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

@@ -49,14 +49,7 @@
         'Consequences must be biological: habitat loss, distribution, migration, biodiversity. Not just “it gets hotter”',
         'Evaluate a programme: benefit for biodiversity, then a cost or conflict, then a conclusion'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'Name the two gases whose increasing levels are contributing to global warming.' },
-      { id: 'q2', marks: 2, tex: 'Give one source of each of these gases.' },
-      { id: 'q3', marks: 4, tex: 'Describe four biological consequences of global warming.' },
-      { id: 'q4', marks: 2, tex: 'Why is the scientific consensus on global warming considered reliable?' },
-      { id: 'q5', marks: 4, tex: 'Describe four ways in which biodiversity can be maintained.' },
-      { id: 'q6', marks: 4, tex: 'Evaluate the reintroduction of hedgerows on farms that grow only one crop.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

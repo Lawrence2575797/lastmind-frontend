@@ -68,16 +68,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['“Evaluate” the use of stem cells: give benefits <b>and</b> risks or objections, then a reasoned conclusion',
         'Compare sources precisely: embryonic cells → <b>most</b> human cell types; adult bone marrow → <b>some</b>, such as blood cells; meristems → <b>any</b> plant cell'] },
     ],
-    questions: [
-      { id: 'q1', marks: 2, tex: 'What is a stem cell?' },
-      { id: 'q2', marks: 3, tex: 'Compare stem cells from human embryos, adult bone marrow and plant meristems.' },
-      { id: 'q3', marks: 2, tex: 'Give two conditions that might be treated with stem cells.' },
-      { id: 'q4', marks: 3, tex: 'Explain how therapeutic cloning could prevent a transplant from being rejected.' },
-      { id: 'q5', marks: 6, tex: 'Evaluate the use of embryonic stem cells in medical research and treatment.' },
-      { id: 'q6', marks: 2, tex: 'Give two reasons why growers clone plants using meristem tissue.' },
-      { id: 'q7', marks: 1, tex: 'Where in a plant is meristem tissue found?' },
-      { id: 'q8', marks: 2, tex: 'Give one risk and one ethical objection to using embryonic stem cells.' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }

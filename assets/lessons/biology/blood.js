@@ -53,16 +53,7 @@
       { id: 'k-exam', type: 'box', kind: 'exam', title: 'Exam technique', lines: ['Red blood cell adaptations: three features, each linked — biconcave (surface area), no nucleus (more haemoglobin), haemoglobin (binds oxygen)',
         'Name what plasma carries specifically: “carbon dioxide, urea, glucose, hormones”, not “waste and food”'] },
     ],
-    questions: [
-      { id: 'q1', marks: 3, tex: 'Explain how red blood cells are adapted to carry oxygen.' },
-      { id: 'q2', marks: 2, tex: 'Give two ways white blood cells protect the body.' },
-      { id: 'q3', marks: 2, tex: 'What are platelets, and what is their function?' },
-      { id: 'q4', marks: 3, tex: 'Name three substances transported in the plasma.' },
-      { id: 'q5', marks: 2, tex: 'Explain why a blood clot at a cut is important.' },
-      { id: 'q6', marks: 2, tex: 'Give two risks of receiving a blood transfusion, and how each is reduced.' },
-      { id: 'q7', marks: 2, tex: 'How can a white blood cell be told apart from a red blood cell in a photograph?' },
-      { id: 'q8', marks: 1, tex: 'Why is blood described as a tissue?' },
-    ],
+    questions: [],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSON;
   else { root.LM_LESSONS = root.LM_LESSONS || {}; root.LM_LESSONS[LESSON.id] = LESSON; }
