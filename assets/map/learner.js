@@ -55,7 +55,7 @@
     host.innerHTML = '<div class="lx-loading lx-opening"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
     var gen = host._lrGen = (host._lrGen || 0) + 1, m = await L().mastery.get(), me = await L().me(), list = L().lessonsOf(o.subject), ideas = L().ideasOf(o.subject), of = {};
     list.forEach(function (l) { (ideas[l.id] || []).forEach(function (c) { if (!of[c]) of[c] = l; }); });                    // the lesson each idea is taught in: the first that asks about it
-    var rows = S().weak(m, Date.now()).filter(function (x) { return of[x.id]; }), some = Object.keys(m).some(S().isIdea), at = 0, up = 0, was = {};
+    var rows = S().weak(m, Date.now()).filter(function (x) { return of[x.id]; }), some = Object.keys(m).some(function (c) { return S().isIdea(c) && of[c]; }), at = 0, up = 0, was = {};
     rows.forEach(function (x) { was[x.id] = x.c; });
     if (host._lrGen !== gen) return;
     var shell = function (body) { host.innerHTML = page('Weak points', body); if (window.LMXmas) window.LMXmas.lesson(host); host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); }); };

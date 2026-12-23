@@ -513,7 +513,7 @@
       var a = await kv.get(me + ':' + id + ':annot'), c = await kv.get(me + ':' + id + ':check'), ev = c && c.ev || c;
       if (a && ((a.strokes || []).length || (a.texts || []).length) || Array.isArray(ev) && ev.length > 1) work[id] = true;
     }));
-    return { done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: C.tested, weak: window.LMSure.weak(have, Date.now()).length, at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
+    return { done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: C.tested, weak: (function () { var mine = {}; Object.keys(ideasOf(subject)).forEach(function (l) { ideasOf(subject)[l].forEach(function (c) { mine[c] = true; }); }); return window.LMSure.weak(have, Date.now()).filter(function (x) { return mine[x.id]; }).length; })(),   // this subject's only, as the weak points page lists them at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
   }
   // the lesson to open first. On a device with no records yet the account's are waited for, but not for long.
   async function dueLesson(subject) {
