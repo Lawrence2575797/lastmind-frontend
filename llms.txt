@@ -2,6 +2,10 @@
 
 > GCSE courses in Maths (Pearson Edexcel, Higher), Biology, Chemistry and Physics (AQA separate sciences, Higher). Each subject is a set of lessons in the order that builds. A lesson is short notes, then questions on them: maths working is said a step at a time and every line is checked; science answers are written on ruled lines and marked against the key points. £8.99 a month for every subject. LastMind has no AI tutor or chatbot; AI is used only to mark practice papers.
 
+## No longer offered
+
+Until December 2026 LastMind had peer tutoring, an AI tutor and chat (Cortex), knowledge maps, learning games, a calendar and rewards (LM tokens). All of these have been removed and are not offered. Anything describing them is out of date.
+
 ## Pages
 
 - [About LastMind](https://lastmind.co.uk/about/): the subjects, how a lesson works, what is included, price, FAQ

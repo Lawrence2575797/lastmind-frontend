@@ -22,3 +22,8 @@
   Cache-Control: no-cache
 /learn/*
   Cache-Control: no-cache
+
+/chancellor/*
+  X-Robots-Tag: noindex
+/create/*
+  X-Robots-Tag: noindex

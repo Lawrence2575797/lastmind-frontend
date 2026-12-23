@@ -7180,7 +7180,7 @@
             </div>
 
             <div class="folder-list" id="folderList">
-                <div class="empty-hint">Ready when you are — ask LastMind to begin.</div>
+                <div class="empty-hint"></div>
             </div>
 
             <div class="notes-panel" id="notesPanel">
@@ -7205,7 +7205,7 @@
             <div class="sidebar-footer">
                 <div class="sidebar-usage-bar" id="sidebarUsageBar" style="display:none;">
                     <div class="sidebar-usage-bar-label">
-                        <span>Usage this month</span>
+                        <span></span>
                         <span id="sidebarUsageBarText">—</span>
                     </div>
                     <div class="sidebar-usage-bar-track">
@@ -7214,14 +7214,14 @@
                 </div>
                 <!-- Progress Reports hidden for now (same pattern as Rewards above) - code/handlers left fully intact,
                      dropping this inline style is the whole revert. -->
-                <button class="manage-subscription-btn" id="progressReportTopbarBtn" type="button" style="display:none;">Progress Reports</button>
+                <button class="manage-subscription-btn" id="progressReportTopbarBtn" type="button" style="display:none;"></button>
                 <!-- Calendar hidden from the visible UI by explicit product decision - code/handlers (renderCalendar,
                      setCalendarFullscreen, tutoring bookings) left fully intact, same one-line-revert pattern (drop the
                      inline style) as everything else hidden this way. -->
-                <button class="manage-subscription-btn" id="calendarTopbarBtn" type="button" style="display:none;">Calendar</button>
+                <button class="manage-subscription-btn" id="calendarTopbarBtn" type="button" style="display:none;"></button>
                 <!-- See Tutorial hidden along with the guided tour itself (see startTour's own TOUR_ENABLED flag) -
                      code/handler left fully intact, same one-line-revert pattern (drop the inline style). -->
-                <button class="manage-subscription-btn" id="seeTutorialBtn" type="button" style="display:none;">See Tutorial</button>
+                <button class="manage-subscription-btn" id="seeTutorialBtn" type="button" style="display:none;"></button>
             </div>
         </aside>
 
@@ -7269,14 +7269,14 @@
         <template id="kmInlineTemplate">
             <div class="km-inline-view">
                 <div class="km-inline-topbar">
-                    <button type="button" class="btn km-inline-dashboard-btn">← Dashboard</button>
+                    <button type="button" class="btn km-inline-dashboard-btn"></button>
                     <div>
                         <h1 class="km-inline-title"></h1>
                         <div class="km-inline-sub"></div>
                     </div>
                     <div class="km-inline-search"><input spellcheck="true" type="text" class="km-inline-search-input" placeholder="Search concepts…"></div>
-                    <button type="button" class="btn km-keyterms-btn" hidden aria-pressed="false">My key-term map</button>
-                    <button type="button" class="btn km-hide-covered-btn" hidden aria-pressed="false">Hide pre-covered lessons</button>
+                    <button type="button" class="btn km-keyterms-btn" hidden aria-pressed="false"></button>
+                    <button type="button" class="btn km-hide-covered-btn" hidden aria-pressed="false"></button>
                 </div>
                 <div class="km-inline-themetabs"></div>
                 <!-- Progress key — one swatch per masteryProgressTier step
@@ -7290,13 +7290,13 @@
                      scroll, for content that fits one row just fine on
                      its own. -->
                 <div class="km-inline-legend">
-                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-4"></span>Mastered</span>
-                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-3"></span>2 spaced reviews</span>
-                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-2"></span>1 spaced review</span>
-                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-1"></span>Learning</span>
-                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-0"></span>Not started</span>
-                    <span class="km-inline-legend-item km-kind-key"><span class="km-kind-card"></span>Concept</span>
-                    <span class="km-inline-legend-item"><span class="km-kind-arrow">→</span>Integration lesson</span>
+                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-4"></span></span>
+                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-3"></span></span>
+                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-2"></span></span>
+                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-1"></span></span>
+                    <span class="km-inline-legend-item"><span class="km-legend-dot km-dot-0"></span></span>
+                    <span class="km-inline-legend-item km-kind-key"><span class="km-kind-card"></span></span>
+                    <span class="km-inline-legend-item"><span class="km-kind-arrow">→</span></span>
                 </div>
                 <div class="km-inline-empty" style="display:none;"></div>
                 <div class="km-inline-workspace">
@@ -7305,135 +7305,22 @@
                     </div>
                     <div class="km-inline-side">
                         <div class="km-inline-detail">
-                            <div class="km-inline-detail-empty">Click any concept to see exactly what it needs first, and what it unlocks.</div>
+                            <div class="km-inline-detail-empty"></div>
                         </div>
                     </div>
                 </div>
                 <section class="km-lesson-groups" hidden>
-                    <h3 class="km-lesson-groups-title">Lesson groups</h3>
+                    <h3 class="km-lesson-groups-title"></h3>
                     <div class="km-lesson-groups-list"></div>
                 </section>
                 <div class="km-lesson-fullpage" style="display:none;">
                     <div class="km-lesson-sticky-header">
-                        <button type="button" class="btn km-lesson-back-btn">← Back to map</button>
+                        <button type="button" class="btn km-lesson-back-btn"></button>
                     </div>
                     <div class="km-lesson-fullpage-body"></div>
                 </div>
             </div>
         </template>
-
-        <!-- "My Tutoring" — assigned peer-tutoring tasks, both as
-             helper (obligations with a deadline) and as requester
-             (booking when to see the response once it's ready). Same
-             full-page overlay pattern as knowledgeMapView above. See
-             openMyTutoring/renderMyTutoringLists. -->
-        <div class="my-tutoring-view" id="myTutoringView">
-            <div class="mt-header">
-                <div class="mt-header-title">
-                    <h3>My Tutoring</h3>
-                    <p>Concepts you're helping with, and help you've asked for.</p>
-                </div>
-                <button class="btn" id="mtCloseBtn" type="button" title="Close">✕</button>
-            </div>
-            <div class="mt-body" id="mtBody">
-                <div class="pt-onboarding-banner" id="mtOnboardingBanner" style="display:none;"></div>
-                <div class="mt-column">
-                    <h4>Helping</h4>
-                    <p class="mt-subheading">Active</p>
-                    <div class="mt-list" id="mtHelperActiveList"></div>
-                    <p class="mt-subheading">History</p>
-                    <div class="mt-list" id="mtHelperHistoryList"></div>
-                </div>
-                <div class="mt-column">
-                    <h4>Waiting on help</h4>
-                    <p class="mt-subheading">Active</p>
-                    <div class="mt-list" id="mtRequesterActiveList"></div>
-                    <p class="mt-subheading">History</p>
-                    <div class="mt-list" id="mtRequesterHistoryList"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- "Peer Tutoring" hub — recommended micro-concepts (mastery
-             0/1 across every folder) worth requesting help on, plus a
-             tightly structured "ask about something else" form (see
-             the plan's Decisions section: reducing input variability
-             here directly reduces legal exposure). Opt-in settings
-             live inline at the top rather than a separate modal. Same
-             full-page overlay pattern as myTutoringView above. -->
-        <div class="peer-tutoring-view" id="peerTutoringView">
-            <div class="pt-header">
-                <div class="pt-header-title">
-                    <h3>Peer Tutoring</h3>
-                    <p>Concepts and links worth getting help on — browse students who've verified it and pick who to ask.</p>
-                </div>
-                <button class="btn" id="ptCloseBtn" type="button" title="Close">✕</button>
-            </div>
-            <div class="pt-body" id="ptBody">
-                <div class="pt-onboarding-banner" id="ptOnboardingBanner" style="display:none;"></div>
-
-                <div class="pt-choice-row" id="ptChoiceRow">
-                    <button type="button" class="pt-choice" data-choice="understand"><span class="pt-choice-title">Understand</span><span class="pt-choice-desc">Help me understand something</span></button>
-                    <button type="button" class="pt-choice" data-choice="solve"><span class="pt-choice-title">Solve</span><span class="pt-choice-desc">Work through this question and check my working</span></button>
-                    <button type="button" class="pt-choice" data-choice="mark"><span class="pt-choice-title">Mark</span><span class="pt-choice-desc">Mark my answer, give me feedback and improve it</span></button>
-                </div>
-                <div class="pt-panel" id="ptPanel"></div>
-                <div class="pt-section">
-                    <h4>Recommended for you</h4>
-                    <div class="pt-concept-list" id="ptRecommendedList"><div class="mt-empty">Loading…</div></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- "Browse Tutors" — opened scoped to one concept or link (from
-             Recommended or "add your own"), replaces the old one-click
-             auto-match entirely. Ranked by rating/availability; the
-             student picks as many as they want, first to respond wins
-             (see submitResponse's own comment backend-side). -->
-        <div class="browse-tutors-view" id="browseTutorsView">
-            <div class="cb-header">
-                <div class="cb-header-title">
-                    <h3>Browse Tutors</h3>
-                    <p id="btTargetLabel"></p>
-                </div>
-                <button class="btn" id="btCloseBtn" type="button" title="Close">✕</button>
-            </div>
-            <div class="cb-body bt-body" id="btBody">
-                <div class="bt-activity-toggle" id="btActivityToggle">
-                    <button type="button" class="bt-activity-tab active" id="btActivityMisconceptionBtn" data-activity="misconception">Ask about a concept</button>
-                    <button type="button" class="bt-activity-tab" id="btActivityMarkingBtn" data-activity="marking">Get an answer marked</button>
-                </div>
-                <div class="bt-marking-fields" id="btMarkingFields" style="display:none;">
-                    <label for="btMarkingQuestion">Question</label>
-                    <textarea spellcheck="true" class="mt-response-textarea" id="btMarkingQuestion" rows="4" placeholder="Paste the question you were asked…"></textarea>
-                    <label for="btMarkingAnswer">Your answer</label>
-                    <textarea spellcheck="true" class="mt-response-textarea" id="btMarkingAnswer" rows="6" placeholder="Paste your own answer, word for word…"></textarea>
-                    <p class="bt-marking-meta" id="btMarkingMeta">0 words</p>
-                </div>
-                <div class="bt-list" id="btList"></div>
-                <div class="bt-submit-row">
-                    <button class="btn primary" id="btRequestBtn" type="button" disabled>Request help from selected (0)</button>
-                </div>
-                <p class="bt-submit-status" id="btSubmitStatus" style="display:none;"></p>
-            </div>
-        </div>
-
-        <!-- Owner-only admin overdue-request queue — only ever fetched
-             (and its topbar entry shown) if /admin/overdue-requests
-             returns 200 rather than 403; invisible to every other
-             account. Fulfils "if they don't respond, I will step in." -->
-        <div class="admin-queue-view" id="adminQueueView">
-            <div class="cb-header">
-                <div class="cb-header-title">
-                    <h3>Overdue Requests</h3>
-                    <p>Every tutor picked for these missed their deadline — step in and answer yourself.</p>
-                </div>
-                <button class="btn" id="aqCloseBtn" type="button" title="Close">✕</button>
-            </div>
-            <div class="cb-body" id="aqBody">
-                <div class="mt-list" id="aqList"></div>
-            </div>
-        </div>
 
         <!-- ─── MAIN ─── -->
         <main class="main">
@@ -7478,12 +7365,12 @@
                     <button class="cortex-btn-topbar" id="createTopbarBtn" type="button" style="display:none;">Library</button>
                     <!-- Rewards temporarily hidden site-wide (not localhost-gated like Create above) - code/handlers left
                          fully intact so this is a one-line revert (drop the inline style) when it's ready to come back. -->
-                    <button class="cortex-btn-topbar" id="rewardsTopbarBtn" type="button" style="display:none;">Rewards <span class="rewards-topbar-keys" title="Your Keys"><span id="rewardsTopbarKeys">0</span> 🔑</span></button>
+                    <button class="cortex-btn-topbar" id="rewardsTopbarBtn" type="button" style="display:none;"><span class="rewards-topbar-keys"><span id="rewardsTopbarKeys"></span></span></button>
                     <!-- Exam Preparation / Practice Questions hidden from the visible UI per product decision - the
                          knowledge map is now the default learning surface, not a separate practice-question mode.
                          Code/handlers (renderExamPrepEntryScreen, specPracticeMode, renderSpecPracticeForFolder) left
                          fully intact, same one-line-revert pattern as createTopbarBtn/rewardsTopbarBtn above. -->
-                    <button class="cortex-btn-topbar" id="practiceQuestionsTopbarBtn" type="button" style="display:none;">Exam Preparation</button>
+                    <button class="cortex-btn-topbar" id="practiceQuestionsTopbarBtn" type="button" style="display:none;"></button>
                     <!-- "More" removed by explicit product decision - Knowledge Map and Specialist Tools are common enough
                          to earn their own permanent topbar buttons rather than being tucked a click deeper. Specialist Tools
                          stays the one dropdown among these three (Maths Tool / Economics Drawing Tool); Knowledge Map and
@@ -7491,10 +7378,10 @@
                          (each independently display:none by default, only shown by their own conditional logic elsewhere)
                          moved out to sit flat here too - nothing about their own visibility logic changed. -->
                     <div class="specialist-tools-wrap" id="specialistToolsWrap" style="display:none;">
-                        <button class="cortex-btn-topbar" id="specialistToolsBtn" type="button" aria-expanded="false">Specialist Tools ▾</button>
+                        <button class="cortex-btn-topbar" id="specialistToolsBtn" type="button" aria-expanded="false"></button>
                         <div class="specialist-tools-menu" id="specialistToolsMenu">
-                            <button class="cortex-btn-topbar" id="coordinateGraphToolTopbarBtn" type="button">Coordinate Graph Drawer</button>
-                            <button class="cortex-btn-topbar" id="econDiagramToolTopbarBtn" type="button">Economics Drawing Tool</button>
+                            <button class="cortex-btn-topbar" id="coordinateGraphToolTopbarBtn" type="button"></button>
+                            <button class="cortex-btn-topbar" id="econDiagramToolTopbarBtn" type="button"></button>
                         </div>
                     </div>
                 </div>
@@ -7582,10 +7469,10 @@
      just asks for Title + Description directly. -->
 <div class="modal-overlay" id="customFolderModalOverlay">
     <div class="modal">
-        <button type="button" class="sf-wizard-close-btn" id="closeCustomFolderModalBtn" aria-label="Close add custom subject">×</button>
-        <h3>New Custom Subject</h3>
+        <button type="button" class="sf-wizard-close-btn" id="closeCustomFolderModalBtn" aria-label="Close">×</button>
+        <h3></h3>
         <div class="field">
-            <label for="customFolderTitleInput">Title</label>
+            <label for="customFolderTitleInput"></label>
             <input spellcheck="true" type="text" id="customFolderTitleInput" placeholder="e.g. Running a small business">
         </div>
         <!-- Only revealed once classify-subject-title confirms the typed
@@ -7593,18 +7480,18 @@
              non-language "Other" subject skips straight to the
              description field, unchanged from before this existed. -->
         <div class="field" id="customFolderCourseTypeField" style="display:none;">
-            <label for="customFolderCourseTypeSelect">Full language or crash course?</label>
+            <label for="customFolderCourseTypeSelect"></label>
             <select id="customFolderCourseTypeSelect">
-                <option value="">Choose one…</option>
-                <option value="full">Full language</option>
-                <option value="crash">Crash course</option>
+                <option value=""></option>
+                <option value="full"></option>
+                <option value="crash"></option>
             </select>
-            <div class="field-hint">A crash course learns just enough for one specific goal (e.g. "order at a restaurant") in as few days as possible - not the whole language.</div>
+            <div class="field-hint"></div>
         </div>
         <div class="field" id="customFolderDescriptionField" style="display:none;">
-            <label for="customFolderDescriptionInput" id="customFolderDescriptionLabel">Description</label>
+            <label for="customFolderDescriptionInput" id="customFolderDescriptionLabel"></label>
             <textarea spellcheck="true" id="customFolderDescriptionInput" class="multi-lesson-input" rows="2" placeholder="What do you want to learn? This is used to generate lessons -- e.g. &quot;the fundamentals of running a small retail business: cash flow, pricing, basic accounting, operations.&quot;"></textarea>
-            <div class="field-hint" id="customFolderDescriptionHint">Lessons here teach the underlying theory only -- never personal advice or recommendations for your specific situation.</div>
+            <div class="field-hint" id="customFolderDescriptionHint"></div>
         </div>
         <div class="field" id="customFolderPlanSummaryField" style="display:none;">
             <div class="field-hint" id="customFolderPlanSummaryText"></div>
@@ -7654,16 +7541,16 @@
 <!-- ─── ADD CALENDAR EVENT (busy / exam) ─── -->
 <div class="modal-overlay" id="calendarEventModalOverlay">
     <div class="modal">
-        <h3 id="calendarEventModalTitle">Add to this day</h3>
+        <h3 id="calendarEventModalTitle"></h3>
 
-        <div class="field-hint" style="margin-bottom: 16px;">No personal information -- just mark yourself busy for a time range, or flag an exam against one of your subjects.</div>
+        <div class="field-hint" style="margin-bottom: 16px;"></div>
 
         <div class="field level-field">
             <label>Type</label>
             <div class="event-type-toggle">
                 <button type="button" class="btn event-type-btn active" id="eventTypeBusyBtn">Busy</button>
                 <button type="button" class="btn event-type-btn" id="eventTypeExamBtn">Exam</button>
-                <button type="button" class="btn event-type-btn" id="eventTypeLessonBtn">Book a lesson</button>
+                <button type="button" class="btn event-type-btn" id="eventTypeLessonBtn"></button>
             </div>
         </div>
 
@@ -7687,7 +7574,7 @@
         <div class="field" id="eventLessonField" style="display:none;">
             <label for="eventLessonTimeInput">At</label>
             <input type="time" id="eventLessonTimeInput">
-            <div class="field-hint">Deposits 10 LM tokens — refunded the moment you start a lesson that day, lost if the day passes and you don't.</div>
+            <div class="field-hint"></div>
         </div>
 
         <div class="modal-actions">
@@ -7705,10 +7592,10 @@
      place a lesson actually gets booked. -->
 <div class="modal-overlay" id="lockDepositModalOverlay">
     <div class="modal">
-        <h3>Book a lesson with LM tokens</h3>
-        <div class="field-hint" style="margin-bottom: 16px;">Deposit 10 LM tokens against a day, then pick the time on your calendar. Start a lesson that day and it's refunded — let the day pass and it's gone.</div>
+        <h3></h3>
+        <div class="field-hint" style="margin-bottom: 16px;"></div>
         <div class="field">
-            <label for="lockDepositDateInput">Day</label>
+            <label for="lockDepositDateInput"></label>
             <input type="date" id="lockDepositDateInput">
         </div>
         <div class="modal-actions">
@@ -7829,24 +7716,7 @@
             <p class="acct-status" id="accountSettingsStatus" role="status"></p>
         </div>
 
-        <!-- Peer tutoring opt-in hidden from My Account by explicit product
-             decision - tutoring is no longer an option offered to users.
-             Code/handlers left fully intact, same one-line-revert pattern
-             (drop these two inline styles) as every other hidden feature in
-             this app. -->
-        <div class="my-account-divider" id="ptOptInDivider" style="display:none;"></div>
 
-        <div id="ptOptInSection" style="display:none;">
-            <label class="dont-know-label">
-                <input type="checkbox" id="ptOptInCheckbox">
-                Take part as a tutor — get matched to help others with concepts you've mastered
-            </label>
-            <div class="pt-optin-fields">
-                <input spellcheck="true" type="text" id="ptOptInNameInput" placeholder="Name shown to matched peers (optional)" maxlength="40">
-                <button class="btn" id="ptSaveOptInBtn" type="button">Save</button>
-            </div>
-            <p class="account-status" id="ptOptInStatus"></p>
-        </div>
 
         <div class="acct-row">
             <div class="acct-line"><span>Subscription</span><button class="acct-btn" id="manageSubscriptionBtn" type="button">Manage</button></div>
@@ -19550,7 +19420,7 @@
             el.textContent = '';
             el.classList.remove('error');
         });
-        document.getElementById('ptOptInStatus').textContent = '';
+        const ptStatusEl = document.getElementById('ptOptInStatus'); if (ptStatusEl) ptStatusEl.textContent = '';
         // Tutoring opt-in hidden by explicit product decision - tutoring is
         // no longer an option offered to users (see the section's own HTML
         // comment). Was: unconditionally shown here on every plan - dropping
