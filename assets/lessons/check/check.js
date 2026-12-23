@@ -496,14 +496,14 @@
       if (!b && plainIn) { plainIn.value = (plainIn.value ? plainIn.value + ' ' : '') + raw; plainIn.focus(); return; }
       if (!b || !m.t && !m.send) return;
       // whole lines said before the last one ('… so x = 4') go down first, each checked as it lands
-      var f0 = sheet.querySelector('form[data-f="line"]');
+      var fS = sheet.querySelector('form[data-f="step"]'), f0 = sheet.querySelector('form[data-f="line"]') || fS, down = function (t) { if (!fS) return push({ e: 'line', t: t, k: 1 }); var n = S.W ? S.W.steps.length + S.W.part.length : 0; push({ e: 'step', t: t }); if (S.W && S.W.steps.length + S.W.part.length === n) { var bb = box(); if (bb) bb.set(LMPad.html(t)); stuck = true; } }, stuck = false;
       // a finished line in the box and a new statement said after it ('k = 10/4' after 'y = kx'): the box goes down as its own line first
-      if (f0 && b.text() && LMPad.fresh(b.text(), (m.lines && m.lines[0]) || m.t)) { push({ e: 'line', t: b.text(), k: 1 }); if (S.phase !== 'ask') return; b = box(); if (!b) return; b.set(''); }
-      if (f0 && m.lines && m.lines.length) { var before = b.text(); for (var i = 0; i < m.lines.length; i++) { push({ e: 'line', t: i === 0 && before ? before + ' ' + m.lines[i] : LMPad.bare(m.lines[i]), k: 1 }); if (S.phase !== 'ask') return; } b = box(); if (!b) return; b.set(''); m.t = LMPad.bare(m.t); }
+      if (f0 && b.text() && LMPad.fresh(b.text(), (m.lines && m.lines[0]) || m.t)) { down(b.text()); if (S.phase !== 'ask' || stuck) return; b = box(); if (!b) return; b.set(''); }
+      if (f0 && m.lines && m.lines.length) { var before = b.text(); for (var i = 0; i < m.lines.length; i++) { down(i === 0 && before ? before + ' ' + m.lines[i] : LMPad.bare(m.lines[i])); if (S.phase !== 'ask' || stuck) return; } b = box(); if (!b) return; b.set(''); m.t = LMPad.bare(m.t); }
       if (m.t) {
         var on = !!b.text(), joined = on ? b.text() + ' ' + m.t : LMPad.bare(m.t), cut = LMPad.chain(joined).split(/\s*¶\s*/);
         // carrying on the line turned it into a new statement ('y = k/x' then '= k/4 = 10'): the finished part goes down first
-        if (f0 && cut.length > 1) { for (var ci = 0; ci < cut.length - 1; ci++) { push({ e: 'line', t: cut[ci], k: 1 }); if (S.phase !== 'ask') return; } b = box(); if (!b) return; b.set(LMPad.html(cut[cut.length - 1])); }
+        if (f0 && cut.length > 1) { for (var ci = 0; ci < cut.length - 1; ci++) { down(cut[ci]); if (S.phase !== 'ask' || stuck) return; } b = box(); if (!b) return; b.set(LMPad.html(cut[cut.length - 1])); }
         else { var add = LMPad.html(on ? m.t : LMPad.bare(m.t)); b.set((on ? b.get() + ' ' : '') + add); }
         draft.box = b.get(); b.focus();
       }

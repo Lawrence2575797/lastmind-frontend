@@ -39,7 +39,8 @@
   function maths(said, ctx) {
     var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
     // the last words can be "next line": write it
-    t = t.replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
+    t = t.replace(/\b(next|new)[ -]?line\b/g, '$1 line').replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
+    t = t.replace(/(^|[^a-z0-9.])([a-z])([23])(?![\d.])/g, function (m, p, v, n) { return p + v + (n === '2' ? ' squared' : ' cubed'); });   // 'x2' is how x squared is often heard
     t = mended(t).replace(/([a-z])-([a-z])/g, '$1 $2').replace(/\*/g, ' × ').replace(/(\d)\s+x\s+(?=\d)/g, '$1 × ');
     // a working described in words ('write 18 over 72 then multiply it by 100 giving 25') is written as that maths: 18/72 × 100 = 25.
     // Nothing is worked out: only what was said is written, and only maths: words left over are never written on the line
