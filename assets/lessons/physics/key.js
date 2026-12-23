@@ -55,4 +55,10 @@
   'lenses': ['pln.rays', 'pln.real', 'pln.mag'],
   'visible-light': ['pvl.colour', 'pvl.filter', 'pvl.combine'],
   'black-body': ['pbb.def', 'pbb.temp', 'pbb.balance'],
+  'magnets-fields': ['pmf.induced', 'pmf.test', 'pmf.lines'],
+  'electromagnets': ['peg.wire', 'peg.solenoid', 'peg.stronger'],
+  'motor-effect': ['pmt.flhr', 'pmt.bil', 'pmt.findb'],
+  'motors-loudspeakers': ['pml.turn', 'pml.commutator', 'pml.speaker'],
+  'generator-effect': ['pgn.induce', 'pgn.bigger', 'pgn.alternator'],
+  'transformers': ['ptf.how', 'ptf.turns', 'ptf.power'],
 };

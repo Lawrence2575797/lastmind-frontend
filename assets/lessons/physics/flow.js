@@ -55,4 +55,10 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'lenses': '0:|2:0,1|5:2,3,4|11:5,6|16:',
   'visible-light': '0:|2:0,1|5=Filters:2,3|8:4|10:',
   'black-body': '0:|2:0,1,2|6:3,4,5|11:',
+  'magnets-fields': '0:|2:0,1|4:2|6=Testing for a magnet:3|8:4,5|11:6|15:',
+  'electromagnets': '0:|2:0,1|5:2|8=Stronger fields:3,4|9:5|11=The electric bell:6|13:',
+  'motor-effect': '0:|2:0,1|4:2,3|8:4,5,6|15:',
+  'motors-loudspeakers': '0:|2:0,1|6=Dead point and speed:2,3|7:4,5,6|12:',
+  'generator-effect': '0:|2:0,1|5=Size and direction:2,3|6:4,5|12:6|15:',
+  'transformers': '0:|2:0|5:1,2,3|7:4|11:5|16:6|19:',
 });
