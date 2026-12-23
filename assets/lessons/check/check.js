@@ -102,7 +102,7 @@
     return lab + lhs + body.slice(e);
   }
   function mount(host, o) {
-    var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, flash = '', tried = false, slip = null, S, uid = 'ck' + Math.random().toString(36).slice(2, 7);
+    var D = o.data, known = o.known || {}, X = K.make(D, known), Q = D.Q, ev = (o.events || []).slice(), FRESH = [{ e: 'start' }], draft = {}, talkNow = '', whyText = '', whyQ = null, flash = '', tried = false, slip = null, S, uid = 'ck' + Math.random().toString(36).slice(2, 7);
     if (!ev.length) ev = FRESH.slice();                             // the first question shows straight away
     try { S = X.replay(ev); } catch (e) { ev = FRESH.slice(); S = X.replay(ev); }
     host.innerHTML = '<div class="ck"><div class="ck-sheet"></div></div>';
@@ -132,6 +132,7 @@
       return (run === 3 ? 'That’s three in a row. You’re on a roll.' : run === 5 ? 'Five in a row! This is seriously good work.' : run === 8 ? 'Eight in a row. Wow.' : pick('yes', S.n)) + last;
     }
     function push(e) {
+      if ((e.e === 'line' || e.e === 'guided' && e.w) && talkNow && e.t !== '') { e.c = e.c ? talkNow + '; ' + e.c : talkNow; talkNow = ''; }
       var was = S; ev.push(e); draft = {}; S = X.replay(ev); o.save(ev, known);
       flash = reply(e, was); if (S.phase !== 'teach' || was.phase !== 'teach') tried = false;
       if (e.e === 'answer' && flash && Q[was.q] && Q[was.q].k === 'text' && window.LMWords) { var fm = LMWords.mark(Q[was.q], e.v); flash += '<span class="ck-full">' + fm.of + ' of ' + fm.of + ' mark' + (fm.of === 1 ? '' : 's') + ': ' + fm.got.map(function (i) { return T(Q[was.q].pts[i].m); }).join('; ') + '</span>'; }   // full marks on a written answer: what earned them
@@ -323,7 +324,7 @@
           if (wsp && on) { h = pre + form(q, wsp); wsp = ''; pre = ''; }
           else if (S.phase === 'wrong') h += wrong(q);
           else if (framed(q) && S.phase === 'ask') h += frameHtml(q);
-          else if (S.phase === 'marked') h += '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : (S.lines || []).every(function (l) { return l.ok; }) ? 'done' : 'doneLoose', S.n) + '</b></p></div>' + (endsPart() ? (P.note ? '<p class="ck-soft">' + esc(P.note()) + '</p>' : '') + partRows() + '<div class="row"><button class="b" type="button" data-do="nexton">' + (P.label || (P.last ? 'Finish lesson' : 'Continue')) + '</button></div>' : '<div class="row"><button class="b" type="button" data-do="next">Next question</button></div>');
+          else if (S.phase === 'marked') h += (Q[S.q] && Q[S.q].say && S.why ? '<div class="ck-why-done"><span class="lab">' + T(Q[S.q].say) + '</span><p>' + esc(S.why) + '</p></div>' : '') + '<div class="box" role="status"><p><b>' + pick(S.tries || Object.keys(S.wrong || {}).length || Object.keys(S.helped || {}).length ? 'doneAgain' : (S.lines || []).every(function (l) { return l.ok; }) ? 'done' : 'doneLoose', S.n) + '</b></p></div>' + (endsPart() ? (P.note ? '<p class="ck-soft">' + esc(P.note()) + '</p>' : '') + partRows() + '<div class="row"><button class="b" type="button" data-do="nexton">' + (P.label || (P.last ? 'Finish lesson' : 'Continue')) + '</button></div>' : '<div class="row"><button class="b" type="button" data-do="next">Next question</button></div>');
           else if (!h) h += form(q);
           h = pre + (wsp ? docked(wsp, h) : h);
         }
@@ -348,10 +349,17 @@
         + '</div>';
     }
     // ws: the workspace for a question worked a line at a time, with the line being written already on it (live)
+    // a maths answer that is partly in words ('Give a reason'): the words go in their own ruled box under the working, written as said, never as a # comment
+    function written(q) {
+      if (!q.say || !q.pts) return '';
+      if (whyQ !== S.q) { whyQ = S.q; whyText = ''; }
+      var nl = q.lines || 2;
+      return '<label class="ck-ruled ck-why" style="--n:' + nl + '"><span class="lab">' + T(q.say) + '</span><span class="ck-rl">' + new Array(nl + 1).join('<i></i>') + '<textarea rows="' + nl + '" spellcheck="true" aria-label="' + esc(q.say.replace(/`/g, '')) + '">' + esc(whyText) + '</textarea></span></label>';
+    }
     function form(q, ws) {
       var f = '', again = S.tries ? 'Take your time.' : '';
       if (q.k === 'step') return '<form data-f="step" autocomplete="off">' + docked(ws, heardLine + '<div class="row">' + micBtn() + '<button class="b o" type="button" data-do="help">I’m stuck</button></div><p class="msg" role="status">' + esc(S.W.say || again) + '</p>') + '</form>';
-      if (lined(q)) return '<form data-f="line" autocomplete="off">' + docked(ws, nudge() + heardLine + '<div class="row"><button class="b" type="button" data-do="submit">Submit</button>' + micBtn() + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say ? '' : S.lines.length ? '' : again || 'Enter writes a line down. Submit marks your answer.') + '</p>') + '</form>';
+      if (lined(q)) return '<form data-f="line" autocomplete="off">' + docked(ws, nudge() + heardLine + '<div class="row"><button class="b" type="button" data-do="submit">Submit</button>' + micBtn() + '<button class="b o" type="button" data-do="help">Not sure</button></div><p class="msg" role="status">' + esc(S.say ? '' : S.lines.length ? '' : again || 'Enter writes a line down. Submit marks your answer.') + '</p>') + written(q) + '</form>';
       if (q.k === 'pick') f = '<fieldset><legend>Choose one</legend>' + opts(q, 'radio') + '</fieldset>';
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
       if (q.k === 'text') { var nl = q.lines || Math.max(2, Math.ceil((q.marks || 1) * 1.5)); f = '<label class="ck-ruled" style="--n:' + nl + '"><span class="lab">Your answer <small>(' + (q.marks || 1) + ' mark' + ((q.marks || 1) === 1 ? '' : 's') + ')</small></span><span class="ck-rl">' + new Array(nl + 1).join('<i></i>') + '<textarea rows="' + nl + '" spellcheck="true" aria-label="Your answer">' + esc(draft.tx != null ? draft.tx : S.tries && typeof S.given === 'string' ? S.given : '') + '</textarea></span></label>'; }
@@ -386,10 +394,10 @@
     // the working written so far, starting from the question’s own expression
     function sofar(a, src, struck, rm, liveLine) {
       if (!a.length && !struck && !liveLine) return '';
-      return '<div class="wk">' + (src ? '<div class="wl wl-src">' + nice(src, 1) + '</div>' : '') + a.map(function (l, i) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl' + (rm ? ' wl-ed' : '') + (l.bad ? ' wl-bad' : '') + '"' + (rm ? ' data-line="' + i + '" title="Click to change this line"' : '') + '><span class="wl-t">' + nice(l.t, 1) + '</span>' + (rm ? '<button type="button" class="wx" data-do="unline" data-i="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + (liveLine || '') + '</div>';
+      return '<div class="wk">' + (src ? '<div class="wl wl-src">' + nice(src, 1) + '</div>' : '') + a.map(function (l, i) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl' + (rm ? ' wl-ed' : '') + (l.bad ? ' wl-bad' : '') + '"' + (rm ? ' data-line="' + i + '" title="Click to change this line"' : '') + '><span class="wl-t">' + nice(l.t, 1) + '</span>' + (l.c ? '<span class="wl-c">' + l.c.split(/;\s+/).map(function (c) { return '<span><b aria-hidden="true">#</b> ' + esc(c) + '</span>'; }).join('') + '</span>' : '') + (rm ? '<button type="button" class="wx" data-do="unline" data-i="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + (liveLine || '') + '</div>';
     }
     // the line being written, on the workspace under the others: what is typed or said shows here as it is written
-    function live(label, unit) { return '<div class="wp-live' + (unit === '£' ? ' pre' : '') + '"><span class="wp-sr' + (label === 'Next line' ? '' : ' show') + '" id="' + uid + 'l">' + label + '</span><div class="ck-box"></div>' + (unit ? '<span class="ck-unit">' + T(unit) + '</span>' : '') + '</div>'; }
+    function live(label, unit) { return '<div class="wp-live' + (unit === '£' ? ' pre' : '') + '"><span class="wp-sr' + (label === 'Next line' ? '' : ' show') + '" id="' + uid + 'l">' + label + '</span><div class="ck-box"></div>' + (unit ? '<span class="ck-unit">' + T(unit) + '</span>' : '') + '<span class="wl-c wp-talk"' + (talkNow || S.pc ? '' : ' hidden') + '><b aria-hidden="true">#</b> <span>' + esc(talkNow || S.pc || '') + '</span></span></div>'; }
     // the workspace: the lines written so far in a neat column, and anywhere else on it the student can write their own notes (never marked)
     var pads = {}, padKey = '';
     // what is written in the notes on the workspace, lowest on the page first: Submit reads them too, so an answer written there counts
@@ -423,7 +431,7 @@
     function put(v) { if (box() && v) { draft.box = v; box().set(v); box().focus(); } }
     function toTop() { if (sheet.getBoundingClientRect().top < (P ? 80 : 0)) sheet.scrollIntoView({ block: 'start' }); }
 
-    sheet.addEventListener('input', function () { var b = box(), ta = sheet.querySelector('.ck-rl textarea'); if (ta && ta.scrollHeight > ta.clientHeight + 2) { var rl = ta.parentNode, n = Math.ceil((ta.scrollHeight - 4) / 34); rl.style.setProperty('--n', n); while (rl.querySelectorAll('i').length < n) rl.insertBefore(document.createElement('i'), ta); } draft = { tx: ta ? ta.value : undefined, box: b ? b.get() : '', on: [].slice.call(sheet.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return x.value; }) }; });
+    sheet.addEventListener('input', function (ev0) { if (ev0.target && ev0.target.closest && ev0.target.closest('.ck-why')) whyText = ev0.target.value; var b = box(), ta = sheet.querySelector('.ck-rl textarea'); if (ta && ta.scrollHeight > ta.clientHeight + 2) { var rl = ta.parentNode, n = Math.ceil((ta.scrollHeight - 4) / 34); rl.style.setProperty('--n', n); while (rl.querySelectorAll('i').length < n) rl.insertBefore(document.createElement('i'), ta); } draft = { tx: ta ? ta.value : undefined, box: b ? b.get() : '', on: [].slice.call(sheet.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return x.value; }) }; });
     sheet.addEventListener('submit', function (e) {
       e.preventDefault(); if (S.form && box() && !box().text()) { e.target.querySelector('.msg').textContent = 'Fill in every gap first.'; box().focus(); return; }
       var f = e.target, q = Q[S.q], b = box(), text = b ? b.text() : '', held = b ? b.get() : '', had = S.q, gap = !!S.form, vals = gap && b && b.vals ? b.vals() : null, sent = function (e) { if (vals) e.f = vals; return e; }, on = [].slice.call(f.querySelectorAll('input[name="' + uid + '"]:checked')).map(function (x) { return Number(x.value); }), v;
@@ -468,7 +476,7 @@
       else if (d === 'shownext') saidStep(true);
       else if (d === 'own') { own = S.q; paint(); }
       else if (d === 'frame') { own = null; paint(); }
-      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (!tx && !S.lines.length) { var mg = sheet.querySelector('.msg'); if (mg) mg.textContent = 'Write your answer on the line first.'; if (bx) bx.focus(); return; } if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx, k: 1 }); if (S.lines.length === n0 || S.phase !== 'ask') return; } push({ e: 'submit', k: 1, n: noteTexts() }); toTop(); }
+      else if (d === 'submit') { var bx = box(), tx = bx ? bx.text() : ''; if (!tx && !S.lines.length) { var mg = sheet.querySelector('.msg'); if (mg) mg.textContent = 'Write your answer on the line first.'; if (bx) bx.focus(); return; } if (tx) { var n0 = S.lines.length; push({ e: 'line', t: tx, k: 1 }); if (S.lines.length === n0 || S.phase !== 'ask') return; } var wq = Q[S.q], wt = sheet.querySelector('.ck-why textarea'); if (wq && wq.say && wq.pts && wt && !wt.value.trim()) { var mw = sheet.querySelector('.msg'); if (mw) mw.textContent = 'Write the words part of your answer in the box below the working too.'; wt.focus(); return; } push({ e: 'submit', k: 1, n: noteTexts(), w: wt ? wt.value.trim() : undefined }); toTop(); }
       else if (d === 'retry') { push({ e: 'retry' }); if (S.form && slip) put(slip); slip = null; } else if (d === 'help') { push({ e: 'help' }); toTop(); }
     });
     // ---- saying the working: what is heard goes into the box as maths ('x squared' is written x²); "next line" writes it down
@@ -490,9 +498,11 @@
     }
     function spoke(raw) {
       if (!sheet.isConnected) return LMPad.stop();
+      var whyIn = sheet.querySelector('.ck-why textarea');
+      if (whyIn && document.activeElement === whyIn) { whyIn.value = (whyIn.value ? whyIn.value.replace(/\s*$/, ' ') : '') + raw.replace(/^./, function (c) { return whyIn.value ? c : c.toUpperCase(); }); whyText = whyIn.value; tellHeard(''); return; }
       var b = box(), plainIn = sheet.querySelector('.ck-plain'), m = LMPad.maths(raw, ctxNow());
       if (b && base !== null) { b.set(base.replace(/ $/, '')); } base = null;
-      tellHeard(!m.t && !(m.lines || []).length ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : '');
+      tellHeard(!m.t && !(m.lines || []).length && !m.note && !m.send ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : '');
       if (!b && plainIn) { plainIn.value = (plainIn.value ? plainIn.value + ' ' : '') + raw; plainIn.focus(); return; }
       if (!b || !m.t && !m.send) return;
       // whole lines said before the last one ('… so x = 4') go down first, each checked as it lands
@@ -500,6 +510,11 @@
       // a finished line in the box and a new statement said after it ('k = 10/4' after 'y = kx'): the box goes down as its own line first
       if (f0 && b.text() && LMPad.fresh(b.text(), (m.lines && m.lines[0]) || m.t)) { down(b.text()); if (S.phase !== 'ask' || stuck) return; b = box(); if (!b) return; b.set(''); }
       if (f0 && m.lines && m.lines.length) { var before = b.text(); for (var i = 0; i < m.lines.length; i++) { down(i === 0 && before ? before + ' ' + m.lines[i] : LMPad.bare(m.lines[i])); if (S.phase !== 'ask' || stuck) return; } b = box(); if (!b) return; b.set(''); m.t = LMPad.bare(m.t); }
+      // what was said in words is a comment: beside the line being written, or beside the line above when nothing is being written
+      if (m.note && !fS) {
+        if (m.t || b.text()) { talkNow = talkNow ? talkNow + '; ' + m.note : m.note; var tk = sheet.querySelector('.wp-talk'); if (tk) { tk.hidden = false; tk.querySelector('span').textContent = talkNow; } }
+        else { push({ e: 'line', t: '', c: m.note, k: 1 }); return; }
+      }
       if (m.t) {
         var on = !!b.text(), joined = on ? b.text() + ' ' + m.t : LMPad.bare(m.t), cut = LMPad.chain(joined).split(/\s*¶\s*/);
         // carrying on the line turned it into a new statement ('y = k/x' then '= k/4 = 10'): the finished part goes down first

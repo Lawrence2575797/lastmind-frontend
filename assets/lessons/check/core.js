@@ -204,7 +204,7 @@
     }
     function log(S, t) { S.log.push({ t: t, n: S.n }); }
     function ask(S, id, role, row) {
-      var q = Q[id]; S.q = id; S.role = role; S.row = row; S.tries = 0; S.off = []; S.lines = []; S.form = null; S.say = ''; S.phase = 'ask'; S.last = null; S.mk = null; S.endWrong = 0; S.n++;
+      var q = Q[id]; S.q = id; S.role = role; S.row = row; S.tries = 0; S.off = []; S.lines = []; S.pc = ''; S.why = ''; S.form = null; S.say = ''; S.phase = 'ask'; S.last = null; S.mk = null; S.endWrong = 0; S.n++;
       if (role === 'main') S.main++;
       if (q.k === 'step') { S.W = work(q); S.wrong = {}; S.helped = {}; }
       if (!has(S.seen, id)) S.seen.push(id); if (row) S.asked[row] = (S.asked[row] || 0) + 1;
@@ -292,16 +292,16 @@
     function probe(S, row) {
       S.prow = row; var id = S.probes.shift();
       if (!id) return teach(S, null, row, 'work');
-      S.n++; S.q = id; S.role = 'probe'; S.form = null; S.lines = []; S.say = ''; S.tries = 0; S.off = []; S.last = null; S.phase = 'ask'; if (!has(S.seen, id)) S.seen.push(id);
+      S.n++; S.q = id; S.role = 'probe'; S.form = null; S.lines = []; S.pc = ''; S.why = ''; S.say = ''; S.tries = 0; S.off = []; S.last = null; S.phase = 'ask'; if (!has(S.seen, id)) S.seen.push(id);
     }
     function probed(S, ok) {
       var id = S.probes.shift();
-      if (id) { S.n++; S.q = id; S.form = null; S.lines = []; S.say = ''; S.tries = 0; S.off = []; S.last = null; S.phase = 'ask'; if (!has(S.seen, id)) S.seen.push(id); return; }
+      if (id) { S.n++; S.q = id; S.form = null; S.lines = []; S.pc = ''; S.why = ''; S.say = ''; S.tries = 0; S.off = []; S.last = null; S.phase = 'ask'; if (!has(S.seen, id)) S.seen.push(id); return; }
       var m = S.pm;
       if (m && MIS[m].other && ok) { S.alias[m] = MIS[m].other; log(S, 'Right, so the solving is fine. The cause is “' + MIS[MIS[m].other].t + '”.'); return teach(S, MIS[m].other, S.prow, 'work'); }
       teach(S, S.pfail || m || null, S.prow, 'work');
     }
-    function back(S) { var b = S.back; S.form = null; S.lines = []; S.say = ''; S.q = b.q; S.W = b.W; S.wrong = b.wrong; S.helped = b.helped; S.role = b.role; S.row = b.row; S.tries = b.tries; S.last = null; S.phase = 'ask'; }
+    function back(S) { var b = S.back; S.form = null; S.lines = []; S.pc = ''; S.why = ''; S.say = ''; S.q = b.q; S.W = b.W; S.wrong = b.wrong; S.helped = b.helped; S.role = b.role; S.row = b.row; S.tries = b.tries; S.last = null; S.phase = 'ask'; }
     function guidedOk(L, v) {
       var alts = [L.g[1]].concat(String(L.g[3] || '').split('|').filter(Boolean)), n = nums(v);
       if (nums(L.g[1])) return !!n && alts.some(function (x) { var a = nums(x); return a && match(n, a, false); });
@@ -312,7 +312,22 @@
 
     // a written line as kept: whether it follows is worked out now but only shown at Submit
     function kept(y) { var l = y.line ? y.line : { t: y.t, ok: 0, bad: { mis: y.mis || null, why: y.why } }; if (y.done !== undefined) l.d = y.done; return l; }
+    // a comment on the working, like one in Python: '# halve both sides' (said, or typed after a #). It sits beside the line it explains and is
+    // never marked; on its own it goes beside the line above, or waits for the next line
     function step(S, e) {
+      if ((e.e === 'line' || e.e === 'guided' && e.w) && (e.c || /#/.test(String(e.t || e.v || '')))) {
+        var raw = String(e.e === 'line' ? e.t : e.v), at = raw.indexOf('#'), c = String(e.c || '') + (at >= 0 ? (e.c ? '; ' : '') + raw.slice(at + 1) : ''), mt = (at >= 0 ? raw.slice(0, at) : raw).trim();
+        c = c.replace(/^[\s#]+|\s+$/g, ''); var into = e.e === 'line' ? S.lines : S.gl;
+        if (!mt) { if (c) { if (into.length) into[into.length - 1].c = (into[into.length - 1].c ? into[into.length - 1].c + '; ' : '') + c; else S.pc = (S.pc ? S.pc + '; ' : '') + c; } return; }
+        var e2 = Object.assign({}, e); delete e2.c; if (e.e === 'line') e2.t = mt; else e2.v = mt;
+        var n0 = into.length; stepIn(S, e2); into = e.e === 'line' ? S.lines : S.gl;
+        if (into.length > n0) { into[into.length - 1].c = (S.pc ? S.pc + '; ' : '') + c; S.pc = ''; }
+        return;
+      }
+      var m0 = e.e === 'line' ? S.lines.length : e.e === 'guided' ? S.gl.length : -1; stepIn(S, e);
+      if (S.pc && m0 >= 0) { var into2 = e.e === 'line' ? S.lines : S.gl; if (into2.length > m0) { into2[into2.length - 1].c = S.pc; S.pc = ''; } }
+    }
+    function stepIn(S, e) {
       var q = S.q && Q[S.q];
       if (e.e === 'start') { if (S.phase === 'idle') { log(S, 'Started.'); next(S); } return; }
       if (!q && e.e !== 'next' && e.e !== 'guided') return;
@@ -349,7 +364,7 @@
       // follows is kept, marked, and named; Submit will not mark the answer while one is there
       if (e.e === 'reline') {
         if (S.phase !== 'ask' || !S.lines[e.i] || !String(e.t || '').trim()) return;
-        var all = S.lines.map(function (l, i) { return i === e.i ? { t: e.t } : l; }); S.lines = []; S.say = ''; S.form = null; S.tell = '';
+        var all = S.lines.map(function (l, i) { return i === e.i ? { t: e.t } : l; }); S.lines = []; S.pc = ''; S.why = ''; S.say = ''; S.form = null; S.tell = '';
         all.forEach(function (l, i) { var r = LN().next(q, S.lines, l.t, api, {}); var k = r.say ? { t: l.t, ok: 0 } : kept(r); if (l.said && i !== e.i) k.said = l.said; S.lines.push(k); });
         var bad = -1; S.lines.some(function (l, i) { if (l.bad) { bad = i; return true; } return false; });
         S.tell = bad >= 0 ? 'Line ' + (bad + 1) + ' isn’t right yet. Click it to put it right.' : 'ok';
@@ -357,7 +372,7 @@
       }
       if (e.e === 'unline') {                                      // a line taken out: the ones after it are read again
         if (S.phase !== 'ask' || !S.lines[e.i]) return;
-        var rest = S.lines.filter(function (l, i) { return i !== e.i; }); S.lines = []; S.say = ''; S.form = null;
+        var rest = S.lines.filter(function (l, i) { return i !== e.i; }); S.lines = []; S.pc = ''; S.why = ''; S.say = ''; S.form = null;
         rest.forEach(function (l) { var r = LN().next(q, S.lines, l.t, api, {}); var k = r.say ? { t: l.t, ok: 0 } : kept(r); if (l.said) k.said = l.said; S.lines.push(k); });
         return;
       }
@@ -365,7 +380,7 @@
       // against the set-up's own values (used only where the line can't be read as maths), null when not
       if (e.e === 'frame') {
         if (S.phase !== 'ask' || !e.ts || !e.ts.length) return;
-        S.lines = []; S.say = ''; S.form = null;
+        S.lines = []; S.pc = ''; S.why = ''; S.say = ''; S.form = null;
         e.ts.forEach(function (t, i) {
           var w = LN().next(q, S.lines, t, api, {}), x = e.x && e.x[i], l;
           if (w.form || w.say) { l = { t: t, ok: x === 1 ? 1 : 0 }; if (x === 0) l.bad = { mis: null, why: 'Wrote “' + t + '”' }; }
@@ -382,7 +397,7 @@
         var fl = S.lines[S.lines.length - 1], sides = String(fl.t).split(/=|≈/), fv = fl.d !== undefined ? fl.d : sides[sides.length - 1].trim();
         // an answer written in a note on the workspace counts too (e.n: the notes, lowest on the page first)
         if (e.n && e.n.length && !grade(q, fv).ok) e.n.some(function (t) { var ns = String(t).split(/=|≈/), nv = ns[ns.length - 1].trim(); if (nv && grade(q, nv).ok) { fv = nv; return true; } return false; });
-        S.sub = 1; S.keep = !!e.k; e = { e: 'answer', v: fv };
+        S.sub = 1; S.keep = !!e.k; e = { e: 'answer', v: fv, w: e.w };
       }
       if (e.e === 'line') {                                        // one line of working; it goes on until a line reaches the answer
         if (S.phase !== 'ask') return;
@@ -399,7 +414,15 @@
       }
       if (e.e === 'answer') {
         var sub = S.sub, keep = S.keep; S.sub = 0; S.keep = false; S.badAt = 0; S.endWrong = 0;
-        var g = grade(q, e.v); if (g.unread && sub) { S.say = 'End with a line that gives your answer, then submit.'; return; } if (g.unread) { S.say = q.k === 'text' ? 'Write your answer on the lines first.' : q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v; S.mk = g.mk || null;
+        var g = grade(q, e.v); if (e.w !== undefined) S.why = e.w;
+        // a maths answer with a words part (q.say): the words are marked as a written answer, and both have to be right
+        if (q.say && q.pts && q.k !== 'text' && !g.unread) {
+          var LW = typeof LMWords !== 'undefined' ? LMWords : (typeof window !== 'undefined' ? window : globalThis).LMWords;
+          if (!String(e.w || '').trim()) { S.say = 'Write the words part of your answer too.'; return; }
+          var wm = LW.mark({ k: 'text', q: q.q, marks: q.pts.length, pts: q.pts }, e.w);
+          if (g.ok && wm.score < wm.of) g = { mis: wm.mis || null, why: 'The maths is right; the reason is not there yet. ' + wm.why };
+        }
+        if (g.unread && sub) { S.say = 'End with a line that gives your answer, then submit.'; return; } if (g.unread) { S.say = q.k === 'text' ? 'Write your answer on the lines first.' : q.k === 'expr' ? 'That couldn’t be read. Use letters, numbers, + − × ÷, ^ for powers and brackets.' : 'Type a number, or numbers with a comma between them.'; return; } S.say = ''; S.given = e.v; S.mk = g.mk || null;
         if (g.ok) {
           if (S.role === 'probe') { log(S, 'Right' + (S.tries ? ' on the second go' : '') + '.'); return probed(S, !S.tries); }
           if (S.tries === 0) { done(S, S.row, true); if (keep) { S.phase = 'marked'; return; } return next(S); }

@@ -544,3 +544,15 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 /* a short typed answer (the one to try after being shown how): full width, dark on white, easy to see */
 .ck .ck-plain { display: block; box-sizing: border-box; width: 100%; max-width: 520px; min-height: 50px; margin: 6px 0 4px; padding: 10px 14px; border: 1.6px solid var(--lm, #2c664b); border-radius: 10px; background: #fff; color: #1d2a24; font: 1.2rem/1.4 var(--serif, Georgia, serif); caret-color: var(--lm, #2c664b); }
 .ck .ck-plain:focus { outline: none; box-shadow: 0 0 0 3px rgba(var(--lm-rgb, 44, 102, 75), .25); }
+/* a comment on a line of working, like one in Python: '# halving both sides'. Beside the line, quieter than the maths, never marked */
+.ck .wl:has(.wl-c) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; white-space: normal; }
+.ck .wl:has(.wl-c) .wl-t { white-space: nowrap; }
+.ck .wl-c { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; min-width: 0; margin-left: 1.4em; padding: 1px 0 2px 12px; border-left: 2px solid rgba(var(--lm-rgb, 44, 102, 75), .35); color: #5d6b64; font: italic .95rem/1.5 Arial, sans-serif; }
+.ck .wl-c b { margin-right: .3em; color: var(--lm, #2c664b); font: 700 1rem/1 'Courier New', monospace; font-style: normal; }
+.ck .wp-live .wp-talk { display: block; flex: none; margin: 8px 0 0; padding-left: 12px; }
+.ck .wp-live .wp-talk[hidden] { display: none; }
+@media (max-width: 600px) { .ck .wl-c { flex-basis: 100%; order: 2; margin: 2px 0 0; } .ck .wl:has(.wl-c) .wx { order: 1; } }
+/* the words part of a maths answer: its own ruled box under the working */
+.ck .ck-why { display: block; margin-top: 16px; }
+.ck .ck-why-done { margin: 4px 0 16px; padding: 10px 14px; border-left: 3px solid var(--lm, #2c664b); background: rgba(255, 255, 255, .7); border-radius: 0 8px 8px 0; }
+.ck .ck-why-done p { margin: 4px 0 0; font: 1.15rem/1.5 var(--serif, Georgia, serif); color: var(--ink, #1d2a24); }

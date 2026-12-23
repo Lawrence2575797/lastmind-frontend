@@ -36,7 +36,25 @@
   }
 
   // ctx: { nums: the numbers in the question and the working so far }, used to put right what speech recognition runs together
+  // what was said, as maths, and what was said that is not maths: that is a comment on the line ('# halving both sides'), shown beside it and never marked
   function maths(said, ctx) {
+    var m = mathsOnly(said, ctx);
+    if (m.said || !m.words && m.t) return m;
+    m.note = talk(said, ctx); if (!m.note) return m;
+    // what is left of the maths once the words are taken out, when it is only scraps ('of a ='), is not written
+    var core = String(m.t).replace(/^[\s=×÷+\/−-]+|[\s=×÷+\/−-]+$/g, '').replace(/\bof\b/g, '').trim();
+    if (!/\d/.test(core) && !/[a-z0-9)]\s*=\s*[a-z0-9(]/.test(core)) { m.t = ''; m.lines = (m.lines || []).filter(function (l) { return /\d|=/.test(l); }); }
+    return m;
+  }
+  // the parts said in words: each clause that is not plain maths, as it was said ('because it is even', 'I'm halving both sides')
+  function talk(said, ctx) {
+    var t = String(said || '').replace(/\b(next|new)[ -]?line\b|\b(enter|write it|send it)\s*$/gi, ' ').replace(/\b(um+|uh+|er+m?|erm|hmm+)\b/gi, ' ');
+    var parts = t.split(/[,;]|\.(?=\s|$)|\s(?=(?:because|since|as|so that|which means|that means|then)\b)/i).map(function (c) { return c.trim(); }).filter(Boolean);
+    var keep = parts.filter(function (c) { var r = mathsOnly(c, ctx); return !(r.t && !r.words) && /[a-z]{3,}/i.test(c); });
+    var n = keep.join(', ').replace(/\s+/g, ' ').replace(/^(so|and|then|ok(ay)?|right)\s+/i, '').trim();
+    return n ? n.charAt(0).toUpperCase() + n.slice(1) : '';
+  }
+  function mathsOnly(said, ctx) {
     var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
     // the last words can be "next line": write it
     t = t.replace(/\b(next|new)[ -]?line\b/g, '$1 line').replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
@@ -105,7 +123,7 @@
   // of what speech recognition offers, the one that reads most like the working: maths left with no words, numbers from the question
   function best(alts, ctx) {
     var nums = (ctx && ctx.nums || []).map(String), score = function (a) {
-      var m = maths(a, ctx); if (!m.t) return 99;
+      var m = mathsOnly(a, ctx); if (!m.t) return 99;
       var own = (m.t.match(/\d+(\.\d+)?/g) || []).filter(function (n) { return nums.indexOf(n) < 0 && !/^(0|1|2|3|4|5|10|100)$/.test(n); }).length;
       return (m.words ? 3 : 0) + own;
     };
