@@ -23,7 +23,7 @@
 
   function stem(w) {
     w = SPELL[w] || w;
-    if (w.length > 4) w = w.replace(/(ies)$/, 'y').replace(/(sses)$/, 'ss').replace(/([^s])s$/, '$1');
+    if (w.length > 3) w = w.replace(/(ies)$/, 'y').replace(/(sses)$/, 'ss').replace(/([^su])s$/, '$1');
     if (w.length > 5) w = w.replace(/(ing|ed)$/, '').replace(/e$/, '');
     return w;
   }
@@ -51,6 +51,9 @@
   }
   // where in the words ws the slots are found in order, from index start: [first index, last index] or null. Tries every place each slot could be,
   // so "without light they cannot photosynthesise" still finds 'cannot photosynthesise'. A word is cancelled by a not/no just before it, unless the form itself says not.
+  // a not/no in the few words before, unless an and/but/or comes between ("no starch, and protein")
+  var JOIN = /^(and|but|or|so|because|while|whereas|then|also)$/;
+  function negated(ws, from, i) { for (var k = i - 1; k >= from; k--) { if (JOIN.test(ws[k])) return false; if (NEG.test(ws[k])) return true; } return false; }
   var isNeg = function (alt) { return alt.some(function (x) { return NEG.test(x); }); };
   function find(ws, slots, start, s, negOk) {
     s = s || 0; start = start || 0;
@@ -60,7 +63,7 @@
         var alt = slots[s][a], k;
         for (k = 0; k < alt.length; k++) if (!ws[i + k] || !same(ws[i + k], alt[k])) break;
         if (k < alt.length) continue;
-        if (!negOk && !isNeg(alt) && ws.slice(Math.max(start, i - 3), i).some(function (x) { return NEG.test(x); })) continue;
+        if (!negOk && !isNeg(alt) && negated(ws, Math.max(start, i - 3), i)) continue;
         var rest = find(ws, slots, i + alt.length, s + 1, isNeg(alt));
         if (rest) return [i, s + 1 === slots.length ? i + alt.length - 1 : rest[1]];
       }

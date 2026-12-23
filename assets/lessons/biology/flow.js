@@ -8,5 +8,14 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'active-transport': '0:|2:0,2|5:1,3|7:4,5|10:',
   'cell-division': '0:0,1|2:2,3|6:4,5|9:',
   'stem-cells': '0:|2:0|5:1|7:2,3,4|10:5|12:',
+  'digestive-system': '0:0|2:1,2|6:3,4|10:5|12:',
+  'enzymes': '0:0|2:1|5:2,3,4|8:6,5|11:',
+  'food-tests': '0:|2:0|4:1,2,3,4|6=Controls and safety:6|7:5|8:',
+  'heart': '0:0|2:1,3|5:4|7:5|9:2',
+  'blood-vessels-lungs': '0:0,1,2|3=Rate of blood flow:3|4:4,5|8:',
+  'blood': '0:0|2:1,2,3|5:5|7:4',
+  'coronary-heart-disease': '0:|2:0,1|5:2,3|7=Faulty heart valves:4|8=Heart transplants:5|9:',
+  'plant-tissues': '0:|2:0,1|5:2,3,4,5|8:',
+  'transpiration': '0:|2:0|4:1,5|7:2,3|9:4|14:6|16:',
 });
 window.LM_FLOW_Q = window.LM_FLOW_Q || {};

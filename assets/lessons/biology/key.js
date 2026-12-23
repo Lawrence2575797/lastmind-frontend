@@ -8,4 +8,13 @@
   'active-transport': ['at.def', 'at.root', 'at.compare'],
   'cell-division': ['cd.cycle', 'cd.ident', 'cd.time'],
   'stem-cells': ['st.def', 'st.where', 'st.clone'],
+  'digestive-system': ['dg.enz', 'dg.lipid', 'dg.bile'],
+  'enzymes': ['en.lock', 'en.hot', 'en.rate'],
+  'food-tests': ['ft.sugar', 'ft.protein', 'ft.read'],
+  'heart': ['ht.path', 'ht.wall', 'ht.rate'],
+  'blood-vessels-lungs': ['bv.artery', 'bv.vein', 'bv.gas'],
+  'blood': ['bl.red', 'bl.white', 'bl.plasma'],
+  'coronary-heart-disease': ['ch.chain', 'ch.stent', 'ch.statin'],
+  'plant-tissues': ['pt.tissues', 'pt.guard', 'pt.adapt'],
+  'transpiration': ['tr.def', 'tr.factors', 'tr.trans'],
 };
