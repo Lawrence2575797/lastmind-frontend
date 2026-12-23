@@ -726,7 +726,7 @@
       // read the notes, then answer without them: the question opens only once the notes are put away (a part already finished shows both, to look back on)
       if (p && p.to >= p.from && i >= reach()) {
         run.asked = run.asked || {};
-        var toQ = el('<div class="lx-toq"><button type="button" class="lx-toq-b">Move on to the question</button><p>The notes are put away while you answer.</p></div>');
+        var toQ = el('<div class="lx-toq"><button type="button" class="lx-toq-b">Move on to the question</button></div>');
         var onQ = function () { read.hidden = true; toQ.hidden = true; ask.hidden = false; };
         page.insertBefore(toQ, ask);
         if (run.asked[i]) onQ(); else ask.hidden = true;
