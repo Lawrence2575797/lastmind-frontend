@@ -20,5 +20,13 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'photosynthesis': '0:0|2:1|7:2|9:3,4|13:5|16:6|20:7|25:8|27:9|30:',
   'respiration': '0:0,1|2:2|6:3,4,5|12:6|14:',
   'exercise-metabolism': '0:|2:0|5:1,2,3|7:4,5|10:',
+  'communicable-disease': '0:0,1,2|3:3,4|5:5|7:6,7|9:',
+  'culturing-microorganisms': '0:0,1|4:2,3,4|6:6,5|11:',
+  'human-defences': '0:0,1,2|2:3,4,5,6|6:',
+  'vaccination': '0:|2:0,1,2|5:3,4|8:',
+  'drugs': '0:0,1,2|3:3|5:4,5,6|9:',
+  'monoclonal-antibodies': '0:|2:0,1,2|6:3,4,5|9:',
+  'plant-disease': '0:0|2:1,2|4:3|6:4,5|8:',
+  'non-communicable-disease': '0:0,1|3:2,3|6:4,5|9:|11:6|13:',
 });
 window.LM_FLOW_Q = window.LM_FLOW_Q || {};

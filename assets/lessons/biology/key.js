@@ -20,4 +20,12 @@
   'photosynthesis': ['ps.eq', 'ps.limit', 'ps.uses'],
   'respiration': ['rs.aerobic', 'rs.muscle', 'rs.less'],
   'exercise-metabolism': ['ex.rates', 'ex.debt', 'ex.meta'],
+  'communicable-disease': ['cm.ill', 'cm.virus', 'cm.malaria'],
+  'culturing-microorganisms': ['cu.count', 'cu.aseptic', 'cu.zone'],
+  'human-defences': ['hd.airway', 'hd.wbc', 'hd.antibody'],
+  'vaccination': ['vc.how', 'vc.dead', 'vc.herd'],
+  'drugs': ['dr.anti', 'dr.virus', 'dr.stages'],
+  'monoclonal-antibodies': ['mo.make', 'mo.fuse', 'mo.cancer'],
+  'plant-disease': ['pd.nitrate', 'pd.mg', 'pd.physical'],
+  'non-communicable-disease': ['nc.risk', 'nc.corr', 'nc.tumour'],
 };
