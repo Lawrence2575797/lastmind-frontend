@@ -46,4 +46,8 @@ Object.assign(window.LM_FLOW = window.LM_FLOW || {}, {
   'atmosphere-evolution': '0:|2:0|5:1,2,6|7:3,4|9:5|11:',
   'greenhouse-climate': '0:|2:0,1|6:2,3,4|8:5|10:6,7|12:',
   'air-pollutants': '0:|2:0|4:1,2,3|6:4,5,6,7|9:',
+  'potable-water': '0:|2:0|4:1,2,3|8:4|10:5,6|13:',
+  'lca-recycling': '0:|2:0,1,2,3|4:4,5|8:6|10:',
+  'corrosion-materials': '0:|2:0,1,2,3|7:4,5|9:6,7,8|11:',
+  'haber-npk': '0:|2:0,1,2|4:3,4,5|6:6,7,8|9:',
 });

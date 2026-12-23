@@ -46,4 +46,8 @@
   'atmosphere-evolution': ['kav.today', 'kav.co2', 'kav.o2'],
   'greenhouse-climate': ['kgh.mechanism', 'kgh.co2', 'kgh.footprint'],
   'air-pollutants': ['kap.co', 'kap.nox', 'kap.acid'],
+  'potable-water': ['kpw.potable', 'kpw.uk', 'kpw.sewage'],
+  'lca-recycling': ['klr.phyto', 'klr.bio', 'klr.lca'],
+  'corrosion-materials': ['kru.rust', 'kru.sacrifice', 'kru.polymer'],
+  'haber-npk': ['khb.temp', 'khb.press', 'khb.phosphate'],
 };
