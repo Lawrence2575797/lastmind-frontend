@@ -525,7 +525,9 @@
     var lv = {}; ids.forEach(function (id) { if ((C.done[id] || C.known[id]) && (I[id] || []).length) lv[id] = window.LMSure.level(have, I[id], Date.now()); });
     // when each lesson was first finished, and when it was last reviewed (one only put off is neither): the schedule counts them in the week they were done
     var DAY = S.DAY, firstAt = {}, reviewAt = {}; ids.forEach(function (id) { var x = have[doneKey(id)]; if (!x || !x.d || !x.at) return; var wait = Math.round((x.d - x.at) / DAY); if (!x.r && wait === S.EVERY[0]) firstAt[id] = x.at; else if (wait > 2) reviewAt[id] = x.at; });
-    return { sure: sure, level: lv, firstAt: firstAt, reviewAt: reviewAt, done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: tested, deep: deep, testAt: testAt, scratch: scratch, weak: (function () { var mine = {}; Object.keys(ideasOf(subject)).forEach(function (l) { ideasOf(subject)[l].forEach(function (c) { mine[c] = true; }); }); return window.LMSure.weak(have, Date.now()).filter(function (x) { return mine[x.id]; }).length; })(), at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
+    // worked right through, with this many ideas still to show before it counts as complete
+    var left = {}; ids.forEach(function (id) { var own = I[id] || []; if (C.done[id] || C.known[id] || !own.length || !own.every(function (c) { return have[c]; })) return; var n = own.filter(function (c) { return have[c].s === 'no' && have[c].from === id; }).length; if (n) left[id] = n; });
+    return { left: left, sure: sure, level: lv, firstAt: firstAt, reviewAt: reviewAt, done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: tested, deep: deep, testAt: testAt, scratch: scratch, weak: (function () { var mine = {}; Object.keys(ideasOf(subject)).forEach(function (l) { ideasOf(subject)[l].forEach(function (c) { mine[c] = true; }); }); return window.LMSure.weak(have, Date.now()).filter(function (x) { return mine[x.id]; }).length; })(), at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
   }
   // the lesson to open first. On a device with no records yet the account's are waited for, but not for long.
   async function dueLesson(subject) {
@@ -616,7 +618,11 @@
   // changes are written one after another onto whatever is there now, so two pages open at once never lose each other’s; the account gets them a moment later
   function keepMastery(me, changes, atOnce) {
     wait = wait.then(async function () {
-      var m = (await kv.get(mastery.key(me))) || {}; Object.keys(changes).forEach(function (c) { m[c] = changes[c]; }); await kv.set(mastery.key(me), m);
+      var m = (await kv.get(mastery.key(me))) || {}; var fixed = Object.keys(changes).filter(function (c) { return m[c] && m[c].s === 'no' && changes[c] && changes[c].s !== 'no'; }).map(function (c) { return { c: c, l: m[c].from }; });
+      Object.keys(changes).forEach(function (c) { m[c] = changes[c]; });
+      // the last idea a lesson was waiting for, put right somewhere else (Weak points, a review, a paper): the lesson is complete now
+      fixed.forEach(function (f) { var k = doneKey(f.l), own = Object.keys(window.LM_CHECK_IDEAS || {}).map(function (s) { return ideasOf(s)[f.l]; }).filter(Boolean)[0]; if (own && own.indexOf(f.c) >= 0 && !m[k] && own.every(function (c) { return m[c] && m[c].s !== 'no'; })) m[k] = window.LMSure.finished(f.l, Date.now()); });
+      await kv.set(mastery.key(me), m);
       clearTimeout(sendT); if (atOnce) mastery.save(me, m); else sendT = setTimeout(async function () { mastery.save(me, (await kv.get(mastery.key(me))) || m); }, 4000);
     }).catch(function () { /* storage blocked: this visit only */ });
     return wait;

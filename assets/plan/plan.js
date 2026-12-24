@@ -59,7 +59,7 @@
       var s = KEYS[i]; if (!window.LM_COURSES[s] || only && only.indexOf(s) < 0) continue;
       var r = await L().road(s, false, (set && set.scratch || {})[s] || 0); state[s] = { tested: r.tested && r.deep, scratch: r.scratch, testAt: r.testAt };
       if (!set || set.subjects.indexOf(s) < 0) continue;
-      var x = { key: s, lessons: [], done: {}, known: r.known, firstAt: r.firstAt, reviewAt: r.reviewAt, next: {}, papers: [], exams: (window.LM_EXAMS[set.year] || {})[s] || [] }, T = window.LM_TIMES[s];
+      var x = { key: s, lessons: [], done: {}, known: r.known, left: r.left, firstAt: r.firstAt, reviewAt: r.reviewAt, next: {}, papers: [], exams: (window.LM_EXAMS[set.year] || {})[s] || [] }, T = window.LM_TIMES[s];
       window.LM_COURSES[s].topics.forEach(function (t, ti) { t.lessons.forEach(function (l) {
         var m = T[l.id] || [15, 4, '']; if (s !== 'maths' && set.science === 'combined' && m[2].indexOf('s') >= 0 || set.tier === 'foundation' && m[2].indexOf('h') >= 0) return;
         x.lessons.push({ id: l.id, title: l.title, stage: t.title, min: m[0], rev: m[1], late: s !== 'maths' && ti >= LATE[s] }); mins[l.id] = m[0];
@@ -83,7 +83,7 @@
     for (var w = m, x = base.mins, i = 0; i < 90; i++, w = P.add(w, 7)) { at[w] = !flat && !i && c.load.why === 'over' ? c.load.mins : x; if (base.why === 'step') x = P.load(p.set.hours, undefined, x).mins; }
     return P.forecast(c.subs, c.now, p.set.days, function (w) { return (at[w] === undefined ? base.mins : at[w]) / 60; }, c.D, c.pace);
   }
-  var find = function (c, x) { var s = c.subs.filter(function (y) { return y.key === x.s; })[0]; if (!s) return null; if (x.k === 'p') { var pp = window.LMPapers.list(x.s).filter(function (q) { return q.id === x.id; })[0]; return pp && { title: pp.title, min: P.PAPER, done: s.papers.indexOf(x.id) < 0 }; } var l = s.lessons.filter(function (y) { return y.id === x.id; })[0]; return l && { title: l.title, min: l.min * c.pace, done: !!s.done[l.id], known: !!s.known[l.id] }; };
+  var find = function (c, x) { var s = c.subs.filter(function (y) { return y.key === x.s; })[0]; if (!s) return null; if (x.k === 'p') { var pp = window.LMPapers.list(x.s).filter(function (q) { return q.id === x.id; })[0]; return pp && { title: pp.title, min: P.PAPER, done: s.papers.indexOf(x.id) < 0 }; } var l = s.lessons.filter(function (y) { return y.id === x.id; })[0]; return l && { title: l.title, min: l.min * c.pace, done: !!s.done[l.id], known: !!s.known[l.id], left: s.left[l.id] }; };
   // This week's list: made when the week begins or the choices change, then left still while it is worked through. It corrects itself:
   // a new week starts with what was left from the one before, then the next lessons up to the time there is; a lesson done that wasn't on the list takes the place of one that was.
   // w = { start, load, at, items: [{ k, s, id, c: 1 when left from before }], last: { start, done, all } the week before }
@@ -160,14 +160,30 @@
     host.innerHTML = '<div class="lx-loading lx-opening"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
     var gen = host._lrGen = (host._lrGen || 0) + 1, live = function () { return host._lrGen === gen && host.isConnected; };
     await pull(); var p = await read(), c = await look(p); if (!live()) return;
-    var shell = function (body) { host.innerHTML = window.LMLearner.page('Your schedule', '<div class="sc">' + body + '</div>'); host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); }); host.scrollIntoView({ block: 'start' }); };
+    var shell = function (body) { host.innerHTML = window.LMLearner.page('Your schedule', '<div class="sc">' + body + '</div>'); host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); }); if (!quiet) host.scrollIntoView({ block: 'start' }); };
     var all = function (sel, f) { host.querySelectorAll(sel).forEach(function (b) { b.addEventListener('click', function () { f(b); }); }); };
     var ready = function (set) { return set && set.subjects.length && set.subjects.every(function (s) { return c.state[s] && (c.state[s].tested || c.state[s].scratch); }); };
-    if (p.set && p.set.ready && ready(p.set)) return show(); return setup();
+    // The ticks keep up by themselves: with what was finished on another device, looked up once the page is showing and each time the student comes back to it, and in another tab.
+    // Nothing is redrawn unless something has changed, and the page stays where it was scrolled to
+    var quiet = false, listing = false, looked = 0, busy = false;
+    var sign = function (x) { return JSON.stringify([x.now, x.subs.map(function (s) { return [s.key, Object.keys(s.done).sort(), s.reviewAt, s.left, s.papers]; })]); };
+    async function keepUp(ask) {
+      if (busy || !listing || !live()) return; busy = true;
+      try {
+        if (ask && Date.now() - looked > 2e4) { looked = Date.now(); await L().road(p.set.subjects[0], true); }
+        var q = await read(), n = await look(q); if (!live() || !listing || sign(n) === sign(c)) return;
+        p = q; c = n; var sc = host.closest('.content') || document.scrollingElement, top = sc.scrollTop, wide = host.querySelector('.sc-rest[open]'); quiet = true;
+        await show(); var d = host.querySelector('.sc-rest'); if (wide && d) d.open = true; sc.scrollTop = top;
+      } catch (e) { /* tried again next time */ } finally { quiet = false; busy = false; }
+    }
+    var back_ = function () { if (!live()) { document.removeEventListener('visibilitychange', back_); window.removeEventListener('focus', back_); return; } if (!document.hidden) keepUp(true); };
+    document.addEventListener('visibilitychange', back_); window.addEventListener('focus', back_);
+    if (p.set && p.set.ready && ready(p.set)) return show().then(function () { keepUp(true); }); return setup();
 
     async function again() { p = await read(); c = await look(p); if (live()) return show(); }
 
     function setup() {
+      listing = false;
       var y0 = today() < '2027-06-14' ? 2027 : 2028, years = Object.keys(window.LM_EXAMS).map(Number).filter(function (y) { return y >= y0; });
       var set = Object.assign({ subjects: KEYS.filter(function (s) { return c.state[s] && c.state[s].tested; }), science: 'separate', tier: 'higher', year: y0, hours: 0, days: WEEK.slice(), start: '', over: {} }, p.set || {}), picked = !!set.hours;
       set.scratch = Object.assign({}, set.scratch);
@@ -216,6 +232,7 @@
     }
 
     async function show() {
+      listing = true;
       var set = p.set, w = await ensure(p, c), f = ahead(p, c), said = words(p, c, f), m = P.monday(c.now), sun = P.add(m, 6), D = c.D, wk = later(p, c, w); if (!live()) return;
       var items = w.items.map(function (x) { return Object.assign({}, x, find(c, x) || { gone: 1 }); }).filter(function (x) { return !x.gone; }), m0 = P.date(m).setHours(0, 0, 0, 0);
       // reviews done this week count towards it too
@@ -225,7 +242,7 @@
       var short = function (d) { var x = P.date(d); return x.getDate() + ' ' + MON[x.getMonth()].slice(0, 3); };
       var row = function (x) {
         var kind = x.k === 'r' ? 'Review' : x.k === 'p' ? 'Practice paper' : 'Lesson', later_ = !x.done && x.k === 'r' && x.was > c.now, main = !x.done && !later_ && first; if (main) first = false;
-        var inner = '<i class="sc-tick' + (x.done ? ' on' : '') + '" style="color:' + colour(x.s) + '">' + (x.done ? '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9.5 10 3"/></svg>' : '') + '</i><span><b>' + esc(x.title) + '</b><small><strong style="color:' + colour(x.s) + '">' + NAME[x.s] + '</strong> · ' + kind + (x.done ? '' : ' · ' + span(x.min)) + (x.c && !x.done ? (w.last && w.last.start === P.add(m, -7) ? ' · from last week' : ' · from before') : '') + '</small></span><em' + (main ? ' class="go"' : '') + '>' + (x.done ? 'Done' : later_ ? 'From ' + DAYS[P.dow(x.was)] : 'Start') + '</em>';
+        var inner = '<i class="sc-tick' + (x.done ? ' on' : '') + '" style="color:' + colour(x.s) + '">' + (x.done ? '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9.5 10 3"/></svg>' : '') + '</i><span><b>' + esc(x.title) + '</b><small><strong style="color:' + colour(x.s) + '">' + NAME[x.s] + '</strong> · ' + kind + (x.done ? '' : ' · ' + span(x.min)) + (x.c && !x.done ? (w.last && w.last.start === P.add(m, -7) ? ' · from last week' : ' · from before') : '') + (x.left && !x.done ? ' · ' + many(x.left, 'idea') + ' left to show' : '') + '</small></span><em' + (main ? ' class="go"' : '') + '>' + (x.done ? 'Done' : later_ ? 'From ' + DAYS[P.dow(x.was)] : x.left ? 'Finish' : 'Start') + '</em>';
         return '<li' + (x.done ? ' class="is-done"' : '') + '>' + (later_ || x.done && x.k === 'r' ? '<div class="sc-item">' + inner + '</div>' : '<button type="button" class="sc-item" data-s="' + x.s + '" data-id="' + x.id + '">' + inner + '</button>') + '</li>';
       };
       var off = (set.over || {})[m] === 0;
