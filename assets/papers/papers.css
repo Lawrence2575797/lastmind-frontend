@@ -321,3 +321,12 @@
 .sf .sf-l .wl-c { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; min-width: 0; padding: 1px 0 2px 12px; border-left: 2px solid rgba(var(--lm-rgb, 44, 102, 75), .35); color: #5d6b64; font: italic .95rem/1.5 Arial, sans-serif; }
 .sf .sf-l .wl-c b { margin-right: .3em; color: var(--lm, #2c664b); font: 700 1rem/1 'Courier New', monospace; font-style: normal; }
 @media (max-width: 600px) { .sf .sf-l .wl-c { flex-basis: 100%; order: 2; } .sf .sf-l .sf-x { order: 1; } }
+
+/* saying the working: the comment sits on the same line as the maths, and lines still being said are drawn faintly above */
+.pp-doc .sf-live { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; } .pp-doc .sf-live .sf-ghosts { flex: 1 0 100%; } .pp-doc .sf-live .sf-ghosts:empty { display: none; }
+.pp-doc .sf-live .sf-ed { flex: 1 1 300px; min-width: 0; }
+.sf .sf-live .sf-note { display: block; flex: 0 1 auto; max-width: 48%; color: #5d6b64; font: italic .95rem/1.4 Arial, sans-serif; } .sf .sf-live .sf-note[hidden] { display: none; }
+.sf .sf-live .sf-note b { margin-right: .3em; color: var(--lm, #2c664b); font: 700 1rem/1 'Courier New', monospace; }
+.pp-doc .sf-l:has(.wl-c) { column-gap: 28px; }
+.wp-ghost { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 28px; padding: 4px; color: var(--pp-mine, #1d2a24); font: 500 20px/1.4 'Lora', Georgia, serif; opacity: .55; } .wp-ghost .wl-c { font: italic .95rem/1.4 Arial, sans-serif; }
+.pp-doc.pp-narrow .sf-live .sf-note { flex-basis: 100%; max-width: none; padding-left: 4px; }

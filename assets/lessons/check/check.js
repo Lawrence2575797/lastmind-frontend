@@ -133,6 +133,7 @@
     }
     function push(e) {
       if ((e.e === 'line' || e.e === 'guided' && e.w) && talkNow && e.t !== '') { e.c = e.c ? talkNow + '; ' + e.c : talkNow; talkNow = ''; }
+      if (e.e === 'line') sp = {};
       var was = S; ev.push(e); draft = {}; S = X.replay(ev); o.save(ev, known);
       flash = reply(e, was); if (S.phase !== 'teach' || was.phase !== 'teach') tried = false;
       if (e.e === 'answer' && flash && Q[was.q] && Q[was.q].k === 'text' && window.LMWords) { var fm = LMWords.mark(Q[was.q], e.v); flash += '<span class="ck-full">' + fm.of + ' of ' + fm.of + ' mark' + (fm.of === 1 ? '' : 's') + ': ' + fm.got.map(function (i) { return T(Q[was.q].pts[i].m); }).join('; ') + '</span>'; }   // full marks on a written answer: what earned them
@@ -397,7 +398,7 @@
       return '<div class="wk">' + (src ? '<div class="wl wl-src">' + nice(src, 1) + '</div>' : '') + a.map(function (l, i) { return (l.said ? '<div class="said">' + esc(l.said) + '</div>' : '') + '<div class="wl' + (rm ? ' wl-ed' : '') + (l.bad ? ' wl-bad' : '') + '"' + (rm ? ' data-line="' + i + '" title="Click to change this line"' : '') + '><span class="wl-t">' + nice(l.t, 1) + '</span>' + (l.c ? '<span class="wl-c">' + l.c.split(/;\s+/).map(function (c) { return '<span><b aria-hidden="true">#</b> ' + esc(c) + '</span>'; }).join('') + '</span>' : '') + (rm ? '<button type="button" class="wx" data-do="unline" data-i="' + i + '" aria-label="Remove this line" title="Remove this line">×</button>' : '') + '</div>'; }).join('') + (struck ? '<div class="wl struck">' + nice(struck, 1) + '</div>' : '') + (liveLine || '') + '</div>';
     }
     // the line being written, on the workspace under the others: what is typed or said shows here as it is written
-    function live(label, unit) { return '<div class="wp-live' + (unit === '£' ? ' pre' : '') + '"><span class="wp-sr' + (label === 'Next line' ? '' : ' show') + '" id="' + uid + 'l">' + label + '</span><div class="ck-box"></div>' + (unit ? '<span class="ck-unit">' + T(unit) + '</span>' : '') + '<span class="wl-c wp-talk"' + (talkNow || S.pc ? '' : ' hidden') + '><b aria-hidden="true">#</b> <span>' + esc(talkNow || S.pc || '') + '</span></span></div>'; }
+    function live(label, unit) { return '<div class="wp-ghosts"></div><div class="wp-live' + (unit === '£' ? ' pre' : '') + '"><span class="wp-sr' + (label === 'Next line' ? '' : ' show') + '" id="' + uid + 'l">' + label + '</span><div class="ck-box"></div>' + (unit ? '<span class="ck-unit">' + T(unit) + '</span>' : '') + '<span class="wl-c wp-talk"' + (talkNow || S.pc ? '' : ' hidden') + '><b aria-hidden="true">#</b> <span>' + esc(talkNow || S.pc || '') + '</span></span></div>'; }
     // the workspace: the lines written so far in a neat column, and anywhere else on it the student can write their own notes (never marked)
     var pads = {}, padKey = '';
     // what is written in the notes on the workspace, lowest on the page first: Submit reads them too, so an answer written there counts
@@ -487,12 +488,22 @@
       if (why) { var m = sheet.querySelector('.msg'); if (m) m.textContent = why; }
     }
     // what is being said shows on the line as it is said, then is kept when the sentence ends
-    var base = null;
+    var base = null, sp = {};
+    // on a line of working, what is said is read as lines with their comments (LMPad.hear); 'divide both sides by 4', said as something to do on an empty line, is still carried out ('dividing both sides by 4' is a comment)
+    var byLine = function (t) { return !!sheet.querySelector('form[data-f="line"]') && ((typedWas !== null ? typedWas : box() && box().text()) || talkNow || /\b[a-z]{3,}ing\b/i.test(t) || !LMPad.maths(t, ctxNow()).said); };
+    function talkIs(t) { talkNow = t; var tk = sheet.querySelector('.wp-talk'); if (tk) { tk.hidden = !t; tk.querySelector('span').textContent = t; } }
     // the numbers in the question and the working so far: speech recognition runs "18 over 72" together as 1872, and these put it right
     function ctxNow() { var q = S.q && Q[S.q], tx = (q ? q.q : '') + ' ' + (S.phase === 'teach' && S.L ? X.lesson(S.L.m, S.L.row).g[0] : '') + ' ' + (S.lines || []).concat(S.gl || []).map(function (l) { return l.t; }).join(' '); return { nums: tx.replace(/`/g, ' ').match(/\d+(?:\.\d+)?/g) || [] }; }
     function tellHeard(t) { var x = sheet.querySelector('.ck-heard'); if (x) x.textContent = t; }
+    var typedWas = null;
     function hearSoFar(t) {
-      if (!t) return; var b = box(); tellHeard('“' + t + '”'); if (!b) return;
+      if (!t) return; var b = box(), gh = sheet.querySelector('.wp-ghosts');
+      if (b && gh && byLine(t)) {
+        tellHeard(''); if (base === null) base = b.text() ? b.get() + ' ' : ''; if (typedWas === null) typedWas = b.text();
+        var v = LMPad.hear(sp, t, typedWas, ctxNow(), true), tk = sheet.querySelector('.wp-talk'), c = v.cur.c || (v.none ? talkNow : '');
+        LMPad.ghost(gh, v.done); b.set(LMPad.html(v.cur.t)); if (tk) { tk.hidden = !c; tk.querySelector('span').textContent = c; } return;
+      }
+      tellHeard('“' + t + '”'); if (!b) return;
       if (base === null) base = b.text() ? b.get() + ' ' : '';
       var m = LMPad.maths(t, ctxNow()), all = (m.lines || []).concat(m.t).join(' '); b.set(base + LMPad.html(base ? all : LMPad.bare(all)));
     }
@@ -501,7 +512,15 @@
       var whyIn = sheet.querySelector('.ck-why textarea');
       if (whyIn && document.activeElement === whyIn) { whyIn.value = (whyIn.value ? whyIn.value.replace(/\s*$/, ' ') : '') + raw.replace(/^./, function (c) { return whyIn.value ? c : c.toUpperCase(); }); whyText = whyIn.value; tellHeard(''); return; }
       var b = box(), plainIn = sheet.querySelector('.ck-plain'), m = LMPad.maths(raw, ctxNow());
-      if (b && base !== null) { b.set(base.replace(/ $/, '')); } base = null;
+      if (b && base !== null) { b.set(base.replace(/ $/, '')); } base = null; typedWas = null;
+      var gh = sheet.querySelector('.wp-ghosts'); if (gh) gh.innerHTML = '';
+      if (b && byLine(raw)) {
+        sp.c = talkNow; var at = S.q, mine = sp, v = LMPad.hear(sp, raw, b.text(), ctxNow());
+        tellHeard(v.none ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : ''); if (v.none) return talkIs(talkNow);
+        // each finished line goes down with its comment, and is checked as it lands; one that needs looking at stops there
+        for (var li = 0; li < v.done.length; li++) { talkIs(''); b.set(''); push({ e: 'line', t: v.done[li].t, c: v.done[li].c || undefined, k: 1 }); if (S.phase !== 'ask' || S.q !== at) { sp = {}; return; } b = box(); if (!b) return; }
+        sp = mine; talkIs(v.cur.c); b.set(v.cur.t ? LMPad.html(v.cur.t) : ''); sp.t = b.text(); draft.box = b.get(); b.focus(); return;
+      }
       tellHeard(!m.t && !(m.lines || []).length && !m.note && !m.send ? 'I didn’t catch any maths in “' + raw + '”. Say it again, or type it.' : '');
       if (!b && plainIn) { plainIn.value = (plainIn.value ? plainIn.value + ' ' : '') + raw; plainIn.focus(); return; }
       if (!b || !m.t && !m.send) return;
