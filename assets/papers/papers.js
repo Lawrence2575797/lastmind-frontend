@@ -78,6 +78,8 @@
     var KEY = me + ':paper:' + id;
     var st = (await store().get(KEY)) || {};
     st.answers = st.answers || {}; st.bars = st.bars || {}; st.plots = st.plots || {}; st.boxes = st.boxes || []; st.strokes = st.strokes || []; st.marking = st.marking || null;
+    // a free starting test already finished shows its result, not the paper again
+    if (paper.local && o.free && st.first && st.kept && ready) return window.LMLearner.finish(host, paper, st, o, null);
     // a short test is set out narrower on a phone, so its words stay readable; the papers keep one layout everywhere
     var W = paper.local ? (st.w = st.w || (host.clientWidth < 620 ? 440 : 820)) : 820;
     // every change is kept on this device straight away (a moment after the last keystroke, and at once when the page is left)

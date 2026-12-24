@@ -443,6 +443,7 @@ ol.lx-tree:not(.lx-sub) > li::before, ol.lx-tree > li::before { content: counter
 /* questions on their own: a review, the weak points, and where the starting test leaves them */
 .lx-ask.lx-alone::before { display: none; } .lx-alone { padding-top: 8px; }
 .lr-did { margin: 0 0 22px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px 34px; font: 1.04rem/1.4 Arial, sans-serif; } .lr-did b { font: 700 1.7rem 'Lora', Georgia, serif; color: var(--lm, #2c664b); margin-right: 4px; }
+.ck .lr-next { margin: 0 0 30px; padding: 22px 24px 24px; border: 1.6px solid var(--green); border-radius: 16px; } .ck .lr-next .ask { margin: 0 0 6px; } .ck .lr-next .row { margin-top: 16px; } .ck .lr-next a.b { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .ck .lr-res { margin-bottom: 18px; } .ck .lr-say { max-width: 70ch; margin-bottom: 18px; }
 .lr-list { margin: 0; padding: 0; list-style: none; } .lr-list li { display: flex; align-items: center; justify-content: space-between; gap: 18px 30px; padding: 20px 0; border-top: 1px solid var(--line); } .lr-list li > div:first-child { flex: 1; min-width: 0; }
 .ck .lr-q { margin: 9px 0 6px; color: var(--ink); font: 600 1.16rem/1.5 var(--serif); } .lr-q small { font: .86rem Arial, sans-serif; color: var(--soft); } .ck .lr-from { margin: 0; color: var(--soft); font-size: .92rem; } .ck .lr-list .row { margin: 0; flex: none; flex-wrap: nowrap; }

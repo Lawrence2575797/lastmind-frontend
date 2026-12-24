@@ -344,13 +344,16 @@
           var gp = LN().gaps(String(e.t), S.W.lines[S.W.lines.length - 1] || q.st, { u: 'x' }, { k: 'num', q: '' }, api);
           if (gp && gp.form && !gp.want) { S.form = { t: gp.form, said: String(e.t) }; S.W.say = ''; return; }
         }
-        var raw = String(e.t || '').trim(), had = S.W.bad.length;
+        var raw = String(e.t || '').trim(), had = S.W.bad.length, note_ = '', n0 = S.W.steps.length;
+        // '5x = 25 # adding 7': the maths is checked, and the note is shown with it, never marked (since 2026-12-24)
+        if (raw.indexOf('#') > 0) { note_ = raw.slice(raw.indexOf('#')).replace(/^[\s#]+|\s+$/g, ''); raw = raw.slice(0, raw.indexOf('#')).trim(); }
         if (WK && WK.guard && !S.row && /^x\s*=/i.test(raw) && /\^2/.test(q.st) && !S.W.lines.some(function (l) { return new RegExp(WK.guard[0]).test(l); })) { S.W.say = WK.guard[1]; return; }
         var before = partOf(S); type(q, S.W, raw);
         if (S.W.bad.length > had) {
           var b = S.W.bad[S.W.bad.length - 1], mm = S.alias[b.f[0]] || b.f[0], row = S.row || (WK.part || {})[mm] || before; S.W.bad.pop(); S.wrong[row] = (S.wrong[row] || 0) + 1; S.tries++;
           S.W.say = ''; S.phase = 'wrong'; S.typed = raw; note(S, mm, 'Wrote “' + raw + '”. ' + (mm === b.f[0] ? b.f[1] : 'The signs are read off the brackets again'), row); return;
         }
+        if (note_ && S.W.steps.length > n0) S.W.steps[S.W.steps.length - 1].said = note_.charAt(0).toUpperCase() + note_.slice(1);
         if (!S.W.say) S.form = null; if (E.done(S.W.st)) finish(S); return;
       }
       // a line of working (since 2026-12-22): written down, never judged until Submit; 'line' is the old way, kept so old runs replay

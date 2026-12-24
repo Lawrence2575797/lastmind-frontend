@@ -7124,7 +7124,7 @@
      instead of routed through MathQuill at all) -->
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
-<link rel="stylesheet" href="/assets/lessons/lesson.css?v=55">
+<link rel="stylesheet" href="/assets/lessons/lesson.css?v=56">
 <link rel="stylesheet" href="/assets/map/map.css?v=10">
 <link rel="stylesheet" href="/assets/season/christmas.css?v=3">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=26">
@@ -7146,15 +7146,15 @@
 <script src="/assets/lessons/chemistry/checks/index.js?v=c701e9b7"></script>
 <script src="/assets/lessons/biology/course.js?v=7729cc84"></script>
 <script src="/assets/lessons/biology/checks/index.js?v=30120032"></script>
-<script src="/assets/lessons/lesson.js?v=116"></script>
+<script src="/assets/lessons/lesson.js?v=117"></script>
 <script src="/assets/season/christmas.js?v=1"></script>
 <script src="/assets/lessons/check/sure.js?v=5"></script>
-<script src="/assets/map/learner.js?v=9"></script>
+<script src="/assets/map/learner.js?v=10"></script>
 <script src="/assets/map/bank.js?v=3"></script>
-<script src="/assets/map/map.js?v=20"></script>
+<script src="/assets/map/map.js?v=21"></script>
 <script src="/assets/lessons/check/pad.js?v=61"></script>
 <script src="/assets/papers/startflow.js?v=23"></script>
-<script src="/assets/papers/papers.js?v=32"></script>
+<script src="/assets/papers/papers.js?v=33"></script>
 <script src="/assets/plan/data.js?v=1"></script>
 <script src="/assets/plan/core.js?v=2"></script>
 <script src="/assets/plan/plan.js?v=8"></script>
@@ -10805,6 +10805,12 @@
     let lessonPicked = '';   // the lesson or paper open now, '' on the map: coming back from another page opens it again
     let roadAt = null;       // where the road had got to when the map was last shown, so it can be drawn on from there
     let homeLeaving = false, homeAsked = false;
+    // The starting tests are free, with or without an account (since 2026-12-24); everything else needs the subscription. A finished test made without an account stays
+    // on this device, and moves into the account they make or log in to from here (LMLearner.adopt).
+    const TESTS = { maths: 'maths-test', biology: 'biology-test', physics: 'physics-test', chemistry: 'chemistry-test' };
+    const isTest = (id) => Object.values(TESTS).includes(id);
+    // /learn/?test=biology opens that subject's starting test (the landing page's buttons); a test already finished shows its result
+    (() => { const u = new URL(location.href), k = u.searchParams.get('test'); if (!k) return; if (TESTS[k]) { lessonPicked = TESTS[k]; try { localStorage.setItem('lm-subject', k); } catch (_) {} } u.searchParams.delete('test'); history.replaceState(null, '', u.pathname + u.search + u.hash); })();
     // The courses LastMind shows, on every account. Since 2026-12-16 that is GCSE Maths only: the other courses' lessons and practice papers are still in
     // assets/lessons and assets/papers, and what students have saved in them is kept, but nothing not listed here appears. To show one again, add its line back:
     //   { name: 'Biology', level: 'GCSE', board: 'AQA' }, { name: 'Chemistry', level: 'GCSE', board: 'AQA' }, { name: 'Physics', level: 'GCSE', board: 'AQA' }
@@ -10838,20 +10844,27 @@
         const view = contentInner.querySelector('.subject-home');
         // not logged in: the map is shown with every lesson locked, and the way in is at the top of it
         if (isGuestUser) {
-            lessonPicked = ''; showSubscribeBtn(false);   // logged out, the top bar already has Log in / Sign up
-            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: [], locked: true, road: null, onLesson: () => {}, onPaper: () => {}, onWeak: () => {} });
+            showSubscribeBtn(false);   // logged out, the top bar already has Log in / Sign up
+            const go = (id) => { lessonPicked = id; renderSubjectHome(contentInner); };
+            if (isTest(lessonPicked) && window.LMPapers && window.LMPapers.has(lessonPicked)) { window.LMPapers.open(view, lessonPicked, { subject: key, subjectTitle: title, backLabel: 'Map', free: 'guest', onBack: () => { if (!homeLeaving) go(''); }, onSubscribe: openPaywall }); return; }
+            lessonPicked = '';
+            const had = await window.LMLessons.road(key, false).catch(() => null);
+            if (!view.isConnected) return;
+            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: [], locked: true, test: TESTS[key], tested: !!(had && had.tested && had.deep), road: null, onLesson: () => {}, onPaper: go, onWeak: () => {} });
             return;
         }
         // the course needs the LastMind subscription (the server decides: the owner's accounts, or a subscription that is running)
         // without it the map is still shown; opening anything on it brings up the subscription card
         const allowed = await siteAccess();
         showSubscribeBtn(!allowed);
-        if (!allowed) lessonPicked = '';
+        // a test finished before they had an account comes with them
+        if (window.LMLearner && await window.LMLearner.adopt()) homeAsked = false;
+        if (!allowed && !isTest(lessonPicked)) lessonPicked = '';
         if (window.LMPlan) window.LMPlan.at(lessonPicked);   // the time spent on a lesson counts towards the week
         if (!view.isConnected) return;
-        const open = allowed ? (id) => { lessonPicked = id; renderSubjectHome(contentInner); } : () => openPaywall();
+        const open = (id) => { if (!allowed && id && !isTest(id)) return openPaywall(); lessonPicked = id; renderSubjectHome(contentInner); };
         if (lessonPicked) {
-            const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; if (window.LMPlan) window.LMPlan.at(id); }, onPlan: window.LMPlan ? () => open('schedule') : null };
+            const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; if (window.LMPlan) window.LMPlan.at(id); }, onPlan: window.LMPlan && allowed ? () => open('schedule') : null, free: allowed ? '' : 'account', onSubscribe: openPaywall };
             // the schedule covers every subject, so what it opens may be in another one
             if (lessonPicked === 'schedule' && window.LMPlan) window.LMPlan.open(view, { onBack: o.onBack, go: (k, id) => { if (k !== key) { pickCourse(k); roadAt = null; homeAsked = false; } open(id); } });
             else if (lessonPicked === 'weak-points') window.LMLearner.weak(view, o);
@@ -10862,7 +10875,7 @@
         }
         let week = null;   // this week's lessons from the schedule
         const draw = (road) => {
-            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; roadAt = null; homeAsked = false; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: { maths: 'maths-test', biology: 'biology-test', physics: 'physics-test', chemistry: 'chemistry-test' }[key] && window.LMPapers && window.LMPapers.has({ maths: 'maths-test', biology: 'biology-test', physics: 'physics-test', chemistry: 'chemistry-test' }[key]) ? { maths: 'maths-test', biology: 'biology-test', physics: 'physics-test', chemistry: 'chemistry-test' }[key] : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onPlan: window.LMPlan ? () => open('schedule') : null, week, onBank: window.LMBank ? () => open('question-bank') : null });
+            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; roadAt = null; homeAsked = false; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: window.LMPapers && window.LMPapers.has(TESTS[key]) ? TESTS[key] : '', free: !allowed, road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onPlan: window.LMPlan ? () => open('schedule') : null, week, onBank: window.LMBank ? () => open('question-bank') : null });
             roadAt = road.at;
         };
         view.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';

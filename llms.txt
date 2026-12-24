@@ -12,3 +12,5 @@ Until December 2026 LastMind had peer tutoring, an AI tutor and chat (Cortex), k
 - [The course](https://lastmind.co.uk/learn/): the map of every lesson (lessons need the subscription)
 - [Terms](https://lastmind.co.uk/terms/): subscription, renewal, cancellation and refunds
 - [Privacy Policy](https://lastmind.co.uk/privacy/)
+
+The starting tests (one per subject, about 30 minutes) are free and can be taken without an account at https://lastmind.co.uk/. Everything else needs the subscription.
