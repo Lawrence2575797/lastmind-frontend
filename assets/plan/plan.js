@@ -18,7 +18,9 @@
   var asked = {}, sendT = null, dev = '';
   try { dev = localStorage.getItem('lm-dev') || ''; if (!dev) { dev = Math.random().toString(36).slice(2, 10); localStorage.setItem('lm-dev', dev); } } catch (e) { dev = 'here'; }
   var KEY = async function () { return (await L().me()) + ':plan'; };
-  async function read() { var p = (await L().store.get(await KEY())) || {}; p.log = p.log || {}; p.times = p.times || {}; return p; }
+  // the work is spread over the whole week: which days they revise is not asked (since 2026-12-24)
+  var WEEK = [true, true, true, true, true, true, true];
+  async function read() { var p = (await L().store.get(await KEY())) || {}; p.log = p.log || {}; p.times = p.times || {}; if (p.set) p.set.days = WEEK.slice(); return p; }
   function merge(a, b) {
     var newer = function (x, y) { return !x ? y : !y ? x : y.at > x.at ? y : x; }, o = { set: newer(a.set, b.set), week: newer(a.week, b.week), log: Object.assign({}, a.log), times: Object.assign({}, a.times) };
     Object.keys(b.log || {}).forEach(function (d) { o.log[d] = Object.assign({}, o.log[d]); Object.keys(b.log[d]).forEach(function (k) { o.log[d][k] = Math.max(o.log[d][k] || 0, b.log[d][k]); }); });
@@ -143,7 +145,7 @@
 
     function setup() {
       var y0 = today() < '2027-06-14' ? 2027 : 2028, years = Object.keys(window.LM_EXAMS).map(Number).filter(function (y) { return y >= y0; });
-      var set = Object.assign({ subjects: KEYS.filter(function (s) { return c.state[s] && c.state[s].tested; }), science: 'separate', tier: 'higher', year: y0, hours: 0, days: [true, true, true, true, true, true, false], start: '', over: {} }, p.set || {}), picked = !!set.hours;
+      var set = Object.assign({ subjects: KEYS.filter(function (s) { return c.state[s] && c.state[s].tested; }), science: 'separate', tier: 'higher', year: y0, hours: 0, days: WEEK.slice(), start: '', over: {} }, p.set || {}), picked = !!set.hours;
       set.scratch = Object.assign({}, set.scratch);
       if (!set.subjects.length) set.subjects = ['maths'];
       var pill = function (n, v, t, on, type) { return '<label class="sc-pill"><input type="' + type + '" name="' + n + '" value="' + v + '"' + (on ? ' checked' : '') + '><span>' + t + '</span></label>'; };
@@ -171,19 +173,18 @@
         more.innerHTML = (years.length > 1 ? '<fieldset><legend>When are your exams?</legend><div class="sc-pills">' + years.map(function (y) { return pill('year', y, 'Summer ' + y, set.year === y, 'radio'); }).join('') + '</div></fieldset>' : '')
           + (sci ? '<fieldset><legend>Which science do you take?</legend><div class="sc-pills">' + pill('science', 'separate', 'Separate sciences', set.science === 'separate', 'radio') + pill('science', 'combined', 'Combined Science', set.science === 'combined', 'radio') + '</div></fieldset>' : '')
           + '<fieldset><legend>Which tier?</legend><div class="sc-pills">' + pill('tier', 'higher', 'Higher', set.tier === 'higher', 'radio') + pill('tier', 'foundation', 'Foundation', set.tier === 'foundation', 'radio') + '</div></fieldset>'
-          + '<fieldset><legend>Which days can you revise?</legend><div class="sc-pills">' + DAYS.map(function (d, i) { return pill('day', i, d.slice(0, 3), set.days[i], 'checkbox'); }).join('') + '</div></fieldset>'
           + '<fieldset><legend>How long can you give LastMind each week?</legend><div class="sc-step"><button type="button" class="b o" data-less aria-label="Less time">−</button><output aria-live="polite"></output><button type="button" class="b o" data-more aria-label="More time">+</button></div><p class="ck-soft" data-each></p></fieldset>'
           + '<div class="sc-say" data-say></div><div class="row"><button class="b" type="button" data-save>' + (set.ready ? 'Save changes' : 'Make my schedule') + '</button>' + (set.ready ? '<button class="b o" type="button" data-cancel>Cancel</button>' : '') + '</div>';
         if (!picked) set.hours = 0;
         var chosen = !!set.hours, tell = async function (settle) {
           var was = { log: p.log, times: p.times, set: Object.assign({}, set, { hours: set.hours || 3, over: {} }) }; c = await look(was); if (!live()) return; c.was = null; c.load = P.load(was.set.hours, undefined, null);
           if (!chosen) { var n = P.need(c.subs, c.now, set.days, c.D, c.pace, c.D.goal, P.TOP) || P.TOP; set.hours = n; chosen = settle !== false; was.set.hours = n; c.load = P.load(n, undefined, null); }
-          var nd = set.days.filter(Boolean).length; host.querySelector('.sc-step output').textContent = hrs(set.hours); host.querySelector('[data-each]').textContent = nd ? 'About ' + span(set.hours * 60 / nd) + ' a day.' : 'Choose at least one day.';
-          var w = words(was, c, ahead(was, c)); host.querySelector('[data-say]').innerHTML = '<p><b>' + w[0] + '</b></p><p>' + w[1].join(' ') + '</p>'; host.querySelector('[data-save]').disabled = !nd;
+          host.querySelector('.sc-step output').textContent = hrs(set.hours); host.querySelector('[data-each]').textContent = 'About ' + span(set.hours * 60 / 7) + ' a day.';
+          var w = words(was, c, ahead(was, c)); host.querySelector('[data-say]').innerHTML = '<p><b>' + w[0] + '</b></p><p>' + w[1].join(' ') + '</p>';
         };
         var step = function (n) { chosen = picked = true; set.hours = Math.max(1, Math.min(10, set.hours + n)); tell(); };
         more.querySelector('[data-less]').addEventListener('click', function () { step(-0.5); }); more.querySelector('[data-more]').addEventListener('click', function () { step(0.5); });
-        more.querySelectorAll('input').forEach(function (x) { x.addEventListener('change', function () { var n = x.name; if (n === 'day') set.days = DAYS.map(function (d, i) { return more.querySelector('[name=day][value="' + i + '"]').checked; }); else set[n] = n === 'year' ? Number(x.value) : x.value; if (set.days.some(Boolean)) tell(); else host.querySelector('[data-save]').disabled = true; }); });
+        more.querySelectorAll('input').forEach(function (x) { x.addEventListener('change', function () { var n = x.name; set[n] = n === 'year' ? Number(x.value) : x.value; tell(); }); });
         more.querySelector('[data-save]').addEventListener('click', function () { set.ready = true; set.at = Date.now(); if (!set.start) set.start = today(); write(function (q) { q.set = set; }, true).then(again); });
         var cn = more.querySelector('[data-cancel]'); if (cn) cn.addEventListener('click', again);
         tell();
