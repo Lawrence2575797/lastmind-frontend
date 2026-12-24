@@ -59,7 +59,7 @@
       var s = KEYS[i]; if (!window.LM_COURSES[s] || only && only.indexOf(s) < 0) continue;
       var r = await L().road(s, false, (set && set.scratch || {})[s] || 0); state[s] = { tested: r.tested && r.deep, scratch: r.scratch, testAt: r.testAt };
       if (!set || set.subjects.indexOf(s) < 0) continue;
-      var x = { key: s, lessons: [], done: {}, known: r.known, next: {}, papers: [], exams: (window.LM_EXAMS[set.year] || {})[s] || [] }, T = window.LM_TIMES[s];
+      var x = { key: s, lessons: [], done: {}, known: r.known, firstAt: r.firstAt, reviewAt: r.reviewAt, next: {}, papers: [], exams: (window.LM_EXAMS[set.year] || {})[s] || [] }, T = window.LM_TIMES[s];
       window.LM_COURSES[s].topics.forEach(function (t, ti) { t.lessons.forEach(function (l) {
         var m = T[l.id] || [15, 4, '']; if (s !== 'maths' && set.science === 'combined' && m[2].indexOf('s') >= 0 || set.tier === 'foundation' && m[2].indexOf('h') >= 0) return;
         x.lessons.push({ id: l.id, title: l.title, stage: t.title, min: m[0], rev: m[1], late: s !== 'maths' && ti >= LATE[s] }); mins[l.id] = m[0];
@@ -72,7 +72,7 @@
       }
       subs.push(x);
     }
-    var D = set ? P.dates(set.subjects, set.year, now) : null, pace = P.pace(p.times, mins, doneAll), was = set ? P.lately(p.log, now, set.start) : null;
+    var D = set ? P.dates(set.subjects, set.year, now) : null, pace = P.pace(p.times, mins, doneAll), was = set ? P.lately(p.log, now, set.start, set.over) : null;
     var load = set ? P.load(set.hours, (set.over || {})[P.monday(now)], was) : null;
     return { now: now, subs: subs, state: state, D: D, pace: pace, was: was, load: load };
   }
@@ -84,19 +84,45 @@
     return P.forecast(c.subs, c.now, p.set.days, function (w) { return (at[w] === undefined ? base.mins : at[w]) / 60; }, c.D, c.pace);
   }
   var find = function (c, x) { var s = c.subs.filter(function (y) { return y.key === x.s; })[0]; if (!s) return null; if (x.k === 'p') { var pp = window.LMPapers.list(x.s).filter(function (q) { return q.id === x.id; })[0]; return pp && { title: pp.title, min: P.PAPER, done: s.papers.indexOf(x.id) < 0 }; } var l = s.lessons.filter(function (y) { return y.id === x.id; })[0]; return l && { title: l.title, min: l.min * c.pace, done: !!s.done[l.id], known: !!s.known[l.id] }; };
-  // this week's list: made when the week begins or the choices change, then left alone
+  // This week's list: made when the week begins or the choices change, then left still while it is worked through. It corrects itself:
+  // a new week starts with what was left from the one before, then the next lessons up to the time there is; a lesson done that wasn't on the list takes the place of one that was.
+  // w = { start, load, at, items: [{ k, s, id, c: 1 when left from before }], last: { start, done, all } the week before }
   async function ensure(p, c, more) {
-    var m = P.monday(c.now), w = p.week, set = p.set;
+    var m = P.monday(c.now), w = p.week, set = p.set, keep = function (x) { p.week = x; return write(function (q) { q.week = x; }, true).then(function () { return x; }); };
     var since = Math.max.apply(null, [set.at].concat(set.subjects.map(function (s) { return c.state[s] ? c.state[s].testAt : 0; })));   // a starting test taken since can take lessons out
-    if (w && w.start === m && w.at >= since && !more) return w;
-    var kept = w && w.start === m ? w.items.filter(function (x) { var f = find(c, x); return f && (more || f.done && !f.known); }) : [];
-    var f = ahead(p, c), mins = more ? 45 * 7 / Math.max(1, P.dow(c.now) === 6 ? 1 : 7 - P.dow(c.now)) : c.load.mins, spent = 0;
-    if (!more) kept.forEach(function (x) { spent += find(c, x).min; });
-    var had = {}; kept.forEach(function (x) { had[x.id] = 1; });
-    var subs = more ? c.subs.map(function (s) { return Object.assign({}, s, { next: {}, papers: [], lessons: s.lessons.filter(function (l) { return !had[l.id] || s.done[l.id]; }) }); }) : c.subs;
-    var days = more ? [true, true, true, true, true, true, true] : set.days, fresh = P.week(subs, c.now, days, mins, c.D, c.pace, f.tight);
-    w = { start: m, load: Math.round(c.load.mins), at: Math.max(Date.now(), set.at), items: kept.concat(fresh.filter(function (x) { return !had[x.id]; })) };
-    p.week = w; await write(function (q) { q.week = w; }, true); return w;
+    if (w && w.start === m && w.at >= since && !more) {
+      var list = w.items.slice(), n = 0;
+      c.subs.forEach(function (s) { s.lessons.forEach(function (l) {
+        if (!(s.firstAt[l.id] > w.at) || list.some(function (x) { return x.id === l.id; })) return;
+        var open = list.filter(function (x) { return x.k === 'l' && !(find(c, x) || { done: 1 }).done; }), out = open.filter(function (x) { return x.s === s.key; }).pop() || open.pop();
+        if (out) list.splice(list.indexOf(out), 1); list.push({ k: 'l', s: s.key, id: l.id }); n++;
+      }); });
+      return n ? keep(Object.assign({}, w, { items: list, at: Date.now() })) : w;
+    }
+    var same = w && w.start === m, seen = w ? w.items.map(function (x) { return { x: x, f: find(c, x) }; }).filter(function (y) { return y.f; }) : [];
+    var kept = same ? seen.filter(function (y) { return more || y.f.done && !y.f.known; }).map(function (y) { return y.x; }) : [], last = same ? w.last : undefined;
+    if (w && !same) { var dn = seen.filter(function (y) { return y.f.done; }).length; last = { start: w.start, done: dn, all: seen.length }; }
+    var f = ahead(p, c), left = 7 - P.dow(c.now), mins = more ? 45 * 7 / left : c.load.mins, room = mins * left / 7, used = 0, had = {};
+    kept.forEach(function (x) { had[x.id] = 1; });
+    // what was left over goes first, as far as there is time for it and its exam is still to come
+    var over = more ? [] : seen.filter(function (y) {
+      if (y.f.done || same && !y.x.c || used >= room) return false;
+      var s = c.subs.filter(function (z) { return z.key === y.x.s; })[0], l = s.lessons.filter(function (z) { return z.id === y.x.id; })[0], end = l && !l.late && s.key !== 'maths' && s.exams.length > 1 ? s.exams[0] : s.exams[s.exams.length - 1];
+      if (end && c.now >= end) return false; used += y.f.min; return true;
+    }).map(function (y) { had[y.x.id] = 1; return { k: y.x.k, s: y.x.s, id: y.x.id, c: 1 }; });
+    var subs = c.subs.map(function (s) { return Object.assign({}, s, more ? { next: {}, papers: [] } : { papers: s.papers.filter(function (q) { return !had[q]; }) }, { lessons: s.lessons.filter(function (l) { return !had[l.id] || s.done[l.id]; }) }); });
+    var fresh = room - used > 5 ? P.week(subs, c.now, set.days, mins - used * 7 / left, c.D, c.pace, f.tight) : [];
+    w = { start: m, load: Math.round(c.load.mins), at: Math.max(Date.now(), set.at), items: kept.concat(over, fresh.filter(function (x) { return !had[x.id]; })) };
+    if (last) w.last = last; return keep(w);
+  }
+  // the weeks after this one, taking this week's list as done; if it isn't, next Monday works them out again
+  function later(p, c, w) {
+    var nm = P.add(P.monday(c.now), 7), todo = {}; w.items.forEach(function (x) { todo[x.id] = 1; });
+    var subs = c.subs.map(function (s) {
+      var done = Object.assign({}, s.done), next = Object.assign({}, s.next); s.lessons.forEach(function (l) { if (todo[l.id] && !done[l.id]) { done[l.id] = 1; next[l.id] = P.add(nm, 5); } });
+      return Object.assign({}, s, { done: done, next: next, papers: s.papers.filter(function (q) { return !todo[q]; }) });
+    });
+    return ahead(p, Object.assign({}, c, { now: nm, subs: subs, was: c.load.why === 'step' ? c.load.mins : c.was, load: { mins: c.load.mins, why: 'set' } })).weeks;
   }
   // the reviews that fall this week, longest waiting first, and no more than a fair share of it
   function reviews(c) {
@@ -117,14 +143,12 @@
       if (D.byEaster && f.finish > D.easter) { var n = P.need(c.subs, c.now, set.days, D, c.pace, D.easter, P.TOP); if (n && n > h) out.push(hrs(n) + ' a week would finish them by Easter.'); }
     } else {
       head = f.finish ? 'You’re on course to cover every lesson before the paper it’s needed for.' : (step ? 'Building back up to ' : 'At ') + hrs(h) + ' a week, you’ll cover ' + f.done + ' of ' + f.total + ' lessons before your exams.';
-      out.push('What’s examined first comes first in your plan, so your time goes where it counts most.');
       var full = P.need(c.subs, c.now, set.days, D, c.pace, D.ready, P.TOP);
       if (full && full > h) out.push(hrs(full) + ' a week would cover everything with time to spare.');
       else if (!f.finish && h + 1 <= P.TOP) { var g = ahead(p, c, h + 1); if (g.done > f.done) out.push('One more hour a week would take that to ' + (g.done === g.total ? 'all ' + g.total : g.done) + '.'); }
     }
     if (step) {
       out.unshift((c.was < 10 ? 'It’s been quiet lately, so this week starts small, at ' + span(c.load.mins) : 'You’ve been doing about ' + span(c.was) + ' a week, so this week is ' + span(c.load.mins)) + '. It builds back up to the ' + hrs(set.hours) + ' you chose.');
-      var stay = ahead(p, c, c.load.mins / 60); if (stay.done < f.done) out.splice(1, 0, 'Staying at ' + span(c.load.mins) + ' a week would cover ' + stay.done + ', so each step up makes a real difference.');
     }
     if (c.load.why === 'more') out.unshift('You’ve been doing about ' + span(c.was) + ' a week, more than you planned, so your weeks now match that.');
     if (D.guess) out.push('The dates for summer ' + set.year + ' haven’t been published yet, so these are estimates.');
@@ -192,29 +216,46 @@
     }
 
     async function show() {
-      var set = p.set, w = await ensure(p, c), f = ahead(p, c), said = words(p, c, f), m = P.monday(c.now), D = c.D; if (!live()) return;
-      var items = w.items.map(function (x) { return Object.assign({}, x, find(c, x) || { gone: 1 }); }).filter(function (x) { return !x.gone; }), done = items.filter(function (x) { return x.done; }), left = items.filter(function (x) { return !x.done; }), revs = reviews(c);
-      var plan = P.spread(left.concat(revs), c.now, set.days, function (x) { return x.min; }), spent = 0; for (var i = 0; i < 7; i++) { var g = p.log[P.add(m, i)] || {}; Object.keys(g).forEach(function (k) { spent += g[k]; }); }
+      var set = p.set, w = await ensure(p, c), f = ahead(p, c), said = words(p, c, f), m = P.monday(c.now), sun = P.add(m, 6), D = c.D, wk = later(p, c, w); if (!live()) return;
+      var items = w.items.map(function (x) { return Object.assign({}, x, find(c, x) || { gone: 1 }); }).filter(function (x) { return !x.gone; }), m0 = P.date(m).setHours(0, 0, 0, 0);
+      // reviews done this week count towards it too
+      c.subs.forEach(function (s) { s.lessons.forEach(function (l) { if (s.reviewAt[l.id] >= m0) items.push({ k: 'r', s: s.key, id: l.id, title: l.title, min: l.rev, done: 1 }); }); });
+      var revs = reviews(c), wait = revs.filter(function (x) { return x.was > c.now; }), done = items.filter(function (x) { return x.done; }), left = revs.filter(function (x) { return x.was <= c.now; }).concat(items.filter(function (x) { return !x.done; }));
+      var todo = left.length + wait.length, all_ = todo + done.length, mins = left.concat(wait).reduce(function (n, x) { return n + x.min; }, 0), first = true;
+      var short = function (d) { var x = P.date(d); return x.getDate() + ' ' + MON[x.getMonth()].slice(0, 3); };
       var row = function (x) {
-        var kind = x.k === 'r' ? 'Review' : x.k === 'p' ? 'Practice paper' : 'Lesson', wait = x.k === 'r' && x.was > c.now, inner = '<i style="background:' + colour(x.s) + '"></i><span><b>' + esc(x.title) + '</b><small>' + NAME[x.s] + ' · ' + kind + (x.done ? '' : ' · ' + span(x.min)) + '</small></span>';
-        return '<li>' + (wait ? '<div class="sc-item">' + inner + '</div>' : '<button type="button" class="sc-item" data-s="' + x.s + '" data-id="' + x.id + '">' + inner + '<em>' + (x.done ? 'Done' : 'Start') + '</em></button>') + '</li>';
+        var kind = x.k === 'r' ? 'Review' : x.k === 'p' ? 'Practice paper' : 'Lesson', later_ = !x.done && x.k === 'r' && x.was > c.now, main = !x.done && !later_ && first; if (main) first = false;
+        var inner = '<i class="sc-tick' + (x.done ? ' on' : '') + '" style="color:' + colour(x.s) + '">' + (x.done ? '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9.5 10 3"/></svg>' : '') + '</i><span><b>' + esc(x.title) + '</b><small><strong style="color:' + colour(x.s) + '">' + NAME[x.s] + '</strong> · ' + kind + (x.done ? '' : ' · ' + span(x.min)) + (x.c && !x.done ? (w.last && w.last.start === P.add(m, -7) ? ' · from last week' : ' · from before') : '') + '</small></span><em' + (main ? ' class="go"' : '') + '>' + (x.done ? 'Done' : later_ ? 'From ' + DAYS[P.dow(x.was)] : 'Start') + '</em>';
+        return '<li' + (x.done ? ' class="is-done"' : '') + '>' + (later_ || x.done && x.k === 'r' ? '<div class="sc-item">' + inner + '</div>' : '<button type="button" class="sc-item" data-s="' + x.s + '" data-id="' + x.id + '">' + inner + '</button>') + '</li>';
       };
+      var off = (set.over || {})[m] === 0;
+      // what happened last week, and what the plan did about it
+      var L0 = w.last, back = items.filter(function (x) { return x.c; }).length, note = '';
+      if (L0 && L0.all) {
+        if (L0.start !== P.add(m, -7)) note = 'Welcome back. Your plan has been worked out again from this week' + (back ? ', starting with what was left.' : '.');
+        else if (L0.done >= L0.all) note = 'You finished everything last week. Your plan has moved on.';
+        else note = (L0.done ? 'You finished ' + L0.done + ' of ' + L0.all + ' last week. ' : '') + (back ? (L0.done ? 'What was left' : 'What was left from last week') + ' comes first this week, and the weeks after have been worked out again.' : 'Your plan has been worked out again from here.');
+      }
       var next = D.all.filter(function (e) { return e.d >= c.now; }), topics = function (k) {
         var by = {}; k.lessons.forEach(function (l) { var s = by[l.s] = by[l.s] || { n: 0, a: l.title, b: '' }; s.n++; s.b = l.title; });
-        return KEYS.filter(function (s) { return by[s]; }).map(function (s) { return '<span><b style="color:' + colour(s) + '">' + NAME[s] + '</b> ' + esc(by[s].a) + (by[s].n > 1 ? ' to ' + esc(by[s].b) : '') + ' (' + by[s].n + ')</span>'; }).join('');
+        return KEYS.filter(function (s) { return by[s]; }).map(function (s) { return '<p><b style="color:' + colour(s) + '">' + NAME[s] + '</b><span>' + esc(by[s].a) + (by[s].n > 1 ? ' <i>to</i> ' + esc(by[s].b) : '') + '<small>' + many(by[s].n, 'lesson') + '</small></span></p>'; }).join('');
       };
-      shell('<p class="ask">' + said[0] + '</p>' + said[1].map(function (t) { return '<p class="ck-soft">' + t + '</p>'; }).join('')
-        + (next.length ? '<p class="sc-exam"><b>Next exam:</b> ' + NAME[next[0].s] + ' Paper ' + next[0].n + ', ' + (D.guess ? 'around ' : '') + dm(next[0].d) + ' (' + (P.gap(c.now, next[0].d) >= 14 ? many(Math.floor(P.gap(c.now, next[0].d) / 7), 'week') : many(P.gap(c.now, next[0].d), 'day')) + ' away)</p>' : '')
-        + '<div class="sc-head"><h2>This week</h2><span>' + (spent >= 1 ? span(spent) + ' done, ' : '') + many(left.length + revs.length, 'thing') + ' to do</span></div>'
-        + (left.length + revs.length ? plan.filter(function (d) { return d.items.length || d.d === c.now; }).map(function (d) { return '<section class="sc-day' + (d.d === c.now ? ' is-today' : '') + '"><h3>' + (d.d === c.now ? 'Today' : DAYS[P.dow(d.d)]) + '<small>' + (d.items.length ? 'about ' + span(d.mins) : 'nothing set') + '</small></h3><ul>' + d.items.map(row).join('') + '</ul></section>'; }).join('')
-          : '<p class="ck-soft">' + ((set.over || {})[m] === 0 && !done.length ? 'You’re having this week off. The weeks ahead already allow for it.' : 'That’s everything for this week. Well done.') + '</p>')
-        + '<div class="row">' + (!left.length && f.total ? '<button class="b" type="button" data-extra>Do a bit more</button>' : '') + '<button class="b o" type="button" data-edit>Change my schedule</button>' + '</div>'
-        + '<label class="sc-over">Time for this week <select data-over><option value="">As planned</option>' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (h) { return '<option value="' + h + '"' + ((set.over || {})[m] === h ? ' selected' : '') + '>' + (h ? hrs(h) : 'Having the week off') + '</option>'; }).join('') + '</select></label>'
-        + (done.length ? '<details class="sc-done"><summary>Done this week (' + done.length + ')</summary><ul>' + done.map(row).join('') + '</ul></details>' : '')
-        + '<h2>The weeks ahead</h2><ol class="sc-weeks">' + f.weeks.slice(1).map(function (k) {
-          var ex = D.all.filter(function (e) { return P.monday(e.d) === k.start; }), hol = D.easter && P.monday(D.easter) === k.start;
-          return '<li' + (ex.length ? ' class="has-exam"' : '') + '><b>' + dm(k.start) + '</b><div>' + (hol ? '<span>Easter weekend</span>' : '') + ex.map(function (e) { return '<span class="sc-x">' + NAME[e.s] + ' Paper ' + e.n + ', ' + (D.guess ? 'around ' : '') + DAYS[P.dow(e.d)] + ' ' + dm(e.d) + '</span>'; }).join('') + topics(k) + k.papers.map(function (q) { var t = window.LMPapers.list(q.s).filter(function (z) { return z.id === q.id; })[0]; return '<span><b style="color:' + colour(q.s) + '">' + NAME[q.s] + '</b> ' + esc(t ? t.title : 'Practice paper') + '</span>'; }).join('') + (k.reviews ? '<span class="sc-r">' + many(k.reviews, 'review') + '</span>' : '') + '</div></li>';
-        }).join('') + '</ol><p class="ck-soft">This moves with you: miss a day, or get ahead, and the weeks are worked out again.</p>');
+      var weekRow = function (k) {
+        var ex = D.all.filter(function (e) { return P.monday(e.d) === k.start; }), hol = D.easter && P.monday(D.easter) === k.start;
+        var body = ex.map(function (e) { return '<p class="sc-x"><b style="color:' + colour(e.s) + '">' + NAME[e.s] + '</b><span>Paper ' + e.n + ' exam, ' + (D.guess ? 'around ' : '') + DAYS[P.dow(e.d)] + ' ' + dm(e.d) + '</span></p>'; }).join('') + topics(k)
+          + k.papers.map(function (q) { var t = window.LMPapers.list(q.s).filter(function (z) { return z.id === q.id; })[0]; return '<p><b style="color:' + colour(q.s) + '">' + NAME[q.s] + '</b><span>' + esc(t ? t.title : 'Practice paper') + '</span></p>'; }).join('') + (k.reviews ? '<p><b>Reviews</b><span>' + many(k.reviews, 'short review') + '</span></p>' : '');
+        return '<li' + (ex.length ? ' class="has-exam"' : '') + '><h3>' + short(k.start) + ' to ' + short(P.add(k.start, 6)) + '<small>' + (k.mins >= 5 ? 'about ' + span(Math.round(k.mins / 15) * 15 || 15) : '') + (hol ? (k.mins >= 5 ? ', ' : '') + 'Easter weekend' : '') + '</small></h3><div>' + (body || '<p><span>Nothing set</span></p>') + '</div></li>';
+      };
+      shell('<div class="sc-top"><p class="ask">' + said[0] + '</p>' + said[1].map(function (t) { return '<p class="ck-soft">' + t + '</p>'; }).join('')
+        + (next.length ? '<p class="sc-exam"><b>Next exam:</b> ' + NAME[next[0].s] + ' Paper ' + next[0].n + ', ' + (D.guess ? 'around ' : '') + dm(next[0].d) + ' (' + (P.gap(c.now, next[0].d) >= 14 ? many(Math.floor(P.gap(c.now, next[0].d) / 7), 'week') : many(P.gap(c.now, next[0].d), 'day')) + ' away)</p>' : '') + '</div>'
+        + '<section class="sc-week"><header><h2>This week</h2><span>' + dm(m) + ' to ' + dm(sun) + '</span></header>'
+        + (all_ ? '<div class="sc-prog"><i role="progressbar" aria-label="Done this week" aria-valuemin="0" aria-valuemax="' + all_ + '" aria-valuenow="' + done.length + '"><b style="width:' + Math.round(done.length / all_ * 100) + '%"></b></i><span><b>' + done.length + ' of ' + all_ + ' done</b>' + (todo ? ', about ' + span(mins) + ' left' : '') + '</span></div>' : '')
+        + (off ? '<p class="sc-note">You’re having this week off. The weeks ahead already allow for it' + (todo ? ', and these reviews are only here if you want them.' : '.') + '</p>' : note ? '<p class="sc-note">' + note + '</p>' : '')
+        + (todo || off ? '' : '<p class="sc-note">That’s everything for this week. Well done.</p>')
+        + '<ul>' + left.concat(wait, done).map(row).join('') + '</ul>'
+        + '<footer>' + (!items.some(function (x) { return !x.done; }) && f.total ? '<button class="b" type="button" data-extra>Do a bit more</button>' : '') + '<label class="sc-over">Time for this week <select data-over><option value="">As planned</option>' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (h) { return '<option value="' + h + '"' + ((set.over || {})[m] === h ? ' selected' : '') + '>' + (h ? hrs(h) : 'Having the week off') + '</option>'; }).join('') + '</select></label><button class="b o" type="button" data-edit>Change my schedule</button></footer></section>'
+        + (wk.length ? '<h2>The weeks ahead</h2><p class="ck-soft">Each week is worked out again from what you’ve finished, so anything missed is fitted back in.</p><ol class="sc-weeks">' + wk.slice(0, 4).map(weekRow).join('') + '</ol>'
+          + (wk.length > 4 ? '<details class="sc-rest"><summary>See every week up to your exams</summary><ol class="sc-weeks">' + wk.slice(4).map(weekRow).join('') + '</ol></details>' : '') : ''));
       all('.sc-item[data-id]', function (b) { o.go(b.dataset.s, b.dataset.id); });
       all('[data-edit]', function () { setup(); }); all('[data-extra]', function () { ensure(p, c, true).then(again); });
       host.querySelector('[data-over]').addEventListener('change', function () { var v = this.value; write(function (q) { q.set.over = q.set.over || {}; if (v === '') delete q.set.over[m]; else q.set.over[m] = Number(v); q.set.at = Date.now(); }, true).then(again); });

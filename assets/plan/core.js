@@ -69,10 +69,10 @@
     for (var h = 1; h <= most; h += 0.5) { var f = forecast(subs, today, days, function () { return h; }, D, pace); if (f.finish && f.finish <= by) return h; }
     return null;
   }
-  // what the student has really been doing: the average of the last two whole weeks since they started, in minutes; null until there is one
-  function lately(log, today, start) {
+  // what the student has really been doing: the average of the last two whole weeks since they started, in minutes; null until there is one. A week they chose to have off doesn't count
+  function lately(log, today, start, over) {
     var m = monday(today), got = [];
-    for (var i = 1; i <= 2; i++) { var a = add(m, -7 * i); if (a < start) break; var n = 0; for (var j = 0; j < 7; j++) { var L = log[add(a, j)] || {}; Object.keys(L).forEach(function (k) { n += L[k]; }); } got.push(n); }
+    for (var i = 1; i <= 2; i++) { var a = add(m, -7 * i); if (a < start) break; if ((over || {})[a] === 0) continue; var n = 0; for (var j = 0; j < 7; j++) { var L = log[add(a, j)] || {}; Object.keys(L).forEach(function (k) { n += L[k]; }); } got.push(n); }
     return got.length ? got.reduce(function (x, y) { return x + y; }, 0) / got.length : null;
   }
   // this week in minutes: what they chose, unless they have been doing a good deal less (a step up from that) or more (that)
@@ -97,21 +97,11 @@
     if (!any) while (t >= PAPER * 0.8 && paper());
     return items;
   }
-  // which day each thing falls on. Reviews go on the day they are due (or the next day worked), and what is not done is spread over the days that are left
-  function spread(todo, today, days, size) {
-    var end = add(monday(today), 6), on = [], out = {}; for (var d = today; d <= end; d = add(d, 1)) if (days[dow(d)]) on.push(d);
-    if (!on.length) on = [today];
-    on.forEach(function (d) { out[d] = []; }); var full = {}; on.forEach(function (d) { full[d] = 0; });
-    todo.filter(function (x) { return x.k === 'r'; }).forEach(function (x) { var d = on.filter(function (o) { return o >= x.d; })[0] || on[on.length - 1]; out[d].push(x); full[d] += size(x); });
-    var rest = todo.filter(function (x) { return x.k !== 'r'; }), all = sum(rest, size) + sum(on, function (d) { return full[d]; }), each = all / on.length, i = 0;
-    rest.forEach(function (x) { while (i < on.length - 1 && full[on[i]] + size(x) / 2 > each) i++; out[on[i]].push(x); full[on[i]] += size(x); });
-    return on.map(function (d) { return { d: d, items: out[d], mins: full[d] }; });
-  }
   // how this student's time compares with the estimates, once they have finished three lessons with a time: between two thirds and half as long again
   function pace(times, mins, done) {
     var a = 0, b = 0, n = 0; Object.keys(times).forEach(function (id) { if (done[id] && mins[id] && times[id] >= mins[id] * 0.25) { a += Math.min(times[id], mins[id] * 3); b += mins[id]; n++; } });
     return n < 3 ? 1 : Math.max(0.67, Math.min(1.5, a / b));
   }
-  var api = { TOP: TOP, PAPER: PAPER, day: day, date: date, add: add, gap: gap, dow: dow, monday: monday, dates: dates, forecast: forecast, need: need, lately: lately, load: load, week: week, spread: spread, pace: pace };
+  var api = { TOP: TOP, PAPER: PAPER, day: day, date: date, add: add, gap: gap, dow: dow, monday: monday, dates: dates, forecast: forecast, need: need, lately: lately, load: load, week: week, pace: pace };
   root.LMPlanCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
