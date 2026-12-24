@@ -7169,7 +7169,7 @@
 <script src="/assets/papers/papers.js?v=34"></script>
 <script src="/assets/plan/data.js?v=1"></script>
 <script src="/assets/plan/core.js?v=2"></script>
-<script src="/assets/plan/plan.js?v=8"></script>
+<script src="/assets/plan/plan.js?v=9"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -10853,6 +10853,7 @@
         contentInner.innerHTML = '<section class="lib-view lib-subject learn-view subject-home"></section>';
         contentInner.scrollTop = 0;
         const view = contentInner.querySelector('.subject-home');
+        setTimeout(() => { if (view.isConnected && !view.children.length) view.innerHTML = '<div style="display:grid;place-items:center;min-height:60vh"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>'; }, 400);
         // not logged in: the map is shown with every lesson locked, and the way in is at the top of it
         if (isGuestUser) {
             showSubscribeBtn(false);   // logged out, the top bar already has Log in / Sign up
@@ -10892,20 +10893,43 @@
         if (!view.isConnected) return;
         if (road.any || !ask) draw(road);
         if (!ask) return;
+        // nothing saved on this device yet: give the account's saved work a moment to arrive, then show the map anyway
+        const early = road.any ? 0 : setTimeout(() => { if (view.isConnected && !view.querySelector('.rm-acts')) draw(road); }, 2000);
         const [newer] = await Promise.all([window.LMLessons.road(key, true), window.LMPlan ? window.LMPlan.pull() : null]);
+        clearTimeout(early);
         const week2 = window.LMPlan ? await window.LMPlan.glance(key) : null, moved = JSON.stringify(week2) !== JSON.stringify(week); week = week2;
         if (view.isConnected && (!road.any || moved || ['at', 'done', 'known', 'due', 'open', 'tested', 'deep', 'weak', 'sure', 'level'].some((k) => JSON.stringify(newer[k]) !== JSON.stringify(road[k])))) draw(newer);
     }
     // ---------- the LastMind subscription (£8.99 a month): the course, the practice papers and their marking
     let siteAllowed = null;   // remembered for the session once it is yes
+    // The servers can be asleep or slow, and the map must not wait for them: after a moment it opens on the last answer this account was given (kept on
+    // this device), and puts itself right if the server then says something different. ?fresh=1, just after a payment, waits for the real answer.
+    const siteKey = () => { try { const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x)); const u = k && JSON.parse(localStorage.getItem(k)).user; return u && u.id ? 'lm-site-access:' + u.id : ''; } catch (_) { return ''; } };
     async function siteAccess(fresh) {
         if (siteAllowed === true && !fresh) return true;
+        const asked = askSiteAccess(fresh);
+        if (fresh) return asked;
+        const key = siteKey(); let last = null;
+        try { last = key && localStorage.getItem(key); } catch (_) { /* storage blocked: wait for the server a little longer */ }
+        const guess = last === null || last === '' ? siteAllowed !== false : last === '1';
+        const late = {};
+        const got = await Promise.race([asked, new Promise((r) => setTimeout(() => r(late), last ? 1500 : 5000))]);
+        if (got !== late) return got;
+        asked.then((real) => {
+            if (real === guess || lessonPicked) { if (real !== guess) showSubscribeBtn(!real); return; }   // never pulls a lesson away: the next page opened has the right answer
+            const ci = document.getElementById('contentInner');
+            if (ci && ci.querySelector('.subject-home')) renderSubjectHome(ci);
+        });
+        return guess;
+    }
+    async function askSiteAccess(fresh) {
         try {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session || session.user.is_anonymous) return false;
             const r = await fetch(`${COMPILE_BACKEND_URL}/site/access${fresh ? '?fresh=1' : ''}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
             if (!r.ok) return siteAllowed !== false;   // the check itself failing never locks anyone out
             siteAllowed = (await r.json().catch(() => ({}))).allowed === true;
+            try { localStorage.setItem('lm-site-access:' + session.user.id, siteAllowed ? '1' : '0'); } catch (_) { /* asked again next time */ }
             return siteAllowed;
         } catch (err) { return siteAllowed !== false; }
     }
@@ -35692,8 +35716,9 @@
         // the automatic first-load trigger, a one-line revert if it
         // returns: restore the `if (!folders.length) { sfShowSubjectPickerWizard(); } else { ... }` branch.
         if (!openedViaDeepLink) {
-            const tourStatus = await fetchOnboardingStatus();
-            {
+            // the map opens straight away: nothing the server is asked may hold it up
+            goToSimulateHome();
+            fetchOnboardingStatus().then((tourStatus) => {
                 if (tourStatus) {
                     if (isOwnerAccount && !tourStatus.seenPremiumTour) {
                         startTour('premium');
@@ -35701,16 +35726,7 @@
                         startTour('free');
                     }
                 }
-                // Cortex is the sidebar's default landing tab now, always - not Subjects, and not
-                // the per-subject scheduling feed. sfMaybeShowFeed's own recommendation logic
-                // (sfComputeGlobalNextLesson etc.) stays fully intact below, just not called from
-                // this default-landing path any more: it used to run FIRST and mount its own feed
-                // UI as a side effect the moment it found anything due, which meant Cortex only
-                // ever showed up for an account with nothing scheduled - in practice, almost never.
-                // Deliberately left in the codebase, not deleted, for when subject-based scheduling
-                // on the landing page returns.
-                goToSimulateHome();
-            }
+            }).catch(() => {});
         }
     }
 

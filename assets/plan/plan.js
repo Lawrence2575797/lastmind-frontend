@@ -29,7 +29,9 @@
   }
   async function token() { try { var r = await deps.supabase.auth.getSession(), s = r.data && r.data.session; return s && !s.user.is_anonymous ? s.access_token : ''; } catch (e) { return ''; } }
   // the account's copy, once a visit, waited for only briefly
-  async function pull() {
+  // never waits more than 5 seconds: with a server asleep the plan kept on this device is shown, and what arrives later is used next time
+  function pull() { return Promise.race([pullNow(), new Promise(function (go) { setTimeout(go, 5000); })]); }
+  async function pullNow() {
     var k = await KEY(); if (asked[k]) return asked[k];
     return asked[k] = (async function () {
       var t = await token(); if (!t || navigator.onLine === false) return;
