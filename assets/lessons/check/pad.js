@@ -177,7 +177,7 @@
     // fractions said in words: a half, three quarters, two fifths
     for (var i = 0; i < w.length; i++) {
       if (!(w[i] in PARTS)) continue;
-      if (w[i] === 'half' && w[i + 1] === 'of' && !(i && (w[i - 1] === 'a' || /^\d+$/.test(w[i - 1])))) { w[i] = '1/2'; continue; } if (!i) continue;
+      if (w[i] === 'half' && !(i && (w[i - 1] === 'a' || /^\d+$/.test(w[i - 1])))) { w[i] = '1/2'; continue; } if (!i) continue;
       if (/^\d+$/.test(w[i - 1])) { w.splice(i - 1, 2, w[i - 1] + '/' + PARTS[w[i]]); i--; } else if (w[i - 1] === 'a') { w.splice(i - 1, 2, '1/' + PARTS[w[i]]); i--; }
     }
     // the power of a number said as an order: to the fourth
@@ -220,15 +220,16 @@
   function kind(w, nx) {
     if (w === '|' || w === '¶') return w; if (/^§/.test(w)) return 'N';
     if (w === 'all' && /^(over|squared)$/.test(nx) || /^(less|greater|more)$/.test(w) && /^(than|or)$/.test(nx) || w === 'than') return 'M';
+    if (w === 'power' && !/^(of|\d.*|[b-hj-z])$/.test(nx || '') && !((nx || '') in ONES)) return 'W';          // power in watts, not a power of a number
     if (isNum(w) || SIGN.test(w) || UNIT.test(w) || w in PARTS || /\d/.test(w) || /[=+×÷\/^√()]/.test(w) || /^[b-hj-zπ]$/.test(w) || /^(ex|zed)$/.test(w)) return 'M';
-    if (w === 'a' && SIGN.test(nx || '')) return 'M';
+    if (w === 'a' && (SIGN.test(nx || '') || (nx || '') in PARTS)) return 'M';
     return SMALL.test(w) ? 'S' : 'W';
   }
   // what is said about a line, as a short comment
   function comment(words, m) {
     var t = numbers(words.filter(function (w) { return w !== '|'; }).map(function (w) { return w === 'one' ? 'ONE' : w; })).join(' ').replace(/ONE/g, 'one');
     t = t.replace(/^((and|so|then|now|next|therefore|okay|for|if|the|we|have|that|this|which|is|are|there|thats|im|i|its|was|being|well|with|get|to|by|firstly|finally|lastly|first(?= (?:we|i|im|\w+ing)\b))\s+)+(?=\S)/, function (x) { return /\bfor the $/.test(x) ? 'for the ' : /\bby $/.test(x) && !/ing\b/.test(t.slice(x.length).split(' ')[0]) ? 'by ' : ''; });
-    t = t.replace(/(\s+(is|are|be|takes?|has|will|would|and|so|then|the|a|which|that|gives?|equals?|to|we|i|get))+$/, '').replace(/(\d)\s+([a-z])(?![a-z])/g, '$1$2').replace(/\s+plus\s+/g, ' + ').replace(/\s+minus\s+/g, ' − ').replace(/\s+equals\s+/g, ' = ');
+    t = t.replace(/(\s+(is|are|be|takes?|gets|has|will|would|and|so|then|the|a|which|that|gives?|equals?|to|we|i|get))+$/, '').replace(/(\d)\s+([a-z])(?![a-z])/g, '$1$2').replace(/\s+plus\s+/g, ' + ').replace(/\s+minus\s+/g, ' − ').replace(/\s+equals\s+/g, ' = ').replace(/\s+times\s+/g, ' × ').replace(/\s+(divided by|over)\s+/g, ' ÷ ');
     var k = t.match(/^(.*?)\s*\b(?:would |will |all |each )?costs?$/); if (k && !/^cost\b/.test(t)) t = !k[1] ? 'cost' : /^(the )?(total|whole|overall|new|old|final)$/.test(k[1]) ? k[1] + ' cost' : 'cost of ' + k[1];
     // adding up terms with letters in them is collecting like terms
     if (SUM.test(t) && /[a-z]/.test(String(m || '').replace(/sin|cos|tan|[ckm]?m\b|kg|mg/g, '')) && /[+−\-]/.test(m)) t = 'collecting like terms';
@@ -237,22 +238,26 @@
   }
   function steps(said, ctx) {
     var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[,;?!:]|\.(?=\s|$)/g, ' | ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/([a-z])-([a-z])/g, '$1 $2').replace(/([=+×÷*()])/g, ' $1 ').replace(/\s[-−–](?=\s)/g, ' minus ') + ' ', send = false, notes = [];
-    t = t.replace(/\b(next|new)[ -]?line\b/g, ' ¶ ').replace(/\s(enter|write it|send it)[\s|]*$/, ' ¶ ').replace(/\b(okay|ok|you know|i (think|reckon|guess|mean i think)( that)?|i (may|might|would|will|can|could) say|(id|ill|lets) (say|see)|basically|obviously|alright|well|please)\b/g, ' ').replace(/\btheres\b/g, ' ').replace(/\bits\b/g, 'is');
+    t = t.replace(/\b(next|new)[ -]?line\b/g, ' ¶ ').replace(/\s(enter|write it|send it)[\s|]*$/, ' ¶ ').replace(/\b(okay|ok|you know|i (think|reckon|guess|mean i think)( that)?|i (may|might|would|will|can|could) say|(id|ill|lets) (say|see)|basically|obviously|alright|well|please)\b/g, ' ').replace(/\btheres\b|\bthere (are|is|were)\b/g, ' ').replace(/\bits\b/g, 'is');
     t = t.replace(/\b(and |so )*(thats|that is|which is) (my|the) (final )?answer\b|\b(so |and )*(my|the) (final )?answer is\b|\bthats it\b/g, ' ');
     t = mended(closed(t).replace(/\s+/g, ' ')).replace(/\b(to|too) (?=brackets?\b)/g, 'two ').replace(/\bfor (?=brackets?\b)/g, 'four ').replace(/\s+/g, ' ');
     t = t.replace(/\b[a-z]+\b/g, function (w) { return GER.hasOwnProperty(w) && w !== 'double' ? GER[w] : w; }).replace(/\bfactorizing\b/g, 'factorising');
     var keep = function (w, back) { notes.push({ w: w.trim().split(/\s+/), back: back }); return ' §' + (notes.length - 1) + ' '; };
     // done to both sides: '(I'm) dividing both sides by 2', 'subtract 5 from both sides'
-    t = t.replace(/\b(?:(?:im|by|we|i) )?(add|adding|subtract|subtracting|take|taking|minus|minusing|multiply|multiplying|times|timesing|divide|dividing|halving|doubling|square|squaring|square rooting|rooting)((?: (?!(?:=|equals|gives|§\d+|¶)(?: |$))\S+){0,5}?) (both sides|each side|everything|through)(?: by (negative |minus )?(\S+))?(?= )/g, function (m, v, mid, sides, neg, n) {
+    t = t.replace(/\b(?:(?:im|by|we|i) )?(add|adding|subtract|subtracting|take|taking|minus|minusing|multiply|multiplying|times|timesing|divide|dividing|halving|doubling|square rooting|square|squaring|rooting)((?: (?!(?:=|equals|gives|§\d+|¶)(?: |$))\S+){0,5}?) (both sides|each side|everything|through)(?: by (negative |minus )?(\S+))?(?= )/g, function (m, v, mid, sides, neg, n) {
       var V = { add: 'adding', subtract: 'subtracting', take: 'taking', minus: 'subtracting', minusing: 'subtracting', multiply: 'multiplying', times: 'multiplying', timesing: 'multiplying', divide: 'dividing', square: 'squaring' }[v] || v;
       return keep(V + mid + ' ' + sides + (n ? ' by ' + (neg ? '−' : '') + n : ''));
     });
     // 'dividing by 2 gives x = 4': the result is a new line
     t = t.replace(/\b(dividing|multiplying) by (\S+) (?:gives|giving|makes|gets|so|we get|you get|to get) (?=(?:\S+ ){1,3}(?:=|equals|is) )/g, function (m, v, n) { return keep(v + ' by ' + n); });
     t = t.replace(/\bsubstituting ((?:(?!¶)\S+ ){1,8}?)(?:gives|giving|we get|you get|to get) /g, function (m, a) { return keep('substituting ' + a.replace(/\b(\S+) (?:equals|=|is) (\S+)/g, '$1 = $2')); });
+    // 'substituting x equals 2 and y equals 9' on its own, and 'when x is 3 …', say what the next line uses
+    t = t.replace(/\bsubstituting (\S+ (?:equals|=|is) \S+(?: and \S+ (?:equals|=|is) \S+)*|\S+ (?:for|in for|into) \S+) (?=[|¶]|$)/g, function (m, a) { return keep('substituting ' + a.replace(/ (?:equals|=|is) /g, ' = ')); });
+    t = t.replace(/\b(when|if) ([a-z]) (?:equals|=|is) (minus |negative )?(\S+) /g, function (m, a, v, neg, n) { return keep(a + ' ' + v + ' = ' + (neg ? '−' : '') + n); });
     t = t.replace(/\b(?:because|since|seeing as) ((?:(?!so |then |therefore |which means |that means |[|¶§])\S+ )+)/g, function (m, a) { return keep(a, true); });
     var w = t.trim().split(/\s+/).filter(Boolean), ks = w.map(function (x, i) { return kind(x, w[i + 1]); });
     var on = function (i) { while (w[i] === '|') i++; return i; }, noun = function (i) { i = on(i); return ks[i] === 'W' && !ACT.test(w[i]) && !/^(for|because|costs?|at|each|please)$/.test(w[i]); };
+    var EQ = /^(equals?|=|is|gives?|giving|makes?)$/, owned = function (i) { return LINK.test(w[i - 1] || '') || OPER.test(w[i - 1] || ''); }, edge = function (i) { return i >= w.length || /^([|¶]|so|and|then|which|therefore)$/.test(w[i]); };
     var OPER = /^(plus|minus|times|over|equals?|=|\+|×|÷|\/|by|divided|multiplied|negative|power)$/, open_ = function () { var d = 0; cur.raw.forEach(function (z, n) { if (z === '(' || !d && /^brackets?$/.test(z)) d++; else if (z === ')' || d && /^brackets?$/.test(z) && SIGN.test(cur.raw[n + 1] || '=')) d--; }); return d > 0; };
     var items = [], cur = { raw: [], c: [], b: [], fresh: false }, some = function () { return cur.raw.some(function (x) { return kind(x) === 'M'; }); };
     var end = function (fresh) { if (some()) { items.push(cur); cur = { raw: [], c: [], b: [], fresh: fresh }; } else { cur.raw = []; cur.fresh = cur.fresh || fresh; } };
@@ -261,7 +266,21 @@
       if (ks[i] === 'N') { var nt = notes[Number(w[i].slice(1))]; if (!(nt.back && some())) end(true); if (nt.back && some()) cur.b.push(nt.w); else cur.c.push(nt.w); i++; if (LINK.test(w[on(i)] || '') && !nt.back) i = on(i) + 1; continue; }
       // after a pause, a number straight after a finished value begins a new line: '… is 24' … '24 minus 15 is 9'
       if (w[i] === '|') { var la = cur.raw[cur.raw.length - 1] || '', nn = w[on(i)] || ''; if ((/^\d/.test(nn) || nn in ONES || nn in TENS) && !(la in TENS) && /^(\d.*|[b-hj-z]|squared|cubed|\))$|^\w*(teen|one|two|three|four|five|six|seven|eight|nine|ten)$/.test(la) && !open_()) end(true); }
-      var many_ = isNum(w[i]) && noun(i + 1) && !OPER.test(cur.raw.filter(function (z) { return z !== '|'; }).pop() || '');                              // '3 pens': the number belongs to the words
+      // after a pause, a whole new statement begins a new line; 'times 100 is 85' after '… = 0.85' starts from the 0.85, so no line says two different things are equal
+      if (w[i] === '|' && cur.raw.some(function (z) { return EQ.test(z); }) && !open_()) {
+        var a0 = on(i), z0 = a0; while (z0 < w.length && !/^[|¶]$/.test(w[z0]) && ks[z0] !== 'N' && ks[z0] !== 'W') z0++;
+        var says = w.slice(a0 + 1, z0).some(function (z) { return EQ.test(z) || z === 'get'; }), lt = cur.raw.filter(function (z) { return z !== '|'; }), lv = lt[lt.length - 1];
+        while (/^(so|and|then|now|therefore)$/.test(w[a0] || '')) a0++;
+        if (says && !EQ.test(w[a0]) && !/^(which|giving|gives|that|to|get)$/.test(w[a0])) {
+          if (/^(plus|minus|times|over|divided|multiplied|multiply|divide|add|subtract|\+|×|÷|\/)$/.test(w[a0])) { if (/^\d+(\.\d+)?$/.test(lv) && EQ.test(lt[lt.length - 2] || '')) { end(true); cur.raw.push(lv); i = a0; } }
+          else end(true);
+        }
+      }
+      // the unit after an answer ('= 3 parts', 'is 180 seconds') is not written
+      if (ks[i] === 'W' && i > 1 && isNum(w[i - 1]) && owned(i - 1) && edge(i + 1) && noun(i)) { i++; continue; }
+      // '3 minutes is 180': the first is what the 180 stands for
+      if (isNum(w[i]) && UNIT.test(w[i + 1] || '') && LINK.test(w[i + 2] || '') && isNum(w[i + 3] || '') && !owned(i)) { end(true); cur.c.push([w[i], w[i + 1]]); i += 3; continue; }
+      var many_ = isNum(w[i]) && !(owned(i) && (w[i + 1] === '|' || edge(i + 2))) && noun(i + 1) && !OPER.test(cur.raw.filter(function (z) { return z !== '|'; }).pop() || '');                              // '3 pens': the number belongs to the words
       if (ks[i] !== 'W' && !many_) { cur.raw.push(w[i]); i++; continue; }
       // a run of words: how far it goes, and whether maths follows it
       var act = ACT.test(w[i]), j = i + 1, run = [w[i]];
@@ -282,7 +301,10 @@
         if (x === '¶' || k === 'N') break;
         if (k === '|') { j++; continue; }
         if (k === 'W') { if (ACT.test(x)) break; run.push(x); j++; continue; }
-        if (LINK.test(x)) { var q = on(j + 1); while (/^(to|equal)$/.test(w[q] || '')) q++; if (q >= w.length || ks[q] === 'M' && !(isNum(w[q]) && noun(q + 1))) break; if (k === 'S') { run.push(x); j++; continue; } break; }
+        // 'energy equals power times time' is said in words all through
+        if (/^(equals?|=|times|over|plus|minus)$/.test(x) && w[j + 1] !== '|' && noun(j + 1)) { run.push(x === '=' || x === 'equal' ? 'equals' : x); j++; continue; }
+        if (x === 'divided' && w[j + 1] === 'by' && noun(j + 2)) { run.push('divided by'); j += 2; continue; }
+        if (LINK.test(x)) { var q = on(j + 1); while (/^(to|equal)$/.test(w[q] || '')) q++; if (q >= w.length || ks[q] === 'M' && !(isNum(w[q]) && w[q + 1] !== '|' && noun(q + 1) && !edge(q + 2))) break; if (k === 'S') { run.push(x); j++; continue; } break; }
         if (k === 'S') { run.push(x); j++; continue; }
         if (isNum(x) && (noun(j + 1) || /^(those|these|them|both)$/.test(run[run.length - 1])) || run[run.length - 1] === 'at' && k === 'M' || UNIT.test(x) && run.length > 1 && w[j - 1] === run[run.length - 1] && run[run.length - 2] === 'at') { run.push(x); j++; continue; }
         break;

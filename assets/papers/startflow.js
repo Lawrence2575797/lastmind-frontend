@@ -79,7 +79,7 @@
     flow.lines = flow.lines || {}; flow.box = flow.box || {}; flow.fin = flow.fin || {}; flow.fr = flow.fr || {};
     var save = function () { if (c.save) c.save(); };
     var byPart = {}; paper.questions.forEach(function (q) { byPart[q.part] = q; });
-    var W = st.w = st.w || (host.clientWidth < 620 ? 440 : 820), T = function (t) { return window.LMCheck.text('`' + t + '`'); };
+    var W = st.w = st.w || (host.clientWidth < 620 ? 440 : 820), T = function (t) { return window.LMCheck.nice(t, 1); };
 
     // the paper's own pages, with the space and the answer box under each question swapped for somewhere to write
     var pages = new DOMParser().parseFromString('<body>' + paper.sheets.join('') + '</body>', 'text/html');
