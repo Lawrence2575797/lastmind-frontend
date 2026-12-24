@@ -44,7 +44,6 @@
     var steps = 0; list.forEach(function (l) { if (!after.done[l.id] && !after.known[l.id]) (ideas[l.id] || []).forEach(function (c) { if (all[c] && all[c].from === 'test' && all[c].s === 'yes') steps++; }); });
     var known = Object.keys(after.known).length, opened = list.filter(function (l) { return after.open[l.id] && !before.open[l.id] && !after.known[l.id]; }).length, right = Object.keys(got.ok).length, gaps = Object.keys(got.gapOf).length;
     var s = function (n, a, b) { return n > 0 ? '<li><b>' + n + '</b> ' + (n === 1 ? a : b) + '</li>' : ''; };
-    var back_ = encodeURIComponent('/learn/?test=' + paper.subject);
     host.innerHTML = page('Your starting point', '<p class="ask">' + right + ' out of ' + paper.total + (right >= paper.total * .75 ? '. That’s a strong place to start from.' : right >= paper.total * .35 ? '. You’ve got a good base to build on.' : '. Now your lessons can start where they’ll help most.') + '</p>'
       + '<ul class="lr-did">' + s(known, 'lesson you can skip', 'lessons you can skip') + s(steps, 'question taken out of other lessons', 'questions taken out of other lessons') + s(opened, 'more lesson unlocked', 'more lessons unlocked') + s(gaps, 'question added to your weak points', 'questions added to your weak points') + '</ul>'
       + '<ul class="res lr-res">' + paper.questions.map(function (q) {
@@ -52,8 +51,8 @@
           return '<li><span class="dot ' + (yes ? 'yes' : blank ? '' : 'no') + '">' + (yes ? TICK : blank ? '' : CROSS) + '</span><span>' + esc(q.name) + '<small>' + (q.open ? (yes ? 'Right: lesson unlocked' : blank ? 'Left blank' : 'Not there yet') : yes ? 'Right' : blank ? 'Left blank' : 'Not there yet') + '</small>' + (q.open || blank || !c ? '' : bar(S().now(c))) + '</span></li>';
         }).join('') + '</ul>'
       + '<p class="ck-soft">Confidence is how sure LastMind is that you can do something. It goes up as you get questions right, and slips if you haven’t used an idea for a while.</p>'
-      + (o.free ? '<div class="lr-next"><p class="ask">Next: ' + esc(next.title) + '</p><p class="ck-soft">' + (o.free === 'guest' ? 'Create an account to keep this result. It’s free, and your lessons will start from here.' : 'Your lessons start from here, with what you know already taken out.') + ' LastMind is £8.99 a month for every subject, and you can cancel any time.</p><div class="row">'
-        + (o.free === 'guest' ? '<a class="b" data-keep href="/account/?mode=signup&returnTo=' + back_ + '">Create a free account</a><a class="b o" data-keep href="/account/?mode=login&returnTo=' + back_ + '">Log in</a>' : '<button class="b" type="button" data-sub>Start learning</button>') + '<button class="b o" type="button" data-more>Test another subject</button>' + (o.free === 'guest' ? '<button class="b o" type="button" data-again>Take it again</button>' : '') + '</div></div>'
+      + (o.free ? '<div class="lr-next"><p class="ask">Next: ' + esc(next.title) + '</p><p class="ck-soft">' + 'Your lessons start from here, with what you know already taken out. LastMind is £8.99 a month for every subject, and you can cancel any time.</p><div class="row">'
+        + '<button class="b" type="button" data-sub>Start learning</button><button class="b o" type="button" data-more>Test another subject</button></div></div>'
       : '<div class="row">' + (o.onPlan ? '<button class="b" type="button" data-plan>Make my schedule</button>' : '') + '<button class="b' + (o.onPlan ? ' o' : '') + '" type="button" data-next>Start ' + esc(next.title) + '</button>' + (gaps ? '<button class="b o" type="button" data-weak>Go through weak points</button>' : '') + '</div>'));
     if (window.LMXmas) window.LMXmas.lesson(host);
     host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); });
@@ -61,13 +60,7 @@
       // the next step is worth seeing without scrolling past every question
       host.querySelector('.lr-did').after(host.querySelector('.lr-next'));
       host.querySelector('[data-more]').addEventListener('click', function () { o.onBack(); });
-      // with no account only: someone else on the same device, or a fresh start
-      var ag = host.querySelector('[data-again]'); if (ag) ag.addEventListener('click', async function () {
-        if (!ag.dataset.sure) { ag.dataset.sure = 1; ag.textContent = 'Clear this result and start again'; return; }
-        var g = (await L().store.get('guest:mastery')) || {}; mine(o.subject).forEach(function (k) { delete g[k]; }); await L().store.set('guest:mastery', g);
-        await L().store.set('guest:paper:' + paper.subject + '-test', null); window.LMPapers.open(host, paper.subject + '-test', o);
-      });
-      var sb = host.querySelector('[data-sub]'); if (sb) sb.addEventListener('click', function () { o.onSubscribe(); });
+      host.querySelector('[data-sub]').addEventListener('click', function () { o.onSubscribe(); });
       host.scrollIntoView({ block: 'start' }); return;
     }
     host.querySelector('[data-next]').addEventListener('click', function () { L().openLesson(host, next.id, o); });
@@ -107,29 +100,5 @@
     }
     show();
   }
-  /* A test done before they had an account. It is kept on the device as 'guest', and moves into the account they create or log in to from this page: pressing one of those
-     links leaves a note (KEEP), so on a shared device it never lands in the account of someone who simply logs in later. A subject the account has already been tested on is left as it is. */
-  var KEEP = 'lm-keep-test', SUBS = ['maths', 'biology', 'chemistry', 'physics'];
-  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="/account/"]'); if (!a) return; try { if (Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); })) return; localStorage.setItem(KEEP, Date.now()); } catch (x) { /* storage blocked: the result stays on this device */ } }, true);
-  // everything a starting test writes for a subject
-  function mine(s) { var ideas = L().ideasOf(s), k = [S().startKey(s), S().deepKey(s)]; L().lessonsOf(s).forEach(function (l) { k = k.concat('test.' + l.id, 'open.' + l.id, ideas[l.id] || []); }); return k; }
-  async function adopt() {
-    var t = 0; try { t = Number(localStorage.getItem(KEEP)); } catch (e) { return false; }
-    if (!t) return false;
-    var me = await L().me(), st = L().store; if (me === 'guest') return false;
-    try { localStorage.removeItem(KEEP); } catch (e) { /* tried again next time */ }
-    var g = (await st.get('guest:mastery')) || {}, some = SUBS.filter(function (s) { return g[S().deepKey(s)]; });
-    if (Date.now() - t > 2 * 864e5 || !some.length) return false;
-    await L().ready(); await L().road(some[0], true);                      // what the account already has, first
-    var m = await L().mastery.get(), ch = {};
-    for (var i = 0; i < some.length; i++) {
-      var s = some[i]; if (m[S().deepKey(s)]) continue;
-      mine(s).forEach(function (k) { if (g[k] && !m[k]) ch[k] = g[k]; });
-      var p = await st.get('guest:paper:' + s + '-test'); if (p) await st.set(me + ':paper:' + s + '-test', p);
-    }
-    if (Object.keys(ch).length) await L().mastery.put(ch);
-    await st.set('guest:mastery', {}); for (var j = 0; j < some.length; j++) await st.set('guest:paper:' + some[j] + '-test', null);
-    return !!Object.keys(ch).length;
-  }
-  window.LMLearner = { adopt: adopt, page: page, finish: finish, weak: weak, learn: learn };
+  window.LMLearner = { page: page, finish: finish, weak: weak, learn: learn };
 })();

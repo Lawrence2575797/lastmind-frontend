@@ -2,15 +2,15 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>LastMind – Free GCSE Maths and Science starting test</title>
+<title>LastMind – GCSE Maths and Science revision. Just turn up.</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Find out what to revise. Free 30-minute starting tests for GCSE Maths, Biology, Chemistry and Physics, then lessons in the right order with every answer checked. £8.99 a month for every subject.">
+<meta name="description" content="LastMind plans your GCSE revision, teaches every topic and checks every answer. Maths, Biology, Chemistry and Physics. Create a free account and find your starting point. No card required.">
 <link rel="canonical" href="https://lastmind.co.uk/">
 <meta name="theme-color" content="#1d3a5f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LastMind">
-<meta property="og:title" content="Find out exactly what to revise">
-<meta property="og:description" content="Free 30-minute starting tests for GCSE Maths, Biology, Chemistry and Physics. No account needed.">
+<meta property="og:title" content="LastMind. Just turn up.">
+<meta property="og:description" content="GCSE Maths, Biology, Chemistry and Physics: your revision planned, every topic taught and every answer checked.">
 <meta property="og:url" content="https://lastmind.co.uk/">
 <meta property="og:image" content="https://lastmind.co.uk/icons/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -35,122 +35,107 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&display=swap">
 <style>
-:root { --navy: #1d3a5f; --ink: #1d2a24; --soft: #4d5b69; --line: #d5dde6; }
+:root { --navy: #1d3a5f; --deep: #12263f; --ink: #1d2a24; --soft: #4d5b69; --line: #d5dde6; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { margin: 0; color: var(--ink); background: #fff; font: 1.06rem/1.6 Arial, sans-serif; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); background: #fff; font: 1.08rem/1.6 Arial, sans-serif; }
 .in { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-h1, h2, h3 { margin: 0; font-family: 'Lora', Georgia, serif; line-height: 1.2; text-wrap: balance; }
-h2 { color: var(--navy); font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.2rem); }
-p { margin: 0; }
-a { color: var(--navy); }
+h1, h2, h3 { margin: 0; font-family: 'Lora', Georgia, serif; line-height: 1.18; text-wrap: balance; }
+h2 { color: var(--navy); font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); }
+p { margin: 0; } a { color: var(--navy); } img { display: block; max-width: 100%; height: auto; }
 a:focus-visible, summary:focus-visible { outline: 3px solid #e0a100; outline-offset: 3px; border-radius: 6px; }
-img { display: block; max-width: 100%; height: auto; }
+html:not(.in-already) .mine, .in-already .out { display: none; }
 
-.top { background: var(--navy); color: #fff; }
-.nav { display: flex; align-items: center; justify-content: space-between; min-height: 72px; }
-.nav a { color: #fff; text-decoration: none; } .brand { display: flex; align-items: center; gap: 10px; font: 700 1.15rem 'Lora', Georgia, serif; letter-spacing: .06em; } .brand img { width: 30px; height: 30px; }
-.nav .log { padding: 10px 18px; border: 1.6px solid rgba(255,255,255,.55); border-radius: 10px; font-weight: 700; font-size: .98rem; } .nav .log:hover { background: rgba(255,255,255,.1); }
-.mine, .in-already .out { display: none; } .in-already .mine { display: block; }
-.hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 56px; align-items: end; padding-top: 44px; }
-.hero > div:first-child { align-self: center; padding-bottom: 56px; }
-h1 { font-size: clamp(2.2rem, 1.5rem + 3vw, 3.5rem); }
-.lead { max-width: 34em; margin-top: 18px; color: #dfe7f0; font-size: 1.16rem; }
-.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; max-width: 520px; }
-.pick a { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 12px 18px; border-radius: 12px; background: #fff; color: var(--c); font: 700 1.14rem 'Lora', Georgia, serif; text-decoration: none; transition: transform .15s ease; }
-.pick a::after { content: ''; width: 9px; height: 9px; border: solid currentColor; border-width: 2.4px 2.4px 0 0; transform: rotate(45deg); } .pick a:hover { transform: translateY(-2px); }
-.note { margin-top: 14px; color: #dfe7f0; font-size: .98rem; }
-.phone { overflow: hidden; border: 9px solid #0e2038; border-radius: 34px; background: #fff; } .hero .phone { max-width: 320px; margin: 0 auto; border-bottom: 0; border-radius: 34px 34px 0 0; } .hero .phone img { aspect-ratio: 780 / 1130; object-fit: cover; object-position: top; }
+.top { background: var(--navy); color: #fff; overflow: hidden; }
+.nav { display: flex; justify-content: flex-end; padding-top: 18px; } .log { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1.6px solid rgba(255,255,255,.5); border-radius: 10px; color: #fff; font-weight: 700; font-size: .98rem; text-decoration: none; } .log:hover { background: rgba(255,255,255,.1); }
+.hero { padding-top: 26px; text-align: center; }
+.mark { width: 88px; height: 88px; margin: 0 auto; }
+.word { margin-top: 12px; font: 700 clamp(1.5rem, 1.2rem + 1.2vw, 2rem)/1 'Lora', Georgia, serif; letter-spacing: .16em; text-indent: .16em; }
+h1 { margin-top: 30px; font-size: clamp(3.1rem, 1.9rem + 6vw, 6rem); line-height: 1.02; }
+.lead { max-width: 31em; margin: 20px auto 0; color: #dfe7f0; font-size: 1.2rem; text-wrap: balance; }
+.go { display: inline-flex; align-items: center; justify-content: center; min-height: 62px; padding: 0 44px; border-radius: 12px; background: #fff; color: var(--navy); font-weight: 700; font-size: 1.2rem; text-decoration: none; transition: transform .15s ease; } .go:hover { transform: translateY(-2px); }
+.hero .go { margin-top: 30px; } .card { margin-top: 12px; color: #dfe7f0; font-size: 1rem; }
+.phone { overflow: hidden; border: 9px solid var(--deep); border-radius: 34px; background: #fff; } .phone img { width: 100%; aspect-ratio: 780 / 1236; object-fit: cover; object-position: top; }
+.fan { display: grid; grid-template-columns: 250px 300px 250px; justify-content: center; align-items: end; gap: 28px; height: 400px; margin-top: 56px; align-content: start; } .fan .phone { align-self: start; } .fan .side { margin-top: 70px; }
 
-section { padding: 76px 0 0; }
-.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin: 30px 0 0; padding: 0; list-style: none; } .three li { padding-top: 18px; border-top: 2px solid var(--navy); } .three h3 { font-size: 1.22rem; color: var(--navy); } .three p { margin-top: 6px; color: var(--soft); }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 64px; align-items: center; } .row + .row { margin-top: 64px; } .row.flip { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); } .row.flip > div:first-child { order: 2; } .row p { max-width: 32em; margin-top: 14px; color: var(--soft); } .row .phone img { aspect-ratio: 780 / 1236; object-fit: cover; object-position: top; }
-.subs { width: 100%; margin-top: 24px; border-collapse: collapse; } .subs th, .subs td { padding: 15px 12px 15px 0; border-bottom: 1px solid var(--line); text-align: left; } .subs thead th { color: var(--soft); font-size: .92rem; font-weight: 400; } .subs tbody th { font: 700 1.12rem 'Lora', Georgia, serif; color: var(--c); } .subs td:last-child { padding-right: 0; text-align: right; } .subs td a { display: inline-block; padding: 8px 0; font-weight: 700; color: var(--c); }
-.small { margin-top: 14px; color: var(--soft); font-size: .98rem; }
-.price { margin-top: 76px; padding: 60px 0; background: var(--navy); color: #fff; } .price .in { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; } .price h2 { color: #fff; } .price p { margin-top: 12px; color: #dfe7f0; max-width: 32em; } .price a { color: #fff; } .price b.big { display: block; font: 700 3rem/1.1 'Lora', Georgia, serif; color: #fff; }
-.price .pick { margin-top: 0; max-width: none; } .price .pick a { color: var(--c); }
-details { border-bottom: 1px solid var(--line); } summary { padding: 18px 0; cursor: pointer; font-weight: 700; color: var(--navy); } details p { padding: 0 0 20px; max-width: 44em; color: var(--soft); } .faq { margin-top: 18px; }
-footer { margin-top: 76px; padding: 28px 0 40px; border-top: 1px solid var(--line); font-size: .96rem; } footer .in { display: flex; flex-wrap: wrap; gap: 10px 26px; } footer a { padding: 6px 0; }
+section { padding: 96px 0 0; }
+.mid { text-align: center; } .mid > p { max-width: 36em; margin: 14px auto 0; color: var(--soft); }
+.step { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 72px; align-items: center; margin-top: 64px; } .step:nth-child(odd) { grid-template-columns: 300px minmax(0, 1fr); } .step:nth-child(odd) > .txt { order: 2; }
+.txt h3 { color: var(--navy); font-size: clamp(1.5rem, 1.2rem + 1vw, 1.95rem); } .txt b.n { display: block; margin-bottom: 8px; color: var(--navy); font: 700 2.6rem/1 'Lora', Georgia, serif; opacity: .38; } .txt p { max-width: 31em; margin-top: 12px; color: var(--soft); }
+.steps { margin: 0; padding: 0; list-style: none; }
+.sheet { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(18,38,63,.14); }
+.why { margin-top: 96px; padding: 64px 0; background: #f1f4f8; } .why .in { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; align-items: center; } .why p { color: var(--soft); } .why p + p { margin-top: 12px; font-size: .96rem; }
+.subs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 36px 0 0; padding: 0; list-style: none; text-align: left; } .subs li { padding: 24px 22px 22px; border-radius: 14px; background: var(--c); color: #fff; } .subs h3 { font-size: 1.45rem; } .subs p { margin-top: 26px; line-height: 1.45; }
+.small { max-width: 44em; margin: 18px auto 0 !important; font-size: .97rem; }
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 860px; margin: 36px auto 0; text-align: left; } .plan { display: flex; flex-direction: column; padding: 30px 30px 32px; border: 1.6px solid var(--navy); border-radius: 18px; } .plan.full { background: var(--navy); color: #fff; } .plan h3 { font-size: 1.2rem; } .plan .amt { margin: 10px 0 0; font: 700 2.6rem/1.1 'Lora', Georgia, serif; color: var(--navy); } .plan.full .amt { color: #fff; } .plan .amt small { font: 400 1.05rem Arial, sans-serif; } .plan ul { margin: 18px 0 0; padding: 0; list-style: none; } .plan li { position: relative; padding: 5px 0 5px 28px; } .plan li::before { content: ''; position: absolute; left: 3px; top: 11px; width: 13px; height: 7px; border: solid currentColor; border-width: 0 0 2.4px 2.4px; transform: rotate(-45deg); }
+details { border-bottom: 1px solid var(--line); } summary { padding: 19px 0; cursor: pointer; font-weight: 700; color: var(--navy); } details p { padding: 0 0 22px; max-width: 44em; color: var(--soft); } .faq { max-width: 760px; margin: 24px auto 0; }
+.end { margin-top: 96px; padding: 76px 0 80px; background: var(--navy); color: #fff; text-align: center; } .end h2 { color: #fff; font-size: clamp(2.4rem, 1.7rem + 3vw, 3.8rem); } .end .go { margin-top: 26px; }
+footer { padding: 28px 0 40px; font-size: .96rem; } footer .in { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; } footer a { padding: 6px 0; }
 
-@media (max-width: 820px) {
-  .in { padding: 0 20px; }
-  .nav { min-height: 62px; }
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 26px; } .hero > div:first-child { padding-bottom: 36px; } .lead { font-size: 1.08rem; margin-top: 12px; } .pick { margin-top: 22px; gap: 10px; max-width: none; } .pick a { padding: 12px 14px; font-size: 1.06rem; } .hero .phone { max-width: 290px; } .hero .phone img { aspect-ratio: 780 / 860; }
-  section { padding-top: 56px; } .three { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .row, .row.flip { grid-template-columns: minmax(0, 1fr); gap: 26px; } .row.flip > div:first-child { order: 0; } .row .phone { max-width: 290px; margin: 0 auto; }
-  .subs .ls { display: none; }
-  .price { margin-top: 56px; padding: 46px 0; } .price .in { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+@media (max-width: 880px) {
+  .fan { grid-template-columns: 280px; height: 330px; margin-top: 44px; } .fan .side { display: none; }
+  .step, .step:nth-child(odd) { grid-template-columns: minmax(0, 1fr); gap: 26px; margin-top: 56px; } .step:nth-child(odd) > .txt { order: 0; } .step > .phone, .step > .sheet { width: 100%; max-width: 290px; margin: 0 auto; }
+  section { padding-top: 70px; } .why { margin-top: 70px; padding: 50px 0; } .why .in { grid-template-columns: minmax(0, 1fr); } .subs { grid-template-columns: 1fr 1fr; gap: 12px; } .plans { grid-template-columns: minmax(0, 1fr); } .end { margin-top: 70px; padding: 60px 0; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pick a { transition: none; } }
+@media (max-width: 480px) { .in { padding: 0 20px; } .nav { padding-top: 14px; } .hero { padding-top: 8px; } .mark { width: 70px; height: 70px; } h1 { margin-top: 22px; } .lead { font-size: 1.08rem; margin-top: 14px; } .hero .go { width: 100%; margin-top: 24px; } .subs li { padding: 18px 16px; } .subs h3 { font-size: 1.22rem; } .subs p { margin-top: 16px; font-size: .98rem; } .plan { padding: 24px 22px; } }
+@media (max-height: 420px) and (min-width: 500px) { .nav { margin-bottom: -40px; } .mark { width: 48px; height: 48px; } .word { font-size: 1.2rem; margin-top: 6px; } h1 { font-size: 3rem; margin-top: 12px; } .lead { margin-top: 8px; font-size: 1.02rem; } .hero .go { margin-top: 14px; min-height: 52px; } .hero { padding-top: 0; } }
+@media (prefers-reduced-motion: reduce) { .go { transition: none; } }
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="in">
-    <nav class="nav" aria-label="Main"><a class="brand" href="/"><img src="/icons/lastmind-logo-light.png" alt="" width="30" height="30">LASTMIND</a><a class="log out" href="/account/?mode=login&amp;returnTo=%2Flearn%2F">Log in</a><a class="log mine" href="/learn/">My lessons</a></nav>
-    <div class="hero">
-      <div>
-        <h1>Find out exactly what to revise</h1>
-        <p class="lead">Take a free 30-minute GCSE test. See what you already know, what needs work and which lesson to start with.</p>
-        <div class="pick" aria-label="Choose a starting test">
-          <a href="/learn/?test=maths" style="--c:#1d3a5f">Maths</a><a href="/learn/?test=biology" style="--c:#2c664b">Biology</a><a href="/learn/?test=chemistry" style="--c:#a34a1c">Chemistry</a><a href="/learn/?test=physics" style="--c:#5a3d7a">Physics</a>
-        </div>
-        <p class="note">No account or card needed. Your result shows straight away.</p>
-      </div>
-      <div class="phone"><img src="/assets/landing/result.webp" width="780" height="1520" alt="A starting test result: 19 out of 31, with 8 lessons to skip and 5 questions added to weak points" fetchpriority="high"></div>
-    </div>
+<header class="top"><div class="in">
+  <nav class="nav" aria-label="Account"><a class="log out" href="/account/?mode=login&amp;returnTo=%2Flearn%2F">Log in</a><a class="log mine" href="/learn/">My lessons</a></nav>
+  <div class="hero">
+    <img class="mark" src="/icons/lastmind-logo-light.png" width="88" height="88" alt="">
+    <p class="word">LASTMIND</p>
+    <h1>Just turn up</h1>
+    <p class="lead">LastMind plans your GCSE revision, teaches you every topic and checks every answer. All you do is start the next lesson.</p>
+    <a class="go out" href="/account/?mode=signup&amp;returnTo=%2Flearn%2F">Get started</a><a class="go mine" href="/learn/">Go to my lessons</a>
+    <p class="card out">No card required</p>
+    <div class="fan"><div class="phone side"><img fetchpriority="low" src="/assets/landing/lesson.webp" width="780" height="1520" alt="A maths lesson, where a line of working is marked as not following from the one above"></div><div class="phone"><img fetchpriority="high" src="/assets/landing/schedule.webp" width="780" height="1520" alt="A week’s revision, with three of seven lessons done and the next one ready to start"></div><div class="phone side"><img fetchpriority="low" src="/assets/landing/result.webp" width="780" height="1520" alt="A starting test result, with lessons to skip and questions to work on"></div></div>
   </div>
-</header>
+</div></header>
 <main>
   <section><div class="in">
-    <h2>What the test tells you</h2>
-    <ul class="three">
-      <li><h3>What you can skip</h3><p>Get every question on an early topic right and its lesson comes off your list.</p></li>
-      <li><h3>What needs work</h3><p>Wrong answers become weak points, so you know which ideas to go back to.</p></li>
-      <li><h3>Where to start</h3><p>You’re given the next lesson to do, not a whole syllabus to sort out yourself.</p></li>
+    <div class="mid"><h2>How LastMind works</h2><p>Deciding what to revise takes time and it’s easy to get wrong. LastMind does that part for you.</p></div>
+    <ol class="steps">
+      <li class="step"><div class="txt"><b class="n" aria-hidden="true">1</b><h3>Find your starting point</h3><p>Take a 30-minute test in each subject. What you already know comes off your list, and what you get wrong is saved to work on.</p><p>New to a subject? Start from the first lesson instead.</p></div><div class="phone"><img loading="lazy" src="/assets/landing/result.webp" width="780" height="1520" alt="A starting test result: 19 out of 31, 8 lessons to skip and 5 questions added to weak points"></div></li>
+      <li class="step"><div class="txt"><b class="n" aria-hidden="true">2</b><h3>Get your weekly plan</h3><p>Say how much time you have. LastMind sets out every week from now to your exams, across all your subjects.</p><p>Miss a few lessons and the plan is worked out again, so you always know what’s next.</p></div><div class="phone"><img loading="lazy" src="/assets/landing/schedule.webp" width="780" height="1520" alt="This week’s plan: chemistry, physics, maths and biology lessons with how long each takes"></div></li>
+      <li class="step"><div class="txt"><b class="n" aria-hidden="true">3</b><h3>Learn by doing it yourself</h3><p>Each lesson is a few short notes, then questions. In maths you type or say your working and every line is checked, so you see exactly where a slip happened.</p><p>Stuck? LastMind takes you through it a step at a time.</p></div><div class="phone"><img loading="lazy" src="/assets/landing/lesson.webp" width="780" height="1520" alt="Solving 5x − 7 = 18: the line x = 4 is crossed out because it doesn’t follow from 5x = 25"></div></li>
+      <li class="step"><div class="txt"><b class="n" aria-hidden="true">4</b><h3>Remember it for the exam</h3><p>Short reviews bring each lesson back after a week, a month and three months, before it fades.</p><p>Then move on to nine full practice papers, laid out like the real ones and marked answer by answer.</p></div><div class="sheet"><img loading="lazy" src="/assets/landing/paper.webp" width="780" height="928" alt="A page from a LastMind maths practice paper"></div></li>
+    </ol>
+  </div></section>
+
+  <div class="why"><div class="in"><h2>Built on how memory works</h2><div><p>Rereading and highlighting feel like revision, but testing yourself, and spreading it out over time, are two of the best-supported ways to learn. Every LastMind lesson and review is built around them.</p><p>Source: <a href="https://doi.org/10.1177/1529100612453266" rel="noopener">Dunlosky and others (2013)</a>, a review of ten common study techniques.</p></div></div></div>
+
+  <section><div class="in mid">
+    <h2>230 lessons, four subjects</h2>
+    <ul class="subs">
+      <li style="--c:#1d3a5f"><h3>Maths</h3><p>Edexcel<br>60 lessons</p></li><li style="--c:#2c664b"><h3>Biology</h3><p>AQA<br>55 lessons</p></li><li style="--c:#a34a1c"><h3>Chemistry</h3><p>AQA<br>50 lessons</p></li><li style="--c:#5a3d7a"><h3>Physics</h3><p>AQA<br>65 lessons</p></li>
     </ul>
+    <p class="small">Written for Higher tier and separate sciences. For Foundation or Combined Science, your plan leaves out the lessons you don’t need, but the practice papers are Higher tier and separate science only.</p>
   </div></section>
 
-  <section><div class="in">
-    <div class="row">
-      <div><h2>Then learn it, one line at a time</h2><p>Each lesson is a few short notes, then questions. In maths you type or say your working, and every line is checked as you go, so you find the slip where it happened.</p><p>What you get wrong comes back in short reviews until it sticks.</p></div>
-      <div class="phone"><img loading="lazy" src="/assets/landing/lesson.webp" width="780" height="1520" alt="A maths lesson: a line of working for 5x − 7 = 18 is marked as not following from the one above"></div>
-    </div>
-    <div class="row flip">
-      <div><h2>A plan that keeps up with you</h2><p>Say how many hours you have each week and LastMind lays out every week up to your exams. Miss a few lessons and the next week is worked out again.</p><p>When the lessons are done, move on to practice papers in the style of the real ones, with each answer marked.</p></div>
-      <div class="phone"><img loading="lazy" src="/assets/landing/schedule.webp" width="780" height="1520" alt="A week’s schedule with maths, biology, chemistry and physics lessons and how long each takes"></div>
+  <section><div class="in mid">
+    <h2>Start free, subscribe when you’re ready</h2>
+    <div class="plans">
+      <div class="plan"><h3>Free account</h3><p class="amt">£0</p><ul><li>The starting test in all four subjects</li><li>Your results, topic by topic</li><li>No card required</li></ul></div>
+      <div class="plan full"><h3>LastMind subscription</h3><p class="amt">£8.99 <small>a month</small></p><ul><li>Every lesson in every subject</li><li>Your weekly plan, weak points and reviews</li><li>Up to 15 practice papers marked a month</li><li>Cancel any time, with a full refund if you cancel within 14 days of first subscribing</li></ul></div>
     </div>
   </div></section>
 
   <section><div class="in">
-    <h2>230 lessons across four subjects</h2>
-    <table class="subs">
-      <thead><tr><th scope="col">Subject</th><th scope="col">Exam board</th><th scope="col" class="ls">Lessons</th><td></td></tr></thead>
-      <tbody>
-        <tr style="--c:#1d3a5f"><th scope="row">Maths</th><td>Edexcel</td><td class="ls">60</td><td><a href="/learn/?test=maths">Take the test</a></td></tr>
-        <tr style="--c:#2c664b"><th scope="row">Biology</th><td>AQA</td><td class="ls">55</td><td><a href="/learn/?test=biology">Take the test</a></td></tr>
-        <tr style="--c:#a34a1c"><th scope="row">Chemistry</th><td>AQA</td><td class="ls">50</td><td><a href="/learn/?test=chemistry">Take the test</a></td></tr>
-        <tr style="--c:#5a3d7a"><th scope="row">Physics</th><td>AQA</td><td class="ls">65</td><td><a href="/learn/?test=physics">Take the test</a></td></tr>
-      </tbody>
-    </table>
-    <p class="small">Written for Higher tier and separate sciences. For Foundation or Combined Science, your schedule leaves out the lessons you don’t need, but the practice papers are Higher tier and separate science only.</p>
-  </div></section>
-
-  <div class="price"><div class="in">
-    <div><h2>Every subject, one price</h2><p><b class="big">£8.99 a month</b></p><p>All the lessons, reviews, your schedule and up to 15 practice papers marked a month. Cancel any time. The first time you subscribe, you can cancel within 14 days for a full refund.</p></div>
-    <div><div class="pick" aria-label="Choose a starting test"><a href="/learn/?test=maths" style="--c:#1d3a5f">Maths</a><a href="/learn/?test=biology" style="--c:#2c664b">Biology</a><a href="/learn/?test=chemistry" style="--c:#a34a1c">Chemistry</a><a href="/learn/?test=physics" style="--c:#5a3d7a">Physics</a></div><p>The starting tests are free.</p></div>
-  </div></div>
-
-  <section><div class="in">
-    <h2>Questions parents ask</h2>
+    <div class="mid"><h2>Questions parents ask</h2></div>
     <div class="faq">
       <details><summary>Is it a chatbot?</summary><p>No. There’s no AI chat on LastMind. Lessons and tests are checked by fixed rules, and students do the working themselves. AI is used only to mark the practice papers.</p></details>
-      <details><summary>What happens to the test answers?</summary><p>Without an account, they stay on the device the test was taken on. If your child creates an account from the results page, the result is saved to it. Accounts are for ages 13 and over.</p></details>
+      <details><summary>How much time does it take?</summary><p>That’s up to your child. They choose their hours and the plan fits around them. Most lessons take 10 to 25 minutes.</p></details>
       <details><summary>Will it improve my child’s grade?</summary><p>We can’t promise a grade. LastMind shows what a student can and can’t do yet, and gives them a clear order to work through. The rest depends on the time they put in.</p></details>
+      <details><summary>How old do you have to be?</summary><p>Accounts are for ages 13 and over. The <a href="/privacy/">Privacy Policy</a> explains what we keep and why.</p></details>
       <details><summary>How do I cancel?</summary><p>Open My Account and choose Manage Subscription, or email lastmindadmin@gmail.com. There’s no contract. The <a href="/terms/">Terms</a> set out how refunds work.</p></details>
     </div>
   </div></section>
 </main>
-<footer><div class="in"><a href="/learn/">Course map</a><a href="/about/">About</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="mailto:lastmindadmin@gmail.com">lastmindadmin@gmail.com</a><a href="https://www.tiktok.com/@lastmindlearn" rel="noopener">TikTok</a></div></footer>
+<div class="end"><div class="in"><h2>Just turn up</h2><a class="go out" href="/account/?mode=signup&amp;returnTo=%2Flearn%2F">Get started</a><a class="go mine" href="/learn/">Go to my lessons</a><p class="card out">No card required</p></div></div>
+<footer><div class="in"><a href="/about/">About</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="mailto:lastmindadmin@gmail.com">lastmindadmin@gmail.com</a><a href="https://www.tiktok.com/@lastmindlearn" rel="noopener">TikTok</a></div></footer>
 </body>
 </html>
