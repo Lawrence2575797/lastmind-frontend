@@ -37,7 +37,8 @@
   }
   async function send() { var t = await token(); if (!t) return; try { await fetch(deps.backend + '/tutor/plan', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ plan: await read() }) }); } catch (e) { /* kept here, sent next time */ } }
   var line = Promise.resolve();
-  function write(change, soon) { line = line.then(async function () { var p = await read(); change(p); await L().store.set(await KEY(), p); clearTimeout(sendT); sendT = setTimeout(send, soon ? 300 : 60000); }).catch(function () { /* storage blocked: this visit only */ }); return line; }
+  // change may answer false: nothing to keep
+  function write(change, soon) { line = line.then(async function () { var p = await read(); if (change(p) === false) return; await L().store.set(await KEY(), p); clearTimeout(sendT); sendT = setTimeout(send, soon ? 300 : 60000); }).catch(function () { /* storage blocked: this visit only */ }); return line; }
 
   // ---------- the time really spent: counted while something is open, the page is in front and the student has done something in the last two minutes
   var open_ = '', moved = 0, tick = 15;
@@ -45,7 +46,8 @@
   setInterval(function () {
     if (!open_ || open_ === 'schedule' || document.hidden || Date.now() - moved > 12e4 || !L() || !document.querySelector('.subject-home .lx-lesson, .subject-home .pp')) return;
     var id = open_, h = document.querySelector('.subject-home .lx-way h1'), first = !(h && /^Review:/.test(h.textContent)) && KEYS.some(function (s) { return ((window.LM_TIMES || {})[s] || {})[id]; }), d = today();
-    write(function (p) { var x = p.log[d] = p.log[d] || {}; x[dev] = Math.round(((x[dev] || 0) + tick / 60) * 100) / 100; if (first) p.times[id] = Math.round(((p.times[id] || 0) + tick / 60) * 100) / 100; });
+    // only for a student who has made a schedule (the privacy policy says so)
+    write(function (p) { if (!p.set || !p.set.ready) return false; var x = p.log[d] = p.log[d] || {}; x[dev] = Math.round(((x[dev] || 0) + tick / 60) * 100) / 100; if (first) p.times[id] = Math.round(((p.times[id] || 0) + tick / 60) * 100) / 100; });
   }, tick * 1000);
 
   // ---------- where the student is, in the shape core.js wants
