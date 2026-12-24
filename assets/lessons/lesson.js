@@ -501,12 +501,18 @@
   // (kept with the mastery of ideas as 'lesson.<id>'), or when LastMind's older records say it was covered or already known.
   // at: the first lesson not done, or one past the furthest lesson done in practice. fresh: ask the account too (another device may be further on).
   var doneKey = function (id) { return 'lesson.' + id; };
-  async function road(subject, fresh) {
+  // scratch: when the student chose to start this subject from scratch (the schedule page); left out, the saved choice is used. Until a later starting test, the course is then
+  // laid out as if no test had been taken: nothing is skipped or unlocked by it. Lessons really finished still count.
+  async function road(subject, fresh, scratch) {
     var course = (window.LM_COURSES || {})[subject], me = await uid();
     if (fresh) await Promise.race([Promise.all([pullMemory(), mastery.load(me)]), new Promise(function (go) { setTimeout(go, 6000); })]);
     var m = (await kv.get(me + ':memory')) || {}, have = (await kv.get(mastery.key(me))) || {}, list = lessonsOf(subject), ids = list.map(function (l) { return l.id; }), was = {};
     (m.covered || []).concat(m.known || []).forEach(function (id) { was[id] = true; });
-    var C = window.LMSure.course(list, ideasOf(subject), have, was, Date.now(), subject), at = C.at;
+    var S = window.LMSure, testAt = Math.max((have[S.startKey(subject)] || {}).at || 0, (have[S.deepKey(subject)] || {}).at || 0), from = have, tested = !!have[S.startKey(subject)], deep = !!have[S.deepKey(subject)];
+    if (scratch === undefined) scratch = window.LMPlan ? await window.LMPlan.scratch(subject) : 0;
+    scratch = !!scratch && scratch > testAt;
+    if (scratch) { from = {}; Object.keys(have).forEach(function (k) { if (!/^(test|open)\./.test(k)) from[k] = have[k]; }); }
+    var C = S.course(list, ideasOf(subject), from, was, Date.now(), subject), at = C.at;
     // a lesson further on that already has the student's own work in it stays open, so nothing they wrote is locked away
     var work = {};
     await Promise.all(ids.slice(at + 1).filter(function (id) { return !C.open[id]; }).map(async function (id) {
@@ -517,7 +523,7 @@
     var I = ideasOf(subject), all = []; ids.forEach(function (id) { all = all.concat(I[id] || []); }); var sure = all.length ? window.LMSure.level(have, all, Date.now()) : 0;
     // confidence in each lesson finished or known, for its colour on the map
     var lv = {}; ids.forEach(function (id) { if ((C.done[id] || C.known[id]) && (I[id] || []).length) lv[id] = window.LMSure.level(have, I[id], Date.now()); });
-    return { sure: sure, level: lv, done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: C.tested, deep: C.deep, weak: (function () { var mine = {}; Object.keys(ideasOf(subject)).forEach(function (l) { ideasOf(subject)[l].forEach(function (c) { mine[c] = true; }); }); return window.LMSure.weak(have, Date.now()).filter(function (x) { return mine[x.id]; }).length; })(), at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
+    return { sure: sure, level: lv, done: C.done, known: C.known, due: C.due, next: C.next, open: C.open, tested: tested, deep: deep, testAt: testAt, scratch: scratch, weak: (function () { var mine = {}; Object.keys(ideasOf(subject)).forEach(function (l) { ideasOf(subject)[l].forEach(function (c) { mine[c] = true; }); }); return window.LMSure.weak(have, Date.now()).filter(function (x) { return mine[x.id]; }).length; })(), at: at, work: work, started: at < ids.length && !!((await kv.get(me + ':' + ids[at] + ':view')) || (await kv.get(me + ':' + ids[at] + ':check')) || (await kv.get(me + ':' + ids[at] + ':flow'))), any: !!(Object.keys(have).length || Object.keys(m).length) };
   }
   // the lesson to open first. On a device with no records yet the account's are waited for, but not for long.
   async function dueLesson(subject) {

@@ -1,5 +1,5 @@
 /* The schedule: what to do this week and how far it gets the student before their exams. The rules are in core.js, lesson times and exam dates in data.js. No AI.
-   Kept on the device and with the account (GET/PUT /tutor/plan): { set: what they chose, week: this week's list, log: minutes worked each day, times: minutes on each lesson }.
+   Kept on the device and with the account (GET/PUT /tutor/plan): { set: what they chose (scratch: { subject: when they chose to start it from its first lesson }), week: this week's list, log: minutes worked each day, times: minutes on each lesson }.
    LMPlan.open(host, o): o = { onBack(), go(subject, id) } opens the page; go opens a lesson, paper or test. LMPlan.glance(subject): this week's lessons, for the map.
    LMPlan.at(id): what is open now ('' for the map), so the time spent can be counted. */
 (function () {
@@ -55,9 +55,9 @@
     var set = p.set, now = today(), subs = [], state = {}, mins = {}, doneAll = {};
     for (var i = 0; i < KEYS.length; i++) {
       var s = KEYS[i]; if (!window.LM_COURSES[s] || only && only.indexOf(s) < 0) continue;
-      var r = await L().road(s, false); state[s] = { tested: r.tested, deep: r.deep };
+      var r = await L().road(s, false, (set && set.scratch || {})[s] || 0); state[s] = { tested: r.tested && r.deep, scratch: r.scratch, testAt: r.testAt };
       if (!set || set.subjects.indexOf(s) < 0) continue;
-      var x = { key: s, lessons: [], done: {}, next: {}, papers: [], exams: (window.LM_EXAMS[set.year] || {})[s] || [] }, T = window.LM_TIMES[s];
+      var x = { key: s, lessons: [], done: {}, known: r.known, next: {}, papers: [], exams: (window.LM_EXAMS[set.year] || {})[s] || [] }, T = window.LM_TIMES[s];
       window.LM_COURSES[s].topics.forEach(function (t, ti) { t.lessons.forEach(function (l) {
         var m = T[l.id] || [15, 4, '']; if (s !== 'maths' && set.science === 'combined' && m[2].indexOf('s') >= 0 || set.tier === 'foundation' && m[2].indexOf('h') >= 0) return;
         x.lessons.push({ id: l.id, title: l.title, stage: t.title, min: m[0], rev: m[1], late: s !== 'maths' && ti >= LATE[s] }); mins[l.id] = m[0];
@@ -81,12 +81,13 @@
     for (var w = m, x = base.mins, i = 0; i < 90; i++, w = P.add(w, 7)) { at[w] = !flat && !i && c.load.why === 'over' ? c.load.mins : x; if (base.why === 'step') x = P.load(p.set.hours, undefined, x).mins; }
     return P.forecast(c.subs, c.now, p.set.days, function (w) { return (at[w] === undefined ? base.mins : at[w]) / 60; }, c.D, c.pace);
   }
-  var find = function (c, x) { var s = c.subs.filter(function (y) { return y.key === x.s; })[0]; if (!s) return null; if (x.k === 'p') { var pp = window.LMPapers.list(x.s).filter(function (q) { return q.id === x.id; })[0]; return pp && { title: pp.title, min: P.PAPER, done: s.papers.indexOf(x.id) < 0 }; } var l = s.lessons.filter(function (y) { return y.id === x.id; })[0]; return l && { title: l.title, min: l.min * c.pace, done: !!s.done[l.id] }; };
+  var find = function (c, x) { var s = c.subs.filter(function (y) { return y.key === x.s; })[0]; if (!s) return null; if (x.k === 'p') { var pp = window.LMPapers.list(x.s).filter(function (q) { return q.id === x.id; })[0]; return pp && { title: pp.title, min: P.PAPER, done: s.papers.indexOf(x.id) < 0 }; } var l = s.lessons.filter(function (y) { return y.id === x.id; })[0]; return l && { title: l.title, min: l.min * c.pace, done: !!s.done[l.id], known: !!s.known[l.id] }; };
   // this week's list: made when the week begins or the choices change, then left alone
   async function ensure(p, c, more) {
     var m = P.monday(c.now), w = p.week, set = p.set;
-    if (w && w.start === m && w.at >= set.at && !more) return w;
-    var kept = w && w.start === m ? w.items.filter(function (x) { var f = find(c, x); return f && (more || f.done); }) : [];
+    var since = Math.max.apply(null, [set.at].concat(set.subjects.map(function (s) { return c.state[s] ? c.state[s].testAt : 0; })));   // a starting test taken since can take lessons out
+    if (w && w.start === m && w.at >= since && !more) return w;
+    var kept = w && w.start === m ? w.items.filter(function (x) { var f = find(c, x); return f && (more || f.done && !f.known); }) : [];
     var f = ahead(p, c), mins = more ? 45 * 7 / Math.max(1, P.dow(c.now) === 6 ? 1 : 7 - P.dow(c.now)) : c.load.mins, spent = 0;
     if (!more) kept.forEach(function (x) { spent += find(c, x).min; });
     var had = {}; kept.forEach(function (x) { had[x.id] = 1; });
@@ -135,34 +136,39 @@
     await pull(); var p = await read(), c = await look(p); if (!live()) return;
     var shell = function (body) { host.innerHTML = window.LMLearner.page('Your schedule', '<div class="sc">' + body + '</div>'); host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); }); host.scrollIntoView({ block: 'start' }); };
     var all = function (sel, f) { host.querySelectorAll(sel).forEach(function (b) { b.addEventListener('click', function () { f(b); }); }); };
-    var ready = function (set) { return set && set.subjects.length && set.subjects.every(function (s) { return c.state[s] && c.state[s].tested && c.state[s].deep; }); };
+    var ready = function (set) { return set && set.subjects.length && set.subjects.every(function (s) { return c.state[s] && (c.state[s].tested || c.state[s].scratch); }); };
     if (p.set && p.set.ready && ready(p.set)) return show(); return setup();
 
     async function again() { p = await read(); c = await look(p); if (live()) return show(); }
 
-    function setup() {
+    // scratch: they pressed Start from scratch on the schedule itself
+    function setup(scratch) {
       var y0 = today() < '2027-06-14' ? 2027 : 2028, years = Object.keys(window.LM_EXAMS).map(Number).filter(function (y) { return y >= y0; });
-      var set = Object.assign({ subjects: KEYS.filter(function (s) { return c.state[s] && c.state[s].tested; }), science: 'separate', tier: 'higher', year: y0, hours: 0, days: [true, true, true, true, true, true, false], start: '', over: {} }, p.set || {});
+      var set = Object.assign({ subjects: KEYS.filter(function (s) { return c.state[s] && c.state[s].tested; }), science: 'separate', tier: 'higher', year: y0, hours: 0, days: [true, true, true, true, true, true, false], start: '', over: {} }, p.set || {}), picked = !!set.hours;
+      set.scratch = Object.assign({}, set.scratch);
       if (!set.subjects.length) set.subjects = ['maths'];
       var pill = function (n, v, t, on, type) { return '<label class="sc-pill"><input type="' + type + '" name="' + n + '" value="' + v + '"' + (on ? ' checked' : '') + '><span>' + t + '</span></label>'; };
       shell('<p class="ask">' + (p.set && p.set.ready ? 'Change your schedule' : 'Let’s plan your revision') + '</p><p class="ck-soft">Choose your subjects and LastMind works out what to do each week, up to your exams.</p>'
         + '<fieldset><legend>Subjects</legend><div class="sc-pills">' + KEYS.map(function (s) { return pill('sub', s, NAME[s], set.subjects.indexOf(s) >= 0, 'checkbox'); }).join('') + '</div></fieldset><div data-tests></div><div data-rest></div>');
-      var draftSave = function () { set.at = Date.now(); var ok = set.ready; return write(function (q) { q.set = Object.assign({}, set, { ready: !!ok }); }, true); };
-      host.querySelectorAll('[name=sub]').forEach(function (x) { x.addEventListener('change', function () { set.subjects = KEYS.filter(function (s) { return host.querySelector('[name=sub][value=' + s + ']').checked; }); draftSave(); rest(); }); });
-      rest();
+      var draftSave = function () { set.at = Date.now(); var ok = set.ready; return write(function (q) { q.set = Object.assign({}, set, { ready: !!ok, hours: picked ? set.hours : 0 }); }, true); };
+      // a schedule already made only changes when they save it
+      var changed = async function () { if (!set.ready) draftSave(); c = await look({ log: p.log, times: p.times, set: set }); if (live()) rest(); };
+      var fromScratch = function () { set.subjects.forEach(function (s) { set.scratch[s] = Date.now(); }); return changed(); };
+      host.querySelectorAll('[name=sub]').forEach(function (x) { x.addEventListener('change', function () { set.subjects = KEYS.filter(function (s) { return host.querySelector('[name=sub][value=' + s + ']').checked; }); if (!set.ready) draftSave(); rest(); }); });
+      if (scratch === true) fromScratch(); else rest();
       function rest() {
         var box = host.querySelector('[data-tests]'), more = host.querySelector('[data-rest]');
         if (!set.subjects.length) { box.innerHTML = '<p class="ck-soft">Choose at least one subject.</p>'; more.innerHTML = ''; return; }
-        if (!ready(set)) {
-          more.innerHTML = '';
-          box.innerHTML = '<h2>First, your starting tests</h2><p class="ck-soft">They show which lessons you can skip, so your schedule only has what you need.</p><ul class="sc-list">' + set.subjects.map(function (s) {
-            var st = c.state[s], done = st.tested && st.deep;
-            return '<li><b style="color:' + colour(s) + '">' + NAME[s] + '</b><span>' + (done ? 'Done' : 'About 30 minutes') + '</span>' + (done ? '' : '<button class="b" type="button" data-test="' + s + '">' + 'Start the test' + '</button>') + '</li>';
-          }).join('') + '</ul>';
-          box.querySelectorAll('[data-test]').forEach(function (b) { b.addEventListener('click', function () { var s = b.dataset.test; draftSave().then(function () { o.go(s, TESTS[s]); }); }); });
-          return;
-        }
-        box.innerHTML = '';
+        var scr = set.subjects.filter(function (s) { return c.state[s].scratch; }).length;
+        box.innerHTML = '<h2>Where to start</h2><p class="ck-soft">A starting test finds the lessons you can skip. Starting from scratch begins every subject at its first lesson.</p><ul class="sc-list">' + set.subjects.map(function (s) {
+          var st = c.state[s];
+          return '<li><b style="color:' + colour(s) + '">' + NAME[s] + '</b><span>' + (st.scratch ? 'From the first lesson' : st.tested ? 'Starting test done' : 'About 30 minutes') + '</span>'
+            + (st.scratch && st.tested ? '<button class="b o" type="button" data-keep="' + s + '">Use my test</button>' : st.tested ? '' : '<button class="b' + (st.scratch ? ' o' : '') + '" type="button" data-test="' + s + '">Start the test</button>') + '</li>';
+        }).join('') + '</ul>' + (scr < set.subjects.length ? '<div class="row"><button class="b o" type="button" data-scratch>Start from scratch</button></div>' : '');
+        box.querySelectorAll('[data-test]').forEach(function (b) { b.addEventListener('click', function () { var s = b.dataset.test; draftSave().then(function () { o.go(s, TESTS[s]); }); }); });
+        box.querySelectorAll('[data-keep]').forEach(function (b) { b.addEventListener('click', function () { delete set.scratch[b.dataset.keep]; changed(); }); });
+        var sb = box.querySelector('[data-scratch]'); if (sb) sb.addEventListener('click', fromScratch);
+        if (!ready(set)) { more.innerHTML = ''; return; }
         var sci = set.subjects.some(function (s) { return s !== 'maths'; });
         more.innerHTML = (years.length > 1 ? '<fieldset><legend>When are your exams?</legend><div class="sc-pills">' + years.map(function (y) { return pill('year', y, 'Summer ' + y, set.year === y, 'radio'); }).join('') + '</div></fieldset>' : '')
           + (sci ? '<fieldset><legend>Which science do you take?</legend><div class="sc-pills">' + pill('science', 'separate', 'Separate sciences', set.science === 'separate', 'radio') + pill('science', 'combined', 'Combined Science', set.science === 'combined', 'radio') + '</div></fieldset>' : '')
@@ -170,13 +176,14 @@
           + '<fieldset><legend>Which days can you revise?</legend><div class="sc-pills">' + DAYS.map(function (d, i) { return pill('day', i, d.slice(0, 3), set.days[i], 'checkbox'); }).join('') + '</div></fieldset>'
           + '<fieldset><legend>How long can you give LastMind each week?</legend><div class="sc-step"><button type="button" class="b o" data-less aria-label="Less time">−</button><output aria-live="polite"></output><button type="button" class="b o" data-more aria-label="More time">+</button></div><p class="ck-soft" data-each></p></fieldset>'
           + '<div class="sc-say" data-say></div><div class="row"><button class="b" type="button" data-save>' + (set.ready ? 'Save changes' : 'Make my schedule') + '</button>' + (set.ready ? '<button class="b o" type="button" data-cancel>Cancel</button>' : '') + '</div>';
+        if (!picked) set.hours = 0;
         var chosen = !!set.hours, tell = async function (settle) {
           var was = { log: p.log, times: p.times, set: Object.assign({}, set, { hours: set.hours || 3, over: {} }) }; c = await look(was); if (!live()) return; c.was = null; c.load = P.load(was.set.hours, undefined, null);
           if (!chosen) { var n = P.need(c.subs, c.now, set.days, c.D, c.pace, c.D.goal, P.TOP) || P.TOP; set.hours = n; chosen = settle !== false; was.set.hours = n; c.load = P.load(n, undefined, null); }
           var nd = set.days.filter(Boolean).length; host.querySelector('.sc-step output').textContent = hrs(set.hours); host.querySelector('[data-each]').textContent = nd ? 'About ' + span(set.hours * 60 / nd) + ' a day.' : 'Choose at least one day.';
           var w = words(was, c, ahead(was, c)); host.querySelector('[data-say]').innerHTML = '<p><b>' + w[0] + '</b></p><p>' + w[1].join(' ') + '</p>'; host.querySelector('[data-save]').disabled = !nd;
         };
-        var step = function (n) { chosen = true; set.hours = Math.max(1, Math.min(10, set.hours + n)); tell(); };
+        var step = function (n) { chosen = picked = true; set.hours = Math.max(1, Math.min(10, set.hours + n)); tell(); };
         more.querySelector('[data-less]').addEventListener('click', function () { step(-0.5); }); more.querySelector('[data-more]').addEventListener('click', function () { step(0.5); });
         more.querySelectorAll('input').forEach(function (x) { x.addEventListener('change', function () { var n = x.name; if (n === 'day') set.days = DAYS.map(function (d, i) { return more.querySelector('[name=day][value="' + i + '"]').checked; }); else set[n] = n === 'year' ? Number(x.value) : x.value; if (set.days.some(Boolean)) tell(); else host.querySelector('[data-save]').disabled = true; }); });
         more.querySelector('[data-save]').addEventListener('click', function () { set.ready = true; set.at = Date.now(); if (!set.start) set.start = today(); write(function (q) { q.set = set; }, true).then(again); });
@@ -202,7 +209,7 @@
         + '<div class="sc-head"><h2>This week</h2><span>' + (spent >= 1 ? span(spent) + ' done, ' : '') + many(left.length + revs.length, 'thing') + ' to do</span></div>'
         + (left.length + revs.length ? plan.filter(function (d) { return d.items.length || d.d === c.now; }).map(function (d) { return '<section class="sc-day' + (d.d === c.now ? ' is-today' : '') + '"><h3>' + (d.d === c.now ? 'Today' : DAYS[P.dow(d.d)]) + '<small>' + (d.items.length ? 'about ' + span(d.mins) : 'nothing set') + '</small></h3><ul>' + d.items.map(row).join('') + '</ul></section>'; }).join('')
           : '<p class="ck-soft">' + ((set.over || {})[m] === 0 && !done.length ? 'You’re having this week off. The weeks ahead already allow for it.' : 'That’s everything for this week. Well done.') + '</p>')
-        + '<div class="row">' + (!left.length && f.total ? '<button class="b" type="button" data-extra>Do a bit more</button>' : '') + '<button class="b o" type="button" data-edit>Change my schedule</button></div>'
+        + '<div class="row">' + (!left.length && f.total ? '<button class="b" type="button" data-extra>Do a bit more</button>' : '') + '<button class="b o" type="button" data-edit>Change my schedule</button>' + (set.subjects.every(function (s) { return c.state[s].scratch; }) ? '' : '<button class="b o" type="button" data-scratch>Start from scratch</button>') + '</div>'
         + '<label class="sc-over">Time for this week <select data-over><option value="">As planned</option>' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (h) { return '<option value="' + h + '"' + ((set.over || {})[m] === h ? ' selected' : '') + '>' + (h ? hrs(h) : 'Having the week off') + '</option>'; }).join('') + '</select></label>'
         + (done.length ? '<details class="sc-done"><summary>Done this week (' + done.length + ')</summary><ul>' + done.map(row).join('') + '</ul></details>' : '')
         + '<h2>The weeks ahead</h2><ol class="sc-weeks">' + f.weeks.slice(1).map(function (k) {
@@ -210,7 +217,7 @@
           return '<li' + (ex.length ? ' class="has-exam"' : '') + '><b>' + dm(k.start) + '</b><div>' + (hol ? '<span>Easter weekend</span>' : '') + ex.map(function (e) { return '<span class="sc-x">' + NAME[e.s] + ' Paper ' + e.n + ', ' + (D.guess ? 'around ' : '') + DAYS[P.dow(e.d)] + ' ' + dm(e.d) + '</span>'; }).join('') + topics(k) + k.papers.map(function (q) { var t = window.LMPapers.list(q.s).filter(function (z) { return z.id === q.id; })[0]; return '<span><b style="color:' + colour(q.s) + '">' + NAME[q.s] + '</b> ' + esc(t ? t.title : 'Practice paper') + '</span>'; }).join('') + (k.reviews ? '<span class="sc-r">' + many(k.reviews, 'review') + '</span>' : '') + '</div></li>';
         }).join('') + '</ol><p class="ck-soft">This moves with you: miss a day, or get ahead, and the weeks are worked out again.</p>');
       all('.sc-item[data-id]', function (b) { o.go(b.dataset.s, b.dataset.id); });
-      all('[data-edit]', setup); all('[data-extra]', function () { ensure(p, c, true).then(again); });
+      all('[data-edit]', function () { setup(); }); all('[data-scratch]', function () { setup(true); }); all('[data-extra]', function () { ensure(p, c, true).then(again); });
       host.querySelector('[data-over]').addEventListener('change', function () { var v = this.value; write(function (q) { q.set.over = q.set.over || {}; if (v === '') delete q.set.over[m]; else q.set.over[m] = Number(v); q.set.at = Date.now(); }, true).then(again); });
     }
   }
@@ -223,5 +230,7 @@
       return { ids: ids, all: n, done: d };
     } catch (e) { return null; }
   }
-  window.LMPlan = { init: function (d) { deps = d; }, open: open, glance: glance, pull: pull, at: function (id) { open_ = id || ''; moved = Date.now(); }, _read: read, _write: write };
+  // when they chose to start this subject from scratch, or 0 (lesson.js road)
+  async function scratch(subject) { try { var p = await read(); return (p.set && p.set.scratch || {})[subject] || 0; } catch (e) { return 0; } }
+  window.LMPlan = { init: function (d) { deps = d; }, open: open, glance: glance, scratch: scratch, pull: pull, at: function (id) { open_ = id || ''; moved = Date.now(); }, _read: read, _write: write };
 })();
