@@ -7097,26 +7097,27 @@
 
     /* the LastMind subscription card (openPaywall): over the map, in the middle of the screen */
     .pw-back { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: rgba(10, 22, 16, 0.55); overflow-y: auto; }
-    .pw { position: relative; width: 100%; max-width: 480px; margin: auto; padding: 30px 28px 24px; border: 2px solid var(--lm, #2c664b); border-radius: 16px; background: #ffffff; color: #1b2a22; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); }
-    .pw-x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--lm, #2c664b); font: 400 1.6rem/1 Arial, sans-serif; cursor: pointer; }
-    .pw-x:hover, .pw-x:focus-visible { outline: 2px solid var(--lm, #2c664b); outline-offset: -2px; }
-    .pw-kick { margin: 0; font: 700 .78rem Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--lm, #2c664b); }
-    .pw-title { margin: -8px 0 0; padding-right: 30px; font-size: 1.55rem; line-height: 1.2; color: var(--lm, #2c664b); text-wrap: balance; }
-    .pw-lead { margin: -4px 0 0; font-size: 1rem; line-height: 1.45; color: #33443a; }
-    .pw-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-    .pw-list li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; line-height: 1.4; }
-    .pw-list svg { width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: var(--lm, #2c664b); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-    .pw-list b { color: #1b2a22; }
-    .pw-buy { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--lm, #2c664b); }
-    .pw-price { margin: 0; font-size: 1rem; }
-    .pw-price b { font-size: 2rem; color: var(--lm, #2c664b); }
-    .pw-go { width: 100%; padding: 14px 20px; border: 0; border-radius: 10px; background: var(--lm, #2c664b); color: #ffffff; font: inherit; font-weight: 700; font-size: 1.08rem; cursor: pointer; }
-    .pw-go:hover { outline: 2px solid var(--lm, #2c664b); outline-offset: 2px; }
-    .pw-go:disabled { opacity: .6; cursor: default; }
-    .pw-small { margin: 0; font-size: .85rem; color: #4a5a51; text-align: center; }
-    .pw-small a { color: var(--lm, #2c664b); font-weight: 700; }
-    .pw-msg { margin: 0; min-height: 1.2em; font-size: .9rem; color: var(--lm, #2c664b); text-align: center; }
-    @media (max-width: 520px) { .pw { padding: 26px 20px 20px; gap: 14px; } .pw-title { font-size: 1.35rem; } }
+    .pw { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); width: 100%; max-width: 840px; margin: auto; border-radius: 18px; background: #ffffff; color: #1b2a22; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); overflow: hidden; }
+    .pw-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: #fff; font: 400 1.7rem/1 Arial, sans-serif; cursor: pointer; }
+    .pw-x:hover, .pw-x:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    .pw-what { padding: 40px 36px 42px; }
+    .pw-title { margin: 0; font-size: 2.5rem; line-height: 1.1; color: var(--lm, #2c664b); }
+    .pw-lead { margin: 10px 0 0; font-size: 1.12rem; line-height: 1.45; text-wrap: balance; }
+    .pw-list { margin: 24px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 13px; font: 1.02rem/1.4 Arial, sans-serif; }
+    .pw-list li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; }
+    .pw-list svg { width: 21px; height: 21px; fill: none; stroke: var(--lm, #2c664b); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pw-buy { display: flex; flex-direction: column; justify-content: center; padding: 40px 32px 28px; background: var(--lm, #2c664b); color: #fff; }
+    .pw-price { margin: 0; font-size: 1.1rem; }
+    .pw-price b { font-size: 3rem; line-height: 1; }
+    .pw-all { margin: 8px 0 0; font: 1rem/1.4 Arial, sans-serif; }
+    .pw-go { width: 100%; min-height: 56px; margin-top: 22px; padding: 12px 20px; border: 0; border-radius: 12px; background: #fff; color: var(--lm, #2c664b); font: 700 1.15rem Arial, sans-serif; cursor: pointer; }
+    .pw-go:hover, .pw-go:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .pw-go:disabled { opacity: .7; cursor: default; }
+    .pw-small { margin: 14px 0 0; font: .86rem/1.5 Arial, sans-serif; }
+    .pw-small a { color: #fff; font-weight: 700; }
+    .pw-msg { margin: 8px 0 0; min-height: 1.3em; font: .9rem/1.3 Arial, sans-serif; }
+    @media (max-width: 640px) { .pw { grid-template-columns: minmax(0, 1fr); max-width: 440px; } .pw-x { color: var(--lm, #2c664b); } .pw-what { padding: 26px 22px 22px; } .pw-title { font-size: 2rem; } .pw-lead { margin-top: 6px; font-size: 1.04rem; } .pw-list { margin-top: 16px; gap: 9px; font-size: .98rem; } .pw-buy { padding: 20px 22px 12px; } .pw-price b { font-size: 2.4rem; } .pw-all { margin-top: 2px; } .pw-go { margin-top: 14px; min-height: 52px; } .pw-small { margin-top: 10px; } .pw-msg { margin-top: 4px; } }
+    @media (max-height: 460px) and (min-width: 641px) { .pw-what { padding: 22px 26px; } .pw-buy { padding: 22px 26px 12px; } .pw-title { font-size: 1.8rem; } .pw-list { margin-top: 14px; gap: 7px; font-size: .95rem; } .pw-price b { font-size: 2.2rem; } .pw-go { margin-top: 12px; min-height: 48px; } .pw-msg { margin: 0; } }
     /* the Subscribe button in the top bar keeps its word on a phone */
     .topbar-own-btn.topbar-sub { background: #fff; color: var(--lm, #2c664b); border-color: #fff; }
     .topbar-own-btn.topbar-sub:hover { background: none; color: #fff; }
@@ -10918,11 +10919,6 @@
         openPaywall();
     });
     // the courses and their lesson counts, for the subscribe box
-    function pwCourses() {
-        const n = (k) => { const c = (window.LM_COURSES || {})[k]; return c ? c.topics.reduce((t, x) => t + x.lessons.length, 0) : 0; };
-        const all = OFFERED_COURSES.filter((c) => !c.building && n(c.key)).map((c) => `${c.name} (${c.board}, ${n(c.key)} lessons)`);
-        return all.length > 1 ? all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1] : all.join('');
-    }
     function openPaywall() {
         if (document.querySelector('.pw-back')) return;
         const back = document.createElement('div');
@@ -10931,20 +10927,21 @@
         back.innerHTML = `
             <div class="pw" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
                 <button type="button" class="pw-x" aria-label="Close">×</button>
-                <p class="pw-kick">GCSE Maths · Biology · Chemistry · Physics</p>
-                <h2 class="pw-title" id="pwTitle">Every topic, learnt properly, in the order that builds</h2>
-                <p class="pw-lead">Go from where you are now to full exam papers, one step at a time, in every subject.</p>
-                <ul class="pw-list">
-                    <li>${tick}<span><b>All four courses.</b> ${pwCourses()}, each lesson built on the ones before it.</span></li>
-                    <li>${tick}<span><b>You do the thinking.</b> Answer as you go, and every answer is checked. In maths, say or type each step and every line is checked.</span></li>
-                    <li>${tick}<span><b>A starting test.</b> Skip what you already know.</span></li>
-                    <li>${tick}<span><b>Weak points and reviews.</b> What you get wrong comes back until it sticks.</span></li>
-                    <li>${tick}<span><b>Practice papers.</b> Maths, Biology, Chemistry and Physics, marked line by line, the way an examiner would.</span></li>
-                </ul>
+                <div class="pw-what">
+                    <h2 class="pw-title" id="pwTitle">Just turn up</h2>
+                    <p class="pw-lead">Your GCSE revision, planned, taught and checked for you.</p>
+                    <ul class="pw-list">
+                        <li>${tick}<span>230 lessons in Maths, Biology, Chemistry and Physics</span></li>
+                        <li>${tick}<span>A weekly plan right up to your exams</span></li>
+                        <li>${tick}<span>Every answer checked as you go</span></li>
+                        <li>${tick}<span>Up to 15 practice papers marked a month</span></li>
+                    </ul>
+                </div>
                 <div class="pw-buy">
                     <p class="pw-price"><b>£8.99</b> a month</p>
+                    <p class="pw-all">All four subjects included</p>
                     <button type="button" class="pw-go" data-subscribe>Subscribe</button>
-                    <p class="pw-small">Starts straight away and renews every month until you cancel. No contract: cancel any time from My Account. Cancel within 14 days for a refund: in full the first time you subscribe, and less the days you used if you subscribe again. By subscribing you agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a>, including up to 15 papers marked a month.</p>
+                    <p class="pw-small">Renews monthly. Cancel any time, with a full refund within 14 days of first subscribing. By subscribing you agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a>.</p>
                     <p class="pw-msg" role="status"></p>
                 </div>
             </div>`;
