@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="LastMind plans your GCSE revision, teaches every topic and checks every answer. Maths, Biology, Chemistry and Physics. Create a free account and find your starting point. No card required.">
 <link rel="canonical" href="https://lastmind.co.uk/">
-<meta name="theme-color" content="#2c664b">
+<meta name="theme-color" content="#2d674c">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LastMind">
 <meta property="og:title" content="LastMind. Just turn up.">
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&display=swap">
 <style>
-:root { --main: #2c664b; --deep: #173a2a; --ink: #1d2a24; --soft: #4a5a51; --line: #d3dfd8; }
+:root { --main: #2d674c; --deep: #173a2a; --ink: #1d2a24; --soft: #4a5a51; --line: #d3dfd8; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--ink); background: #fff; font: 1.08rem/1.6 Arial, sans-serif; }
@@ -64,7 +64,9 @@ section { padding: 96px 0 0; }
 .txt h3 { color: var(--main); font-size: clamp(1.5rem, 1.2rem + 1vw, 1.95rem); } .txt b.n { display: block; margin-bottom: 8px; color: var(--main); font: 700 2.6rem/1 'Lora', Georgia, serif; opacity: .38; } .txt p { max-width: 31em; margin-top: 12px; color: var(--soft); }
 .steps { margin: 0; padding: 0; list-style: none; }
 .sheet { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(23,58,42,.14); }
-.why { margin-top: 96px; padding: 64px 0; background: #eef5f1; } .why .in { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; align-items: center; } .why p { color: var(--soft); } .why p + p { margin-top: 12px; font-size: .96rem; }
+.lots { margin-top: 96px; padding: 84px 0 80px; background: var(--main); color: #fff; text-align: center; overflow: hidden; } .lots h2 { color: #fff; font-size: clamp(2rem, 1.4rem + 2.4vw, 3.1rem); } .say { max-width: 35em; margin: 14px auto 0; color: #e4f0e9; font-size: 1.12rem; text-wrap: balance; }
+.lots dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 860px; margin: 44px auto 0; } .lots dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; } .lots dd { margin: 0; font: 700 clamp(2.6rem, 1.7rem + 3.6vw, 4.6rem)/1.05 'Lora', Georgia, serif; } .lots dt { margin-top: 8px; font-size: 1.05rem; line-height: 1.35; }
+.pages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin: 52px 0 40px; padding: 0; list-style: none; } .pages img { width: 100%; border-radius: 6px; box-shadow: 0 12px 28px rgba(10,30,20,.35); }
 .subs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 36px 0 0; padding: 0; list-style: none; text-align: left; } .subs li { padding: 24px 22px 22px; border-radius: 14px; background: var(--c); color: #fff; } .subs h3 { font-size: 1.45rem; } .subs p { margin-top: 26px; line-height: 1.45; }
 .small { max-width: 44em; margin: 18px auto 0 !important; font-size: .97rem; }
 .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 860px; margin: 36px auto 0; text-align: left; } .plan { display: flex; flex-direction: column; padding: 30px 30px 32px; border: 1.6px solid var(--main); border-radius: 18px; } .plan.full { background: var(--main); color: #fff; } .plan h3 { font-size: 1.2rem; } .plan .amt { margin: 10px 0 0; font: 700 2.6rem/1.1 'Lora', Georgia, serif; color: var(--main); } .plan.full .amt { color: #fff; } .plan .amt small { font: 400 1.05rem Arial, sans-serif; } .plan ul { margin: 18px 0 0; padding: 0; list-style: none; } .plan li { position: relative; padding: 5px 0 5px 28px; } .plan li::before { content: ''; position: absolute; left: 3px; top: 11px; width: 13px; height: 7px; border: solid currentColor; border-width: 0 0 2.4px 2.4px; transform: rotate(-45deg); }
@@ -75,8 +77,9 @@ footer { padding: 28px 0 40px; font-size: .96rem; } footer .in { display: flex; 
 @media (max-width: 880px) {
   .fan { grid-template-columns: 280px; height: 330px; margin-top: 44px; } .fan .side { display: none; }
   .step, .step:nth-child(odd) { grid-template-columns: minmax(0, 1fr); gap: 26px; margin-top: 56px; } .step:nth-child(odd) > .txt { order: 0; } .step > .phone, .step > .sheet { width: 100%; max-width: 290px; margin: 0 auto; }
-  section { padding-top: 70px; } .why { margin-top: 70px; padding: 50px 0; } .why .in { grid-template-columns: minmax(0, 1fr); } .subs { grid-template-columns: 1fr 1fr; gap: 12px; } .plans { grid-template-columns: minmax(0, 1fr); } .end { margin-top: 70px; padding: 60px 0; }
+  section { padding-top: 70px; } .lots { margin-top: 70px; padding: 60px 0 56px; } .pages { gap: 12px; } .subs { grid-template-columns: 1fr 1fr; gap: 12px; } .plans { grid-template-columns: minmax(0, 1fr); } .end { margin-top: 70px; padding: 60px 0; }
 }
+@media (max-width: 560px) { .lots dl { grid-template-columns: 1fr 1fr; gap: 26px 12px; margin-top: 32px; } .lots dl div:first-child { grid-column: 1 / -1; } .lots dl div:first-child dd { font-size: 4rem; } .pages { grid-template-columns: 1fr 1fr; margin: 36px 0 30px; } }
 @media (max-width: 480px) { .in { padding: 0 20px; } .nav { padding-top: 14px; } .hero { padding-top: 8px; } .mark { width: 70px; height: 70px; } h1 { margin-top: 22px; } .lead { font-size: 1.08rem; margin-top: 14px; } .hero .go { width: 100%; margin-top: 24px; } .subs li { padding: 18px 16px; } .subs h3 { font-size: 1.22rem; } .subs p { margin-top: 16px; font-size: .98rem; } .plan { padding: 24px 22px; } }
 @media (max-height: 420px) and (min-width: 500px) { .nav { margin-bottom: -40px; } .mark { width: 48px; height: 48px; } .word { font-size: 1.2rem; margin-top: 6px; } h1 { font-size: 3rem; margin-top: 12px; } .lead { margin-top: 8px; font-size: 1.02rem; } .hero .go { margin-top: 14px; min-height: 52px; } .hero { padding-top: 0; } }
 @media (prefers-reduced-motion: reduce) { .go { transition: none; } }
@@ -102,11 +105,17 @@ footer { padding: 28px 0 40px; font-size: .96rem; } footer .in { display: flex; 
       <li class="step"><div class="txt"><b class="n" aria-hidden="true">1</b><h3>Find your starting point</h3><p>Take a 30-minute test in each subject. What you already know comes off your list, and what you get wrong is saved to work on.</p><p>New to a subject? Start from the first lesson instead.</p></div><div class="phone"><img loading="lazy" src="/assets/landing/result.webp?v=2" width="780" height="1520" alt="A starting test result: 19 out of 31, 8 lessons to skip and 5 questions added to weak points"></div></li>
       <li class="step"><div class="txt"><b class="n" aria-hidden="true">2</b><h3>Get your weekly plan</h3><p>Say how much time you have. LastMind sets out every week from now to your exams, across all your subjects.</p><p>Miss a few lessons and the plan is worked out again, so you always know what’s next.</p></div><div class="phone"><img loading="lazy" src="/assets/landing/schedule.webp?v=2" width="780" height="1520" alt="This week’s plan: chemistry, physics, maths and biology lessons with how long each takes"></div></li>
       <li class="step"><div class="txt"><b class="n" aria-hidden="true">3</b><h3>Learn by doing it yourself</h3><p>Each lesson is a few short notes, then questions. In maths you type or say your working and every line is checked, so you see exactly where a slip happened.</p><p>Stuck? LastMind takes you through it a step at a time.</p></div><div class="phone"><img loading="lazy" src="/assets/landing/lesson.webp?v=2" width="780" height="1520" alt="Solving 5x − 7 = 18: the line x = 4 is crossed out because it doesn’t follow from 5x = 25"></div></li>
-      <li class="step"><div class="txt"><b class="n" aria-hidden="true">4</b><h3>Remember it for the exam</h3><p>Short reviews bring each lesson back after a week, a month and three months, before it fades.</p><p>Then move on to nine full practice papers, laid out like the real ones and marked answer by answer.</p></div><div class="sheet"><img loading="lazy" src="/assets/landing/paper.webp?v=2" width="780" height="928" alt="A page from a LastMind maths practice paper"></div></li>
+      <li class="step"><div class="txt"><b class="n" aria-hidden="true">4</b><h3>Remember it for the exam</h3><p>Short reviews bring each lesson back after a week, a month and three months, before it fades.</p><p>Then sit full practice papers and see your marks for every answer.</p></div><div class="sheet"><img loading="lazy" src="/assets/landing/paper.webp?v=2" width="780" height="928" alt="A page from a LastMind maths practice paper"></div></li>
     </ol>
   </div></section>
 
-  <div class="why"><div class="in"><h2>Built on how memory works</h2><div><p>Rereading and highlighting feel like revision, but testing yourself, and spreading it out over time, are two of the best-supported ways to learn. Every LastMind lesson and review is built around them.</p><p>Source: <a href="https://doi.org/10.1177/1529100612453266" rel="noopener">Dunlosky and others (2013)</a>, a review of ten common study techniques.</p></div></div></div>
+  <div class="lots"><div class="in">
+    <h2>Plenty of practice, all in one place</h2>
+    <p class="say">Questions in every lesson, questions to practise topic by topic, then full exam-style papers when you’re ready for them.</p>
+    <dl><div><dt>practice questions</dt><dd>3,700+</dd></div><div><dt>full exam-style papers</dt><dd>9</dd></div><div><dt>marks to practise</dt><dd>840</dd></div></dl>
+    <ul class="pages"><li><img loading="lazy" src="/assets/landing/paper-maths.webp" width="700" height="833" alt="Maths practice paper: comparing two box plots"></li><li><img loading="lazy" src="/assets/landing/paper-biology.webp" width="700" height="833" alt="Biology practice paper: antibiotics on a Petri dish"></li><li><img loading="lazy" src="/assets/landing/paper-chemistry.webp" width="700" height="833" alt="Chemistry practice paper: a reaction profile"></li><li><img loading="lazy" src="/assets/landing/paper-physics.webp" width="700" height="833" alt="Physics practice paper: a transverse wave"></li></ul>
+    <p class="say">Every paper is laid out like the real thing. Hand it in and see your marks for each answer.</p>
+  </div></div>
 
   <section><div class="in mid">
     <h2>230 lessons, four subjects</h2>
@@ -120,7 +129,7 @@ footer { padding: 28px 0 40px; font-size: .96rem; } footer .in { display: flex; 
     <h2>Start free, subscribe when you’re ready</h2>
     <div class="plans">
       <div class="plan"><h3>Free account</h3><p class="amt">£0</p><ul><li>The starting test in all four subjects</li><li>Your results, topic by topic</li><li>No card required</li></ul></div>
-      <div class="plan full"><h3>LastMind subscription</h3><p class="amt">£8.99 <small>a month</small></p><ul><li>Every lesson in every subject</li><li>Your weekly plan, weak points and reviews</li><li>Up to 15 practice papers marked a month</li><li>Cancel any time, with a full refund if you cancel within 14 days of first subscribing</li></ul></div>
+      <div class="plan full"><h3>LastMind subscription</h3><p class="amt">£8.99 <small>a month</small></p><ul><li>Every lesson and all 3,700+ practice questions</li><li>Your weekly plan, weak points and reviews</li><li>Up to 15 practice papers marked a month</li><li>Cancel any time, with a full refund if you cancel within 14 days of first subscribing</li></ul></div>
     </div>
   </div></section>
 
