@@ -1,0 +1,23 @@
+/* the schedule (plan.js), inside the white lesson page */
+.sc { max-width: 820px; margin: 0 auto; color: #1d2a24; font: 1rem/1.5 Arial, sans-serif; }
+.sc h2 { margin: 34px 0 12px; color: var(--lm, #2c664b); font: 700 1.3rem/1.3 'Lora', Georgia, serif; }
+.sc .ck-soft { margin: 0 0 10px; } .sc .ask { margin-bottom: 12px; }
+.ck .sc fieldset { display: block; max-width: none; margin: 26px 0 0; padding: 0; border: 0; min-width: 0; } .ck .sc legend { margin: 0 0 10px; padding: 0; color: #1d2a24; font: 700 1rem Arial, sans-serif; }
+.sc-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.sc-pill { position: relative; cursor: pointer; } .sc-pill input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sc-pill span { display: block; min-height: 44px; padding: 10px 18px; border: 1.6px solid #b9cbc1; border-radius: 10px; background: #fff; line-height: 1.35; }
+.sc-pill input:checked + span { border-color: var(--lm, #2c664b); background: var(--lm, #2c664b); color: #fff; font-weight: 700; }
+.sc-pill input:focus-visible + span { outline: 3px solid var(--lm, #2c664b); outline-offset: 2px; }
+.sc-step { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; } .ck .sc-step .b { width: 48px; padding: 0; font-size: 1.4rem; line-height: 1; } .sc-step output { min-width: 112px; text-align: center; font: 700 1.25rem 'Lora', Georgia, serif; color: var(--lm, #2c664b); }
+.sc-say { margin: 22px 0; padding: 16px 20px; border: 1.6px solid var(--lm, #2c664b); border-radius: 12px; } .sc-say p { margin: 0 0 6px; } .sc-say p:last-child { margin: 0; color: #55675f; } .sc-say:empty { display: none; }
+.sc-list { margin: 0; padding: 0; list-style: none; } .sc-list li { display: flex; align-items: center; gap: 16px; min-height: 66px; padding: 10px 0; border-top: 1px solid #cfddd5; } .sc-list b { min-width: 96px; } .sc-list span { flex: 1; color: #55675f; }
+.sc-exam { margin: 14px 0 0; }
+.sc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; } .sc-head span { color: #55675f; font-size: .95rem; text-align: right; }
+.sc-day { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 0 20px; padding: 14px 0; border-top: 1px solid #cfddd5; } .sc-day h3 { margin: 10px 0 0; font: 700 1rem/1.3 Arial, sans-serif; } .sc-day h3 small { display: block; margin-top: 3px; color: #55675f; font-weight: 400; font-size: .86rem; } .sc-day.is-today h3 { color: var(--lm, #2c664b); }
+.sc ul { margin: 0; padding: 0; list-style: none; }
+.sc-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; } button.sc-item { cursor: pointer; } button.sc-item:hover { box-shadow: inset 0 0 0 1.6px var(--lm, #2c664b); } button.sc-item:focus-visible { outline: 3px solid var(--lm, #2c664b); }
+.sc-item > i { flex: none; width: 5px; height: 36px; border-radius: 3px; } .sc-item span { flex: 1; min-width: 0; } .sc-item b { display: block; font-weight: 600; line-height: 1.35; } .sc-item small { color: #55675f; font-size: .86rem; } .sc-item em { flex: none; color: var(--lm, #2c664b); font: 700 .92rem Arial, sans-serif; }
+.sc-over { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 0; color: #55675f; } .sc-over select { min-height: 44px; padding: 8px 12px; border: 1.6px solid #b9cbc1; border-radius: 10px; background: #fff; color: #1d2a24; font: 1rem Arial, sans-serif; }
+.sc-done { margin: 20px 0 0; } .sc-done summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 700; }
+.sc-weeks { margin: 0 0 18px; padding: 0; list-style: none; } .sc-weeks li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 4px 20px; padding: 13px 0; border-top: 1px solid #cfddd5; font-size: .95rem; } .sc-weeks div > span { display: block; margin: 0 0 3px; } .sc-weeks .sc-x { font-weight: 700; } .sc-weeks .sc-r { color: #55675f; }
+@media (max-width: 600px) { .sc-day, .sc-weeks li { grid-template-columns: minmax(0, 1fr); } .sc-day h3 { display: flex; justify-content: space-between; margin: 0 0 6px; } .sc-day h3 small { margin: 0; } .sc-item { padding: 8px 4px; } .sc-list li { flex-wrap: wrap; gap: 4px 14px; padding: 14px 0; } .sc-list .b { width: 100%; margin-top: 8px; } .sc-pill span { padding: 10px 14px; } }

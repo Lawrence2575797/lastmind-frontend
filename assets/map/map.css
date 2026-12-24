@@ -133,3 +133,4 @@
 .rm .rm-stop.c-hi .rm-dot { background: #2c664b; }
 .rm .rm-stop.c-mid .rm-dot { background: #d98a00; }
 .rm .rm-stop.c-lo .rm-dot { background: #c0392b; }
+.ck .lk { padding: 8px 0; border: 0; background: none; color: #5b6b62; font: .95rem Arial, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

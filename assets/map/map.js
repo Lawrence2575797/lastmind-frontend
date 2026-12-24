@@ -87,7 +87,7 @@
 
     host.innerHTML = '<div class="rm"><header class="rm-top"><div class="rm-id">' + title() + '<p>' + (o.locked ? flat.length + ' lessons. Log in to open them.' : doneCount + ' of ' + flat.length + ' lessons complete') + (!o.locked && knownCount ? ', ' + knownCount + ' already known' : '') + (!o.locked && dueCount ? ', <button type="button" class="rm-due" data-due>' + dueCount + (dueCount === 1 ? ' review' : ' reviews') + ' due</button>' : '') + '</p>'
       + '<div class="rm-bar" role="progressbar" aria-label="Lessons complete" aria-valuemin="0" aria-valuemax="' + flat.length + '" aria-valuenow="' + doneCount + '"><i style="width:' + (doneCount / flat.length * 100) + '%"></i></div></div>'
-      + '<div class="rm-acts">' + (o.locked ? '<a class="rm-b" href="/account/?mode=login&returnTo=%2Flearn%2F" data-login>Log in</a><a class="rm-b rm-o" href="/account/?mode=signup&returnTo=%2Flearn%2F" data-login>Create an account</a>' : '') + (o.locked ? '' : o.test && !R.tested ? '<button type="button" class="rm-b" data-test>Starting test<span>10 questions to find your level</span></button>' : '') + (o.locked ? '' : '<button type="button" class="rm-b rm-o" data-weak>Weak points' + (R.weak ? '<i class="rm-n">' + R.weak + '</i>' : '') + '</button>') + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + (o.onBank && !o.locked ? '<button type="button" class="rm-b rm-o" data-bank>Practice questions</button>' : '') + '</div></header>'
+      + '<div class="rm-acts">' + (o.locked ? '<a class="rm-b" href="/account/?mode=login&returnTo=%2Flearn%2F" data-login>Log in</a><a class="rm-b rm-o" href="/account/?mode=signup&returnTo=%2Flearn%2F" data-login>Create an account</a>' : '') + (o.locked ? '' : o.test && !R.tested ? '<button type="button" class="rm-b" data-test>Starting test<span>Find your level and skip what you know</span></button>' : o.test && R.tested && !R.deep && window.LMSkip ? '<button type="button" class="rm-b" data-deep>Starting test, part 2<span>Skip lessons you already know</span></button>' : '') + (o.onPlan && !o.locked ? '<button type="button" class="rm-b' + (o.week || o.test && !(R.tested && R.deep) ? ' rm-o' : '') + '" data-plan>' + (o.week ? 'My schedule<span>' + (o.week.all ? o.week.done + ' of ' + o.week.all + ' lessons done this week' : 'See your week') + '</span>' : 'Schedule<span>Plan your revision up to your exams</span>') + '</button>' : '') + (o.locked ? '' : '<button type="button" class="rm-b rm-o" data-weak>Weak points' + (R.weak ? '<i class="rm-n">' + R.weak + '</i>' : '') + '</button>') + (papers.length ? '<button type="button" class="rm-b rm-o" data-papers>Practice papers</button>' : '') + (o.onBank && !o.locked ? '<button type="button" class="rm-b rm-o" data-bank>Practice questions</button>' : '') + '</div></header>'
       + '<div class="rm-map"></div>'
       + (papers.length ? '<section class="rm-papers" aria-labelledby="rmPapers"><h2 id="rmPapers">Practice papers</h2><div>' + papers.map(function (p) { return '<button type="button" data-paper="' + esc(p.id) + '"><b>' + esc(p.title) + '</b><span>' + esc(p.spec) + '</span></button>'; }).join('') + '</div></section>' : '')
       + '<button type="button" class="rm-find" hidden>Go to your lesson</button><p class="rm-say" role="status"></p></div>';
@@ -95,7 +95,7 @@
 
     if (X) { X.map(root); var ph = host.querySelector('#rmPapers'); if (ph) { ph.insertAdjacentHTML('afterbegin', X.art(0, 0, 0, 46)); ph.insertAdjacentHTML('beforeend', X.art(1, 0, 0, 46)); } }
 
-    function stateOf(it) { if (o.locked) return 'locked'; return it.kind === 'end' ? (over ? 'done' : 'locked') : it.i === R.at ? 'now' : R.done[it.id] ? 'done' : known[it.id] ? 'known' : (R.open ? R.open[it.id] : it.i < R.at) || R.work && R.work[it.id] ? 'open' : 'locked'; }
+    function stateOf(it) { if (o.locked) return 'locked'; return it.kind === 'end' ? (over ? 'done' : 'locked') : it.i === R.at ? 'now' : R.done[it.id] ? 'done' : known[it.id] ? 'known' : (o.week && o.week.ids[it.id]) || (R.open ? R.open[it.id] : it.i < R.at) || R.work && R.work[it.id] ? 'open' : 'locked'; }
     // when a lesson comes back, said under its title
     function review(it) {
       var d = R.next && R.next[it.id]; if (!d || it.i === R.at) return '';
@@ -122,7 +122,7 @@
         return '<div class="rm-stage' + (ls[0].i > R.at && ls.every(function (x) { return stateOf(x) === 'locked'; }) ? ' is-ahead' : '') + (h.beside ? ' by-' + h.beside : '') + '" style="top:' + f1(h.y) + 'px"><span>Stage ' + (h.s + 1) + '</span><h2>' + esc(o.topics[h.s].title) + '</h2><small>' + n + ' of ' + ls.length + '</small></div>';
       }).join('');
       html += '<ol class="rm-stops">' + S.map(function (s) {
-        var it = s.it, st = stateOf(it), words = { done: 'complete', now: 'your next lesson', open: 'open', known: 'already known, from your starting test', locked: 'locked' }[st], when = it.kind === 'lesson' ? review(it) : '';
+        var it = s.it, st = stateOf(it), words = { done: 'complete', now: 'your next lesson', open: 'open', known: 'already known, from your starting test', locked: 'locked' }[st], when = it.kind === 'lesson' ? review(it) || (o.week && o.week.ids[it.id] ? 'This week' : '') : '';
         var pc = (st === 'done' || st === 'known') && R.level && typeof R.level[it.id] === 'number' ? R.level[it.id] : null, band = pc === null ? '' : pc >= 60 ? ' c-hi' : pc < 30 ? ' c-lo' : ' c-mid';
         if (pc !== null) when = pc + '%' + (when ? ' · ' + when : '');
         var cls = 'rm-stop is-' + st + band + (/Review due$/.test(when) ? ' has-review' : '') + ' at-' + s.side, pos = ' style="left:' + f1(s.x) + 'px;top:' + f1(s.y) + 'px' + (P.phone ? ';--w:' + (W - 138) + 'px' : '') + '"';
@@ -179,6 +179,8 @@
       if (b.dataset.subject) { setMenu(false); if (b.closest('[aria-selected="true"]')) return; return o.onSubject(b.dataset.subject); }
       if (b.dataset.paper) return o.onPaper(b.dataset.paper);
       if (b.hasAttribute('data-test')) return o.onPaper(o.test);
+      if (b.hasAttribute('data-plan')) return o.onPlan();
+      if (b.hasAttribute('data-deep')) return o.onPaper('skip-test');
       if (b.hasAttribute('data-weak')) return o.onWeak();
       if (b.hasAttribute('data-bank')) return o.onBank();
       var bring = function (box, btn) { box.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); btn.focus({ preventScroll: true }); };

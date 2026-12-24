@@ -134,6 +134,8 @@
     function push(e) {
       if ((e.e === 'line' || e.e === 'guided' && e.w) && talkNow && e.t !== '') { e.c = e.c ? talkNow + '; ' + e.c : talkNow; talkNow = ''; }
       var was = S; ev.push(e); draft = {}; S = X.replay(ev); o.save(ev, known);
+      // a test (the second part of the starting test, map/skip.js): the answer is taken and nothing is said about it. An answer that can't be read stays on the page
+      if (o.test) { if (e.e === 'help' || S.phase === 'wrong') return o.test(false, e.e === 'help'); if (S.phase === 'done' || S.phase === 'marked') return o.test(true, false); flash = ''; return paint(); }
       flash = reply(e, was); if (S.phase !== 'teach' || was.phase !== 'teach') tried = false;
       if (e.e === 'answer' && flash && Q[was.q] && Q[was.q].k === 'text' && window.LMWords) { var fm = LMWords.mark(Q[was.q], e.v); flash += '<span class="ck-full">' + fm.of + ' of ' + fm.of + ' mark' + (fm.of === 1 ? '' : 's') + ': ' + fm.got.map(function (i) { return T(Q[was.q].pts[i].m); }).join('; ') + '</span>'; }   // full marks on a written answer: what earned them
       if (o.onIdeas) { var a = X.how(was), b = X.how(S), d = {}, any = 0; Object.keys(b).forEach(function (c) { if (!a[c] || a[c].how !== b[c].how) { d[c] = b[c]; any = 1; } }); if (any) o.onIdeas(d); }
@@ -143,7 +145,7 @@
     function working(q, W, wrongLine) {
       return '<div class="work">' + E.start(E.make(q.st, q.goal)).map(line).join('') + W.steps.map(function (s) { return '<div class="gap"></div><div class="said">' + nice(s.said) + '</div>' + s.lines.map(line).join(''); }).join('') + W.part.map(function (p) { return '<div class="gap"></div><div class="said">' + esc(p).replace(/-/g, '−').replace('=', ' = ') + '</div>'; }).join('') + (wrongLine ? '<div class="gap"></div><div class="struck">' + nice(wrongLine) + '</div>' : '') + '</div>';
     }
-    var lined = function (q) { return q.k === 'num' || q.k === 'expr'; };                  // answered a line of working at a time
+    var lined = function (q) { return !o.test && (q.k === 'num' || q.k === 'expr'); };   // in a test only the answer is typed                  // answered a line of working at a time
     var opts = function (q, type) { return q.o.map(function (x, i) { return '<label class="opt"><input type="' + type + '" name="' + uid + '" value="' + i + '"' + (S.off.indexOf(i) >= 0 ? ' disabled' : '') + '><span>' + T(x[0]) + '</span></label>'; }).join(''); };
     var prompt = function (q) { return '<p class="ask">' + T(q.q) + (q.k === 'step' ? '' : '') + '</p>' + (q.svg || '') + (q.g ? K.graph(q.g, q.lab) : '') + (q.tab ? K.table(q.tab) : ''); };
 
@@ -314,7 +316,7 @@
       if (P && !P.finish && !inPart(S)) h = gate();
       else if (S.phase === 'done') h = result();
       else {
-        top = '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'opt' ? 'You’ve already shown this' + (known[S.row] && known[S.row] !== 'here' && D.titles[known[S.row]] ? ' in ' + esc(D.titles[known[S.row]]) : '') + ', so this one is up to you' : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (S.row && S.phase !== 'teach' ? sure(S.row) : '') + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + (S.role === 'opt' && S.phase !== 'teach' ? '<button type="button" data-do="skip">Skip it</button>' : '') + '</div>';
+        top = o.test ? '' : '<div class="top"><span>' + (S.phase === 'teach' ? 'Working it out together' : S.role === 'main' ? 'Question ' + S.main + ' of ' + X.total(S) : S.role === 'opt' ? 'You’ve already shown this' + (known[S.row] && known[S.row] !== 'here' && D.titles[known[S.row]] ? ' in ' + esc(D.titles[known[S.row]]) : '') + ', so this one is up to you' : S.role === 'probe' ? 'A smaller question' : 'One more on this') + '</span>' + (S.row && S.phase !== 'teach' ? sure(S.row) : '') + (canUndo() ? '<button type="button" data-do="undo">Undo</button>' : '') + (S.role === 'opt' && S.phase !== 'teach' ? '<button type="button" data-do="skip">Skip it</button>' : '') + '</div>';
         h = flash ? '<p class="flash" role="status">' + flash + '</p>' : '';
         if (S.phase === 'teach') h += teach();
         else {
@@ -364,8 +366,8 @@
       if (q.k === 'many') f = '<fieldset><legend>Tick every one that fits</legend>' + opts(q, 'checkbox') + '</fieldset>';
       if (q.k === 'text') { var nl = q.lines || Math.max(2, Math.ceil((q.marks || 1) * 1.5)); f = '<label class="ck-ruled" style="--n:' + nl + '"><span class="lab">Your answer <small>(' + (q.marks || 1) + ' mark' + ((q.marks || 1) === 1 ? '' : 's') + ')</small></span><span class="ck-rl">' + new Array(nl + 1).join('<i></i>') + '<textarea rows="' + nl + '" spellcheck="true" aria-label="Your answer">' + esc(draft.tx != null ? draft.tx : S.tries && typeof S.given === 'string' ? S.given : '') + '</textarea></span></label>'; }
       if (lined(q) && S.form) f = gapped();
-      else if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot('Next line') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>' + heardLine;
-      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) ? micBtn() : '') + (lined(q) && S.lines.length ? '<button class="b o" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">Not sure</button>' + (lined(q) && q.f && own === S.q ? '<button class="b o" type="button" data-do="frame">Use the set-up</button>' : '') + '</div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : q.f && own === S.q && !S.lines.length ? '' : S.lines.length ? '' : again || 'Enter writes a line down. Submit marks your answer.') : S.say || again) + '</p></form>';
+      else if (q.k === 'num' || q.k === 'expr') f = '<div class="ck-line' + (q.unit === '£' ? ' pre' : '') + '">' + spot(o.test ? 'Your answer' : 'Next line') + (q.unit ? '<span class="ck-unit">' + T(q.unit) + '</span>' : '') + '</div>' + (o.test ? written(q) : heardLine);
+      return (lined(q) ? nudge() : '') + '<form data-f="' + (lined(q) ? 'line' : 'answer') + '" autocomplete="off">' + f + '<div class="row"><button class="b">' + (lined(q) ? 'Write it' : 'Answer') + '</button>' + (lined(q) ? micBtn() : '') + (lined(q) && S.lines.length ? '<button class="b o" type="button" data-do="submit">Submit</button>' : '') + (S.form ? freeBtn : '') + '<button class="b o" type="button" data-do="help">' + (o.test ? 'I don’t know this yet' : 'Not sure') + '</button>' + (lined(q) && q.f && own === S.q ? '<button class="b o" type="button" data-do="frame">Use the set-up</button>' : '') + '</div><p class="msg" role="status">' + esc(lined(q) ? (S.say || S.form ? '' : q.f && own === S.q && !S.lines.length ? '' : S.lines.length ? '' : again || 'Enter writes a line down. Submit marks your answer.') : S.say || again) + '</p></form>';
     }
     // a written answer once marked: what they wrote, the marks, and which points earned them (a point not earned is never named: that would give it away)
     function marks(q) {
@@ -444,7 +446,9 @@
       }
       v = q.k === 'text' ? f.querySelector('textarea').value.trim() : q.k === 'num' || q.k === 'expr' ? text : q.k === 'many' ? on : on.length ? on[0] : null;
       if (v === null || v === '') { f.querySelector('.msg').textContent = q.k === 'pick' ? 'Choose one.' : q.k === 'many' ? 'Tick at least one.' : q.k === 'text' ? 'Write your answer on the lines first.' : 'Type an answer first.'; return; }
-      push({ e: 'answer', v: v }); if (S.phase === 'ask' && S.q === had && S.say) put(held); toTop();
+      if (o.test && text && !K.grade(q, v).ok) { var side = text.split(/=|≈/).pop().trim(); if (side && K.grade(q, side).ok) v = side; }
+      var why = o.test && f.querySelector('.ck-why textarea');
+      push({ e: 'answer', v: v, w: why ? why.value.trim() : undefined }); if (o.test && !sheet.isConnected) return; if (S.phase === 'ask' && S.q === had && S.say) put(held); toTop();
     });
     // a line on the workspace is changed where it is: click it, write, Enter (Escape leaves it as it was)
     function editLine(wl, i) {

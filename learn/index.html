@@ -7125,9 +7125,10 @@
 <link rel="stylesheet" href="/assets/vendor/katex-0.16.11/katex.min.css">
 <script src="/assets/vendor/katex-0.16.11/katex.min.js"></script>
 <link rel="stylesheet" href="/assets/lessons/lesson.css?v=55">
-<link rel="stylesheet" href="/assets/map/map.css?v=8">
+<link rel="stylesheet" href="/assets/map/map.css?v=10">
 <link rel="stylesheet" href="/assets/season/christmas.css?v=3">
 <link rel="stylesheet" href="/assets/papers/papers.css?v=25">
+<link rel="stylesheet" href="/assets/plan/plan.css?v=1">
 <script src="/assets/lessons/maths/course.js?v=2b2330ea"></script>
 <script src="/assets/lessons/maths/checks/index.js?v=9291a40b"></script>
 <script src="/assets/lessons/warwick-stats/course.js?v=1a711ff4"></script>
@@ -7145,15 +7146,19 @@
 <script src="/assets/lessons/chemistry/checks/index.js?v=c701e9b7"></script>
 <script src="/assets/lessons/biology/course.js?v=7729cc84"></script>
 <script src="/assets/lessons/biology/checks/index.js?v=30120032"></script>
-<script src="/assets/lessons/lesson.js?v=109"></script>
+<script src="/assets/lessons/lesson.js?v=110"></script>
 <script src="/assets/season/christmas.js?v=1"></script>
-<script src="/assets/lessons/check/sure.js?v=3"></script>
-<script src="/assets/map/learner.js?v=7"></script>
+<script src="/assets/lessons/check/sure.js?v=4"></script>
+<script src="/assets/map/learner.js?v=8"></script>
+<script src="/assets/map/skip.js?v=1"></script>
 <script src="/assets/map/bank.js?v=3"></script>
-<script src="/assets/map/map.js?v=16"></script>
+<script src="/assets/map/map.js?v=17"></script>
 <script src="/assets/lessons/check/pad.js?v=59"></script>
 <script src="/assets/papers/startflow.js?v=20"></script>
 <script src="/assets/papers/papers.js?v=31"></script>
+<script src="/assets/plan/data.js?v=1"></script>
+<script src="/assets/plan/core.js?v=1"></script>
+<script src="/assets/plan/plan.js?v=1"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -10843,18 +10848,23 @@
         const allowed = await siteAccess();
         showSubscribeBtn(!allowed);
         if (!allowed) lessonPicked = '';
+        if (window.LMPlan) window.LMPlan.at(lessonPicked);   // the time spent on a lesson counts towards the week
         if (!view.isConnected) return;
         const open = allowed ? (id) => { lessonPicked = id; renderSubjectHome(contentInner); } : () => openPaywall();
         if (lessonPicked) {
-            const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; } };
-            if (lessonPicked === 'weak-points') window.LMLearner.weak(view, o);
+            const o = { subject: key, subjectTitle: title, backLabel: 'Map', onBack: () => { if (!homeLeaving) open(''); }, onOpen: (id) => { lessonPicked = id; if (window.LMPlan) window.LMPlan.at(id); }, onPlan: window.LMPlan ? () => open('schedule') : null };
+            // the schedule covers every subject, so what it opens may be in another one
+            if (lessonPicked === 'schedule' && window.LMPlan) window.LMPlan.open(view, { onBack: o.onBack, go: (k, id) => { if (k !== key) { pickCourse(k); roadAt = null; homeAsked = false; } open(id); } });
+            else if (lessonPicked === 'weak-points') window.LMLearner.weak(view, o);
+            else if (lessonPicked === 'skip-test' && window.LMSkip) window.LMSkip.open(view, o);
             else if (lessonPicked === 'question-bank' && window.LMBank) window.LMBank.open(view, o);
             else if (window.LMPapers && window.LMPapers.has(lessonPicked)) window.LMPapers.open(view, lessonPicked, o);
             else window.LMLessons.openLesson(view, lessonPicked, o);
             return;
         }
+        let week = null;   // this week's lessons from the schedule
         const draw = (road) => {
-            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; roadAt = null; homeAsked = false; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: { maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key] && window.LMPapers && window.LMPapers.has({ maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key]) ? { maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key] : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onBank: window.LMBank ? () => open('question-bank') : null });
+            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; roadAt = null; homeAsked = false; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: { maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key] && window.LMPapers && window.LMPapers.has({ maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key]) ? { maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key] : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onPlan: window.LMPlan ? () => open('schedule') : null, week, onBank: window.LMBank ? () => open('question-bank') : null });
             roadAt = road.at;
         };
         view.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
@@ -10862,10 +10872,13 @@
         const ask = !homeAsked; homeAsked = true;
         const road = await window.LMLessons.road(key, false);
         if (!view.isConnected) return;
+        week = window.LMPlan ? await window.LMPlan.glance(key) : null;
+        if (!view.isConnected) return;
         if (road.any || !ask) draw(road);
         if (!ask) return;
-        const newer = await window.LMLessons.road(key, true);
-        if (view.isConnected && (!road.any || ['at', 'done', 'known', 'due', 'open', 'tested', 'weak', 'sure', 'level'].some((k) => JSON.stringify(newer[k]) !== JSON.stringify(road[k])))) draw(newer);
+        const [newer] = await Promise.all([window.LMLessons.road(key, true), window.LMPlan ? window.LMPlan.pull() : null]);
+        const week2 = window.LMPlan ? await window.LMPlan.glance(key) : null, moved = JSON.stringify(week2) !== JSON.stringify(week); week = week2;
+        if (view.isConnected && (!road.any || moved || ['at', 'done', 'known', 'due', 'open', 'tested', 'deep', 'weak', 'sure', 'level'].some((k) => JSON.stringify(newer[k]) !== JSON.stringify(road[k])))) draw(newer);
     }
     // ---------- the LastMind subscription (£8.99 a month): the course, the practice papers and their marking
     let siteAllowed = null;   // remembered for the session once it is yes
@@ -11061,6 +11074,7 @@
         if (lessonsStarted || !window.LMLessons) return;
         lessonsStarted = true;
         window.LMLessons.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, exportNotes: (o) => (notesAllowed ? lessonExportToNotes(o) : Promise.reject(new Error('Notes are not available'))), mathInline: (t) => nbMathInline(t, { markdown: false }).replace(/\n/g, '<br>') });
+        if (window.LMPlan) window.LMPlan.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL });
         if (window.LMPapers) window.LMPapers.init({ supabase: supabaseClient, backend: COMPILE_BACKEND_URL, makeEditor: createSmartAnswerEditor, mathInline: (t) => nbMathInline(t, { markdown: false }) });
     }
     // the LastMind button shows everywhere except the chat page itself

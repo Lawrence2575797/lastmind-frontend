@@ -42,10 +42,11 @@
           return '<li><span class="dot ' + (yes ? 'yes' : 'no') + '">' + (yes ? TICK : CROSS) + '</span><span>' + esc(q.name) + '<small>' + (yes ? a.ok ? 'Right' : 'Right on your second go' : a.blank && !(st.second && !st.second[q.part].blank) ? 'Left blank' : 'Not there yet') + '</small>' + bar(S().now(all[yes ? q.main : got.gapOf[q.part]])) + '</span></li>';
         }).join('') + '</ul>'
       + '<p class="ck-soft">Confidence is how sure LastMind is that you can do something. It goes up as you get questions right, and slips if you haven’t used an idea for a while.</p>'
-      + '<div class="row"><button class="b" type="button" data-next>Start ' + esc(next.title) + '</button>' + (gaps ? '<button class="b o" type="button" data-weak>Go through weak points</button>' : '') + '</div>');
+      + (window.LMSkip && !after.deep ? '<div class="row"><button class="b" type="button" data-deep>Go on to part 2</button><button class="b o" type="button" data-next>Start ' + esc(next.title) + '</button></div><p class="ck-soft">Part 2 goes through the course lesson by lesson, and takes out the ones you already know.</p><div class="row">' : '<div class="row"><button class="b" type="button" data-next>Start ' + esc(next.title) + '</button>') + (gaps ? '<button class="b o" type="button" data-weak>Go through weak points</button>' : '') + '</div>');
     if (window.LMXmas) window.LMXmas.lesson(host);
     host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); });
     host.querySelector('[data-next]').addEventListener('click', function () { L().openLesson(host, next.id, o); });
+    var dp = host.querySelector('[data-deep]'); if (dp) dp.addEventListener('click', function () { if (o.onOpen) o.onOpen('skip-test'); window.LMSkip.open(host, o); });
     var w = host.querySelector('[data-weak]'); if (w) w.addEventListener('click', function () { if (o.onOpen) o.onOpen('weak-points'); weak(host, o); });
     host.scrollIntoView({ block: 'start' });
   }
@@ -81,5 +82,5 @@
     }
     show();
   }
-  window.LMLearner = { finish: finish, weak: weak, learn: learn };
+  window.LMLearner = { page: page, finish: finish, weak: weak, learn: learn };
 })();
