@@ -235,10 +235,11 @@
       if (m && !has(S.taught, m)) S.taught.push(m); if (m && !has(S.found, m)) S.found.push(m);
       log(S, 'Taught: ' + (m ? '“' + MIS[m].t + '”' : C[row].t) + '.');
     }
-    // a question not asked yet, and not one belonging to another idea the student has already shown right (that would feel like being asked it again)
+    // a question not asked yet, not another idea's own question (asked here, it would come round again when that idea is reached; since 2026-12-24),
+    // and not the spare of another idea the student has already shown right (that would feel like being asked it again)
     function fresh(S, x, row) {
       if (!x || !Q[x] || has(S.seen, x)) return false;
-      return !Object.keys(C).some(function (r) { return r !== row && (C[r].main === x || C[r].spare === x) && S.rows[r] && /^(yes|fixed|known)$/.test(S.rows[r].state); });
+      return !Object.keys(C).some(function (r) { return r !== row && (C[r].main === x || C[r].spare === x && S.rows[r] && /^(yes|fixed|known)$/.test(S.rows[r].state)); });
     }
     function follow(S, row) {
       S.rows[row].go2 = 1;

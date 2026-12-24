@@ -130,9 +130,10 @@ window.LM_PAPERS["biology-start"] = {
      {
       "m": "net movement of particles from higher to lower concentration",
       "any": [
-       "high|higher|greater|more low|lower|less",
-       "down & gradient"
-      ]
+       "particle|molecule|ion|gas|substance & high|higher|greater|more low|lower|less",
+       "particle|molecule|ion|gas|substance & down concentration gradient"
+      ],
+      "not": [["low|lower|less high|higher|greater|more", "up|against gradient"], null, "Diffusion goes from higher to lower concentration"]
      }
     ]
    },
@@ -201,7 +202,7 @@ window.LM_PAPERS["biology-start"] = {
      {
       "m": "it moves ions against the concentration gradient, from low to high",
       "any": [
-       "against",
+       "against concentration gradient",
        "low|lower|less|dilute high|higher|greater|more|concentrated"
       ]
      }
