@@ -21,7 +21,9 @@
 (function () {
   var back = /[?&#](code|token_hash|access_token|error|error_code|subscribed)=/.test(location.search + location.hash), known = false;
   try { known = Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); }); } catch (e) { /* storage blocked: show the page */ }
-  if (back || known) location.replace('/learn/' + location.search + location.hash);
+  var show = /[?&]home\b/.test(location.search);   // lastmind.co.uk/?home shows this page even when logged in
+  if (known) document.documentElement.className = 'in-already';
+  if (back || known && !show) location.replace('/learn/' + location.search + location.hash);
 })();
 </script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"LastMind","url":"https://lastmind.co.uk/","description":"GCSE Maths, Biology, Chemistry and Physics courses where every answer is checked. No AI chat."},{"@type":"Organization","@id":"https://lastmind.co.uk/#org","name":"LastMind","url":"https://lastmind.co.uk/","logo":"https://lastmind.co.uk/icons/icon-512.png","email":"lastmindadmin@gmail.com"}]}</script>
@@ -49,6 +51,7 @@ img { display: block; max-width: 100%; height: auto; }
 .nav { display: flex; align-items: center; justify-content: space-between; min-height: 72px; }
 .nav a { color: #fff; text-decoration: none; } .brand { display: flex; align-items: center; gap: 10px; font: 700 1.15rem 'Lora', Georgia, serif; letter-spacing: .06em; } .brand img { width: 30px; height: 30px; }
 .nav .log { padding: 10px 18px; border: 1.6px solid rgba(255,255,255,.55); border-radius: 10px; font-weight: 700; font-size: .98rem; } .nav .log:hover { background: rgba(255,255,255,.1); }
+.mine, .in-already .out { display: none; } .in-already .mine { display: block; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 56px; align-items: end; padding-top: 44px; }
 .hero > div:first-child { align-self: center; padding-bottom: 56px; }
 h1 { font-size: clamp(2.2rem, 1.5rem + 3vw, 3.5rem); }
@@ -84,7 +87,7 @@ footer { margin-top: 76px; padding: 28px 0 40px; border-top: 1px solid var(--lin
 <body>
 <header class="top">
   <div class="in">
-    <nav class="nav" aria-label="Main"><a class="brand" href="/"><img src="/icons/lastmind-logo-light.png" alt="" width="30" height="30">LASTMIND</a><a class="log" href="/account/?mode=login&amp;returnTo=%2Flearn%2F">Log in</a></nav>
+    <nav class="nav" aria-label="Main"><a class="brand" href="/"><img src="/icons/lastmind-logo-light.png" alt="" width="30" height="30">LASTMIND</a><a class="log out" href="/account/?mode=login&amp;returnTo=%2Flearn%2F">Log in</a><a class="log mine" href="/learn/">My lessons</a></nav>
     <div class="hero">
       <div>
         <h1>Find out exactly what to revise</h1>
