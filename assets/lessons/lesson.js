@@ -566,7 +566,7 @@
     });
   }
   // ---------- the lesson check: one question per idea, ideas already shown in another lesson are skipped (assets/lessons/check)
-  var CHECK_V = '68';
+  var CHECK_V = '69';
   function script(src) {
     return new Promise(function (resolve) {
       var sc = document.createElement('script'); sc.src = src;
@@ -770,7 +770,7 @@
     // not the question asked last time, when there are two
     if (!x.fixed) ids.forEach(function (c) { var a = C[c], p = a && askOrder(a, have[c] && have[c].n || 0); if (p) C[c] = Object.assign({}, a, { main: p[0], spare: p[1] }); });
     var data = Object.assign({}, D, { plan: ids, C: C, second: true }), ev = [{ e: 'start' }], ok = true;
-    window.LMCheck.mount(host, { data: data, known: {}, events: ev, save: function () {}, test: x.test, onMap: x.done, makeEditor: deps && deps.makeEditor, mathInline: deps && deps.mathInline, sure: function (c) { return Sure.now(have[c]); },
+    window.LMCheck.mount(host, { data: data, known: {}, events: ev, save: function () {}, onMap: x.done, makeEditor: deps && deps.makeEditor, mathInline: deps && deps.mathInline, sure: function (c) { return Sure.now(have[c]); },
       onIdeas: function (d) { if (x.track === false) { Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; }); return; } var now = Date.now(), ch = {}; Object.keys(d).forEach(function (c) { if (d[c].how === 'no' || d[c].how === 'taught') ok = false; ch[c] = have[c] = x.notes ? Sure.lesson(have[c], d[c].how, d[c].pick, have[c] && have[c].from || x.lesson, now) : Sure.recall(have[c], d[c].how, x.lesson, now); }); keepMastery(x.me, ch); },
       onResult: function () { if (x.end) x.end(ok); return Promise.resolve(); }, again: async function () { return {}; },
       part: { from: 0, to: ids.length - 1, last: true, noUndo: true, label: x.label, note: x.note, next: x.done, again: function () {} } });

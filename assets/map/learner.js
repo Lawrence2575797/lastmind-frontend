@@ -8,45 +8,54 @@
   var bar = function (c) { return '<span class="ck-sure"><i><b style="width:' + c + '%"></b></i>' + c + '% confidence</span>'; };
   var page = function (title, body) { return '<section class="lx lx-lesson"><header class="lx-bar"><button type="button" class="create-back" data-back>← Map</button><div class="lx-way"><h1>' + esc(title) + '</h1></div><span class="lx-where"></span></header><div class="lx-stage"><div class="lx-part"><div class="lx-ask lx-alone"><div class="ck">' + body + '</div></div></div></div></section>'; };
 
-  /* what the answers say. A question right says so about its own ideas, and makes the easier ideas under it likely. Wrong on both goes, or left blank, is a gap in one
-     idea: the one that wrong answer points to, or the question's main one. Nothing already shown in a lesson is marked down by a likely. */
+  /* what the answers say (the papers are made by compile-backend/papers/starting-tests.js).
+     The early lessons are asked about in depth (q.lesson). A question right shows its own ideas; every question on a lesson right, and the lesson is skipped. One that is wrong is a gap
+     in one idea: the one that wrong answer points to, or the question's main one. One left blank says nothing: the lesson just stays in.
+     Further on (q.open) a right answer only unlocks those lessons. It never marks them, or any idea in them, as known, and a wrong one is not a gap. */
   function learn(paper, st, m, t) {
-    var ch = {}, ok = {}, gapOf = {}, K = window.LMCheckCore, has = function (c) { return ch[c] || m[c]; };
-    var up = function (c, v, n) { var old = has(c); if (old && old.s !== 'no' && S().now(old, t) >= v || old && old.s === 'no' && !n) return; ch[c] = { s: 'yes', from: 'test', at: t, c: v, n: (old && old.n || 0) + n }; };
+    var ch = {}, ok = {}, gapOf = {}, K = window.LMCheckCore, all = {}, skipped = [], opened = [], ideas = L().ideasOf(paper.subject);
     var last = function (q) { return st.second && st.second[q.part] || st.first[q.part]; };
-    paper.questions.forEach(function (q) { if (!last(q).ok) return; ok[q.part] = true; [q.main].concat(q.also).forEach(function (c) { up(c, st.first[q.part].ok ? 75 : 65, 1); }); });
-    paper.questions.forEach(function (q) { if (ok[q.part]) q.infer.forEach(function (c) { up(c, 60, 0); }); });
-    (paper.both || []).forEach(function (x) { if (x.need.every(function (p) { return ok[p]; })) x.infer.forEach(function (c) { up(c, 60, 0); }); });
-    if (paper.strong && Object.keys(ok).length >= paper.strong.from) Object.keys(paper.strong.if).forEach(function (p) { if (ok[p]) paper.strong.if[p].forEach(function (c) { up(c, 60, 0); }); });
+    var up = function (c, v) { var old = ch[c] || m[c]; if (old && old.s !== 'no' && S().now(old, t) >= v) return; ch[c] = { s: 'yes', from: 'test', at: t, c: v, n: (old && old.n || 0) + 1 }; };
     paper.questions.forEach(function (q) {
-      if (ok[q.part]) return;
-      var v = last(q).v, hit = v && Object.keys(q.w).filter(function (w) { return q.q.k === 'expr' ? K.equiv(v, w) : K.grade({ k: 'num', a: K.nums(w) }, v).ok; })[0], c = hit ? q.w[hit] : q.main;
-      gapOf[q.part] = c; ch[c] = { s: 'no', from: 'test', at: t, c: 20, n: (m[c] && m[c].n || 0) + 1 };
+      var a = last(q), hit; if (a.ok) ok[q.part] = true;
+      if (q.open) { if (a.ok) q.open.forEach(function (l) { opened.push(l); ch['open.' + l] = { s: 'yes', from: 'test', at: t }; }); return; }
+      var l = all[q.lesson] = all[q.lesson] || { n: 0, got: 0, asked: [] }; l.n++; l.asked.push(q.main);
+      if (a.ok) { l.got++; return up(q.main, 75); }
+      if (a.blank) return;
+      hit = Object.keys(q.w).filter(function (w) { return q.q.k === 'expr' ? K.equiv(a.v, w) : q.q.k === 'pick' ? String(a.v) === w : K.grade({ k: 'num', a: K.nums(w), ord: q.q.ord }, a.v).ok; })[0];
+      gapOf[q.part] = hit ? q.w[hit] : q.main;
     });
-    ch[S().startKey(paper.subject)] = { s: 'yes', from: 'start', at: t };
-    return { changes: ch, ok: ok, gapOf: gapOf };
+    paper.questions.forEach(function (q) { if (!q.open && ok[q.part]) q.also.forEach(function (c) { up(c, 65); }); });
+    Object.keys(gapOf).forEach(function (p) { var c = gapOf[p]; ch[c] = { s: 'no', from: 'test', at: t, c: 20, n: (m[c] && m[c].n || 0) + 1 }; });
+    L().lessonsOf(paper.subject).forEach(function (l) {
+      var a = all[l.id]; if (!a || a.got < a.n || m['lesson.' + l.id]) return;
+      Object.assign(ch, S().passed(Object.assign({}, m, ch), ideas[l.id] || [], a.asked, l.id, t, skipped.length)); skipped.push(l.id);
+    });
+    ch[S().startKey(paper.subject)] = { s: 'yes', from: 'start', at: t }; ch[S().deepKey(paper.subject)] = { s: 'yes', from: 'start', at: t };
+    return { changes: ch, ok: ok, gapOf: gapOf, skipped: skipped, opened: opened };
   }
 
   async function finish(host, paper, st, o, save) {
     var m = await L().mastery.get(), before = await L().road(o.subject, false), got = learn(paper, st, m, Date.now());
     if (!st.kept) { await L().mastery.put(got.changes); st.kept = true; if (save) save(); }
     var after = await L().road(o.subject, false), list = L().lessonsOf(o.subject), ideas = L().ideasOf(o.subject), next = list[Math.min(after.at, list.length - 1)], all = Object.assign({}, m, got.changes);
+    var last = function (q) { return st.second && st.second[q.part] || st.first[q.part]; };
     // steps: ideas in lessons still to do that will not be asked
     var steps = 0; list.forEach(function (l) { if (!after.done[l.id] && !after.known[l.id]) (ideas[l.id] || []).forEach(function (c) { if (all[c] && all[c].from === 'test' && all[c].s === 'yes') steps++; }); });
     var known = Object.keys(after.known).length, opened = list.filter(function (l) { return after.open[l.id] && !before.open[l.id] && !after.known[l.id]; }).length, right = Object.keys(got.ok).length, gaps = Object.keys(got.gapOf).length;
     var s = function (n, a, b) { return n > 0 ? '<li><b>' + n + '</b> ' + (n === 1 ? a : b) + '</li>' : ''; };
-    host.innerHTML = page('Your starting point', '<p class="ask">' + right + ' out of ' + paper.total + (right >= 8 ? '. That’s a strong place to start from.' : right >= 4 ? '. You’ve got a good base to build on.' : '. Now your lessons can start where they’ll help most.') + '</p>'
+    host.innerHTML = page('Your starting point', '<p class="ask">' + right + ' out of ' + paper.total + (right >= paper.total * .75 ? '. That’s a strong place to start from.' : right >= paper.total * .35 ? '. You’ve got a good base to build on.' : '. Now your lessons can start where they’ll help most.') + '</p>'
       + '<ul class="lr-did">' + s(known, 'lesson you can skip', 'lessons you can skip') + s(steps, 'question taken out of other lessons', 'questions taken out of other lessons') + s(opened, 'more lesson unlocked', 'more lessons unlocked') + s(gaps, 'question added to your weak points', 'questions added to your weak points') + '</ul>'
       + '<ul class="res lr-res">' + paper.questions.map(function (q) {
-          var yes = got.ok[q.part], a = st.first[q.part];
-          return '<li><span class="dot ' + (yes ? 'yes' : 'no') + '">' + (yes ? TICK : CROSS) + '</span><span>' + esc(q.name) + '<small>' + (yes ? a.ok ? 'Right' : 'Right on your second go' : a.blank && !(st.second && !st.second[q.part].blank) ? 'Left blank' : 'Not there yet') + '</small>' + bar(S().now(all[yes ? q.main : got.gapOf[q.part]])) + '</span></li>';
+          var yes = got.ok[q.part], blank = !yes && last(q).blank, c = all[yes ? q.main : got.gapOf[q.part]];
+          return '<li><span class="dot ' + (yes ? 'yes' : blank ? '' : 'no') + '">' + (yes ? TICK : blank ? '' : CROSS) + '</span><span>' + esc(q.name) + '<small>' + (q.open ? (yes ? 'Right: lesson unlocked' : blank ? 'Left blank' : 'Not there yet') : yes ? 'Right' : blank ? 'Left blank' : 'Not there yet') + '</small>' + (q.open || blank || !c ? '' : bar(S().now(c))) + '</span></li>';
         }).join('') + '</ul>'
       + '<p class="ck-soft">Confidence is how sure LastMind is that you can do something. It goes up as you get questions right, and slips if you haven’t used an idea for a while.</p>'
-      + (window.LMSkip && !after.deep ? '<div class="row"><button class="b" type="button" data-deep>Go on to part 2</button><button class="b o" type="button" data-next>Start ' + esc(next.title) + '</button></div><p class="ck-soft">Part 2 goes through the course lesson by lesson, and takes out the ones you already know.</p><div class="row">' : '<div class="row"><button class="b" type="button" data-next>Start ' + esc(next.title) + '</button>') + (gaps ? '<button class="b o" type="button" data-weak>Go through weak points</button>' : '') + '</div>');
+      + '<div class="row">' + (o.onPlan ? '<button class="b" type="button" data-plan>Make my schedule</button>' : '') + '<button class="b' + (o.onPlan ? ' o' : '') + '" type="button" data-next>Start ' + esc(next.title) + '</button>' + (gaps ? '<button class="b o" type="button" data-weak>Go through weak points</button>' : '') + '</div>');
     if (window.LMXmas) window.LMXmas.lesson(host);
     host.querySelector('[data-back]').addEventListener('click', function () { o.onBack(); });
     host.querySelector('[data-next]').addEventListener('click', function () { L().openLesson(host, next.id, o); });
-    var dp = host.querySelector('[data-deep]'); if (dp) dp.addEventListener('click', function () { if (o.onOpen) o.onOpen('skip-test'); window.LMSkip.open(host, o); });
+    var pl = host.querySelector('[data-plan]'); if (pl) pl.addEventListener('click', function () { o.onPlan(); });
     var w = host.querySelector('[data-weak]'); if (w) w.addEventListener('click', function () { if (o.onOpen) o.onOpen('weak-points'); weak(host, o); });
     host.scrollIntoView({ block: 'start' });
   }

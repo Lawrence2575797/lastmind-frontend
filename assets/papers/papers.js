@@ -21,7 +21,7 @@
   async function uid() { var s = await session(); return s && s.user ? s.user.id : 'guest'; }
 
   // a test marked on the page by rule (paper.local), opened from its own button rather than listed with the papers
-  var TESTS = { 'maths-start': { id: 'maths-start', title: 'Starting test', src: '/assets/papers/maths/start.js?v=3' }, 'biology-start': { id: 'biology-start', title: 'Starting test', src: '/assets/papers/biology/start.js?v=2' }, 'physics-start': { id: 'physics-start', title: 'Starting test', src: '/assets/papers/physics/start.js?v=1' }, 'chemistry-start': { id: 'chemistry-start', title: 'Starting test', src: '/assets/papers/chemistry/start.js?v=1' } };
+  var TESTS = { 'maths-test': { id: 'maths-test', title: 'Starting test', src: '/assets/papers/maths/start.js?v=5' }, 'biology-test': { id: 'biology-test', title: 'Starting test', src: '/assets/papers/biology/start.js?v=5' }, 'physics-test': { id: 'physics-test', title: 'Starting test', src: '/assets/papers/physics/start.js?v=5' }, 'chemistry-test': { id: 'chemistry-test', title: 'Starting test', src: '/assets/papers/chemistry/start.js?v=5' } };
 
   function load(entry) {
     if ((window.LM_PAPERS || {})[entry.id]) return Promise.resolve(window.LM_PAPERS[entry.id]);

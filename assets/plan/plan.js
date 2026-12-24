@@ -4,7 +4,7 @@
    LMPlan.at(id): what is open now ('' for the map), so the time spent can be counted. */
 (function () {
   var P = window.LMPlanCore, deps = null, KEYS = ['maths', 'biology', 'chemistry', 'physics'], NAME = { maths: 'Maths', biology: 'Biology', chemistry: 'Chemistry', physics: 'Physics' };
-  var TESTS = { maths: 'maths-start', biology: 'biology-start', chemistry: 'chemistry-start', physics: 'physics-start' }, LATE = { biology: 4, chemistry: 5, physics: 4 };   // the first stage that is on Paper 2
+  var TESTS = { maths: 'maths-test', biology: 'biology-test', chemistry: 'chemistry-test', physics: 'physics-test' }, LATE = { biology: 4, chemistry: 5, physics: 4 };   // the first stage that is on Paper 2
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var L = function () { return window.LMLessons; }, today = function () { return P.day(new Date()); };
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -157,9 +157,9 @@
           more.innerHTML = '';
           box.innerHTML = '<h2>First, your starting tests</h2><p class="ck-soft">They show which lessons you can skip, so your schedule only has what you need.</p><ul class="sc-list">' + set.subjects.map(function (s) {
             var st = c.state[s], done = st.tested && st.deep;
-            return '<li><b style="color:' + colour(s) + '">' + NAME[s] + '</b><span>' + (done ? 'Done' : st.tested ? 'Part 2 to do' : 'About 30 minutes, in two parts') + '</span>' + (done ? '' : '<button class="b" type="button" data-test="' + s + '">' + (st.tested ? 'Start part 2' : 'Start the test') + '</button>') + '</li>';
+            return '<li><b style="color:' + colour(s) + '">' + NAME[s] + '</b><span>' + (done ? 'Done' : 'About 30 minutes') + '</span>' + (done ? '' : '<button class="b" type="button" data-test="' + s + '">' + 'Start the test' + '</button>') + '</li>';
           }).join('') + '</ul>';
-          box.querySelectorAll('[data-test]').forEach(function (b) { b.addEventListener('click', function () { var s = b.dataset.test; draftSave().then(function () { o.go(s, c.state[s].tested ? 'skip-test' : TESTS[s]); }); }); });
+          box.querySelectorAll('[data-test]').forEach(function (b) { b.addEventListener('click', function () { var s = b.dataset.test; draftSave().then(function () { o.go(s, TESTS[s]); }); }); });
           return;
         }
         box.innerHTML = '';

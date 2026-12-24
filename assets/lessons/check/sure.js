@@ -4,11 +4,12 @@
      'lesson.<id>'   { s: 'yes', from, at, r: reviews passed in a row, d: when the next review is due }
      'test.start'    { s: 'yes', from: 'start', at }
      'test.<id>'     { s: 'yes', from, at, d } the review of a lesson known from the starting test, put off until d
-     'test.deep'     { s: 'yes', from, at } the second part of the starting test (map/skip.js) is finished with; 'test.deep.<subject>' for the others
+     'test.paper'    { s: 'yes', from, at } the full starting test (since 2026-12-24: early lessons in depth, later ones lightly) is done; 'test.paper.<subject>' for the others
+     'open.<id>'     { s: 'yes', from: 'test', at } a later lesson the starting test unlocked. It says nothing about knowing it: the lesson still has to be done
    how an idea was answered: 'first' | 'second' (right after Try again: that is fine, it is not a gap) | 'taught' (right after being shown) | 'no' */
 (function (root) {
   var DAY = 864e5, KNOWN = 55, WEAK = 60, EVERY = [7, 28, 90], SOON = 3, LATER = 2;   // reviews (2026-12-24, lighter): a week after the lesson, four weeks after that, then not until three months; one that had slipped comes back in SOON days, one put off in LATER
-  var isIdea = function (id) { return !/^(lesson|test)\./.test(id); };
+  var isIdea = function (id) { return !/^(lesson|test|open)\./.test(id); };
   var state = { first: 'yes', second: 'yes', taught: 'fixed', no: 'no' };
   // in a lesson the notes are beside the question, so even a first-time answer leaves room to grow; choosing from a list says a little less than typing
   function base(how, pick) { return { first: pick ? 65 : 70, second: 60, taught: 50, no: 20 }[how]; }
@@ -59,15 +60,15 @@
     while (at < list.length && (done[list[at].id] || known[list[at].id])) at++;
     if (!tested) at = Math.max(at, far);
     if (tested) {
-      for (var i = list.length - 1; i >= 0; i--) { var l = list[i]; if (done[l.id] || known[l.id] || half[l.id] >= .5) ready[l.id] = true; if (ready[l.id]) (l.needs || []).forEach(function (n) { ready[n] = true; }); }
+      for (var i = list.length - 1; i >= 0; i--) { var l = list[i]; if (done[l.id] || known[l.id] || half[l.id] >= .5 || m['open.' + l.id]) ready[l.id] = true; if (ready[l.id]) (l.needs || []).forEach(function (n) { ready[n] = true; }); }
       list.forEach(function (l, i) { if (i < far || i <= at || done[l.id] || (l.needs || []).every(function (n) { return ready[n]; })) open[l.id] = true; });
     } else list.forEach(function (l, i) { if (i <= at) open[l.id] = true; });
     return { done: done, known: known, due: due, next: next, open: open, at: at, tested: tested, deep: !!m[deepKey(subject)] };
   }
   function weak(m, t) { return Object.keys(m).filter(isIdea).map(function (c) { return { id: c, c: now(m[c], t), m: m[c] }; }).filter(function (x) { return x.c < WEAK; }).sort(function (a, b) { return a.c - b.c || (a.m.at || 0) - (b.m.at || 0); }); }
 
-  var deepKey = function (subject) { return !subject || subject === 'maths' ? 'test.deep' : 'test.deep.' + subject; };
-  // a lesson the second part of the starting test showed is already there: its main questions were right, so what they build on is likely too.
+  var deepKey = function (subject) { return !subject || subject === 'maths' ? 'test.paper' : 'test.paper.' + subject; };
+  // a lesson the starting test showed is already there: every question on it was right, so what they build on is likely too.
   // k: how many lessons were skipped before it, so the first reviews are spread over four weeks instead of landing together
   function passed(m, ids, asked, lesson, t, k) {
     var ch = {}; ids.forEach(function (c) { var o = m[c], v = o ? now(o, t) : 0, own = asked.indexOf(c) >= 0; if (own ? v >= 75 && o.s !== 'no' : v >= 60 && o.s !== 'no') return; ch[c] = { s: 'yes', from: 'test', at: t, c: own ? 75 : 60, n: (o && o.n || 0) + (own ? 1 : 0) }; });

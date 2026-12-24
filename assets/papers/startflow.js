@@ -1,4 +1,4 @@
-/* The starting test, one question at a time, worked a line at a time. The questions are the ones in maths/start.js, word for word, and they are marked the same way:
+/* The starting test: one paper, its questions in order, worked a line at a time. The papers are made by compile-backend/papers/starting-tests.js. How it is marked:
    only the answer counts, and there is no second go (a test started before 2026-12-22 can still finish its second go). What is new is how it is set out: the code marks the next line to write, and when a line is a sum
    it can be set out in columns (adding and taking away, with the carries) or as a bus stop (dividing, with the remainders). Nothing is marked while working, so the
    test still shows what the student can do on their own.
@@ -6,10 +6,6 @@
 (function () {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var fr = function (a, b) { return '<span class="fr"><span>' + a + '</span><span>' + b + '</span></span>'; };
-  // what the working starts from, where the question gives something to start from
-  var SRC = {
-    1: '4 + 2 × (−3)<sup>2</sup>', 2: '3.6 ÷ 0.04', 3: '2' + fr(1, 4) + ' − ' + fr(5, 6), 5: '4(<i>x</i> + 3) − 2(<i>x</i> − 5)', 6: '3(2<i>x</i> − 1) = 4<i>x</i> + 7'
-  };
   var KEYS = [['^', 'x<sup>2</sup>', 'Power'], ['/', fr('a', 'b'), 'Fraction'], ['~', '√', 'Square root'], ['π', 'π', 'Pi'], ['ArrowRight', '→', 'Move out of the power, fraction or root']];
   var norm = function (s) { return String(s).replace(/[−–]/g, '-').replace(/\s+/g, ''); };
 
@@ -121,7 +117,7 @@
     }
     function block(part) {
       if (byPart[part].q.k === 'pick' || byPart[part].q.k === 'text') return plain(part);
-      var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], src = SRC[part], q = byPart[part], grid = null, shut = false;
+      var slot = doc.querySelector('.sf-pw[data-q="' + part + '"]'), lines = flow.lines[part] = flow.lines[part] || [], q = byPart[part], grid = null, shut = false;
       slot.innerHTML = '<div class="ck sf-steps"></div><div class="sf-wp"><div class="sf-ruled"></div><div class="wp-notes"></div><div class="sf-in wp-dock"><div class="sf-flag">Next line of working</div><div class="sf-ed"></div><div class="sf-bar"><button type="button" class="sf-arrow" aria-label="Move on after a fraction or power" title="Move on after a fraction or power">→</button><button type="button" class="sf-add">Add line</button><button type="button" class="sf-back sf-fin">Finish</button><button type="button" class="sf-back sf-tosteps" hidden>Say the steps instead</button><span class="sf-msg" role="status"></span></div></div></div><div class="sf-donebar"><span>✓ Finished</span><button type="button" class="sf-back sf-reopen">Reopen</button></div><div class="sf-badge"></div>';
       var ruled = slot.querySelector('.sf-ruled'), msg = slot.querySelector('.sf-msg'), liveEl = document.createElement('div');
       liveEl.className = 'sf-live'; liveEl.appendChild(slot.querySelector('.sf-ed')); slot.querySelector('.sf-flag').remove(); slot.querySelector('.sf-add').style.display = 'none'; ruled.appendChild(liveEl);

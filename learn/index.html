@@ -7146,19 +7146,18 @@
 <script src="/assets/lessons/chemistry/checks/index.js?v=c701e9b7"></script>
 <script src="/assets/lessons/biology/course.js?v=7729cc84"></script>
 <script src="/assets/lessons/biology/checks/index.js?v=30120032"></script>
-<script src="/assets/lessons/lesson.js?v=110"></script>
+<script src="/assets/lessons/lesson.js?v=111"></script>
 <script src="/assets/season/christmas.js?v=1"></script>
-<script src="/assets/lessons/check/sure.js?v=4"></script>
-<script src="/assets/map/learner.js?v=8"></script>
-<script src="/assets/map/skip.js?v=1"></script>
+<script src="/assets/lessons/check/sure.js?v=5"></script>
+<script src="/assets/map/learner.js?v=9"></script>
 <script src="/assets/map/bank.js?v=3"></script>
-<script src="/assets/map/map.js?v=17"></script>
+<script src="/assets/map/map.js?v=18"></script>
 <script src="/assets/lessons/check/pad.js?v=59"></script>
-<script src="/assets/papers/startflow.js?v=20"></script>
-<script src="/assets/papers/papers.js?v=31"></script>
+<script src="/assets/papers/startflow.js?v=21"></script>
+<script src="/assets/papers/papers.js?v=32"></script>
 <script src="/assets/plan/data.js?v=1"></script>
 <script src="/assets/plan/core.js?v=1"></script>
-<script src="/assets/plan/plan.js?v=2"></script>
+<script src="/assets/plan/plan.js?v=3"></script>
 <link rel="stylesheet" href="/assets/guide/typing-guide.css?v=2">
 <script src="/assets/guide/typing-guide.js?v=6"></script>
 <!-- Renders the "Your Progress" knowledge map (see openKnowledgeMap) —
@@ -10856,7 +10855,6 @@
             // the schedule covers every subject, so what it opens may be in another one
             if (lessonPicked === 'schedule' && window.LMPlan) window.LMPlan.open(view, { onBack: o.onBack, go: (k, id) => { if (k !== key) { pickCourse(k); roadAt = null; homeAsked = false; } open(id); } });
             else if (lessonPicked === 'weak-points') window.LMLearner.weak(view, o);
-            else if (lessonPicked === 'skip-test' && window.LMSkip) window.LMSkip.open(view, o);
             else if (lessonPicked === 'question-bank' && window.LMBank) window.LMBank.open(view, o);
             else if (window.LMPapers && window.LMPapers.has(lessonPicked)) window.LMPapers.open(view, lessonPicked, o);
             else window.LMLessons.openLesson(view, lessonPicked, o);
@@ -10864,7 +10862,7 @@
         }
         let week = null;   // this week's lessons from the schedule
         const draw = (road) => {
-            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; roadAt = null; homeAsked = false; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: { maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key] && window.LMPapers && window.LMPapers.has({ maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key]) ? { maths: 'maths-start', biology: 'biology-start', physics: 'physics-start', chemistry: 'chemistry-start' }[key] : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onPlan: window.LMPlan ? () => open('schedule') : null, week, onBank: window.LMBank ? () => open('question-bank') : null });
+            window.LMMap.render(view, { title: 'GCSE ' + title, subjects: subjectChoices(key), onSubject: (k) => { pickCourse(k); lessonPicked = ''; roadAt = null; homeAsked = false; renderSubjectHome(contentInner); }, topics: window.LM_COURSES[key].topics, papers: window.LMPapers ? window.LMPapers.list(key) : [], test: { maths: 'maths-test', biology: 'biology-test', physics: 'physics-test', chemistry: 'chemistry-test' }[key] && window.LMPapers && window.LMPapers.has({ maths: 'maths-test', biology: 'biology-test', physics: 'physics-test', chemistry: 'chemistry-test' }[key]) ? { maths: 'maths-test', biology: 'biology-test', physics: 'physics-test', chemistry: 'chemistry-test' }[key] : '', road, from: roadAt, onLesson: open, onPaper: open, onWeak: () => open('weak-points'), onPlan: window.LMPlan ? () => open('schedule') : null, week, onBank: window.LMBank ? () => open('question-bank') : null });
             roadAt = road.at;
         };
         view.innerHTML = '<div class="lx-loading"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>';
