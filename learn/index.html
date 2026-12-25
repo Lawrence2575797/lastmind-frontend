@@ -14,13 +14,13 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LastMind – GCSE Maths and Science Revision</title>
+<title>LastMind – GCSE Maths and Science revision. Just turn up.</title>
 <!-- The student's map and lessons. The page for search and adverts is the landing page, lastmind.co.uk/ -->
-<meta name="description" content="GCSE Maths (Edexcel), Biology, Chemistry and Physics (AQA): every lesson in the order that builds, every answer checked. Starting test, reviews and marked practice papers. £8.99 a month.">
+<meta name="description" content="LastMind plans your GCSE revision, teaches every topic and checks every answer. Maths, Biology, Chemistry and Physics. Create a free account and find your starting point. No card required.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LastMind">
-<meta property="og:title" content="LastMind – GCSE Maths and Science, step by step">
-<meta property="og:description" content="GCSE Maths, Biology, Chemistry and Physics lessons in the order that builds, with every answer checked.">
+<meta property="og:title" content="LastMind. Just turn up.">
+<meta property="og:description" content="GCSE Maths, Biology, Chemistry and Physics: your revision planned, every topic taught and every answer checked.">
 <meta property="og:url" content="https://lastmind.co.uk/">
 <meta property="og:image" content="https://lastmind.co.uk/icons/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -7184,7 +7184,11 @@
 
 <div id="gate-message" style="background:var(--lm, #2c664b); color:#ffffff;"><span class="lm-loading" role="status" aria-label="Loading"><i></i><i></i><i></i></span></div>
 
-<div id="app">
+<noscript><div style="position:relative;z-index:2001;max-width:36em;margin:0 auto;padding:60px 24px;color:#fff;font:1.1rem/1.6 Arial,sans-serif"><h1>LastMind: GCSE Maths and Science revision</h1><p>LastMind plans your GCSE revision, teaches every topic and checks every answer. Maths, Biology, Chemistry and Physics. Create a free account and find your starting point. No card required.</p><p><a href="/" style="color:#fff">See how LastMind works</a>. Lessons need JavaScript turned on in your browser.</p></div></noscript>
+<!-- The page's bars and dialogs, unpacked by the line after them before any other script runs. Kept in a template because search engines were quoting the labels
+     of old hidden dialogs as the description of LastMind. -->
+<template id="lmShell">
+<div id="app" data-nosnippet>
     <div class="layout">
 
         <!-- ─── SIDEBAR ─── -->
@@ -7436,7 +7440,7 @@
 </div>
 
 <!-- ─── NEW FOLDER MODAL ─── -->
-<div class="modal-overlay" id="folderModalOverlay">
+<div data-nosnippet class="modal-overlay" id="folderModalOverlay">
     <div class="modal">
         <button type="button" class="sf-wizard-close-btn" id="closeFolderModalBtn" aria-label="Close add subject">×</button>
         <h3>New Subject</h3>
@@ -7485,7 +7489,7 @@
      New Folder modal above. That modal's Subject field doesn't make sense
      here (the Title already says what the folder's about), so this one
      just asks for Title + Description directly. -->
-<div class="modal-overlay" id="customFolderModalOverlay">
+<div data-nosnippet class="modal-overlay" id="customFolderModalOverlay">
     <div class="modal">
         <button type="button" class="sf-wizard-close-btn" id="closeCustomFolderModalBtn" aria-label="Close">×</button>
         <h3></h3>
@@ -7523,7 +7527,7 @@
 </div>
 
 <!-- ─── COVER MULTIPLE LESSONS ON THIS PAGE ─── -->
-<div class="modal-overlay" id="multiLessonModalOverlay">
+<div data-nosnippet class="modal-overlay" id="multiLessonModalOverlay">
     <div class="modal">
         <h3>Cover Multiple Lessons On This Page</h3>
 
@@ -7540,7 +7544,7 @@
 </div>
 
 <!-- ─── SET PAGE ORDER (subfolder plan) ─── -->
-<div class="modal-overlay" id="planModalOverlay">
+<div data-nosnippet class="modal-overlay" id="planModalOverlay">
     <div class="modal">
         <h3>Set Page Order</h3>
 
@@ -7557,7 +7561,7 @@
 </div>
 
 <!-- ─── ADD CALENDAR EVENT (busy / exam) ─── -->
-<div class="modal-overlay" id="calendarEventModalOverlay">
+<div data-nosnippet class="modal-overlay" id="calendarEventModalOverlay">
     <div class="modal">
         <h3 id="calendarEventModalTitle"></h3>
 
@@ -7608,7 +7612,7 @@
      option) to actually pick a time. Deliberately just a day-picker, not
      a duplicate of the calendar's own UI — the calendar is still the one
      place a lesson actually gets booked. -->
-<div class="modal-overlay" id="lockDepositModalOverlay">
+<div data-nosnippet class="modal-overlay" id="lockDepositModalOverlay">
     <div class="modal">
         <h3></h3>
         <div class="field-hint" style="margin-bottom: 16px;"></div>
@@ -7630,7 +7634,7 @@
      dims everything else, giving a cutout around the real element being
      explained; tourOverlay itself blocks clicks on the page underneath
      while a tour is running. See fetchOnboardingStatus/startTour below. -->
-<div class="tour-overlay" id="tourOverlay">
+<div data-nosnippet class="tour-overlay" id="tourOverlay">
     <div class="tour-spotlight" id="tourSpotlight"></div>
     <div class="tour-tooltip" id="tourTooltip">
         <div class="tour-step-label" id="tourStepLabel"></div>
@@ -7644,7 +7648,7 @@
 </div>
 
 <!-- ─── RENAME MODAL (subfolder or page) ─── -->
-<div class="modal-overlay" id="renameModalOverlay">
+<div data-nosnippet class="modal-overlay" id="renameModalOverlay">
     <div class="modal">
         <h3 id="renameModalTitle">Rename</h3>
 
@@ -7661,7 +7665,7 @@
 </div>
 
 <!-- ─── RENAME FOLDER MODAL ─── -->
-<div class="modal-overlay" id="renameFolderModalOverlay">
+<div data-nosnippet class="modal-overlay" id="renameFolderModalOverlay">
     <div class="modal">
         <h3>Rename Subject</h3>
 
@@ -7714,7 +7718,7 @@
     </div>
 </div>
 
-<div class="modal-overlay" id="myAccountOverlay">
+<div data-nosnippet class="modal-overlay" id="myAccountOverlay">
     <div class="modal acct" role="dialog" aria-modal="true" aria-labelledby="myAccountTitle">
         <div class="acct-head">
             <span class="acct-avatar" id="myAccountAvatar" aria-hidden="true"></span>
@@ -7765,6 +7769,8 @@
 </div>
 
 <!-- Fill this in with your backend's real base URL -->
+</template>
+<script>(function () { var t = document.getElementById('lmShell'); t.parentNode.insertBefore(document.importNode(t.content, true), t); t.remove(); })();</script>
 <script src="/assets/vendor/supabase-js-2.118.0.js"></script><script>if (!window.supabase) { document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>'); }</script>
 <script src="/assets/auth-storage.js?v=2"></script><script src="/assets/device-data.js?v=1"></script>
 <script>
