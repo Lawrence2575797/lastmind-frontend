@@ -510,7 +510,7 @@
     function spoke(raw) {
       if (!sheet.isConnected) return LMPad.stop();
       var whyIn = sheet.querySelector('.ck-why textarea');
-      if (whyIn && document.activeElement === whyIn) { whyIn.value = (whyIn.value ? whyIn.value.replace(/\s*$/, ' ') : '') + raw.replace(/^./, function (c) { return whyIn.value ? c : c.toUpperCase(); }); whyText = whyIn.value; tellHeard(''); return; }
+      if (whyIn && document.activeElement === whyIn) { whyIn.value = (whyIn.value ? whyIn.value.replace(/\s*$/, ' ') : '') + raw.replace(/\s*\bnew line\b\s*/gi, '\n').replace(/^./, function (c) { return whyIn.value ? c : c.toUpperCase(); }); whyText = whyIn.value; tellHeard(''); return; }
       var b = box(), plainIn = sheet.querySelector('.ck-plain'), m = LMPad.maths(raw, ctxNow());
       if (b && base !== null) { b.set(base.replace(/ $/, '')); } base = null; typedWas = null;
       var gh = sheet.querySelector('.wp-ghosts'); if (gh) gh.innerHTML = '';

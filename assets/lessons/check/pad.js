@@ -49,18 +49,19 @@
   }
   // the parts said in words: each clause that is not plain maths, as it was said ('because it is even', 'I'm halving both sides')
   function talk(said, ctx) {
-    var t = String(said || '').replace(/\b(next|new)[ -]?line\b|\b(enter|write it|send it)\s*$/gi, ' ').replace(/\b(um+|uh+|er+m?|erm|hmm+)\b/gi, ' ');
+    var t = breaks(said).replace(/\b(next|new)[ -]?line\b|\b(enter|write it|send it)\s*$/gi, ' ').replace(/\b(um+|uh+|er+m?|erm|hmm+)\b/gi, ' ');
     var parts = t.split(/[,;]|\.(?=\s|$)|\s(?=(?:because|since|as|so that|which means|that means|then)\b)/i).map(function (c) { return c.trim(); }).filter(Boolean);
     var keep = parts.filter(function (c) { var r = mathsOnly(c, ctx); return !(r.t && !r.words) && /[a-z]{3,}/i.test(c); });
     var n = keep.join(', ').replace(/\s+/g, ' ').replace(/^(so|and|then|ok(ay)?|right)\s+/i, '').trim();
     return n ? n.charAt(0).toUpperCase() + n.slice(1) : '';
   }
-  function mathsOnly(said, ctx) {
-    var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
+  function mathsOnly(said, ctx, ready) {   // ready: its lines and its 'by' have been seen to
+    var t = ' ' + breaks(said).toLowerCase().replace(/[’']/g, '').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[,?!]/g, ' ').replace(/\.(?=\s|$)/g, ' ') + ' ', send = false;
     // the last words can be "next line": write it
     t = t.replace(/\b(next|new)[ -]?line\b/g, '$1 line').replace(/\s(next line|new line|enter|write it|send it)\s*$/, function () { send = true; return ' '; }).replace(/\b(next|new) line\b/g, ' ¶ ');
     t = t.replace(/(^|[^a-z0-9.])([a-z])([23])(?![\d.])/g, function (m, p, v, n) { return p + v + (n === '2' ? ' squared' : ' cubed'); });   // 'x2' is how x squared is often heard
     t = mended(closed(t)).replace(/([a-z])-([a-z])/g, '$1 $2').replace(/\*/g, ' × ').replace(/(\d)\s+x\s+(?=\d)/g, '$1 × ');
+    if (!ready) t = newLines(byTimes(letters(t)));
     // a working described in words ('write 18 over 72 then multiply it by 100 giving 25') is written as that maths: 18/72 × 100 = 25.
     // Nothing is worked out: only what was said is written, and only maths: words left over are never written on the line
     var keep = /^(mm|cm|km|kg|mg|µm|sin|cos|tan|of)$/, left = [];
@@ -78,11 +79,13 @@
     if (!/=/.test(told) && /\bboth sides\b|\b(expand|factori[sz]e|collect|rearrange|substitute|complete the square)\b/.test(t)) return { t: convert(t.replace(/¶/g, ' '), true), lines: [], words: true, said: true, send: send };
     // letters said apart are written together (k x → kx), and a new statement ('… = 17.5 y = …', '= 2.5 k = …') starts a new line
     for (var jn = 0; jn < 3; jn++) told = told.replace(/(^|[^a-z])([a-z])\s+(?=[a-z]\b(?!\s*=))/g, '$1$2');
+    // '3x − x = 2x = 8' is one line: the 2x really is the left side
+    var same = function (ln, v) { var ps = ln.split('='); return v.length === 1 && [1.7, 2.3].every(function (n) { return near(worth(ps[0], n), worth(ps[1], n)); }); };
     told = told.split(/\s*¶\s*/).map(function (ln) {
       var i0 = ln.indexOf('='); if (i0 < 0) return ln;
       var lhs = ln.slice(0, i0).replace(/sin|cos|tan|mm|cm|km|kg|mg/g, '').match(/[a-z]/g) || [];
       // '… × 7 y = 17.5' or '… = 12 x = 4': the letter on the left starts again, so a new line begins there
-      return ln.slice(0, i0 + 1) + ln.slice(i0 + 1).replace(/(\d)\s*([a-z]{1,3})(\s*=)/g, function (m, d, v, eq) { return v.split('').every(function (c) { return lhs.indexOf(c) >= 0; }) ? d + ' ¶ ' + v + eq : m; }).replace(/([\d)a-z])\s+([a-z]{1,3})(\s*=)/g, function (m, d, v, eq, at, all) { return /(sin|cos|tan)$/.test(all.slice(0, at + 1)) ? m : d + ' ¶ ' + v + eq; });
+      return ln.slice(0, i0 + 1) + ln.slice(i0 + 1).replace(/(\d)\s*([a-z]{1,3})(\s*=)/g, function (m, d, v, eq) { return v.split('').every(function (c) { return lhs.indexOf(c) >= 0; }) && !same(ln, v) ? d + ' ¶ ' + v + eq : m; }).replace(/([\d)a-z])\s+([a-z]{1,3})(\s*=)/g, function (m, d, v, eq, at, all) { return /(sin|cos|tan)$/.test(all.slice(0, at + 1)) ? m : d + ' ¶ ' + v + eq; });
     }).join(' ¶ ');
     // the first piece keeps a sign it starts with ('which equals 25' carries on the line being written: = 25); the caller takes it off (bare) on an empty line
     told = told.split(/\s*¶\s*/).map(chain).join(' ¶ ');
@@ -99,6 +102,9 @@
     var out = [ps[0], ps[1]], lines = [];
     for (var i = 2; i < ps.length; i++) {
       var a = abc(ps[i - 1]), b = abc(ps[i]);
+      // '3 × 5 = 15 + 2 = 17': the 15 was the answer, and the next line starts from it
+      var st = !a && !b && i < ps.length && out.length > 1 && ps[i - 1].match(/^(\d+(?:\.\d+)?)\s*[+−×\/]/);
+      if (st && near(worth(out[out.length - 2]), Number(st[1])) && !near(worth(ps[i - 1]), Number(st[1]))) { out[out.length - 1] = st[1]; lines.push(out.join(' = ')); out = [ps[i - 1], ps[i]]; continue; }
       if (b && a !== b && out.length > 1) { lines.push(out.join(' = ')); out = [ps[i]]; } else out.push(ps[i]);
     }
     lines.push(out.join(' = '));
@@ -122,6 +128,68 @@
     });
     return t.replace(/(\d[\d.]*\/\d[\d.]*)\s+(?=\(?\d[\d.]*\/\d)/g, '$1 = ').replace(/(\d[\d.]*\/\d[\d.]*)\s+(?=\d[\d.]*(?![\d\/.]))/g, '$1 = ');
   }
+  // every way 'new line' is said or heard (some phones write the line break itself)
+  var breaks = function (t) { return String(t || '').replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' new line ').replace(/\b(?:(?:and|then|now|go|move|on|onto|down|start|to|a|the)\s+)*(?:new|next|knew|nu)[ -]?(?:line|lines|lime|row|paragraph)\b|\b(?:line break|(?:press|hit) enter)\b/gi, ' new line '); };
+  var EQS = /^(equals?|=|is|gives?|giving|makes?)$/, OPS = /^(plus|minus|times|over|divided|multiplied|\+|−|-|×|÷|\/)$/, THEN = /^(then|next|now|so|therefore|hence|finally)$/;
+  var numeral = function (w) { return /^[\d.]*\d$/.test(w) || w in ONES || w in TENS || w in BIG; };
+  var amount = function (w) { return numeral(w) || /^\d[\d.]*([a-z]|%|°|(mm|cm|km|kg|mg|m|g|s))$/.test(w) || /^(mm|cm|km|kg|mg|m|centimet(re|er)s?|millimet(re|er)s?|met(re|er)s?|squared|cubed|percent|%|pi|π|\))$/.test(w) || /^[a-z]$/.test(w); };
+  // '3 by 5', '3 cm by 5 cm' and '3 lots of 5' are 3 × 5; 'divided by', 'increase 80 by 20', 'both sides by 4' keep their by
+  function byTimes(t) {
+    t = t.replace(/\badd\s+(\S+)\s+(?:and|to)\s+(\S+)/g, function (m, a, b) { return amount(a) && amount(b) && a !== 'a' && b !== 'a' ? a + ' plus ' + b : m; });
+    var w = t.replace(/(\d)x(?=\d)/g, '$1 times ').replace(/\blots? of\b/g, 'lotsof').trim().split(/\s+/), held = false;
+    w.forEach(function (x, i) {
+      if (/^(divid|multipl|increas|decreas|reduc|enlarg|rais|scal|go(es|ing)?$|went$|up$|down$|sides?$|everything$|through$|chang|simplif|cancel)/.test(x)) held = true;
+      else if (EQS.test(x) || /^[|¶]$/.test(x)) held = false;
+      var a = w[i - 1] || '', b = w[i + 1] || '';
+      if (x === 'lotsof') { w[i] = amount(a) && (amount(b) || b === '(') ? 'times' : 'lots of'; return; }
+      if (!/^(by|buy|bye)$/.test(x)) return;
+      if (/^(times|multiplied|divided)$/.test(a)) return;
+      if (!held && amount(a) && (amount(b) || /^(\(|half|root|square|negative|minus|\d.*)$/.test(b))) w[i] = 'times'; else held = false;
+    });
+    return ' ' + w.join(' ') + ' ';
+  }
+  // 'm a' and 'i r' in a formula are letters, not the words 'a' and 'I'
+  var letters = function (t) { return t.replace(/(\s(?:equals|=|is)\s+)([a-z])\s+a(?=\s*(?:$|[|¶]|\s(?:[a-z]\s+)?(?:equals|=|is|so|then|next)\s))/g, '$1$2a').replace(/(\s(?:equals|=|is|over)\s+)i\s+([rtv])(?=\s)/g, '$1i$2'); };
+  // Statements said one after another with no pause and no 'new line' ('2x plus 3 equals 11 2x equals 8 x equals 4'): two values side by side with nothing between them,
+  // once the line has its equals sign and another is on its way, is where the next line begins.
+  function newLines(t) {
+    var w = t.trim().split(/\s+/), out = [], eq = false, d = 0, from = 0, i;
+    var ahead = function (k) { for (; k < w.length; k++) { if (EQS.test(w[k])) return true; if (!(amount(w[k]) || OPS.test(w[k]) || w[k] in PARTS || /^[(]$|\d|^(by|the|to|power|of|root|square|brackets?|point|negative|all)$/.test(w[k]))) return false; } return false; };
+    for (i = 0; i < w.length; i++) {
+      var x = w[i], p = out.length - 1, linked = '';
+      if (/^[|¶]$|^§/.test(x)) { out.push(x); eq = false; d = 0; from = out.length; continue; }
+      if (EQS.test(x)) { out.push(x); eq = true; d = 0; continue; }
+      while (p >= from && (THEN.test(out[p]) || /^(and|or)$/.test(out[p]))) { linked = THEN.test(out[p]) ? 'then' : linked || 'and'; p--; }
+      var a = p >= from ? out[p] : '', nx = w[i + 1] || '', cut = false;
+      if (eq && !d && a && (amount(a) || a in PARTS)) {
+        var side = out.slice(from, p + 1), k = side.length - 1; while (k >= 0 && !EQS.test(side[k])) k--;
+        var k0 = side.findIndex(function (z) { return EQS.test(z); }), left = side.slice(0, k0).join(' ').replace(/\b[a-z]{2,}\b/g, ' '), rhs = side.slice(k + 1), one = rhs.length === 1 && numeral(a);
+        var letter = /^[a-z]$/.test(x), goes = ahead(i + 1), spelt = rhs.indexOf('point') >= 0 && rhs.slice(rhs.indexOf('point') + 1).every(numeral);
+        if (numeral(x) || /^\d[\d.]*[a-z]$|^\d[\d.]*(%|°)$/.test(x)) {
+          // 'twenty five' and '3 hundred and 5' are one number, '0 point 0 5' has its digits said apart, and 'x 2' is a power misheard
+          var two = !numeral(a) || !numeral(x) || numbers([a].concat(linked === 'and' ? ['and'] : [], [x])).length > 1;
+          if (x in BIG) two = false;
+          cut = two && !(spelt && numeral(x) && !goes) && !(/^[a-z]$/.test(a) && !goes) && (goes || numeral(a) && OPS.test(nx) && numeral(x) && !linked);
+        } else if (letter && !(x === 'a' && !EQS.test(nx) && !OPS.test(nx))) {
+          if (EQS.test(nx)) cut = numeral(a) || !!linked || left.indexOf(x) >= 0;               // '… = m a f = …' starts again at the f of 'f = m a', not at the a
+          else cut = goes && (!!linked || a === '0' || a === 'zero' || one && left.indexOf(x) >= 0 && (OPS.test(nx) || /^(squared|cubed)$/.test(nx)));
+        } else if (x === '(') cut = goes && (a === '0' || a === 'zero' || linked === 'then');
+      }
+      // 'speed equals distance over time speed equals …': the same word starts again
+      if (!cut && eq && !d && /^[a-z]{3,}$/.test(x) && x === out[from] && EQS.test(nx)) cut = true;
+      if (x === '(') d++; else if (x === ')') d = Math.max(0, d - 1);
+      if (cut) { out.splice(p + 1); out.push('¶'); from = out.length; eq = false; d = x === '(' ? 1 : 0; }
+      out.push(x);
+    }
+    return ' ' + out.join(' ') + ' ';
+  }
+  // the value of a sum with no letters left in it, or NaN: only used to see where one line ends and the next begins ('3 × 5 = 15 + 2 = 17')
+  function worth(s, x) {
+    s = String(s).replace(/×/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/(\d|\))\s*(?=[a-z(])/g, '$1*').replace(/[a-z]/g, x === undefined ? '?' : '(' + x + ')').replace(/\^/g, '**').trim();
+    if (!s || !/^[\d.\s()*\/+\-]+$/.test(s) || /\/\s*\/|\/\s*\*|\*{3}|\d\s+\d/.test(s)) return NaN;
+    try { var v = Function('return (' + s + ')')(); return typeof v === 'number' ? v : NaN; } catch (e) { return NaN; }
+  }
+  var near = function (a, b) { return Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a)); };
   // of what speech recognition offers, the one that reads most like the working: maths left with no words, numbers from the question
   function best(alts, ctx) {
     var nums = (ctx && ctx.nums || []).map(String), score = function (a) {
@@ -164,9 +232,9 @@
   }
   function convert(t, doing) {
     var rep = [
-      [/\bplus or minus\b/g, ' ± ', 1], [/\b(is )?less than or equal to\b/g, ' ≤ ', 1], [/\b(is )?(greater|more) than or equal to\b/g, ' ≥ ', 1], [/\b(is )?less than\b/g, ' < ', 1], [/\b(is )?(greater|more) than\b/g, ' > ', 1],
+      [/\bplus\s+or\s+minus\b/g, ' ± ', 1], [/\b(is )?less than or equal to\b/g, ' ≤ ', 1], [/\b(is )?(greater|more) than or equal to\b/g, ' ≥ ', 1], [/\b(is )?less than\b/g, ' < ', 1], [/\b(is )?(greater|more) than\b/g, ' > ', 1],
       [/\b(is )?equal to\b|\bequals?\b/g, ' = ', 1], [/\b(close|closed|end) (brackets?|parenthesis)\b/g, ' ) ', 1], [/\bopen (brackets?|parenthesis)\b/g, ' ( ', 1],
-      [/\ball over\b/g, ' ⟋ ', 1], [/\bsquare root of\b|\bsquare root\b|\broot of\b/g, ' √ ', 1], [/\bsquared\b/g, ' ^ 2 '], [/\bcubed\b/g, ' ^ 3 '],
+      [/\ball over\b/g, ' ⟋ ', 1], [/\bsquare root of\b|\bsquare root\b|\broot of\b|\broot\b(?=\s*[\da-z(])/g, ' √ ', 1], [/\bsquared\b/g, ' ^ 2 '], [/\bcubed\b/g, ' ^ 3 '],
       [/\b(to the power of|to the power|raised to the power of|raised to the|raised to|to the)\b/g, ' ^ '], [/\bmultiplied by\b|\btimes\b/g, ' × ', 1], [/\bdivided by\b/g, ' / ', 1],
       [/\bover\b/g, ' / ', 1], [/\bplus\b/g, ' + ', 1], [/\bminus\b/g, ' − ', 1], [/\bnegative\b/g, ' ⁻ '], [/\bper ?cent\b/g, ' % '], [/\bdegrees?\b/g, ' ° '], [/\bpi\b|\bpie\b/g, ' π '],
       [/\bex\b/g, ' x '], [/\bwhy\b/g, ' y '], [/\bzed\b/g, ' z '], [/\bpounds?\b/g, ' £ ', 1],
@@ -217,11 +285,12 @@
   var SMALL = /^(and|then|so|therefore|now|next|the|a|an|my|it|this|that|thats|is|are|be|gives?|giving|get|to|of|by|into|from|as|which|means|we|you|i|id|ill|im|makes?|write|put|down|do|work|out|take|away|calculate|multiply|divide|add|subtract|simplify|answer|result|fraction|first|firstly|finally|lastly|final|after|let|where|or|on|start|with|us|in)$/;
   var LINK = /^(is|are|equals?|=|gives?|giving|makes?|get|be)$/, NUM = /^\d+(\.\d+)?$/;
   var isNum = function (w) { return NUM.test(w) || w in ONES || w in TENS || w in BIG; };
+  var FORMULA = /^(ma|mg|mgh|ir|iv|vi|vt|qv|mx|kx|ax|bx|xy|ab|bc|ac|lw|bh)$/;                                // letters multiplied, never words: f = ma, v = ir, y = mx + c
   function kind(w, nx) {
     if (w === '|' || w === '¶') return w; if (/^§/.test(w)) return 'N';
     if (w === 'all' && /^(over|squared)$/.test(nx) || /^(less|greater|more)$/.test(w) && /^(than|or)$/.test(nx) || w === 'than') return 'M';
     if (w === 'power' && !/^(of|\d.*|[b-hj-z])$/.test(nx || '') && !((nx || '') in ONES)) return 'W';          // power in watts, not a power of a number
-    if (isNum(w) || SIGN.test(w) || UNIT.test(w) || w in PARTS || /\d/.test(w) || /[=+×÷\/^√()]/.test(w) || /^[b-hj-zπ]$/.test(w) || /^(ex|zed)$/.test(w)) return 'M';
+    if (isNum(w) || SIGN.test(w) || UNIT.test(w) || FORMULA.test(w) || w in PARTS || /\d/.test(w) || /[=+×÷\/^√()]/.test(w) || /^[b-hj-zπ]$/.test(w) || /^(ex|zed)$/.test(w)) return 'M';
     if (w === 'a' && (SIGN.test(nx || '') || (nx || '') in PARTS)) return 'M';
     return SMALL.test(w) ? 'S' : 'W';
   }
@@ -237,7 +306,7 @@
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
   }
   function steps(said, ctx) {
-    var t = ' ' + String(said || '').toLowerCase().replace(/[’']/g, '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[,;?!:]|\.(?=\s|$)/g, ' | ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/([a-z])-([a-z])/g, '$1 $2').replace(/([=+×÷*()])/g, ' $1 ').replace(/\s[-−–](?=\s)/g, ' minus ') + ' ', send = false, notes = [];
+    var t = ' ' + breaks(said).toLowerCase().replace(/[’']/g, '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[,;?!:]|\.(?=\s|$)/g, ' | ').replace(/²/g, ' squared ').replace(/³/g, ' cubed ').replace(/([a-z])-([a-z])/g, '$1 $2').replace(/([=+×÷*()])/g, ' $1 ').replace(/\s[-−–](?=\s)/g, ' minus ') + ' ', send = false, notes = [];
     t = t.replace(/\b(next|new)[ -]?line\b/g, ' ¶ ').replace(/\s(enter|write it|send it)[\s|]*$/, ' ¶ ').replace(/\b(okay|ok|you know|i (think|reckon|guess|mean i think)( that)?|i (may|might|would|will|can|could) say|(id|ill|lets) (say|see)|basically|obviously|alright|well|please)\b/g, ' ').replace(/\btheres\b|\bthere (are|is|were)\b/g, ' ').replace(/\bits\b/g, 'is');
     t = t.replace(/\b(and |so )*(thats|that is|which is) (my|the) (final )?answer\b|\b(so |and )*(my|the) (final )?answer is\b|\bthats it\b/g, ' ');
     t = mended(closed(t).replace(/\s+/g, ' ')).replace(/\b(to|too) (?=brackets?\b)/g, 'two ').replace(/\bfor (?=brackets?\b)/g, 'four ').replace(/\s+/g, ' ');
@@ -255,6 +324,9 @@
     t = t.replace(/\bsubstituting (\S+ (?:equals|=|is) \S+(?: and \S+ (?:equals|=|is) \S+)*|\S+ (?:for|in for|into) \S+) (?=[|¶]|$)/g, function (m, a) { return keep('substituting ' + a.replace(/ (?:equals|=|is) /g, ' = ')); });
     t = t.replace(/\b(when|if) ([a-z]) (?:equals|=|is) (minus |negative )?(\S+) /g, function (m, a, v, neg, n) { return keep(a + ' ' + v + ' = ' + (neg ? '−' : '') + n); });
     t = t.replace(/\b(?:because|since|seeing as) ((?:(?!so |then |therefore |which means |that means |[|¶§])\S+ )+)/g, function (m, a) { return keep(a, true); });
+    // a pause in the middle of a sum ('3 by' … '5', '2x equals' … '8') is not the end of anything
+    t = t.replace(/\|\s*(?=(by|buy)\s)/g, ' ').replace(/(\s(?:by|buy|equals|=|times|plus|minus|over|\+|×|÷))(?:\s*\|)+(?=\s*\S)/g, '$1 ').replace(/\s+/g, ' ');
+    t = newLines(byTimes(letters(t)));
     var w = t.trim().split(/\s+/).filter(Boolean), ks = w.map(function (x, i) { return kind(x, w[i + 1]); });
     var on = function (i) { while (w[i] === '|') i++; return i; }, noun = function (i) { i = on(i); return ks[i] === 'W' && !ACT.test(w[i]) && !/^(for|because|costs?|at|each|please)$/.test(w[i]); };
     var EQ = /^(equals?|=|is|gives?|giving|makes?)$/, owned = function (i) { return LINK.test(w[i - 1] || '') || OPER.test(w[i - 1] || ''); }, edge = function (i) { return i >= w.length || /^([|¶]|so|and|then|which|therefore)$/.test(w[i]); };
@@ -325,7 +397,7 @@
     var out = [];
     items.forEach(function (it) {
       var raw = it.raw.filter(function (x, n) { return x !== '|' && !(x === 'a' && !((it.raw[n + 1] || '') in PARTS) && !SIGN.test(it.raw[n + 1] || '') && !SIGN.test(it.raw[n - 1] || '')); }).join(' ');
-      var r = it.raw.length && raw ? mathsOnly(raw, ctx) : { t: '', lines: [] }, ls = (r.lines || []).concat(r.t ? [r.t] : []), tell = function (a, l) { return a.map(function (x) { return comment(x, l); }).filter(function (x, n, all) { return x && all.indexOf(x) === n; }).join('; '); }, c = tell(it.c, ls[0]), b = tell(it.b, ls[ls.length - 1]);   // b: said after the maths, so it goes with the last line of it
+      var r = it.raw.length && raw ? mathsOnly(raw, ctx, true) : { t: '', lines: [] }, ls = (r.lines || []).concat(r.t ? [r.t] : []), tell = function (a, l) { return a.map(function (x) { return comment(x, l); }).filter(function (x, n, all) { return x && all.indexOf(x) === n; }).join('; '); }, c = tell(it.c, ls[0]), b = tell(it.b, ls[ls.length - 1]);   // b: said after the maths, so it goes with the last line of it
       if (!ls.length) { c = [c, b].filter(Boolean).join('; '); if (c || !out.length) out.push({ t: '', c: c, fresh: it.fresh }); }
       else ls.forEach(function (l, n) { out.push({ t: it.fresh || n ? bare(l) : l, c: [n ? '' : c, n === ls.length - 1 ? b : ''].filter(Boolean).join('; '), fresh: it.fresh || !!n }); });
       // what is needed to hear this line again with what is said next
@@ -411,7 +483,7 @@
       var fin = '', mid = '', top = -1;
       for (var i = Math.max(e.resultIndex, used + 1); i < e.results.length; i++) {
         var x = e.results[i], alts = [];
-        for (var j = 0; j < x.length; j++) if (x[j] && x[j].transcript) alts.push(x[j].transcript);
+        for (var j = 0; j < x.length; j++) if (x[j] && x[j].transcript) alts.push(breaks(x[j].transcript));
         if (!alts.length) continue;
         // part of this result was already written after a pause: only what came after it is new
         var whole = alts[0];
